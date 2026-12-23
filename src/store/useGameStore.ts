@@ -127,6 +127,7 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
+import {FROSTWATER_ID,FROSTWATER_FIRST_MS,FROSTWATER_FLIGHT_MS,planFrostwaterStrike} from '@/vfx/frostwaterSwords';
 import {HELL_SUN_ID,HELL_SUN_MS,HELL_SUN_REDUCED_MS} from '@/vfx/hellSun';
 import {INFERNAL_PILLARS_ID,INFERNAL_PILLAR_RISE_MS,planInfernalPillar} from '@/vfx/infernalPillars';
 import {SOLAR_WALL_ID,SOLAR_WALL_MS,SOLAR_WALL_REDUCED_MS,planSolarWallPenalty} from '@/vfx/solarWall';
@@ -2122,6 +2123,9 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'FROSTWATER_SWORD_STRUCK':
+      if(typeof document==='undefined'||document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
+      return event.index===0?FROSTWATER_FIRST_MS:FROSTWATER_FLIGHT_MS;
     case 'INFERNAL_PILLAR_ERUPTED':
       if(typeof document==='undefined'||document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
       return INFERNAL_PILLAR_RISE_MS;
@@ -2481,6 +2485,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     let visualState = get().displayState ?? beforeState;
     let starIndex=0;
+    const frostwaterSources=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'?[e.instanceId]:[]));
+    const frostwaterStatusIds=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'&&e.statusEventId?[e.statusEventId]:[]));
     const pillarSources=new Set(events.flatMap(e=>e.type==='INFERNAL_PILLAR_ERUPTED'?[e.instanceId]:[]));
     const fieldPhases=events.filter(isTimeFieldPhase);
     const ledgerArmor = new Map<string, boolean>();
@@ -2505,7 +2511,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     // Detect AoE Freeze (>= 3 minions frozen in one action) -> upgrade to unified 4-Stage Full-Board Blizzard Freeze!
     const batchFreezeEvents = events.filter(
       (e): e is Extract<GameEvent, { type: 'STATUS_APPLIED' }> =>
-        e.type === 'STATUS_APPLIED' && e.status === 'freeze' && e.target.kind === 'MINION',
+        e.type === 'STATUS_APPLIED' && e.status === 'freeze' && e.target.kind === 'MINION' && !frostwaterStatusIds.has(e.id),
     );
     const batchFreezeEventIds = new Set<string>();
     const batchFreezeTargetIds: string[] = [];
@@ -2531,7 +2537,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     // Detect AoE Wet (>= 3 minions soaked in one action) -> upgrade to unified 4-Stage Full-Board Wet Deluge!
     const batchWetEvents = events.filter(
       (e): e is Extract<GameEvent, { type: 'STATUS_APPLIED' }> =>
-        e.type === 'STATUS_APPLIED' && e.status === 'wet' && e.target.kind === 'MINION',
+        e.type === 'STATUS_APPLIED' && e.status === 'wet' && e.target.kind === 'MINION' && !frostwaterStatusIds.has(e.id),
     );
     const batchWetEventIds = new Set<string>();
     const batchWetTargetIds: string[] = [];
@@ -2941,6 +2947,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
+          case 'FROSTWATER_SWORD_STRUCK': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            const cues=planFrostwaterStrike(event,{
+              hero:side=>getTargetCenter({kind:'HERO',playerId:side}),target:getTargetCenter,
+              board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.8,760)}:null;},
+            }).filter(c=>!reduced||c.cinematic==='frostwaterStorm');
+            if(cues.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
+            if(!reduced&&[0,4,8,13].includes(event.index)){sfx.play(event.status==='freeze'?'freeze':'tap');vfxClock.addBoardTrauma(event.index===13?.20:.10);}
+            break;
+          }
           case 'INFERNAL_PILLAR_ERUPTED': {
             const cue=planInfernalPillar(event,{
               slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
@@ -2985,7 +3002,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
-            if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID||(event.cardId===INFERNAL_PILLARS_ID&&pillarSources.has(event.instanceId))){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID||(event.cardId===INFERNAL_PILLARS_ID&&pillarSources.has(event.instanceId))||(event.cardId===FROSTWATER_ID&&frostwaterSources.has(event.instanceId))){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
 
             if(event.cardId===COSMIC_RESET_ID)break;
             if(event.cardId===STARS_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
@@ -3346,6 +3363,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'STATUS_APPLIED': {
+            if(frostwaterStatusIds.has(event.id))break; // The sword owns its exact impact, not the generic Wet/Freeze projectile.
             if (event.status === 'freeze' && batchFreezeEventIds.has(event.id)) {
               if (!blizzardEmitted) {
                 blizzardEmitted = true;
@@ -3556,7 +3574,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
         }
 
-        const skipDelay=event.type==='GAME_OVER'&&get().pveActiveNpcId ||
+        const skipDelay=frostwaterStatusIds.has(event.id)||event.type==='GAME_OVER'&&get().pveActiveNpcId ||
           isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1] || ledgerArmor.get(event.id)===true;
         const duration = skipDelay ? 0 : starFlight ? 45 : getEventDurationMs(event);
         if (duration > 0) {

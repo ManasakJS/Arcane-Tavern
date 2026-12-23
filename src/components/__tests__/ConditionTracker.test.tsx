@@ -79,4 +79,17 @@ describe('public condition tracker',()=>{
   expect(getConditionTrackers(s)).toHaveLength(0);
  });
 
+ it('shows remaining Frostwater waves for either seat and removes the tracker when completed',()=>{
+  const s=fixture();resolveEffects(s,'ai',getCardDef('gbr-v2-blue-153'),'frostwater',undefined,[]);
+  const view=render(<ConditionTracker state={s}/>);
+  expect(screen.getByText('มหาวิบัติพายุดาบเหมันต์วารี')).toBeTruthy();
+  expect(screen.getByText('1/7 ระลอก')).toBeTruthy();
+  s.players.ai.scheduledBlueEffects![0].turns=1;
+  view.rerender(<ConditionTracker state={s}/>);
+  expect(screen.getByText('6/7 ระลอก')).toBeTruthy();
+  s.players.ai.scheduledBlueEffects=[];
+  view.rerender(<ConditionTracker state={s}/>);
+  expect(screen.queryByText('มหาวิบัติพายุดาบเหมันต์วารี')).toBeNull();
+ });
+
 });

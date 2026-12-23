@@ -395,6 +395,8 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ownerId: mapPid(event.ownerId),
       };
 
+    case 'FROSTWATER_SWORD_STRUCK':
+      return {...event,playerId:mapPid(event.playerId),target:mirrorTarget(event.target,seat)!};
     case 'INFERNAL_PILLAR_ERUPTED':
       return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
     case 'FATE_SUN_RESOLVED':

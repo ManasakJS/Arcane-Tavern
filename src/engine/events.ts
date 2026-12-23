@@ -204,6 +204,7 @@ export type GameEvent =
       maxHp: number;
       clockMs: number;
     }
+  | { id:string; type:'FROSTWATER_SWORD_STRUCK'; playerId:PlayerId; cardId:string; instanceId:string; index:number; target:TargetRef; status:'wet'|'freeze'; statusEventId?:string }
   | { id: string; type: 'INFERNAL_PILLAR_ERUPTED'; playerId: PlayerId; ownerId: PlayerId; cardId: string; instanceId: string; slotIndex: number; index:number; power:number }
   | { id: string; type: 'SUN_DICE_ROLLED'; playerId: PlayerId; cardId: string; instanceId: string; face: 1|2|3|4|5|6 }
   | { id: string; type: 'FATE_SUN_RESOLVED'; playerId: PlayerId; cardId: string; instanceId: string; result: 'heads'|'tails'; guesses: Record<PlayerId,'heads'|'tails'> }
