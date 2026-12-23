@@ -9,6 +9,7 @@ import {dispatchAction} from '../reducer';
 import {hasKeyword} from '../validation';
 import green from '../../data/gbr-v2-green-cards.json';
 import blue from '../../data/gbr-v2-blue-cards.json';
+import red from '../../data/gbr-v2-red-cards.json';
 
 describe('GBR green and blue actual Collection practice',()=>{
   const cast=(id:string, target?:{kind:'MINION';instanceId:string})=>{
@@ -39,15 +40,15 @@ describe('GBR green and blue actual Collection practice',()=>{
     const {after}=cast('gbr-v2-blue-070');
     expect(after.players.player.hand.some(c=>c.cardId==='dec11-blue-047')).toBe(true);
   });
-  it('every collectible can be cast using the actual user practice fixture',()=>{
+  it.each([['green/blue',[...green,...blue]],['red',red]] as const)('%s: each collectible can be cast using the actual user practice fixture',(_color,rows)=>{
     const failures:string[]=[];
-    for(const row of [...green,...blue].filter(r=>r.collectible)){
+    for(const row of rows.filter(r=>r.collectible)){
       const def=getCardDef(row.id),s=createCardPractice(def.id,435)!;
       try{
         const inst=s.players.player.hand.find(c=>c.cardId===def.id);
         if(!inst)throw Error('missing practice card');
         const effective=withInstanceManaCost(def,inst,s,'player');
-        const xValue=effective.manaCost.hasX?(def.id===FROST_AVATAR_RITUAL?getFrostAvatarOptions(s,'player')[0]:Math.max(1,getMinimumX(effective.manaCost))):undefined;
+        const xValue=effective.manaCost.hasX?(def.id===FROST_AVATAR_RITUAL?getFrostAvatarOptions(s,'player')[0]:def.xMustUseAllOf?Math.min(40,s.players.player.manaPool[def.xMustUseAllOf]):Math.max(1,getMinimumX(effective.manaCost))):undefined;
         let slotIndex=def.type==='CREATURE'?getFreeBoardSlots(s.players.player)[0]:undefined;
         const check=canPlayCard(s,'player',inst.instanceId,xValue,slotIndex);
         if(!check.valid)throw Error(check.reason);
