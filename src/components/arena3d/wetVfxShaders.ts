@@ -9,10 +9,12 @@ export { testCardSurfaceCollision };
 // WET TEXTURE ASSET REGISTRY (public/vfx/wet/*.png)
 // ============================================================================
 
+const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
+
 export const WET_TEXTURE_PATHS = {
-  waterAtlas: '/vfx/wet/water-atlas.png',
-  wetBeadsMap: '/vfx/wet/wet-beads-map.png',
-  wetBeadsNormal: '/vfx/wet/wet-beads-normal.png',
+  waterAtlas: `${PUBLIC_BASE}vfx/wet/water-atlas.png`,
+  wetBeadsMap: `${PUBLIC_BASE}vfx/wet/wet-beads-map.png`,
+  wetBeadsNormal: `${PUBLIC_BASE}vfx/wet/wet-beads-normal.png`,
 } as const;
 
 export interface WetTextureSet {

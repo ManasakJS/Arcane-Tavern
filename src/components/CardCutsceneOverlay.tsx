@@ -204,7 +204,13 @@ export const CardCutsceneOverlay: React.FC = () => {
       video.muted = shouldMute;
       video.volume = shouldMute ? 0 : 0.02;
       video.playbackRate = request.def.playbackRate ?? 1;
-      video.currentTime = request.def.trimStartSec ?? 0;
+      if (video.readyState >= 1) {
+        try {
+          video.currentTime = request.def.trimStartSec ?? 0;
+        } catch {
+          // Will retry on loadedmetadata.
+        }
+      }
 
       const startPlayback = async () => {
         try {
@@ -275,6 +281,19 @@ export const CardCutsceneOverlay: React.FC = () => {
   const { def, playerId } = request;
   const accent = def.accentColor;
   const useEmberBloom = def.exitTransition === 'ember-bloom' && !reduceFlashes;
+
+  const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    const el = e.currentTarget;
+    el.playbackRate = def.playbackRate ?? 1;
+    const startSec = def.trimStartSec ?? 0;
+    if (startSec > 0 && el.currentTime < startSec) {
+      try {
+        el.currentTime = startSec;
+      } catch {
+        // Ignore seek errors on streaming media.
+      }
+    }
+  };
 
   const handlePlaying = () => {
     if (!videoReadyRef.current) {
@@ -360,8 +379,10 @@ export const CardCutsceneOverlay: React.FC = () => {
         {/* Fullscreen GPU-composited Video Layer with subtle film grade & Ken Burns breathing */}
         <video
           ref={videoRef}
+          src={def.fallbackVideoUrl ? undefined : def.videoUrl}
           playsInline
           preload="auto"
+          onLoadedMetadata={handleLoadedMetadata}
           onPlaying={handlePlaying}
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded}
@@ -371,8 +392,8 @@ export const CardCutsceneOverlay: React.FC = () => {
             filter: 'contrast(1.06) saturate(1.12) brightness(1.02)',
           }}
         >
-          <source src={def.videoUrl} type="video/mp4" />
-          {def.fallbackVideoUrl && <source src={def.fallbackVideoUrl} type="video/webm" />}
+          {def.fallbackVideoUrl && <source src={def.videoUrl} type="video/mp4" />}
+          {def.fallbackVideoUrl && <source src={def.fallbackVideoUrl} type="video/webm" onError={handleError} />}
         </video>
       </div>
 

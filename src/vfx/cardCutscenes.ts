@@ -52,10 +52,16 @@ export interface CardCutsceneResult {
  * Drop a video file into `public/vfx/cutscenes/<cardId>.mp4` and register it here.
  * If the video file is missing or fails to load, gameplay automatically falls back to the 2D intro.
  */
+const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
+
+export function resolvePublicVfxUrl(relativePath: string): string {
+  return `${PUBLIC_BASE}${relativePath.replace(/^\/+/, '')}`;
+}
+
 export const CARD_CUTSCENES: Readonly<Record<string, CardCutsceneDef>> = {
   'gbr-v2-red-126': {
     cardId: 'gbr-v2-red-126',
-    videoUrl: '/vfx/cutscenes/gbr-v2-red-126.mp4',
+    videoUrl: resolvePublicVfxUrl('vfx/cutscenes/gbr-v2-red-126.mp4'),
     titleTh: 'กอร์วาธ ผู้ทำลายล้างโลก',
     titleEn: 'GORVATH, WORLD DESTROYER',
     subtitle: 'LEGENDARY CREATURE',
