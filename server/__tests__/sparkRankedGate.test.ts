@@ -25,9 +25,9 @@ describe('dedicated ranked PvP', () => {
 
   it('permits a Campaign card in a normal valid custom deck but rejects it in Ranked', async () => {
     const campaignDeck = { deckId: 'campaign-playtest', cardIds: [
-      ...getDeckPreset('yellow_deck').cardIds.slice(1), 'w7-white-001',
+      ...getDeckPreset('yellow_deck').cardIds.slice(1), 'manor-v2-013',
     ] };
-    expect(validateDeckSubmission(campaignDeck).cardIds).toContain('w7-white-001');
+    expect(validateDeckSubmission(campaignDeck).cardIds).toContain('manor-v2-013');
     const manager = new RoomManager({
       rankedOnly: true,
       authVerifier: { verifyIdToken: async id => ({uid:id}) },
