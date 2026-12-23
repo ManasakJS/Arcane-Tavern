@@ -8,9 +8,9 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Legendary summon audio', () => {
   it('retains released summon clips, leaving the new staged audio unassigned', () => {
-    const cards = getCollectibleCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE' && !c.id.startsWith('gbr-v2-') && !c.id.startsWith('black-v2-') && !c.id.startsWith('manor-v2-') && !c.id.startsWith('w7-white-') && !c.id.startsWith('dec12-gray-') && !c.id.startsWith('dec13-midas-') && !c.id.startsWith('dec13-purple-') && !c.id.startsWith('dec13-green-') && !['dec12-black-031','dec12-black-032','dec12-black-033','dec12-black-035','dec12-black-086','dec12-blue-020','dec12-purple-eresa-day','dec13-ember-012','dec13-ember-014'].includes(c.id));
+    const cards = getCollectibleCards().filter(c => c.rarity === 'LEGENDARY' && c.type === 'CREATURE' && !c.id.startsWith('gbr-v2-') && !c.id.startsWith('core-white-v2-') && !c.id.startsWith('black-v2-') && !c.id.startsWith('manor-v2-') && !c.id.startsWith('w7-white-') && !c.id.startsWith('dec12-gray-') && !c.id.startsWith('dec13-midas-') && !c.id.startsWith('dec13-purple-') && !c.id.startsWith('dec13-green-') && !['dec12-black-031','dec12-black-032','dec12-black-033','dec12-black-035','dec12-black-086','dec12-blue-020','dec12-purple-eresa-day','dec13-ember-012','dec13-ember-014'].includes(c.id));
     for (const id of ['w7-white-010','w7-white-020','w7-white-030','w7-white-040','dec13-purple-001','dec13-purple-018','dec13-midas-001','dec13-midas-036','dec13-midas-039','dec12-black-031','dec12-black-032','dec12-black-035','dec12-black-086','dec12-blue-020','dec13-ember-012','dec13-ember-014']) expect(legendaryVoicePath(id)).toBeUndefined();
-    const staged=getCollectibleCards().filter(c=>c.rarity==='LEGENDARY'&&c.type==='CREATURE'&&c.id.startsWith('gbr-v2-'));
+    const staged=getCollectibleCards().filter(c=>c.rarity==='LEGENDARY'&&c.type==='CREATURE'&&(c.id.startsWith('gbr-v2-')||c.id.startsWith('core-white-v2-')));
     expect(staged.length).toBeGreaterThan(0);
     for(const card of staged)expect(legendaryVoicePath(card.id)).toBeUndefined();
     // Compare using the current central retirement registry; historic clips are

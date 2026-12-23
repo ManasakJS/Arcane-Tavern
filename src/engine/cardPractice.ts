@@ -363,6 +363,14 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.graveyard.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE].flatMap(id=>Array.from({length:5},()=>practiceCard(id))));
   }
   if(cardId==='gbr-v2-blue-151') player.resources.BLUE=20;
+  // White V2 practice uses actual legal preconditions, not bypasses.
+  if(cardId==='core-white-v2-036')player.deck.unshift(practiceCard('dec11-white-056'),practiceCard('dec11-white-025'));
+  if(cardId==='core-white-v2-037')player.hand.push(practiceCard('dec11-white-056'),practiceCard('core-white-v2-035'));
+  if(cardId==='core-white-v2-093'||cardId==='core-white-v2-134')player.graveyard.push(practiceCard('dec11-white-025'),practiceCard('dec11-white-019'),practiceCard('dec11-white-051'));
+  if(cardId==='core-white-v2-127')enemy.coreWhiteLastHeroDamage={turn:state.turnNumber-1,ids:enemy.board.filter(m=>m!==null).map(m=>m.instanceId)};
+  if(cardId==='core-white-v2-128')enemy.coreWhiteLastAttackers={turn:state.turnNumber-1,ids:enemy.board.filter(m=>m!==null).slice(0,2).map(m=>m.instanceId)};
+  if(cardId==='core-white-v2-157'){player.coreWhiteCardDamage=9;player.coreWhiteFriendlyHeal=4;enemy.coreWhiteCardDamage=12;enemy.coreWhiteFriendlyHeal=3;}
+  if(['core-white-v2-033','core-white-v2-097','core-white-v2-116','core-white-v2-138'].includes(cardId))enemy.hero.hp=20;
   prepareManorV2Practice(state,card);
   return state;
 }

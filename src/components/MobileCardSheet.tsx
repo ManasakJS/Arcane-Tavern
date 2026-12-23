@@ -6,7 +6,8 @@ import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import { MidasComboTag } from './MidasComboTag';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { cardText, useLocale } from '../i18n/Locale';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import {ManorAbilityChoice,VAMPIRE_MANOR_ID} from './ManorAbilityChoice';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
@@ -73,17 +74,19 @@ export const MobileCardSheet: React.FC = () => {
   const commitTarget = useGameStore((s) => s.commitTarget);
 
   const { isCompactLandscape } = useViewportMode();
+  const [manorChoice,setManorChoice]=useState<{instanceId:string;turn:number}|null>(null);
 
   useEffect(() => {
     if (!inspectedCard) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setInspectedCard(null);
+        if(manorChoice)setManorChoice(null);
+        else setInspectedCard(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [inspectedCard, setInspectedCard]);
+  }, [inspectedCard, setInspectedCard, manorChoice]);
 
   const state = displayState ?? gameState;
   const printed = inspectedCard ? findCardDef(inspectedCard.cardId) : undefined;
@@ -231,20 +234,23 @@ export const MobileCardSheet: React.FC = () => {
         .valid,
   );
 
+  const manorChoiceOpen=Boolean(canUseFieldAbility&&boardField&&cardDef.id===VAMPIRE_MANOR_ID&&manorChoice?.instanceId===boardField.instanceId&&manorChoice.turn===state.turnNumber);
+
   const ownerLabel = isPlayerOwner
     ? t("การ์ดของคุณ")
     : gameMode === 'ONLINE'
     ? t(`การ์ดของ ${online.opponentName || 'คู่ต่อสู้'}`, `${online.opponentName ? online.opponentName + '’s Card' : 'Opponent’s Card'}`)
     : t("การ์ดของ AI");
 
-  const closeSheet = () => setInspectedCard(null);
+  const closeSheet = () => {setManorChoice(null);setInspectedCard(null);};
 
   return (
     <AnimatePresence>
       <motion.div
         key="mobile-card-sheet-backdrop"
         role="dialog"
-        aria-modal="true"
+        aria-modal={!manorChoiceOpen}
+        aria-hidden={manorChoiceOpen||undefined}
         aria-label={t(`รายละเอียดการ์ด ${cardText(locale, cardDef).name}`, `Card details: ${cardText(locale, cardDef).name}`)}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -525,10 +531,18 @@ export const MobileCardSheet: React.FC = () => {
                   </button>
                 )}
 
-                {boardField && cardDef.secondaryActivatedAbility && isPlayerOwner && isHumanPriority && interaction.mode==='IDLE' && canActivateAbility(state,'player','FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility.id).valid && (
-                   <button type="button" className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-violet-950 border border-violet-300 text-violet-50 font-bold" onClick={()=>{closeSheet();activateAbility('FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility!.id);}}>{cardDef.secondaryActivatedAbility.id==='necropolis-giant'?t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8'):t('รับใช้เอวานเจลีน','Serve Evangeline')}</button>
+                {boardField && cardDef.id!==VAMPIRE_MANOR_ID && cardDef.secondaryActivatedAbility && isPlayerOwner && isHumanPriority && interaction.mode==='IDLE' && canActivateAbility(state,'player','FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility.id).valid && (
+                   <button type="button" className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-violet-950 border border-violet-300 text-violet-50 font-bold" onClick={()=>{closeSheet();activateAbility('FIELD',boardField.instanceId,cardDef.secondaryActivatedAbility!.id);}}>{cardDef.secondaryActivatedAbility.id==='necropolis-giant'?t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8'):cardDef.secondaryActivatedAbility.id==='white-church-oath'?t('ปฏิญาณแห่งแสง','Oath of Light'):t('รับใช้เอวานเจลีน','Serve Evangeline')}</button>
                 )}
-                {canUseFieldAbility && boardField && abilityDef && (
+                {canUseFieldAbility && boardField && cardDef.id===VAMPIRE_MANOR_ID && (
+                  <button type="button" className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-violet-950 border border-violet-300 text-violet-50 font-bold" onClick={()=>setManorChoice({instanceId:boardField.instanceId,turn:state.turnNumber})}>{t('เลือกความสามารถคฤหาสน์','Choose Vampire Manor ability')}</button>
+                )}
+                {manorChoiceOpen && boardField && (
+                  <ManorAbilityChoice field={boardField} state={state} onCancel={()=>setManorChoice(null)} onChoose={id=>{
+                    if(canActivateAbility(state,'player','FIELD',boardField.instanceId,id).valid){closeSheet();activateAbility('FIELD',boardField.instanceId,id);}
+                  }}/>
+                )}
+                {canUseFieldAbility && boardField && abilityDef && cardDef.id!==VAMPIRE_MANOR_ID && (
                   <button
                     type="button"
                     onClick={() => {

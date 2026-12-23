@@ -9,8 +9,8 @@ const all=getAllCards().filter(c=>!c.retired&&!c.graveyardOnly&&!c.startOfGameCo
 const cue:SpellCue={kind:'bolt',at:{x:600,y:220},from:{x:100,y:400},glow:'#ef7134',accent:'#ffa863',core:'#ffe8cd',
   motif:'fire',seed:194,scale:1.15,delay:0,signature:'impact',impact:'hit'};
 it('gives every playable spell a nonempty particle composition',()=>{
- // Pinned active spell count: 552 before W7 retirement, minus 16 retired W7 spells.
- expect(all).toHaveLength(536);
+ // Pinned active spell count: 536 after W7 retirement; White core V2 adds a net 22.
+ expect(all).toHaveLength(558);
  const forms=new Set<string>();
  for(const card of all){
   const cast:Extract<GameEvent,{type:'SPELL_CAST'}>={type:'SPELL_CAST',id:'particle-'+card.id,playerId:'player',cardId:card.id,instanceId:'c',

@@ -25,7 +25,7 @@ describe('Retired White Campaign',()=>{
   expect(getAllCards().filter(c=>c.color==='WHITE'&&c.cardSet==='CAMPAIGN'&&!c.retired)).toHaveLength(0);
  });
  it('leaves normal White and Black Campaign cards legal, and every preset and PvE deck free of W7',()=>{
-  const normal=getCardDef('dec11-white-002'),otherCampaign=getCardDef('manor-v2-013');
+  const normal=getCardDef('dec11-white-057'),otherCampaign=getCardDef('manor-v2-013');
   expect(isDeckCardAvailable(normal)).toBe(true);
   expect(isDeckCardAvailable(otherCampaign)).toBe(true);
   expect(isCollectionCardVisible(otherCampaign)).toBe(true);

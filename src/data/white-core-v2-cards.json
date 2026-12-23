@@ -1,0 +1,2026 @@
+[
+  {
+    "id": "core-white-v2-018",
+    "name": "นกส่งจดหมายแห่งสวรรค์",
+    "nameEn": "Heavenly Messenger Bird",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เมื่อลงสนาม จั่ว “จดหมายจากสวรรค์” จากเด็คเราได้สูงสุด 2 ใบ ถ้าไม่มีเลย ให้จั่วการ์ด 1 ใบแทน",
+    "descriptionEn": "ETB: Draw up to two Heaven Letters from your deck. If none are present, draw one card instead.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "TAKE_NAMED_CARDS",
+        "cardId": "dec13-eden-033",
+        "count": 2,
+        "fromDeck": true,
+        "fallbackDrawCount": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 3,
+    "health": 3
+  },
+  {
+    "id": "core-white-v2-028",
+    "name": "คมดาบแห่งศรัทธา",
+    "nameEn": "Blade of Faith",
+    "type": "INSTANT",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +2/+0 จนจบเทิร์น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 2,
+        "health": 0
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Give a friendly creature +2/+0 until end of turn."
+  },
+  {
+    "id": "core-white-v2-029",
+    "name": "ปีกแห่งการพิทักษ์",
+    "nameEn": "Wings of Protection",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับ Flying จนจบเทิร์น",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "TEMP_BUFF_MINION",
+        "attack": 0,
+        "health": 0,
+        "grantKeywords": [
+          "FLYING"
+        ]
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Give a friendly creature Flying until end of turn."
+  },
+  {
+    "id": "core-white-v2-030",
+    "name": "พรแห่งผู้พิทักษ์",
+    "nameEn": "Guardian’s Blessing",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +0/+4 ถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 4
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Give a friendly creature +0/+4 permanently."
+  },
+  {
+    "id": "core-white-v2-031",
+    "name": "พิพากษาแห่งแสง",
+    "nameEn": "Judgment of Light",
+    "type": "SORCERY",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ทำลายครีเชอร์ทั้งสองฝ่ายที่มี ATK ไม่เกิน 3 ยกเว้น Legendary",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "AFFECT_FILTERED_CREATURES",
+        "scope": "BOTH",
+        "filter": {
+          "maxAttack": 3,
+          "notLegendary": true
+        },
+        "action": {
+          "kind": "DESTROY",
+          "resolveTogether": true
+        }
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Destroy all creatures on both sides with 3 ATK or less, except Legendary."
+  },
+  {
+    "id": "core-white-v2-032",
+    "name": "บาปแห่งการไถ่ถอน",
+    "nameEn": "Sin of Atonement",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "Sin — ห้ามใช้แสงเป็นเวลา 2 เทิร์นของเรา\nJudgment — ฮีโร่เรารับความเสียหาย 4 หน่วย ทะลุเกราะ\nFaith — รับแสง 4 หน่วย",
+    "descriptionEn": "Sin – Do not spend Light for 2 of your turns. Judgment – Your hero takes 4 piercing damage. Faith – Gain 4 Light.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "LIGHT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-033",
+    "name": "พรแห่งคุณธรรม",
+    "nameEn": "Blessing of Virtue",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "Virtue — ภายใน 3 เทิร์นของเรา ฟื้น HP ให้ฮีโร่คู่แข่งรวมอย่างน้อย 3 หน่วย นับเฉพาะ HP ที่ฟื้นจริง\nBlessing — เพิ่มมานาขาวสูงสุด 1 หน่วย",
+    "descriptionEn": "Virtue – Restore at least 3 actual HP to the opponent hero within 3 of your turns. Blessing – Gain 1 max White mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "HEAL_ENEMY"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-034",
+    "name": "ศรัทธาเหนือคำพิพากษา",
+    "nameEn": "Sin of Exhaustion",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "Sin — ห้ามใช้มานาขาวจนเหลือ 0 เป็นเวลา 3 เทิร์นของเรา\nJudgment — ยกเลิกผลของการ์ดนี้ทันที\nFaith — เพิ่มมานาขาวสูงสุด 1 หน่วย",
+    "descriptionEn": "Sin – Do not spend White mana down to zero for 3 of your turns. Judgment – Cancel this effect. Faith – Gain 1 max White mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "MANA"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-035",
+    "name": "คำอธิษฐาน",
+    "nameEn": "Prayer",
+    "type": "SORCERY",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "จั่ว 1 ใบ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Draw one card."
+  },
+  {
+    "id": "core-white-v2-036",
+    "name": "สาส์นจากเบื้องบน",
+    "nameEn": "Message from Above",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ค้นเด็คเรา เลือกครีเชอร์ 1 ใบที่ใช้มานาขาวและมีค่าร่ายรวมไม่เกิน 3 นำขึ้นมือ แล้วสับเด็ค",
+    "descriptionEn": "Search your deck for a creature with White mana costing at most 3. Take it into hand, then shuffle.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PRIVATE",
+        "mode": "WHITE_TUTOR"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-037",
+    "name": "แสงแห่งความหวัง",
+    "nameEn": "Light of Hope",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกการ์ดในมือ 1 ใบ สับกลับเข้าเด็ค แล้วจั่ว 1 ใบ",
+    "descriptionEn": "Choose a card in hand to shuffle into your deck, then draw 1.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PRIVATE",
+        "mode": "WHITE_REPLACE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-038",
+    "name": "สายตาแห่งผู้หยั่งรู้",
+    "nameEn": "Eyes of the Seer",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ดูการ์ด 3 ใบบนสุดของเด็คเรา เลือก 1 ใบขึ้นมือ แล้วสับที่เหลือกลับเข้าเด็ค",
+    "descriptionEn": "Look at the top 3 cards of your deck, choose one to take into hand and shuffle the rest into the deck.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PRIVATE",
+        "mode": "WHITE_TOP_THREE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-039",
+    "name": "รักษาแผลติดเชื้อ",
+    "nameEn": "Purify Infected Wounds",
+    "type": "INSTANT",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกฮีโร่หรือครีเชอร์ฝ่ายเรา 1 เป้าหมาย ล้าง Bleeding, Poison และ Spore ทั้งหมด แล้วฟื้น HP 2 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "bleeding",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "poison",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "spore",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "FRIENDLY",
+    "descriptionEn": "Remove all Bleeding, Poison and Spore from a friendly hero or creature, then heal it for 2."
+  },
+  {
+    "id": "core-white-v2-040",
+    "name": "แสงรักษาสมดุล",
+    "nameEn": "Light of Equilibrium",
+    "type": "INSTANT",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกฮีโร่หรือครีเชอร์ฝ่ายเรา 1 เป้าหมาย ล้าง Wet, Freeze และ Burn ทั้งหมด แล้วฟื้น HP 2 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "wet",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "freeze",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "REMOVE_CREATURE_STATUS",
+        "status": "burn",
+        "amount": "ALL",
+        "allowHero": true
+      },
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "FRIENDLY",
+    "descriptionEn": "Remove all Wet, Freeze and removable Burn from a friendly hero or creature, then heal it for 2."
+  },
+  {
+    "id": "core-white-v2-042",
+    "name": "พรแห่งชีวิต",
+    "nameEn": "Blessing of Life",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ฮีโร่เราฟื้น HP 4 หน่วย",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "HEAL_HERO",
+        "amount": 4
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Heal your hero for 4."
+  },
+  {
+    "id": "core-white-v2-043",
+    "name": "วงแหวนแห่งการคุ้มครอง",
+    "nameEn": "Protective Halo",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ฮีโร่และครีเชอร์ทุกตัวของทั้งสองฝ่ายฟื้น HP ตัวละ 2 หน่วย",
+    "descriptionEn": "Heal both heroes and all creatures on both sides for 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "MASS_HEAL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-044",
+    "name": "กองกำลังผู้พิทักษ์",
+    "nameEn": "Guardian Company",
+    "type": "SORCERY",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "WHITE": 7
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เรียก “ผู้พิทักษ์แห่งแสงรุ่งอรุณ” 2 ตัวลงฝั่งเรา",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-white-025",
+        "count": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Summon two Sentinels of the First Light."
+  },
+  {
+    "id": "core-white-v2-045",
+    "name": "ละอองแห่งแสง",
+    "nameEn": "Motes of Radiance",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เรียก “ละอองแสง” 3 ตัวลงฝั่งเรา แต่ละตัวมีพลัง 1/1",
+    "descriptionEn": "Summon three 1/1 Motes of Light.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-white-058",
+        "count": 3
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-046",
+    "name": "บัญชาแห่งสวรรค์",
+    "nameEn": "Heavenly Command",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว\nSin — ห้ามตัวนั้นโจมตีจนจบเทิร์นถัดไปของคู่แข่ง\nJudgment — หากโจมตี หลังคิดความเสียหายให้ตัวนั้นติด Tap นานขึ้น 1 เทิร์น",
+    "descriptionEn": "Choose an enemy creature. Sin: it must not attack through its next turn. Judgment: If it attacks, after combat tap it for one extra turn.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_ATTACK_SENTENCE"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "core-white-v2-047",
+    "name": "คำสอนแห่งแสง",
+    "nameEn": "Teachings of Light",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "สุ่มเลือก 2 บทที่ต่างกันจาก “คำสอนแห่งแสง” บทที่ 1–4 แล้วสับเข้าเด็คเรา",
+    "descriptionEn": "Randomly shuffle two different chapters into your deck.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "TEACHINGS"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-048",
+    "name": "คำสอนแห่งแสง บทที่ 1",
+    "nameEn": "Teaching of Light, Chapter One",
+    "type": "SORCERY",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "เลือกฮีโร่หรือครีเชอร์ 1 เป้าหมายจากฝ่ายใดก็ได้ ฟื้น HP 2 หน่วย",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "ANY",
+    "descriptionEn": "Heal any hero or creature for 2."
+  },
+  {
+    "id": "core-white-v2-049",
+    "name": "คำสอนแห่งแสง บทที่ 2",
+    "nameEn": "Teaching of Light, Chapter 2",
+    "type": "SORCERY",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ฟื้น HP 2 หน่วยให้ฮีโร่หรือครีเชอร์ 1 เป้าหมายฝ่ายใดก็ได้ หากมีบทที่ 1 ในสุสานเรา ให้ฟื้น 3 หน่วยแทน",
+    "descriptionEn": "Heal any hero or creature for 2 plus the specified bonuses from distinct previous chapters in your graveyard.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "CHAPTER_HEAL"
+      }
+    ],
+    "targetRequirement": "ANY"
+  },
+  {
+    "id": "core-white-v2-050",
+    "name": "คำสอนแห่งแสง บทที่ 3",
+    "nameEn": "Teaching of Light, Chapter 3",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ฟื้น HP 2 หน่วยให้ฮีโร่หรือครีเชอร์ 1 เป้าหมายฝ่ายใดก็ได้\nเพิ่มตามบทที่มีในสุสานเรา • บทที่ 1 เพิ่ม 1 • บทที่ 2 เพิ่ม 3",
+    "descriptionEn": "Heal any hero or creature for 2 plus the specified bonuses from distinct previous chapters in your graveyard.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "CHAPTER_HEAL"
+      }
+    ],
+    "targetRequirement": "ANY"
+  },
+  {
+    "id": "core-white-v2-051",
+    "name": "คำสอนแห่งแสง บทที่ 4",
+    "nameEn": "Teaching of Light, Chapter 4",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "ฟื้น HP 2 หน่วยให้ฮีโร่หรือครีเชอร์ 1 เป้าหมายฝ่ายใดก็ได้\nเพิ่มตามบทที่มีในสุสานเรา • บทที่ 1 เพิ่ม 1 • บทที่ 2 และ 3 เพิ่มบทละ 3",
+    "descriptionEn": "Heal any hero or creature for 2 plus the specified bonuses from distinct previous chapters in your graveyard.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "CHAPTER_HEAL"
+      }
+    ],
+    "targetRequirement": "ANY"
+  },
+  {
+    "id": "core-white-v2-070",
+    "name": "ผู้ถือหอกแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Cathedral Spearbearer",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "Oath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ได้รับ Untiring ถาวร\nBroken Oath — ลด ATK และ HP ของตัวนี้อย่างละ 3 ถาวร",
+    "descriptionEn": "Oath: Do not attack for your next three full turns. Fulfilled: Permanent Untiring. Broken: Permanently lose 3 ATK and HP.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 6,
+    "health": 7,
+    "whiteCoreOath": "SPEAR"
+  },
+  {
+    "id": "core-white-v2-079",
+    "name": "พรฉับพลันแห่งวิหาร",
+    "nameEn": "Swift Guardian’s Blessing",
+    "type": "INSTANT",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +0/+3 ถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "BUFF_MINION",
+        "attack": 0,
+        "health": 3
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Give a friendly creature +0/+3 permanently."
+  },
+  {
+    "id": "core-white-v2-080",
+    "name": "คำพิพากษาแห่งผู้บริสุทธิ์",
+    "nameEn": "Judgment of Innocence",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "เลือกทำลายครีเชอร์ศัตรู 1 ตัวที่มี ATK ไม่เกิน ATK สูงสุดของครีเชอร์ฝ่ายเรา",
+    "descriptionEn": "Destroy an enemy creature whose ATK does not exceed the highest ATK on your side.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_RETRIBUTION",
+        "mode": "AT_MOST_HIGHEST"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "atMostOpposingHighestAttack": true
+    }
+  },
+  {
+    "id": "core-white-v2-081",
+    "name": "คำเตือนจากเหล่าผู้ศรัทธา",
+    "nameEn": "Warning of the Faithful",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "เมื่อเริ่มเทิร์นถัดไปของคู่แข่ง ให้จับตาครีเชอร์ของเขาที่มี ATK สูงสุดทุกตัว\nSin — ห้ามตัวเหล่านั้นโจมตีหรือ Tap เพื่อใช้ความสามารถในเทิร์นนั้น\nJudgment — ครั้งแรกที่แต่ละตัวฝ่าฝืน ตัวนั้นรับความเสียหาย 4 หน่วยทันที\nFaith — หากไม่มีตัวใดฝ่าฝืน ฮีโร่คู่แข่งฟื้น HP 2 หน่วย",
+    "descriptionEn": "At the start of the opponent next turn, mark all their highest-ATK creatures. Sin: they must not attack or Tap to activate. Judgment: deal 4 damage to each on its first violation. Faith: if none violate, heal their hero for 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "WATCH_HIGH"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-082",
+    "name": "ศรัทธาในสวนสวรรค์",
+    "nameEn": "Sin of Battle",
+    "type": "SORCERY",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "Sin — ฝ่ายเราห้ามโจมตีในเทิร์นนี้ และห้ามบล็อกจนจบเทิร์นถัดไปของคู่แข่ง\nJudgment — ครีเชอร์ฝ่ายเราทุกตัวรับความเสียหาย 4 หน่วยทันที\nFaith — เมื่อเริ่มเทิร์นหน้าของเรา ทำความเสียหาย 4 หน่วยแก่ครีเชอร์ศัตรูทุกตัว",
+    "descriptionEn": "Sin – Do not attack this turn or block on the opponent next turn. Judgment – Deal 4 damage to each of your creatures. Faith – At the start of your next turn, deal 4 to each enemy creature.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "NO_COMBAT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-083",
+    "name": "บททดสอบแห่งความศรัทธา",
+    "nameEn": "Trial of Faith",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "เรียก “นักบวช” 0/6 หนึ่งตัว หากตัวนั้นอยู่ในสนามต่อเนื่องครบ 2 เทิร์นของเรา ให้เพิ่มมานาขาวสูงสุด 1 หน่วย และรับมานาขาวเพิ่ม 1 หน่วยเฉพาะเทิร์นที่สำเร็จ",
+    "descriptionEn": "Summon a Priest 0/6. If it survives continuously for two of your turns, gain 1 max White mana and 1 White mana in that turn.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "PRIEST_TRIAL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-086",
+    "name": "แบ่งปันแห่งแสง",
+    "nameEn": "Sharing the Light",
+    "type": "SORCERY",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "จั่ว 3 ใบ แล้วเลือก 1 ใบจากที่จั่วให้คู่แข่ง",
+    "descriptionEn": "Draw 3 cards, then choose one of those drawn cards to give the opponent.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PRIVATE",
+        "mode": "WHITE_GIVE_DRAW"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-090",
+    "name": "โบสถ์แห่งแสง",
+    "nameEn": "Church of Light",
+    "type": "FIELD",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "Tap และจ่ายแสง 4 หน่วย — ครีเชอร์ฝ่ายเราทุกตัวฟื้น HP 1 หน่วย\nOath • เทิร์นละครั้ง ไม่ต้อง Tap — ห้ามครีเชอร์ฝ่ายเราทุกตัวที่มี ATK สูงสุดตอนเริ่ม Oath โจมตีจนจบเทิร์นนี้\nสำเร็จ — ตัวที่มี ATK ต่ำสุดฝ่ายเราได้ +1/+0 ถาวรและฟื้น HP 2 หน่วย หากเสมอให้สุ่ม 1 ตัว\nBroken Oath — ลด ATK ของครีเชอร์ฝ่ายเราทุกตัวลง 1 ถาวร",
+    "descriptionEn": "Tap and spend 4 Light: restore 1 HP to all friendly creatures. Oath once per turn without Tap: your creatures sharing highest ATK must not attack this turn. Success: a random friendly creature tied for lowest ATK permanently gains +1/+0 and heals 2. Broken Oath: all friendly creatures permanently lose 1 ATK.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "fieldBiome": "SANCTUARY",
+    "activatedAbility": {
+      "id": "white-church-heal",
+      "name": "ฟื้นฟูด้วยแสง",
+      "description": "จ่ายแสง 4 และ Tap: ฮีลครีเชอร์เราทุกตัว 1",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "graveResourceCost": {
+        "color": "WHITE",
+        "amount": 4
+      },
+      "fieldUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "HEAL_ALL_FRIENDLY_CREATURES",
+          "amount": 1
+        }
+      ]
+    },
+    "secondaryActivatedAbility": {
+      "id": "white-church-oath",
+      "name": "ปฏิญาณแห่งแสง",
+      "description": "Oath: งดโจมตีด้วยครีเชอร์ ATK สูงสุดของเรา",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "fieldUsesPerTurn": 1,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "WHITE_CORE_PACT",
+          "kind": "CHURCH_OATH"
+        }
+      ]
+    }
+  },
+  {
+    "id": "core-white-v2-091",
+    "name": "น้ำพุแห่งการฟื้นคืน",
+    "nameEn": "Fountain of Restoration",
+    "type": "SORCERY",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวฟื้น HP 3 หน่วย หากเรามี Field ขาวล้วน ให้ฟื้นตัวละ 5 หน่วยแทน",
+    "descriptionEn": "Heal all friendly creatures for 3, or 5 if you control a mono-White Field.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "FIELD_HEAL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-093",
+    "name": "เรียกคืนจากแสงนิรันดร์",
+    "nameEn": "Recall from Eternal Light",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "เลือกการ์ดครีเชอร์ Common หรือ Rare ในสุสานเรา 1 ใบ สับกลับเข้าเด็คเรา",
+    "descriptionEn": "Choose one Common or Rare creature card from your graveyard and shuffle it into your deck.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PRIVATE",
+        "mode": "WHITE_GRAVE_RETURN"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-095",
+    "name": "ประกาศิตแห่งแสง",
+    "nameEn": "Edict of Light",
+    "type": "SORCERY",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "มอบ Vulnerable 1 ชั้นให้ครีเชอร์ศัตรู 1 ตัว ขณะติดสถานะ ตัวนั้นรับความเสียหายเป็น 2 เท่า",
+    "descriptionEn": "Apply 1 Vulnerable to an enemy creature. It takes double damage while Vulnerable.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "APPLY_STATUS",
+        "status": "vulnerable",
+        "amount": 1
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "core-white-v2-096",
+    "name": "พันธสัญญาแห่งความเงียบ",
+    "nameEn": "Covenant of Silence",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "ตรวจแยกแต่ละฝ่ายในเทิร์นถัดไปของตน\nSin — ห้ามจั่วเพิ่มด้วยความสามารถการ์ด การจั่วปกติยังทำได้\nJudgment — เมื่อฝ่าฝืนครั้งแรกในเทิร์นนั้น ให้สุ่มทิ้ง 1 ใบ และฮีโร่ฝ่ายนั้นรับความเสียหาย 3 หน่วย\nFaith — สุ่มรับ 2 ใบจากสีที่มีมานาเหลือมากที่สุด หากเสมอให้สุ่ม 1 สี เลือกเฉพาะ Common หรือ Rare ค่าร่ายไม่เกิน 4 ที่ไม่ใช่โทเคน",
+    "descriptionEn": "Each player on their next turn: Sin – no additional draws from card abilities. Judgment – first violation randomly discards one card and deals 3 damage to that player hero. Faith – receive two random collectible Common or Rare cards costing 4 or less from the color with the most remaining mana.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "NO_EXTRA_DRAW"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-097",
+    "name": "พระพรแห่งผู้มีเมตตา",
+    "nameEn": "Blessing of the Merciful",
+    "type": "SORCERY",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "ฟื้น HP ให้ฮีโร่คู่แข่ง 4 หน่วย\nVirtue — จนจบเทิร์นถัดไปของคู่แข่ง อย่าทำความเสียหายถึง HP ฮีโร่ของเขา ไม่นับส่วนที่เกราะรับหรือที่คู่แข่งทำเอง\nBlessing — สุ่มเปิด 3 ใบจากเด็คเรา เลือก 1 ใบขึ้นมือ",
+    "descriptionEn": "Heal the opponent hero 4 HP. Virtue: Until the end of the opponent next turn, do not damage their hero HP; armor damage and their own self-damage do not count. Blessing: Reveal 3 random cards from your deck and choose one to take.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "NO_ENEMY_HERO_HP"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-098",
+    "name": "นักบวช",
+    "nameEn": "Priest",
+    "type": "CREATURE",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "RARE",
+    "cardSet": "STANDARD",
+    "description": "เมื่อเริ่มเทิร์นคู่แข่ง สุ่มฮีโร่หรือครีเชอร์ 1 เป้าหมายจากทั้งสองฝ่าย ฟื้น HP 2 หน่วย สุ่มโดนตัวที่ HP เต็มได้",
+    "descriptionEn": "At the start of the opponent turn, heal a random hero or creature on either side for 2 HP. Full-health targets are eligible.",
+    "keywords": [],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 0,
+    "health": 6
+  },
+  {
+    "id": "core-white-v2-115",
+    "name": "ผู้บัญชาการแห่งคำสัตย์ของวิหารศักดิ์สิทธิ์",
+    "nameEn": "Commander of the Holy Oath",
+    "type": "CREATURE",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "WHITE": 10
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "Vigilance\nเมื่อครีเชอร์ฝ่ายเรารักษา Oath สำเร็จ เลือกครีเชอร์ฝ่ายเราอีก 1 ตัว ให้ +1/+1 ถาวร สูงสุด 2 ครั้งต่อเทิร์น\nทุกครั้งที่ครีเชอร์ฝ่ายเราผิด Oath ตัวนี้รับความเสียหาย 2 หน่วย",
+    "descriptionEn": "Vigilance. When a friendly creature fulfills an Oath, choose another friendly creature to get permanent +1/+1, up to twice per turn. Whenever a friendly Oath breaks, this takes 2 damage.",
+    "keywords": [
+      "VIGILANCE"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 4,
+    "health": 6
+  },
+  {
+    "id": "core-white-v2-116",
+    "name": "ผู้รับฟังคำสวดแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Listener of Cathedral Prayers",
+    "type": "CREATURE",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "Flying • กลางคืน เสีย Flying\nเมื่อลงสนาม คู่แข่งเลือก Virtue ให้เราทำ 1 ข้อ\n① ฟื้น HP ฮีโร่คู่แข่งจริงรวม 12 หน่วยภายใน 3 เทิร์นของคู่แข่ง\n② งดจั่วเพิ่ม 2 เทิร์นของเรา ยังจั่วตามปกติและรับการ์ดขึ้นมือได้\n③ ไม่ทำความเสียหายถึง HP ฮีโร่คู่แข่ง 2 เทิร์นของเรา ไม่นับเกราะหรือความเสียหายที่คู่แข่งทำเอง\nBlessing — ตัวนี้ได้ +4/+4 และ Vigilance ถาวร",
+    "descriptionEn": "Flying; loses Flying at night. ETB: Opponent chooses one Virtue: restore 12 actual HP to their hero within 3 opponent turns; no extra draws for 2 of your turns; or no damage to their hero HP for 2 of your turns. Blessing: this creature permanently gains +4/+4 and Vigilance.",
+    "keywords": [
+      "FLYING",
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_MODE",
+        "mode": "VIRTUE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 3,
+    "whiteGroundedAtNight": true
+  },
+  {
+    "id": "core-white-v2-117",
+    "name": "สภาแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Sacred Cathedral Council",
+    "type": "CREATURE",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "Vigilance\nเมื่อลงสนาม ครีเชอร์ขาวล้วนตัวอื่นฝ่ายเราทุกตัวได้ +0/+2 ถาวร ตัวที่ลงมาภายหลังก็ได้โบนัสนี้ครั้งเดียวเช่นกัน",
+    "descriptionEn": "Vigilance. ETB: Each other mono-White friendly creature permanently gains +0/+2. Mono-White creatures that enter later gain this bonus once.",
+    "keywords": [
+      "VIGILANCE",
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "COUNCIL"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 3,
+    "health": 5
+  },
+  {
+    "id": "core-white-v2-118",
+    "name": "เฒ่าผู้อาวุโสแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Elder of the Sacred Cathedral",
+    "type": "CREATURE",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "เมื่อลงสนาม นำ “วิหารศักดิ์สิทธิ์แห่งแสง” จากเด็คเราขึ้นมือ 1 ใบ ลดค่าร่ายใบนั้น 2 หน่วย หากไม่มีในเด็ค ให้เพิ่ม 1 ใบเข้าเด็คแทนโดยไม่นำขึ้นมือ",
+    "descriptionEn": "ETB: Draw Sacred Cathedral of Light from your deck and reduce its White cost by 2. If absent, shuffle one into the deck instead.",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_SUPPORT",
+        "mode": "CATHEDRAL_SEARCH"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 3,
+    "health": 4
+  },
+  {
+    "id": "core-white-v2-126",
+    "name": "คำสาบานของกองทัพผู้รับใช้แสงสว่าง",
+    "nameEn": "Oath of the Army of Light",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "เลือกครีเชอร์ฝ่ายเราที่ไม่มี Oath ได้สูงสุด 3 ตัว ตรวจแยกแต่ละตัว\nOath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ตัวนั้นได้ +3/+3 ถาวร\nBroken Oath — ตัวที่โจมตีรับความเสียหาย 2 หน่วย\nถ้าสำเร็จครบ 3 ตัว ทั้งสามได้ Vigilance ถาวรและล้างสถานะผิดปกติทันที ตัวที่ออกจากสนามก่อนครบกำหนดไม่นับ",
+    "descriptionEn": "Choose up to 3 friendly creatures with no Oath. They must not attack for your next three turns. Fulfilled: +3/+3 permanently. Broken: takes 2 damage. If 3 fulfill, they also gain Vigilance permanently and clear negative statuses.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "multiCreatureTargets": {
+      "min": 1,
+      "max": 3,
+      "effects": [
+        {
+          "type": "WHITE_CORE_OATH"
+        }
+      ]
+    }
+  },
+  {
+    "id": "core-white-v2-127",
+    "name": "นิ้วแห่งแสงจากสวนสวรรค์",
+    "nameEn": "Finger of Celestial Light",
+    "type": "SORCERY",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "ทำลายครีเชอร์ศัตรูที่ไม่ใช่ Legendary 1 ตัวที่ทำความเสียหายแก่ฮีโร่เราในเทิร์นที่แล้ว แม้เกราะจะรับไว้ทั้งหมด หากตัวนั้นมี ATK ตั้งแต่ 6 ขึ้นไป คู่แข่งจั่ว 1 ใบ",
+    "descriptionEn": "Destroy a non-Legendary enemy creature that dealt damage to your hero last turn, including absorbed armor damage. If its ATK is at least 6, the opponent draws one.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_RETRIBUTION",
+        "mode": "HERO_DAMAGE"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "damagedEnemyHeroLastTurn": true,
+      "notLegendary": true
+    }
+  },
+  {
+    "id": "core-white-v2-128",
+    "name": "วันสิ้นสุดแห่งผู้รุกราน",
+    "nameEn": "End of the Invaders",
+    "type": "SORCERY",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "WHITE": 7
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "ทำลายครีเชอร์ศัตรูทุกตัวที่ประกาศโจมตีในเทิร์นล่าสุดของคู่แข่ง แม้การโจมตีจะถูกบล็อก",
+    "descriptionEn": "Destroy all enemy creatures that declared an attack during the opponent last turn, even if blocked.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_RETRIBUTION",
+        "mode": "ATTACKERS"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-129",
+    "name": "ข้อเสนอจากแสงนิรันดร์",
+    "nameEn": "Offer from Eternal Light",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "สุ่มข้อเสนอ 1 ข้อ คู่แข่งตอบก่อน เราเห็นคำตอบแล้วจึงเลือก หากเราหมดเวลา ให้ตอบตามคู่แข่ง\nถ้าทั้งคู่รับ ให้แต่ละฝ่ายทำตามข้อที่สุ่มได้\n① จั่ว 3 ใบ จากนั้นเก็บ 1 ใบ ทิ้ง 1 ใบ และวางอีก 1 ใบใต้เด็ค\n② จั่ว 3 ใบ เลือก 1 ใบจากที่จั่วให้อีกฝ่าย\n③ จั่ว 4 ใบ สุ่ม 1 ใบจากทั้งมือให้อีกฝ่าย\nข้อ ② และ ③ ส่ง Legendary ไม่ได้ ใบที่ส่งเปลี่ยนเป็นค่าร่ายไร้สีจำนวนเดิม\nถ้ามีผู้ปฏิเสธ ให้ใช้ผลนี้แทนข้อเสนอ หลังจั่ว แต่ละฝ่ายเลือกมานา 1 สี ลดค่าร่ายสีนั้นให้ทุกใบที่อยู่ในมือตอนนั้นจนกว่าจะเล่น\n• ฝ่ายที่รับ จั่ว 2 ใบ ลด 1 หน่วย\n• ฝ่ายที่ปฏิเสธ จั่ว 1 ใบ ลด 2 หน่วย",
+    "descriptionEn": "Randomly choose one of three offers; opponent responds first. Both acceptance: resolve the offered draw-and-choice or transfer on each side. Any rejection: accepting side draws 2 and discounts one chosen mana color by 1; rejecting side draws 1 and discounts by 2, only for cards currently in hand.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_MODE",
+        "mode": "OFFER"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-134",
+    "name": "ดวงวิญญาณจากผู้ล่วงลับ",
+    "nameEn": "Spirit of the Departed",
+    "type": "SORCERY",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "เลือกครีเชอร์ 1 ใบจากสุสานเรา เรียกลงฝั่งเราด้วย ATK 0 และ Wall\nปิดความสามารถเดิมทั้งหมด รวมถึงผลเมื่อลงสนามและเมื่อตาย ตัวนี้ยังรับสถานะใหม่ได้ และจะตายหลังบล็อกครั้งแรก",
+    "descriptionEn": "Choose a creature from your graveyard. Return it as a Spirit with 0 ATK, its printed HP and Wall. Disable all original abilities including ETB, death triggers and auras. It can receive new statuses and dies after its first block.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PRIVATE",
+        "mode": "WHITE_SPIRIT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-137",
+    "name": "ละเว้นผู้อ่อนแอ",
+    "nameEn": "Spare the Weak",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "Virtue — เลือกครีเชอร์ศัตรู 1 ตัวที่มี ATK ต่ำสุด ภายใน 3 เทิร์นของเรา ตัวนั้นต้องได้รับ ATK เพิ่มสะสมอย่างน้อย 3 หน่วยจากฝ่ายใดก็ได้\nBlessing — สุ่มการ์ดครีเชอร์ในมือเรา 3 ใบ ให้ +3/+0 ถาวร",
+    "descriptionEn": "Virtue – Choose an enemy creature with the lowest ATK. It must gain at least 3 total ATK from either side within 3 of your turns. Blessing – Three random creatures in your hand gain +3/+0 permanently.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "BUFF_ENEMY"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "creatureTargetFilter": {
+      "lowestAttackOnSide": true
+    }
+  },
+  {
+    "id": "core-white-v2-138",
+    "name": "บททดสอบแห่งความเมตตา",
+    "nameEn": "Trial of Mercy",
+    "type": "SORCERY",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "EPIC",
+    "cardSet": "STANDARD",
+    "description": "ฟื้น HP ฮีโร่คู่แข่ง 6 หน่วย\nVirtue — งดโจมตีตลอดเทิร์นถัดไปของเรา\nBlessing — สุ่มครีเชอร์ฝ่ายเรา 1 ตัว ให้ +2/+2 ถาวร หากไม่มีครีเชอร์ ให้จั่ว 2 ใบแทน",
+    "descriptionEn": "Restore 6 HP to the enemy hero. Virtue – Do not attack on your next turn. Blessing – A random friendly creature gains +2/+2 permanently; if none, draw 2.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_PACT",
+        "kind": "PEACEFUL_NEXT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-146",
+    "name": "ออเรเลีย มารดาแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Aurelia, Mother of the Sacred Cathedral",
+    "type": "CREATURE",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "cardSet": "STANDARD",
+    "description": "Flying • Lifelink\nเมื่อลงสนาม เพิ่ม HP สูงสุดของฮีโร่เรา 6 หน่วย\nOath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ตัวนี้ได้ +3/+3 ถาวร และเพิ่ม HP สูงสุดของฮีโร่เราอีก 6 หน่วย\nBroken Oath — ตัวนี้เสีย ATK และ HP อย่างละ 6 ถาวร ฮีโร่เราเสีย HP 6 หน่วย\nออร่า • ครีเชอร์ฝ่ายเราที่รักษา Oath สำเร็จได้ +1/+1 เพิ่มถาวร ตัวที่ผิด Oath เสีย ATK และ HP เพิ่มอย่างละ 1 ถาวร",
+    "descriptionEn": "Flying • Lifelink. ETB: Increase your hero maximum HP by 6. Oath: Do not attack for your next three turns. Fulfilled: +3/+3 permanently and increase hero maximum HP by 6. Broken: lose 6 ATK and HP permanently; your hero loses 6 HP. Aura: Friendly fulfilled Oaths grant +1/+1; broken Oaths cause −1/−1.",
+    "keywords": [
+      "FLYING",
+      "LIFELINK",
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_MAX_HP",
+        "amount": 6
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 6,
+    "health": 6,
+    "whiteCoreOath": "AURELIA"
+  },
+  {
+    "id": "core-white-v2-152",
+    "name": "อัสราเอล ผู้ตัดสินสุดท้ายแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Asrael, Final Arbiter of the Sacred Cathedral",
+    "type": "CREATURE",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "WHITE": 18
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "cardSet": "STANDARD",
+    "description": "Flying • Lifelink\nระหว่างบล็อกอัสราเอล ผู้บล็อกแต่ละตัวเสีย ATK ตามระดับของตัวเอง\nCommon −1 • Rare −2 • Epic −3 • Legendary −4",
+    "descriptionEn": "Flying • Lifelink. Creatures blocking Asrael lose ATK according to their rarity during combat: Common −1; Rare −2; Epic −3; Legendary −4.",
+    "keywords": [
+      "FLYING",
+      "LIFELINK"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 10,
+    "health": 8
+  },
+  {
+    "id": "core-white-v2-157",
+    "name": "กวาดล้างบาปแห่งวิหารศักดิ์สิทธิ์",
+    "nameEn": "Purging Sins of the Sacred Cathedral",
+    "type": "SORCERY",
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "WHITE": 18
+      },
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "LEGENDARY",
+    "cardSet": "STANDARD",
+    "description": "แต่ละฝ่ายรวมความเสียหายที่ครีเชอร์และเวทของตนทำมาตลอดเกม แล้วหัก HP ที่ฝ่ายนั้นฟื้นให้ฮีโร่และครีเชอร์ของตนจริงออก ต่ำสุด 0\nนำยอดที่เหลือของแต่ละฝ่ายมาสุ่มยิงครีเชอร์ฝั่งตนเองทีละ 1 หน่วย หยุดเมื่อไม่มีครีเชอร์เหลือ",
+    "descriptionEn": "For each side, total actual HP damage done by their creatures and spells minus actual HP restored to their own side, minimum 0. Deal that much damage in random 1-point shots to their own creatures, stopping when none remain.",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [
+      {
+        "type": "WHITE_CORE_FINAL_JUDGMENT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "core-white-v2-spirit-form",
+    "name": "ดวงวิญญาณผู้ล่วงลับ",
+    "nameEn": "Departed Spirit",
+    "type": "CREATURE",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "rarity": "COMMON",
+    "cardSet": "STANDARD",
+    "description": "Wall • ความสามารถเดิมทั้งหมดไม่ทำงาน ตายหลังบล็อกครั้งแรก",
+    "descriptionEn": "Wall. Original abilities disabled; dies after first block.",
+    "keywords": [
+      "WALL"
+    ],
+    "collectible": false,
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 0,
+    "health": 1
+  }
+]

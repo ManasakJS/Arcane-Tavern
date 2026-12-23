@@ -634,6 +634,11 @@ export const GameBoard: React.FC = () => {
               </div>
             )}
             {(['player','ai'] as const).map(side=>{const w7=state.players[side].w7;return w7?<div key={side} role="status" aria-label={side==='player'?'Faith and Ring':'Opponent Faith and Ring'} className="rounded-lg bg-slate-950/95 border border-amber-400/70 px-2 py-0.5 text-[11px] font-bold text-amber-100"><span>{side==='ai'?'⚔ ':''}Faith {w7.faith}/10</span><span className="ml-2 text-sky-200">Ring {w7.ring}/7</span></div>:null;})}
+            {(['player','ai'] as const).flatMap(side=>(state.players[side].coreWhitePacts??[]).map((pact,index)=>{
+              const turns=Math.max(0,Math.floor((pact.throughTurn-state.turnNumber)/2)+1);
+              const text=pact.kind==='VIRTUE_HEAL'?t('Virtue: ฮีลคู่แข่ง','Virtue: heal enemy')+' '+pact.progress+'/12':pact.kind==='VIRTUE_DRAW'?t('Virtue: งดจั่วเพิ่ม','Virtue: no extra draws'):pact.kind==='VIRTUE_DAMAGE'?t('Virtue: งดทำดาเมจฮีโร่','Virtue: no hero HP damage'):pact.kind==='HEAL_ENEMY'?t('Virtue: ฮีลคู่แข่ง','Virtue: heal enemy')+' '+pact.progress+'/3':pact.kind==='LIGHT'?t('Sin: ห้ามใช้แสง','Sin: no Light spend'):pact.kind==='BUFF_ENEMY'?t('Virtue: เพิ่ม ATK ศัตรู','Virtue: raise enemy ATK')+' '+pact.progress+'/3':pact.kind==='PEACEFUL_NEXT'?t('Virtue: งดโจมตีเทิร์นหน้า','Virtue: no attack next turn'):pact.kind==='PEACE_WARD'?t('Sin: งดโจมตี','Sin: no attack'):pact.kind==='NO_ENEMY_HERO_HP'?t('Virtue: ไม่ทำดาเมจฮีโร่','Virtue: no hero HP damage'):pact.kind==='CHURCH_OATH'?t('Oath: งดโจมตี ATK สูงสุด','Oath: highest ATK no attack'):pact.kind==='NO_EXTRA_DRAW'?t('Sin: ห้ามจั่วเพิ่ม','Sin: no extra draws'):pact.kind==='WATCH_HIGH'?t('Sin: จับตา ATK สูงสุด','Sin: watch highest ATK'):pact.kind==='NO_COMBAT'?t('Sin: งดโจมตีและบล็อก','Sin: no attack or block'):t('Sin: ห้ามมานาขาวหมด','Sin: keep White mana');
+              return <div key={side+'-'+pact.sourceId+'-'+index} role="status" title={text+' · '+turns+'T'} className="rounded-lg bg-slate-950/95 border border-amber-400/70 px-2 py-0.5 text-[10px] font-bold text-amber-100">{side==='ai'?'⚔ ':''}{text} · {turns}T</div>;
+            }))}
             {/* Day / Night Sun/Moon Badge */}
             <div
               title={

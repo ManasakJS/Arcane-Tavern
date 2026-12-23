@@ -12,7 +12,7 @@ const combos = {
   variant_green_venom: ['venomfang_stalker', 'dec13-green-004'],
   variant_red_forgedeath: ['gbr-v2-red-085', 'gbr-v2-red-073', 'gbr-v2-red-104', 'gbr-v2-red-110'],
   variant_yellow_artillery: ['glo-pdf-yel-execution', 'glo-pdf-yel-catapult-crew', 'glo-pdf-yel-war-prep'],
-  variant_white_cleanse: ['dec11-white-019', 'dec11-white-006', 'dec11-white-030'],
+  variant_white_cleanse: ['dec11-white-019', 'dec11-white-062', 'dec11-white-063', 'dec11-white-031'],
   yellow_deck: ['golden_citadel_field', 'dec12-yellow-035'],
   variant_black_pestilence: ['dec12-black-042', 'dec12-black-012', 'dec12-black-024', 'dec12-black-022', 'dec12-black-014', 'black-v2-103'],
   variant_black_manor: ['dec12-black-044', 'manor-v2-025', 'dec12-black-051', 'manor-v2-009', 'dec12-black-086', 'dec13-purple-001'],
@@ -20,11 +20,11 @@ const combos = {
   variant_black_green_bloodtrail: ['glo-grn-002', 'dec12-black-020', 'ccr-green-085', 'ccr-green-149'],
   variant_blue_black_frozen_rites: ['dec11-blue-014', 'dec11-blue-015', 'ccr-black-075', 'dec12-black-022'],
   variant_yellow_black_skeletal_bastion: ['ex-multi-003', 'glo-yel-003', 'glo-ctl-yel-05', 'ccr-black-058', 'dec12-black-022'],
-  variant_white_black_lifedrain: ['ccr-black-018', 'dec12-black-017', 'ex-multi-026', 'dec11-white-007', 'dec12-black-020'],
+  variant_white_black_lifedrain: ['ccr-black-018', 'dec12-black-017', 'dec11-white-007', 'dec12-black-020', 'core-white-v2-080'],
   variant_gray_phasing: ['ex-gray-014', 'dec12-gray-003', 'dec12-gray-008', 'dec12-gray-022', 'ex-gray-027'],
   variant_blue_green_bulwark: ['ancient_treant_wall', 'ccr-blue-073', 'dec11-blue-058'],
   variant_green_white_tall: ['ex-multi-023', 'glo-grn-029', 'stampede_rhino'],
-  variant_yellow_white_walls: ['glo-ctl-yel-05', 'ex-white-006', 'dec11-white-039'],
+  variant_yellow_white_walls: ['glo-ctl-yel-05', 'dec11-white-038', 'dec11-white-039', 'dec11-white-055'],
   variant_blue_gray_snowball: ['dec11-blue-060', 'dec11-blue-011', 'dec11-blue-043'],
 } as const;
 

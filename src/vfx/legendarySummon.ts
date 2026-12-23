@@ -29,6 +29,8 @@ type TimeAccent = Readonly<{
 // Authored using the existing, locally baked Effekseer atlases. Each Gray
 // Legend uses a different clock/ward profile without adding a plugin runtime.
 const timeAccents: Readonly<Partial<Record<string, TimeAccent>>> = {
+  'core-white-v2-146': {layer:'ward',start:.08,length:1.70,width:3.2,height:2.2,y:.45,rotation:0,opacity:.88},
+  'core-white-v2-152': {layer:'steel',start:.05,length:1.65,width:3.0,height:2.3,y:.48,rotation:.10,opacity:.91},
   'gbr-v2-blue-151': {layer:'grain-tide',start:.01,length:1.75,width:3.6,height:2.0,y:.45,rotation:.06,opacity:.86},
   'gbr-v2-blue-154': {layer:'grain-crystal',start:.08,length:1.60,width:2.6,height:2.2,y:.54,rotation:-.14,opacity:.90},
   'gbr-v2-red-124': {layer:'steel',start:.04,length:1.58,width:3.1,height:2.2,y:.45,rotation:0,opacity:.87},
@@ -85,9 +87,10 @@ export function getLegendarySummon(cardId: string) {
   const w7Legendary=/^w7-white-0(?:10|20|30|40)$/.test(cardId);
   const blackV2Legendary=cardId==='black-v2-158'||cardId==='manor-v2-005';
   const gbrV2Legendary=/^gbr-v2-(blue-(151|154)|red-(124|125|126))$/.test(cardId);
-  const greenDissolve=gbrV2Legendary||w7Legendary||blackV2Legendary||cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
+  const whiteCoreLegendary=/^core-white-v2-(146|152)$/.test(cardId);
+  const greenDissolve=whiteCoreLegendary||gbrV2Legendary||w7Legendary||blackV2Legendary||cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
-  return { ...(gbrV2Legendary||w7Legendary||blackV2Legendary||baseSummonId(cardId)==='dec11-blue-038')&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
+  return { ...(whiteCoreLegendary||gbrV2Legendary||w7Legendary||blackV2Legendary||baseSummonId(cardId)==='dec11-blue-038')&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
     nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;

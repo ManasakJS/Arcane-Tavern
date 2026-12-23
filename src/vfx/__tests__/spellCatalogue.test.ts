@@ -130,6 +130,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if(redRow===77)redPlayer.hero.armor=8;
   if(redRow===111)redPlayer.graveyard=redGrave('gbr-v2-red-051',7);
   if([104,109,110].includes(redRow))redPlayer.field={cardId:'gbr-v2-red-085',instanceId:'red-fixture-field',ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false};
+  if(card.id==='core-white-v2-127')state.players.ai.coreWhiteLastHeroDamage={turn:state.turnNumber-1,ids:state.players.ai.board.filter(m=>m!==null).map(m=>m.instanceId)};
+  if(card.id==='core-white-v2-128')state.players.ai.coreWhiteLastAttackers={turn:state.turnNumber-1,ids:state.players.ai.board.filter(m=>m!==null).map(m=>m.instanceId)};
   prepareManorV2Practice(state,card);
   return state;
 }

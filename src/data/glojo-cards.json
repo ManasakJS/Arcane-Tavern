@@ -6629,16 +6629,16 @@
     "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 1
+        "WHITE": 3
       },
-      "generic": 2
+      "generic": 0
     },
     "color": "WHITE",
     "colors": [
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "จั่ว 2 ใบ แล้วฟื้นพลังชีวิตฮีโร่ฝ่ายเรา 2 แต้ม",
+    "description": "จั่ว 1 ใบ หากฮีโร่หรือครีเชอร์ฝ่ายใดก็ได้ฟื้น HP จริงแล้วในเทิร์นนี้ ให้จั่วเพิ่ม 1 ใบ",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -6651,14 +6651,10 @@
     "keywords": [],
     "effects": [
       {
-        "type": "DRAW_CARDS",
-        "count": 2
-      },
-      {
-        "type": "HEAL_HERO",
-        "amount": 2
+        "type": "WHITE_CORE_HEAL_DRAW"
       }
-    ]
+    ],
+    "descriptionEn": "Draw 1. If any hero or creature actually recovered HP this turn, draw 1 more."
   },
   {
     "id": "glo-dr-06",
