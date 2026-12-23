@@ -1,3 +1,4 @@
+import {FOREST_WRATH_ID,warmForestWrath} from '@/vfx/forestWrath';
 import { drawHeroicKnightOath, HEROIC_KNIGHT_DURATION, HEROIC_KNIGHT_ID, knightOathLayout } from '@/vfx/heroicKnightOath';
 import {drawRoyal,type RoyalFx} from './skeletonKingFx';
 import {TIME_DRAGON} from './grayTimeIds';
@@ -175,6 +176,7 @@ export function VfxCanvas() {
       if(!document.hidden&&hand?.some(card=>card.cardId===INFERNAL_PILLARS_ID))warmInfernalPillar();
       if(!document.hidden&&hand?.some(card=>card.cardId===HELL_SUN_ID))warmHellSun();
       if(!document.hidden&&hand?.some(card=>card.cardId===FROSTWATER_ID))warmFrostwaterSwords();
+      if(!document.hidden&&hand?.some(card=>card.cardId===FOREST_WRATH_ID))warmForestWrath();
       if(!document.hidden&&hand?.some(card=>card.cardId===HEDGEHOG_HAVEN_ID))warmHedgehogHaven();
       if(!document.hidden&&hand?.some(card=>card.cardId===ANCIENT_GROVE_ID))warmAncientGrove();
       if(!document.hidden&&hand?.some(card=>card.cardId===ANIMAL_BARROW_ID))warmAnimalBarrow();
@@ -214,6 +216,7 @@ export function VfxCanvas() {
         if(cues.some(cue=>cue.cinematic==='solarWall'))warmSolarWall();
         if(cues.some(cue=>cue.cinematic==='infernalPillar'))warmInfernalPillar();
         if(cues.some(cue=>cue.cinematic==='hellSun'))warmHellSun();
+        if(cues.some(cue=>cue.cinematic==='forestWrath'))warmForestWrath();
         if(cues.some(cue=>cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'))warmHedgehogHaven();
         if(cues.some(cue=>cue.cinematic==='ancientGrove'))warmAncientGrove();
         if(cues.some(cue=>cue.cinematic==='animalBarrow'))warmAnimalBarrow();
@@ -232,7 +235,7 @@ export function VfxCanvas() {
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration')continue;
+            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'||cue.cinematic==='forestWrath')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
@@ -541,7 +544,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' ? Math.min(1600, rawLifetime) : rawLifetime;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':

@@ -1,3 +1,4 @@
+import {FOREST_WRATH_ID,WRATH_MS,WRATH_REDUCED_MS,forestWrathResult} from '@/vfx/forestWrath';
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import {w7MichaelChoiceNeeded} from "@/engine/w7Mechanics";
 import { canCastSoulHarvest } from '@/engine/validation';
@@ -2184,6 +2185,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SCHEDULED_SPELL_IMPACT':
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if(event.cardId===FOREST_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WRATH_REDUCED_MS:WRATH_MS;}
       if(event.cardId===HEDGEHOG_HAVEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?HAVEN_REDUCED_MS:HAVEN_MS;}
       if(event.cardId===WILD_GATHERING_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WILD_GATHERING_REDUCED_MS:WILD_GATHERING_MS;}
       if(event.cardId===NATURAL_SELECTION_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?NATURAL_SELECTION_REDUCED_MS:NATURAL_SELECTION_MS;}
@@ -3048,6 +3050,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();
                 return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;
               },
+              wrathResult:event.cardId===FOREST_WRATH_ID?forestWrathResult(beforeState,event.playerId,event.instanceId,events)??undefined:undefined,
               havenResult:event.cardId===HEDGEHOG_HAVEN_ID?havenResult(beforeState,finalState,event.playerId,event.instanceId,events)??undefined:undefined,
               naturalSelection:event.cardId===NATURAL_SELECTION_ID?selectionResults(beforeState,finalState,event.playerId,event.instanceId,events):undefined,
               codexHand: newLocalCodices.length ? () => newLocalCodices.flatMap(({instanceId,tier})=>{
