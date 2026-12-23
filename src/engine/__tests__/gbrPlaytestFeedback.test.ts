@@ -17,6 +17,7 @@ it('Solar Foundry explodes on redirected Burn reaching 10, once only',()=>{
  applyStatus(s,'ai',{kind:'HERO',playerId:'player'},'burn',1,e);
  expect(s.players.player.field).toBeNull();
  expect(s.players.player.graveyard.filter(c=>c.cardId===id(136))).toHaveLength(1);
+ expect(e.filter(event=>event.type==='FINAL_TRIGGER_FIRED'&&event.cardId===id(136))).toHaveLength(1);
  expect(s.players.player.hero.hp).toBe(20);expect(s.players.ai.hero.hp).toBe(40);
  expect(s.players.player.board[0]!.health).toBe(10);expect(s.players.ai.board[0]!.health).toBe(10);
  applyStatus(s,'ai',{kind:'HERO',playerId:'player'},'burn',1,e);

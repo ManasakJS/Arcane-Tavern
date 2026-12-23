@@ -19,7 +19,7 @@ import {addInfection} from './sporeCycle';
 import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates, isBatchNineGrave, isBatchNineHand, printedCost } from './batchNineChoices';
 import { canCastSoulHarvest } from './validation';
 import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} from './grayTimeWave';
-import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
+import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFieldLeaves,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
 import {recordPermanentExile} from './grayTimeline';
 import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
 import { ONE_HEADED_HYDRA, syncHydraQueenForms,hasHydraQueenAura,hydraAuraCandidates } from './greenHydraQueen';
@@ -958,8 +958,7 @@ function handlePlayCard(
     if (oldField) {
       leaveFrostAcademy(draft,action.playerId,oldField,events);
       player.field=null;
-      const oldEmberDef=findCardDef(oldField.cardId);
-      if(oldEmberDef?.finalTrigger?.some(e=>e.type==='RED_EMBER'))resolveEffects(draft,action.playerId,oldEmberDef,oldField.instanceId,undefined,events,0,oldEmberDef.finalTrigger);
+      emberFieldLeaves(draft,action.playerId,oldField,events);
       const oldDef = findCardDef(oldField.cardId);
       if (oldDef) {
         addCardToGraveyard(

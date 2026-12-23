@@ -119,7 +119,10 @@ export function emberOverheatEffects(s:GameState,owner:PlayerId,c:CardDefinition
 }
 export function emberFieldLeaves(s:GameState,owner:PlayerId,f:NonNullable<GameState['players'][PlayerId]['field']>,events:GameEvent[]){
   const def=findCardDef(f.cardId);
-  if(def?.finalTrigger?.some(e=>e.type==='RED_EMBER'))resolveEffects(s,owner,def,f.instanceId,undefined,events,0,def.finalTrigger);
+  if(def?.finalTrigger?.some(e=>e.type==='RED_EMBER')){
+    events.push({id:allocEventId(s),type:'FINAL_TRIGGER_FIRED',playerId:owner,sourceInstanceId:f.instanceId,cardId:def.id});
+    resolveEffects(s,owner,def,f.instanceId,undefined,events,0,def.finalTrigger);
+  }
 }
 export function emberStartTurn(s:GameState,owner:PlayerId,events:GameEvent[]){
   gbrRedStartTurn(s,owner,events);
@@ -260,7 +263,7 @@ export function resolveEmber(s:GameState,owner:PlayerId,c:CardDefinition,source:
         const f=s.players[side].field;if(!f)continue;
         leaveFrostAcademy(s,side,f,events);
         const d=getCardDef(f.cardId);s.players[side].field=null;
-        if(d.finalTrigger?.some(e=>e.type==='RED_EMBER'))resolveEffects(s,side,d,f.instanceId,undefined,events,0,d.finalTrigger);
+        emberFieldLeaves(s,side,f,events);
         addCardToGraveyard(s,side,{cardId:f.cardId,instanceId:f.instanceId},events,d.collectible);
       }
       b(heroes(owner),2);b(heroes(opponent),2);emberLoseHP(s,owner,5,events);return;

@@ -2466,7 +2466,7 @@
     "activatedAbility": {
       "id": "gbr-v2-red-085-ability",
       "name": "Three-Furnace Works",
-      "description": "Twice per turn: spend 4 Flame. Randomly select a previously unused pattern (slots 1,4,7; 1,2,6,7; 3,4,5), give each creature there 1 Burn, and deal 1 damage to your hero a random 0–3/1–4/0–3 times. Refresh next turn.",
+      "description": "จ่ายทรัพยากรแดง 4 (2 ครั้ง/เทิร์น): สุ่มรูปแบบที่ยังไม่ใช้ในเทิร์นนี้ มอบ Burn 1 ให้ครีเชอร์ทั้งสองฝ่ายในช่องที่ระบุ และฮีโร่เรารับ 1 ดาเมจแบบสุ่ม:\n• 1,4,7: 0–3 ครั้ง\n• 1,2,6,7: 1–4 ครั้ง\n• 3,4,5: 0–3 ครั้ง",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2557,7 +2557,7 @@
     "activatedAbility": {
       "id": "gbr-v2-red-091-ability",
       "name": "Volcano Forgemaster",
-      "description": "Once per turn, Tap: Gain 1 Lava-Forged Armor.",
+      "description": "Tap (1 ครั้ง/เทิร์น): รับชุดเกราะหลอมลาวา 1 ใบขึ้นมือ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -3486,7 +3486,7 @@
     "activatedAbility": {
       "id": "gbr-v2-red-118-ability",
       "name": "Pandora’s Crucible",
-      "description": "Once per turn, spend 6 Flame to apply 1 Burn to up to 3 different enemy creatures. Final Trigger: Apply 1 Burn to a random character on either side 12 times.",
+      "description": "จ่ายทรัพยากรแดง 6 (1 ครั้ง/เทิร์น): สุ่มศัตรูไม่ซ้ำสูงสุด 3 ตัว ติด Burn 1",
       "cost": {
         "colored": {},
         "generic": 0
@@ -3958,7 +3958,7 @@
     "activatedAbility": {
       "id": "gbr-v2-red-136-ability",
       "name": "Solar Foundry",
-      "description": "Store 3 Burn after granting a random Red ally +4/+4 permanently and Haste, Trample this turn. At 10, this Field explodes.",
+      "description": "Tap: สุ่มครีเชอร์แดงฝ่ายเรา 1 ตัวได้ +4/+4 ถาวร และ Haste/Trample จนจบเทิร์น เพิ่ม Burn บน Field 3 หากครบ 10 ให้ทำลาย Field นี้",
       "cost": {
         "colored": {},
         "generic": 0

@@ -35,7 +35,7 @@
     "activatedAbility": {
       "id": "gbr-blue-buoy",
       "name": "เพิ่มพลังทุ่นน้ำ",
-      "description": "Once per turn: pay 2 Water resources to gain +1/+0 permanently (three uses per creature).",
+      "description": "จ่ายทรัพยากรน้ำ 2: ได้ +1/+0 ถาวร (1 ครั้ง/เทิร์น สูงสุด 3 ครั้ง)",
       "cost": {
         "colored": {},
         "generic": 0
@@ -145,7 +145,7 @@
           "count": 1
         }
       ],
-      "description": "จ่ายทรัพยากรน้ำ 2 หน่วย จั่วการ์ด 1 ใบ"
+      "description": "จ่ายทรัพยากรน้ำ 2: จั่ว 1 ใบ (1 ครั้ง/เทิร์น สูงสุด 3 ครั้ง)"
     },
     "cardSet": "STANDARD"
   },
@@ -1480,7 +1480,7 @@
     "activatedAbility": {
       "id": "aqua_swap",
       "name": "สลับร่างวารี",
-      "description": "Twice per turn: pay 2 Blue mana to swap the attack and health of a friendly creature.",
+      "description": "จ่าย Mana ฟ้า 2: สลับ ATK/HP ครีเชอร์ฝ่ายเรา 1 ตัว (2 ครั้ง/เทิร์น)",
       "cost": {
         "colored": {
           "BLUE": 2
@@ -1584,7 +1584,7 @@
     "activatedAbility": {
       "id": "ex-blue-art",
       "name": "ค้นหาสัมภาระ",
-      "description": "Once per turn: pay 3 Blue mana to draw a card.",
+      "description": "จ่าย Mana ฟ้า 3: จั่ว 1 ใบ (1 ครั้ง/เทิร์น)",
       "cost": {
         "colored": {
           "BLUE": 3
@@ -1639,7 +1639,7 @@
     "activatedAbility": {
       "id": "dec11-blue-047-tap",
       "name": "ระบำมีดวารี",
-      "description": "Tap once per turn: add 3 Water Knives to hand.",
+      "description": "Tap (1 ครั้ง/เทิร์น): รับมีดวารี 3 ใบขึ้นมือ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -1690,7 +1690,7 @@
     "activatedAbility": {
       "id": "frost-dancer-knives",
       "name": "รับมีดเหมันต์",
-      "description": "Tap once per turn: add 1 Frost Knife to hand.",
+      "description": "Tap (1 ครั้ง/เทิร์น): รับมีดเหมันต์ 1 ใบขึ้นมือ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -1887,7 +1887,7 @@
           "type": "SWAP_ATK_HP"
         }
       ],
-      "description": "จ่ายมานาฟ้า 2: สลับ ATK กับ HP ของตัวนี้"
+      "description": "จ่าย Mana ฟ้า 2: สลับ ATK กับ HP ปัจจุบันของตัวนี้ (1 ครั้ง/เทิร์น)"
     },
     "attack": 2,
     "health": 5,
@@ -2241,7 +2241,7 @@
     "activatedAbility": {
       "id": "gbr-blue-tower",
       "name": "กักเก็บมานา",
-      "description": "ETB: raise the Blue mana limit by 1. Tap and pay X Blue mana to store up to 10. Spend reserve on Instants during the opponent turn.",
+      "description": "Tap: จ่าย Mana ฟ้า X เพื่อเก็บไว้ (สูงสุด 10) ใช้ร่าย Instant ในเทิร์นคู่ต่อสู้",
       "cost": {
         "colored": {},
         "generic": 0,
@@ -2913,7 +2913,7 @@
     "activatedAbility": {
       "id": "gbr-blue-water-master",
       "name": "ปรมาจารย์วารี",
-      "description": "Tap: choose create 4 Water Knives or cast up to 4 from hand without paying mana.",
+      "description": "Tap เลือก: รับมีดวารี 4 ใบ หรือร่ายมีดวารีจากมือฟรีสูงสุด 4 ใบ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2962,7 +2962,7 @@
     "activatedAbility": {
       "id": "frost-master-tap",
       "name": "Frost Knife Mastery",
-      "description": "รับหรือร่ายมีดเหมันต์",
+      "description": "Tap เลือก: รับมีดเหมันต์ 2 ใบ หรือร่ายมีดเหมันต์จากมือฟรีสูงสุด 2 ใบ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -3075,7 +3075,7 @@
           "amount": 3
         }
       ],
-      "description": "รับทรัพยากรสีอื่นแบบสุ่ม 3 หน่วย"
+      "description": "Tap (1 ครั้ง/เทิร์น): สุ่มรับทรัพยากรสีอื่น 1 สี จำนวน 3 หน่วย"
     },
     "cardSet": "STANDARD"
   },
@@ -3876,7 +3876,7 @@
     "activatedAbility": {
       "id": "arcane-college",
       "name": "Tap: วิชาอาร์เคน",
-      "description": "เลือกจั่ว หรือเพิ่มเพดานมานาฟ้า",
+      "description": "Tap + Mana ฟ้า 4: เลือกจั่ว 1 ใบหรือเพิ่มขีดจำกัด Max Mana ฟ้า 1",
       "cost": {
         "colored": {
           "BLUE": 4
@@ -4086,7 +4086,7 @@
     "activatedAbility": {
       "id": "dec11-blue-035-tap",
       "name": "มานาอาร์เคน",
-      "description": "Once per turn, no Tap: at night store 18 mana (max 100); by day spend 12 stored to refresh up to 12 Blue mana this turn.",
+      "description": "1 ครั้ง/เทิร์น ไม่ต้อง Tap: กลางคืนเก็บ Mana 18 (สูงสุด 100) / กลางวันใช้ที่เก็บไว้ 12 เพื่อฟื้น Mana ฟ้า 12 ในเทิร์นนี้",
       "cost": {
         "colored": {},
         "generic": 0
@@ -4153,7 +4153,7 @@
           "type": "LEVIATHAN_PICK_PAIR"
         }
       ],
-      "description": "Reach • Tap: จ่ายฟ้า 8 เลือกเวทเลวีอาธาน 1 แบบ / Deep Dive จ่าย 4 เลือก 2 / Abyssal จ่าย 0 รับทั้ง 4 (ใช้ประโยชน์จากการดำน้ำได้ครั้งเดียวต่อการดำ)"
+      "description": "Tap: จ่าย Mana ฟ้า 8 รับเวทเลวีอาธาน 1 จาก 4 แบบ / หลัง Deep Dive จ่าย 4 รับ 2 แบบ / หลัง Abyssal จ่าย 0 รับ 4 แบบ (ใช้ส่วนลดได้ 1 ครั้งต่อการดำ)"
     },
     "diveOptions": [
       "DEEP",
@@ -4199,7 +4199,7 @@
     "activatedAbility": {
       "id": "gbr-blue-xingling",
       "name": "วิชาดาบวารีเหมันต์",
-      "description": "Reach. Immune to Wet and Freeze. Once per turn choose an unused mode: gain two Rare and two Epic qualifying Combo outputs; summon 10 Frostwater Swords (overflow to hand); discard your hand and create two Swords per card discarded; or obtain Cataclysm. After using all four, exile this creature.",
+      "description": "เลือก 1 แบบ/เทิร์น ไม่ซ้ำ ไม่ต้อง Tap:\n• รับ Combo วารี/เหมันต์ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ (ที่ลงไม่ได้ขึ้นมือ)\n• ทิ้งมือทั้งหมด รับดาบ 2 ใบต่อใบที่ทิ้ง\n• รับมหาวิบัติพายุดาบเหมันต์วารี\nใช้ครบ 4 แบบ: ตัวนี้ออกจากเกม",
       "cost": {
         "colored": {},
         "generic": 0
@@ -4443,7 +4443,7 @@
     "activatedAbility": {
       "id": "gbr-blue-school",
       "name": "ฝึกวิชาดาบ",
-      "description": "Hand limit 20. Tap: pay 2 Blue mana and gain 4 Water Knives and 2 Frost Knives; each use increases the next cost by 3 (cap 30) and each quantity by 1 (caps 12 and 6).",
+      "description": "Tap + Mana ฟ้า เริ่ม 2: รับมีดวารี 4 และมีดเหมันต์ 2 ครั้งถัดไปค่าจ่ายเพิ่ม 3 (สูงสุด 30) และมีดเพิ่มอย่างละ 1 (สูงสุดวารี 12/เหมันต์ 6)",
       "cost": {
         "colored": {
           "BLUE": 2
