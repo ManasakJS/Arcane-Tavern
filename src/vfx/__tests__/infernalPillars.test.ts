@@ -3,6 +3,7 @@ import {createCardPractice} from '@/engine/cardPractice';
 import {getCardDef} from '@/engine/cardRegistry';
 import {placeMinionInSlot} from '@/engine/effects';
 import {dispatchAction} from '@/engine/reducer';
+import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import {projectEventsForSeat} from '../../../server/projection';
 import {drawInfernalPillar,planInfernalPillar,INFERNAL_PILLARS_ID,INFERNAL_PILLAR_MS,INFERNAL_PILLAR_REDUCED_MS} from '../infernalPillars';
@@ -34,7 +35,7 @@ describe('Fourteen Infernal Pillars authoritative choreography',()=>{
   expect(marks.map(e=>e.ownerId)).toEqual([...Array(7).fill(first),...Array(7).fill(second)]);
   expect(marks.map(e=>e.index)).toEqual(Array.from({length:14},(_,i)=>i));
   expect(marks.every(e=>e.playerId===caster&&e.instanceId==='inferno')).toBe(true);
-  const hits=r.events.filter(e=>e.type==='DAMAGE_DEALT'&&e.sourceCardId===INFERNAL_PILLARS_ID);
+  const hits=r.events.filter((e):e is Extract<GameEvent,{type:'DAMAGE_DEALT'}>=>e.type==='DAMAGE_DEALT'&&e.sourceCardId===INFERNAL_PILLARS_ID);
   expect(hits).toHaveLength(14);
   for(let i=0;i<14;i++){
    const m=marks[i]!,h=hits[i]!;
