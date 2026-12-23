@@ -401,6 +401,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
       return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
     case 'FATE_SUN_RESOLVED':
       return {...event,playerId:mapPid(event.playerId),guesses:seat==='ai'?{player:event.guesses.ai,ai:event.guesses.player}:{...event.guesses}};
+    case 'MADNESS_INFUSION_RESOLVED':
     case 'SUN_DICE_ROLLED':
     case 'COSMIC_CLOCK_RESET_RESOLVED':
       return {...event,playerId:mapPid(event.playerId)};

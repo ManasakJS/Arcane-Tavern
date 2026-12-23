@@ -2127,17 +2127,30 @@ export function getNightDrainBonus(
  * Resolves a list of CardEffects (either from cardDef.effects, an activated ability,
  * bonusEffects, or finalTrigger).
  */
-function resolveBlackInfusionStage(draft:GameState,owner:PlayerId,stage:number,events:GameEvent[]):boolean {
+function resolveBlackInfusionStage(draft:GameState,owner:PlayerId,sourceId:string,stage:number,events:GameEvent[]):boolean {
   const player=draft.players[owner];
   const candidates=getBoardMinions(player).filter(m=>getEffectiveCreatureStats(draft,m).health>0);
-  if(!candidates.length)return true;
   const amount=stage*2;
-  if(player.hero.hp<=amount)return false;
+  // Public, presentation-only marker precedes the existing HP and buff events.
+  // No additional selection, RNG draw or gameplay state mutation.
+  const marker:Extract<GameEvent,{type:'MADNESS_INFUSION_RESOLVED'}>={
+    id:allocEventId(draft),type:'MADNESS_INFUSION_RESOLVED',playerId:owner,cardId:'black-v2-151',
+    instanceId:sourceId,stage,hpPaid:0,outcome:'empty',buffs:[],
+  };
+  events.push(marker);
+  if(!candidates.length)return true;
+  if(player.hero.hp<=amount){marker.outcome='ended';return false;}
+  const hpBefore=player.hero.hp;
   emberLoseHP(draft,owner,amount,events);
+  marker.hpPaid=hpBefore-player.hero.hp;marker.outcome='paid';
   for(let i=0;i<stage&&candidates.length;i++){
     const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
     const chosen=candidates.splice(roll.value,1)[0]!;
+    const before=events.length;
     buffCreature(draft,chosen,amount,0,true,undefined,events);
+    const actual=events.slice(before).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===chosen.instanceId);
+    if(actual?.type==='MINION_BUFFED'&&actual.attackDelta>0)
+      marker.buffs.push({slot:chosen.slotIndex,amount:actual.attackDelta});
   }
   return true;
 }
@@ -2435,7 +2448,7 @@ export function resolveEffects(
             }
           }
         }else if(mode==='MADNESS_INFUSION'){
-          if(resolveBlackInfusionStage(draft,sourcePlayerId,1,events))
+          if(resolveBlackInfusionStage(draft,sourcePlayerId,sourceInstanceId,1,events))
             (player.blackMadnessInfusions??=[]).push({sourceId:sourceInstanceId,stage:2});
         }else if(mode==='BLOOD_ARMY'){
           const slots=getFreeBoardSlots(player).slice(0,7);
@@ -6858,7 +6871,7 @@ export function startTurn(
   if(updatedPlayer.blackMadnessInfusions?.length){
     const due=updatedPlayer.blackMadnessInfusions;
     delete updatedPlayer.blackMadnessInfusions;
-    for(const entry of due)if(resolveBlackInfusionStage(draft,playerId,entry.stage,events)&&entry.stage<3)
+    for(const entry of due)if(resolveBlackInfusionStage(draft,playerId,entry.sourceId,entry.stage,events)&&entry.stage<3)
       (updatedPlayer.blackMadnessInfusions??=[]).push({...entry,stage:entry.stage+1});
   }
   ageSeasonalFruit(updatedPlayer.deck);
