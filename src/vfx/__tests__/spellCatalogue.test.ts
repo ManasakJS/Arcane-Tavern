@@ -1,4 +1,5 @@
 import {prepareManorV2Practice} from '@/engine/manorV2Practice';
+import { SUN_DICE_ID } from '../sunDice';
 import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
 import { TIME_CHAOS_ID } from '../timeChaos';
 import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
@@ -277,6 +278,12 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
           const event=batch.find(e=>e.type==='COSMIC_CLOCK_RESET_RESOLVED');
           const cue=event&&planCosmicReset(event,{...anchors,clock:()=>null});
           out=cue?[cue]:[];
+        }
+        if(card.id===SUN_DICE_ID){
+          const roll=events.find(e=>e.type==='SUN_DICE_ROLLED');
+          if(roll?.type!=='SUN_DICE_ROLLED')throw Error('Missing actual dice roll');
+          out=planSpellShowcase(card,cast,anchors,events);
+          expect(out[0]?.sunDiceFace).toBe(roll.face);
         }
         if(card.id===TIME_CHAOS_ID) {
           out=planSpellShowcase(card,cast,anchors,events);

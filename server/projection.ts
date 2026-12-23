@@ -395,6 +395,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ownerId: mapPid(event.ownerId),
       };
 
+    case 'SUN_DICE_ROLLED':
     case 'COSMIC_CLOCK_RESET_RESOLVED':
       return {...event,playerId:mapPid(event.playerId)};
 
