@@ -1,3 +1,4 @@
+import {GARDEN_ID,warmEdenGarden} from '@/vfx/edenGarden';
 import {TOFU_FAREWELL_ID,warmTofuFarewell} from '@/vfx/tofuFarewell';
 import {EDEN_EDICT_ID,warmEdenEdict} from '@/vfx/edenEdict';
 import {CATHEDRAL_JUDGMENT_ID,warmCathedralJudgment} from '@/vfx/cathedralJudgment';
@@ -180,6 +181,7 @@ export function VfxCanvas() {
       if(!document.hidden&&hand?.some(card=>card.cardId===INFERNAL_PILLARS_ID))warmInfernalPillar();
       if(!document.hidden&&hand?.some(card=>card.cardId===HELL_SUN_ID))warmHellSun();
       if(!document.hidden&&hand?.some(card=>card.cardId===FROSTWATER_ID))warmFrostwaterSwords();
+      if(!document.hidden&&(hand?.some(card=>card.cardId===GARDEN_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===GARDEN_ID)))warmEdenGarden();
       if(!document.hidden&&hand?.some(card=>card.cardId===TOFU_FAREWELL_ID))warmTofuFarewell();
       if(!document.hidden&&hand?.some(card=>card.cardId===EDEN_EDICT_ID))warmEdenEdict();
       if(!document.hidden&&hand?.some(card=>card.cardId===CATHEDRAL_JUDGMENT_ID))warmCathedralJudgment();
@@ -224,6 +226,7 @@ export function VfxCanvas() {
         if(cues.some(cue=>cue.cinematic==='solarWall'))warmSolarWall();
         if(cues.some(cue=>cue.cinematic==='infernalPillar'))warmInfernalPillar();
         if(cues.some(cue=>cue.cinematic==='hellSun'))warmHellSun();
+        if(cues.some(cue=>cue.cinematic==='edenGarden'))warmEdenGarden();
         if(cues.some(cue=>cue.cinematic==='tofuFarewell'))warmTofuFarewell();
         if(cues.some(cue=>cue.cinematic==='edenEdict'))warmEdenEdict();
         if(cues.some(cue=>cue.cinematic==='cathedralJudgment'||cue.cinematic==='judgmentShot'))warmCathedralJudgment();
@@ -247,7 +250,7 @@ export function VfxCanvas() {
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'||cue.cinematic==='forestWrath'||cue.cinematic==='wildWrath'||cue.cinematic==='cathedralJudgment'||cue.cinematic==='judgmentShot'||cue.cinematic==='edenEdict'||cue.cinematic==='tofuFarewell')continue;
+            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'||cue.cinematic==='forestWrath'||cue.cinematic==='wildWrath'||cue.cinematic==='cathedralJudgment'||cue.cinematic==='judgmentShot'||cue.cinematic==='edenEdict'||cue.cinematic==='tofuFarewell'||cue.cinematic==='edenGarden')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
@@ -357,7 +360,7 @@ export function VfxCanvas() {
       }
       if (!reduceMotion?.matches && (event.type==='SPELL_CAST'||event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED')) {
         const id=event.cardId;
-        const field=(id===EDEN_GARDEN_ID||id===EMBER_SUNFORGE_ID)&&(event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED');
+        const field=(id===EMBER_SUNFORGE_ID)&&(event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED');
         if (id!==STARS_ID && (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id==='dec13-eden-029'||id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(id)))) {
           const clip=edenLegendaryCardClip(event.type==='ABILITY_ACTIVATED'?id+'-activate':id);
           if(clip){
@@ -556,7 +559,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' ? Math.min(1600, rawLifetime) : rawLifetime;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':
