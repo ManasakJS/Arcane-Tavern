@@ -2162,7 +2162,7 @@ function scoreMainPhaseCard(
         break;
       }
       case 'HYDRA_GRAVE_DAMAGE': {
-        const fuel=ai.graveyard.filter(c=>hasHydraName(findCardDef(c.cardId))).length;
+        const fuel=ai.graveyard.filter(c=>hasHydraName(findCardDef(c.cardId))&&(eff.mode!=='BLEED'||findCardDef(c.cardId)?.type==='CREATURE')).length;
         if (!fuel||!enemyBoard.length) { score-=35; break; }
         if (eff.mode==='SPLIT') score+=Math.min(fuel,enemyBoard.length*5)*2.5-4;
         else score+=enemyBoard.reduce((value,m)=>{
