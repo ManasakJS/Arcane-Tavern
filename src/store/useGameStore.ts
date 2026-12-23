@@ -1,3 +1,4 @@
+import {CATHEDRAL_JUDGMENT_ID,JUDGMENT_INTRO_MS,JUDGMENT_REDUCED_MS,judgmentLedger,isJudgmentHit,planJudgmentShot} from '@/vfx/cathedralJudgment';
 import {WILD_WRATH_ID,WILD_WRATH_MS,WILD_WRATH_REDUCED_MS,wildWrathResult} from '@/vfx/wildWrath';
 import {FOREST_WRATH_ID,WRATH_MS,WRATH_REDUCED_MS,forestWrathResult} from '@/vfx/forestWrath';
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
@@ -2186,6 +2187,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SCHEDULED_SPELL_IMPACT':
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if(event.cardId===CATHEDRAL_JUDGMENT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?JUDGMENT_REDUCED_MS:JUDGMENT_INTRO_MS;}
       if(event.cardId===WILD_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WILD_WRATH_REDUCED_MS:WILD_WRATH_MS;}
       if(event.cardId===FOREST_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WRATH_REDUCED_MS:WRATH_MS;}
       if(event.cardId===HEDGEHOG_HAVEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?HAVEN_REDUCED_MS:HAVEN_MS;}
@@ -2496,7 +2498,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }));
 
     let visualState = get().displayState ?? beforeState;
-    let starIndex=0;
+    let starIndex=0,judgmentIndex=0;
+    const judgmentHits=events.filter(isJudgmentHit).length;
     const barrowMarks=barrowResolutionEvents(beforeState,events);
     const groveMarks=groveSummonEvents(beforeState,events);
     const havenHits=havenLacerations(beforeState,events);
@@ -2604,6 +2607,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if(!await sleepForSession(flightMs(index),sessionId))return;
             starFlight=true;
           }
+        }
+        if(isJudgmentHit(event)&&typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+          const own=getBoardSideCenter('player'),foe=getBoardSideCenter('ai'),origin=own&&foe?{x:(own.x+foe.x)/2,y:(own.y+foe.y)/2}:{x:window.innerWidth/2,y:window.innerHeight/2};
+          const cue=planJudgmentShot(event,getTargetCenter(event.target),origin,judgmentHits,judgmentIndex++);
+          if(cue?.judgmentShot){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});if(!await sleepForSession(cue.judgmentShot.flight,sessionId))return;starFlight=true;}
         }
         const prevVisualState = visualState;
         if(event===fieldPhases[0]){
@@ -3052,6 +3060,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();
                 return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;
               },
+              judgmentLedger:event.cardId===CATHEDRAL_JUDGMENT_ID?judgmentLedger(beforeState,event.playerId):undefined,
               wildWrathResult:event.cardId===WILD_WRATH_ID?wildWrathResult(prevVisualState,event.playerId,event.instanceId,events)??undefined:undefined,
               wrathResult:event.cardId===FOREST_WRATH_ID?forestWrathResult(beforeState,event.playerId,event.instanceId,events)??undefined:undefined,
               havenResult:event.cardId===HEDGEHOG_HAVEN_ID?havenResult(beforeState,finalState,event.playerId,event.instanceId,events)??undefined:undefined,
