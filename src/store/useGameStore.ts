@@ -1,3 +1,10 @@
+import {contractMarkAmount,planContractGain,planContractUse} from '@/vfx/bloodContract';
+import {RESTLESS_DEAD_ID,RESTLESS_DEAD_MS,RESTLESS_DEAD_REDUCED_MS,planRestlessDead} from '@/vfx/restlessDead';
+import {BLOOD_ARMY_ID,BLOOD_ARMY_MS,BLOOD_ARMY_REDUCED_MS,planBloodArmy} from '@/vfx/bloodArmy';
+import {SKELETON_SWORD_ID,SKELETON_SWORD_MS,SKELETON_SWORD_REDUCED_MS,planSkeletonSword} from '@/vfx/skeletonSword';
+import {VAMPIRE_MANOR_ID,manorDuration,planManorEntry,planManorResult} from '@/vfx/vampireManor';
+import {NECROPOLIS_ID,necropolisDuration,planNecropolisEntry,planNecropolisTransfer} from '@/vfx/forgottenNecropolis';
+import {SKELETON_ARMY_ID,SKELETON_ARMY_MS,SKELETON_ARMY_REDUCED_MS,planSkeletonArmy} from '@/vfx/skeletonArmy';
 import {MADNESS_ID,madnessDuration,planMadness} from '@/vfx/madnessInfusion';
 import {GARDEN_ID,GARDEN_ENTER_MS,GARDEN_TAP_MS,GARDEN_REDUCED_MS,gardenBankDelta,gardenTapResult,planGardenEntry,planGardenTap,planGardenBank,updateGardenVisualReserve} from '@/vfx/edenGarden';
 import {TOFU_FAREWELL_ID,FAREWELL_MS,FAREWELL_REDUCED_MS,farewellResult} from '@/vfx/tofuFarewell';
@@ -2136,6 +2143,24 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'RESTLESS_DEAD_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?RESTLESS_DEAD_REDUCED_MS:RESTLESS_DEAD_MS;
+    case 'BLOOD_ARMY_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?BLOOD_ARMY_REDUCED_MS:BLOOD_ARMY_MS;
+    case 'SKELETON_SWORD_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?SKELETON_SWORD_REDUCED_MS:SKELETON_SWORD_MS;
+    case 'VAMPIRE_MANOR_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return manorDuration(event.choice,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    case 'NECROPOLIS_ZONE_TRANSFER':
+      if(typeof document==='undefined'||document.hidden||event.count===0)return 0;
+      return event.mode==='recycle'?necropolisDuration(event.mode,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches):0;
+    case 'SKELETON_ARMY_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?SKELETON_ARMY_REDUCED_MS:SKELETON_ARMY_MS;
     case 'MADNESS_INFUSION_RESOLVED':
       if(typeof document==='undefined'||document.hidden)return 0;
       return madnessDuration(event.outcome,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -2173,6 +2198,8 @@ function getEventDurationMs(event: GameEvent): number {
     case 'MINION_SUMMONED':
       return 200;
     case 'FIELD_PLAYED':
+      if(event.cardId===VAMPIRE_MANOR_ID){if(typeof document==='undefined'||document.hidden)return 0;return manorDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
+      if(event.cardId===NECROPOLIS_ID){if(typeof document==='undefined'||document.hidden)return 0;return necropolisDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===GARDEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?GARDEN_REDUCED_MS:GARDEN_ENTER_MS;}
       return 240;
     case 'ABILITY_ACTIVATED':
@@ -2515,6 +2542,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     const barrowMarks=barrowResolutionEvents(beforeState,events);
     const groveMarks=groveSummonEvents(beforeState,events);
     const havenHits=havenLacerations(beforeState,events);
+    const restlessSources=new Set(events.flatMap(e=>e.type==='RESTLESS_DEAD_RESOLVED'?[e.instanceId]:[]));
+    const bloodArmySources=new Set(events.flatMap(e=>e.type==='BLOOD_ARMY_RESOLVED'?[e.instanceId]:[]));
+    const armySources=new Set(events.flatMap(e=>e.type==='SKELETON_ARMY_RESOLVED'?[e.instanceId]:[]));
     const madnessSources=new Set(events.flatMap(e=>e.type==='MADNESS_INFUSION_RESOLVED'?[e.instanceId]:[]));
     const frostwaterSources=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'?[e.instanceId]:[]));
     const frostwaterStatusIds=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'&&e.statusEventId?[e.statusEventId]:[]));
@@ -2887,6 +2917,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'FIELD_PLAYED': {
             sfx.play('field_play');
+            if(event.cardId===VAMPIRE_MANOR_ID){
+              const cue=planManorEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});
+              if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+            }
+            if(event.cardId===NECROPOLIS_ID){
+              const cue=planNecropolisEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});
+              if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+            }
             if(event.cardId===GARDEN_ID){
               const cue=planGardenEntry(event,{board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});
               if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
@@ -2904,6 +2942,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'ABILITY_ACTIVATED': {
+            if(event.cardId===VAMPIRE_MANOR_ID&&event.sourceKind==='FIELD'){sfx.play('tap');break;}
+            if(event.cardId===NECROPOLIS_ID&&event.sourceKind==='FIELD'){sfx.play('tap');break;}
             if(event.cardId===GARDEN_ID&&event.sourceKind==='FIELD'){
               sfx.play('tap');const result=gardenTapResult(prevVisualState,finalState,event,events);
               const cue=result&&planGardenTap(event,{board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),gardenHand:marks=>marks.flatMap(mark=>{const at=codexHandCardPoint(mark.instanceId);return at?[{at,amount:mark.amount}]:[];})},result);
@@ -2960,8 +3000,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
+          case 'RESOURCE_GAINED': {
+            const cue=planContractGain(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),target:getTargetCenter});
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+          }
           case 'RESOURCE_USED': {
             sfx.play('resource_use');
+            const contractApplied=contractMarkAmount(event,prevVisualState,events);
+            if(contractApplied!==null){
+              const cue=planContractUse(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),target:getTargetCenter},contractApplied);
+              if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+            }
             const heroPos = getTargetCenter({ kind: 'HERO', playerId: event.playerId });
             const to = event.target ? getTargetCenter(event.target) : heroPos;
             if (to) {
@@ -3033,6 +3082,64 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
+          case 'RESTLESS_DEAD_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planRestlessDead(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),graveyard:getGraveyardCenter,
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.8,760)}:null;}});
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            break;
+          }
+          case 'BLOOD_ARMY_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planBloodArmy(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.8,760)}:null;}});
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            break;
+          }
+          case 'SKELETON_SWORD_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planSkeletonSword(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),target:getTargetCenter,
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.8,760)}:null;},graveyard:getGraveyardCenter});
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){sfx.play('tap');scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.20);},3250,sessionId);}
+            break;
+          }
+          case 'VAMPIRE_MANOR_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planManorResult(event,{
+              hero:side=>getTargetCenter({kind:'HERO',playerId:side}),slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},
+              field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),
+              draw:side=>{const box=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return box&&box.width>0?{x:box.left+box.width/2,y:box.top+box.height*.4}:null;},
+            });
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            break;
+          }
+          case 'NECROPOLIS_ZONE_TRANSFER': {
+            if(typeof document==='undefined'||document.hidden||event.count===0)break;
+            const cue=planNecropolisTransfer(event,{
+              hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},
+              field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),graveyard:getGraveyardCenter,deck:getDeckCenter,
+              draw:side=>{const box=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return box&&box.width>0?{x:box.left+box.width/2,y:box.top+box.height*.4}:null;},
+            });
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            break;
+          }
+          case 'SKELETON_ARMY_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planSkeletonArmy(event,{
+              hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+              slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),
+              graveyard:getGraveyardCenter,
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.8,760)}:null;},
+            });
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            if(event.summons.length&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+              sfx.play('tap');scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.18);},1700,sessionId);
+            }
+            break;
+          }
           case 'MADNESS_INFUSION_RESOLVED': {
             if(typeof document==='undefined'||document.hidden)break;
             const cue=planMadness(event,{
@@ -3102,6 +3209,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
             if(event.cardId===ANCIENT_GROVE_ID&&groveMarks.size){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===RESTLESS_DEAD_ID&&restlessSources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===BLOOD_ARMY_ID&&bloodArmySources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===SKELETON_SWORD_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===SKELETON_ARMY_ID&&armySources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===MADNESS_ID&&madnessSources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID||(event.cardId===INFERNAL_PILLARS_ID&&pillarSources.has(event.instanceId))||(event.cardId===FROSTWATER_ID&&frostwaterSources.has(event.instanceId))){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
 
@@ -3396,7 +3507,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 ? 'heavy' : event.amount >= 3 && !reducedMotion ? 'medium' : 'light';
             if (dmgAt) {
               vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
-              const resolvedImpact = event.sourceCardId===INFERNAL_PILLARS_ID&&event.sourceInstanceId&&pillarSources.has(event.sourceInstanceId)?undefined:planResolvedSpellImpact(event, dmgAt);
+              const resolvedImpact = event.sourceCardId===SKELETON_SWORD_ID&&events.some(e=>e.type==='SKELETON_SWORD_RESOLVED'&&e.instanceId===event.sourceInstanceId)?undefined:event.sourceCardId===INFERNAL_PILLARS_ID&&event.sourceInstanceId&&pillarSources.has(event.sourceInstanceId)?undefined:planResolvedSpellImpact(event, dmgAt);
               if (resolvedImpact) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
             }
             if (event.target.kind === 'MINION') {

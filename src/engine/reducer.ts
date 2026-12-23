@@ -1177,7 +1177,9 @@ function handleActivateAbility(
   } else {
     spendPlayerMana(draft, action.playerId, getFrostAbilityCost(ability,draftSource) || (draft.timeOfDay === 'NIGHT' && ability.nightCost) || ability.cost, effectiveXCost, events);
   }
+  const hpBeforeAbilityPayment=draftPlayer.hero.hp;
   if (ability.heroHpCost) emberLoseHP(draft,action.playerId,ability.heroHpCost,events);
+  const abilityHpPaid=hpBeforeAbilityPayment-draftPlayer.hero.hp;
   if (draftField && ability.ownerTurnCooldown) draftField.ownerTurnAbilityCooldown = ability.ownerTurnCooldown;
   if (ability.usesPerInstance !== undefined||cardDef.id==='black-v2-125') draftSource.activatedUseCount = (draftSource.activatedUseCount ?? 0)+1;
   if (cardDef.id==='dec12-black-033')draftPlayer.doomActivations=(draftPlayer.doomActivations??0)+1;
@@ -1235,6 +1237,13 @@ function handleActivateAbility(
     target: effectiveTarget,
   });
 
+  const manorMarker:Extract<GameEvent,{type:'VAMPIRE_MANOR_RESOLVED'}>|undefined=
+    action.sourceKind==='FIELD'&&cardDef.id==='dec12-black-051'&&(ability.id==='manor-valerian'||ability.id==='manor-evangeline')
+      ?{id:allocEventId(draft),type:'VAMPIRE_MANOR_RESOLVED',playerId:action.playerId,cardId:cardDef.id,
+         instanceId:draftSource.instanceId,choice:ability.id==='manor-valerian'?'valerian':'evangeline',
+         hpPaid:abilityHpPaid,summonSlots:[],rewardCount:0}:undefined;
+  if(manorMarker)events.push(manorMarker);
+  const beforeManorEffects=events.length;
   const destroyMarked = resolveEffects(
     draft,
     action.playerId,
@@ -1245,6 +1254,12 @@ function handleActivateAbility(
     xValue,
     paymentOption?.effects ?? (cooking ? ability.effects.slice(1) : ability.effects),
   );
+
+  if(manorMarker){
+    const token=manorMarker.choice==='valerian'?'manor-v2-058':'manor-v2-059';
+    manorMarker.summonSlots=events.slice(beforeManorEffects)
+      .flatMap(e=>e.type==='MINION_SUMMONED'&&e.playerId===action.playerId&&e.cardId===token?[e.slotIndex]:[]);
+  }
 
   resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);

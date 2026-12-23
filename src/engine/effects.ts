@@ -2307,6 +2307,9 @@ export function resolveEffects(
           if(candidates.length){
             const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
             player.hand.push({cardId:candidates[roll.value]!.id,instanceId:allocInstanceId(draft),createdToken:true});
+            // The reward's identity is private; only the public successful count travels to the renderer.
+            const marker=events.find(e=>e.type==='VAMPIRE_MANOR_RESOLVED'&&e.instanceId===sourceInstanceId&&e.playerId===sourcePlayerId);
+            if(marker?.type==='VAMPIRE_MANOR_RESOLVED')marker.rewardCount+=1;
           }
         }else if(mode==='MANOR_BLOODWING'){
           for(const m of getBoardMinions(enemy)){
@@ -2410,6 +2413,9 @@ export function resolveEffects(
             const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
             selected.push(candidates.splice(roll.value,1)[0]!);
           }
+          // Public count only: shuffled cards and deck order stay hidden.
+          events.push({id:allocEventId(draft),type:'NECROPOLIS_ZONE_TRANSFER',playerId:sourcePlayerId,
+            cardId:cardDef.id,instanceId:sourceInstanceId,mode:'recycle',count:selected.length});
           const ids=new Set(selected.map(c=>c.instanceId));player.graveyard=player.graveyard.filter(c=>!ids.has(c.instanceId));
           const shuffled=shuffleWithRng([...player.deck,...selected],draft.rngState);
           player.deck=shuffled.items;draft.rngState=shuffled.nextState;player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
@@ -2453,13 +2459,23 @@ export function resolveEffects(
         }else if(mode==='BLOOD_ARMY'){
           const slots=getFreeBoardSlots(player).slice(0,7);
           if(player.hero.hp<=14||!slots.length)break;
+          const marker:Extract<GameEvent,{type:'BLOOD_ARMY_RESOLVED'}>={id:allocEventId(draft),type:'BLOOD_ARMY_RESOLVED',
+            playerId:sourcePlayerId,cardId:cardDef.id,instanceId:sourceInstanceId,hpPaid:0,refund:0,summons:[]};
+          events.push(marker);
+          const beforeHp=player.hero.hp;
           emberLoseHP(draft,sourcePlayerId,14,events,false);
+          marker.hpPaid=beforeHp-player.hero.hp;
           const def=getCardDef('black-v2-158');
-          for(const slot of slots)placeMinionInSlot(draft,sourcePlayerId,def,allocInstanceId(draft),slot,{isToken:true,tokenSource:cardDef},events);
+          for(const slot of slots){
+            const id=allocInstanceId(draft),before=events.length;
+            placeMinionInSlot(draft,sourcePlayerId,def,id,slot,{isToken:true,tokenSource:cardDef},events);
+            const summon=events.slice(before).find(e=>e.type==='MINION_SUMMONED'&&e.instanceId===id);
+            if(summon?.type==='MINION_SUMMONED')marker.summons.push({slot:summon.slotIndex,attack:summon.attack,health:summon.health});
+          }
           const refund=2*(7-slots.length);
           recordManorBloodLoss(draft,sourcePlayerId,14-refund,events);
           if(refund){
-            player.hero.hp+=refund;
+            const hp=player.hero.hp;player.hero.hp+=refund;marker.refund=player.hero.hp-hp;
             events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:sourcePlayerId,hp:player.hero.hp,maxHp:player.hero.maxHp});
           }
         }else if(mode==='RESTLESS_DEAD'){
@@ -2471,6 +2487,9 @@ export function resolveEffects(
             const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
             selected.push(candidates.splice(roll.value,1)[0]!);
           }
+          const marker:Extract<GameEvent,{type:'RESTLESS_DEAD_RESOLVED'}>={id:allocEventId(draft),type:'RESTLESS_DEAD_RESOLVED',
+            playerId:sourcePlayerId,cardId:cardDef.id,instanceId:sourceInstanceId,returned:[],overflow:0,buffs:[]};
+          events.push(marker);
           const restored:MinionInstance[]=[],removed:string[]=[],overflow:typeof candidates=[];
           for(const c of selected){
             const slot=chooseFreeBoardSlot(player);
@@ -2478,18 +2497,26 @@ export function resolveEffects(
             const d=getCardDef(c.cardId);
             player.graveyard=player.graveyard.filter(card=>card.instanceId!==c.instanceId);
             removed.push(c.cardId);
+            const before=events.length;
             restored.push(placeMinionInSlot(draft,sourcePlayerId,d,c.instanceId,slot,{
               bonusAttack:c.handAttackBonus,bonusHealth:c.handHealthBonus,coloredManaDiscount:c.coloredManaDiscount,
               fixedManaPip:c.fixedManaPip,
             },events));
+            const actual=events.slice(before).find(e=>e.type==='MINION_SUMMONED'&&e.instanceId===c.instanceId);
+            if(actual?.type==='MINION_SUMMONED')marker.returned.push({slot:actual.slotIndex,attack:actual.attack,health:actual.health});
           }
           if(removed.length)events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
             count:player.graveyard.length,removedCardIds:removed});
+          marker.overflow=overflow.length;
           for(const c of overflow){
             const live=restored.filter(m=>findMinionOnBoard(draft,m.instanceId)&&getEffectiveCreatureStats(draft,m).health>0);
             if(!live.length)break;
             const roll=nextInt(draft.rngState,live.length);draft.rngState=roll.nextState;
-            const d=getCardDef(c.cardId);buffCreature(draft,live[roll.value]!,d.attack??0,d.health??0,false,undefined,events);
+            const d=getCardDef(c.cardId),recipient=live[roll.value]!,before=events.length;
+            buffCreature(draft,recipient,d.attack??0,d.health??0,false,undefined,events);
+            const actual=events.slice(before).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===recipient.instanceId);
+            if(actual?.type==='MINION_BUFFED'&&(actual.attackDelta||actual.healthDelta))
+              marker.buffs.push({slot:recipient.slotIndex,attack:actual.attackDelta,health:actual.healthDelta});
           }
         }else if(mode==='END_SELF_HP'){
           if(player.hero.hp>2)emberLoseHP(draft,sourcePlayerId,2,events);
@@ -3927,21 +3954,33 @@ export function resolveEffects(
       case 'SKELETON_ARMY_FROM_GRAVE': {
         const token=findCardDef(effect.cardId);
         if(!token)break;
+        const marker:Extract<GameEvent,{type:'SKELETON_ARMY_RESOLVED'}>|undefined=cardDef.id==='dec12-black-036'?{
+          id:allocEventId(draft),type:'SKELETON_ARMY_RESOLVED',playerId:sourcePlayerId,cardId:cardDef.id,
+          instanceId:sourceInstanceId,summons:[],buffs:[],
+        }:undefined;
+        if(marker)events.push(marker);
         const removed:string[]=[];
         for(const copy of player.graveyard.filter(c=>c.cardId===effect.cardId&&(c.graveyardOriginalOwnerId??sourcePlayerId)===sourcePlayerId)) {
           const slot=chooseFreeBoardSlot(player);
           if(slot===undefined)break;
           player.graveyard=player.graveyard.filter(c=>c.instanceId!==copy.instanceId);
           removed.push(copy.cardId);
+          const beforeSummon=events.length;
           placeMinionInSlot(draft,sourcePlayerId,token,copy.instanceId,slot,{
             isToken:copy.createdToken,bonusAttack:copy.handAttackBonus,bonusHealth:copy.handHealthBonus,
             coloredManaDiscount:copy.coloredManaDiscount,fixedManaPip:copy.fixedManaPip,
           },events);
+          if(marker&&events.slice(beforeSummon).some(e=>e.type==='MINION_SUMMONED'&&e.instanceId===copy.instanceId))marker.summons.push({slot});
         }
         if(removed.length)events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
           count:player.graveyard.length,removedCardIds:removed});
-        for(const m of getBoardMinions(player))if(findCardDef(m.cardId)?.name.includes('โครงกระดูก'))
+        for(const m of getBoardMinions(player))if(findCardDef(m.cardId)?.name.includes('โครงกระดูก')){
+          const beforeBuff=events.length;
           buffCreature(draft,m,effect.attack,effect.health,false,undefined,events);
+          const actual=events.slice(beforeBuff).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===m.instanceId);
+          if(marker&&actual?.type==='MINION_BUFFED'&&(actual.attackDelta||actual.healthDelta))
+            marker.buffs.push({slot:m.slotIndex,attack:actual.attackDelta,health:actual.healthDelta});
+        }
         break;
       }
       case 'FILL_BOARD_FROM_GRAVE_COST': {
@@ -6165,12 +6204,18 @@ export function resolveDeaths(
       const owner=draft.players[side];
       if(owner.field?.cardId!=='black-v2-156')continue;
       for(let i=0;i<graveDeaths[side]&&owner.deck.length;i++){
-        if(findCardDef(owner.deck[0]!.cardId)?.rarity==='LEGENDARY')drawCards(draft,side,1,events);
+        const mode=findCardDef(owner.deck[0]!.cardId)?.rarity==='LEGENDARY'?'draw':'mill';
+        const marker:Extract<GameEvent,{type:'NECROPOLIS_ZONE_TRANSFER'}>={id:allocEventId(draft),type:'NECROPOLIS_ZONE_TRANSFER',
+          playerId:side,cardId:'black-v2-156',instanceId:owner.field.instanceId,mode,count:0};
+        events.push(marker);
+        const before=owner.deck.length;
+        if(mode==='draw')drawCards(draft,side,1,events);
         else{
           const card=owner.deck.shift()!;
           owner.hiddenZoneEpoch=(owner.hiddenZoneEpoch??0)+1;
           addCardToGraveyard(draft,side,card,events,false);
         }
+        marker.count=Math.max(0,before-owner.deck.length);
       }
     }
 
