@@ -206,7 +206,8 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 132:{const first=phase==='OWN'?owner:foe(owner);for(const [side,pattern,order] of [[first,[1,3,6,12,6,3,1],[3,2,4,1,5,0,6]],[foe(first),[12,6,3,1,3,6,12],[0,6,1,5,2,4,3]]] as const)for(const i of order){const m=s.players[side].board[i];if(m)h(r(m),pattern[i]!);}return;}
  case 133:s.gbrRedSolarWallUntil=s.turnNumber+2;return;
  case 134:offer(s,owner,c.id,source,['gbr-heads','gbr-tails'],e);return;
- case 135:{const k=randomInt(s,6)+1;
+ case 135:{const k=(randomInt(s,6)+1) as 1|2|3|4|5|6;
+  e.push({id:allocEventId(s),type:'SUN_DICE_ROLLED',playerId:owner,cardId:c.id,instanceId:source,face:k});
   if(k===1)for(const side of seats){const seat=s.players[side];while(seat.deck.length&&getCardDef(seat.deck[0]!.cardId).rarity==='LEGENDARY')drawCards(s,side,1,e);const top=seat.deck.shift();if(top)addCardToGraveyard(s,side,top,e,!!findCardDef(top.cardId)?.collectible);}
   else if(k===2)for(const side of seats)for(const t of sample(s,s.players[side].hand,2)){t.gbrRedExpiryTurn=s.turnNumber+4;t.gbrRedExpiryDamage=0;}
   else if(k===3){for(const side of seats)if(s.clock.remainingMs[side]>=180000)s.clock.remainingMs[side]-=180000;emitClockUpdated(s,e);}
