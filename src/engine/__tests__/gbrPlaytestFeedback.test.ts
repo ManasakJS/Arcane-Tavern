@@ -60,6 +60,18 @@ it('Claws from Hydra uses 6 independent rolls and standard ATK/3 Bleeding, inclu
  for(const e of evolves)if(e.type==='STATUS_EVOLVED')expect(e.damage).toBe(2+4*d);
  expect(r.state.players.ai.board[0]!.health+r.state.players.ai.board[1]!.health).toBe(a.health+b.health-evolves.length*(2+4*d));
 });
+it('six Hydras onto the only enemy apply six stacks, evolve once and retain two',()=>{
+ const s=fresh('ccr-green-085');
+ s.players.player.graveyard=Array.from({length:6},(_,i)=>({cardId:'glo-grn-014',instanceId:'hydra-'+i}));
+ minion(s,'ai',0,100);const pending=cast(s,'ccr-green-085').state;
+ const result=dispatchAction(pending,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:s.players.player.graveyard.map(c=>c.instanceId)});
+ const m=result.state.players.ai.board[0]!;
+ const d=Math.max(1,Math.floor((getCardDef('glo-grn-014').attack??0)/3));
+ expect(result.events.filter(e=>e.type==='STATUS_APPLIED'&&e.status==='bleeding')).toHaveLength(6);
+ expect(result.events.filter(e=>e.type==='STATUS_EVOLVED'&&e.fromStatus==='bleeding')).toHaveLength(1);
+ expect(m.statuses.bleeding).toBe(2);expect(m.statuses.bleedingDamage).toEqual([d,d]);
+ expect(m.health).toBe(100-2-4*d);
+});
 it.each(['player','ai'] as const)('actual attacker and opposing blocker commands under Solar Wall from %s',side=>{
  const s=cast(fresh(id(133)),id(133)).state,op=side==='player'?'ai':'player';
  s.activePlayer=side;s.turnStep='DECLARE_ATTACKERS';s.clock.activeClockPlayer=side;
