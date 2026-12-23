@@ -3,7 +3,6 @@ import {createCardPractice} from '../cardPractice';
 import {getCardDef} from '../cardRegistry';
 import {dispatchAction} from '../reducer';
 import {placeMinionInSlot,resolveDeaths,startTurn} from '../effects';
-import {hasKeyword} from '../validation';
 import {salvageCandidates} from '../salvage';
 import {isFrozen,type GameState,type PlayerId} from '../types';
 import {getBoardMinions} from '../positioning';
