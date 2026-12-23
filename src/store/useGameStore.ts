@@ -10,6 +10,13 @@ import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback, type Pve
 import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
 import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
+import {
+  cancelActiveCutscene,
+  markCutscenePlayedForEvent,
+  playCardCutscene,
+  shouldPlayCardCutscene,
+  wasCutscenePlayedForEvent,
+} from '@/vfx/cardCutscenes';
 import { localBotReplay } from '../storage/localBotReplay';
 import type { BotReplayProfile } from '../engine/botReplayProfile';
 import { createCardPractice } from '@/engine/cardPractice';
@@ -2309,6 +2316,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     replayProfile=undefined;
     activeSessionId += 1;
     sfx.stopLegendaryVoices();
+    cancelActiveCutscene();
     activeAiSessionId = null;
     aoePulseSeq += 1;
     buffedMinionSeq.clear();
@@ -2573,6 +2581,33 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             ? getTargetCenter({ kind: 'MINION', instanceId: event.instanceId })
             : null;
 
+        // Fullscreen Legendary video cutscene (when registered & enabled):
+        // Awaits completion/skip before committing the summon & ETB damage/status VFX to the board.
+        if (event.type === 'MINION_SUMMONED') {
+          const reducedMotion =
+            typeof window !== 'undefined' &&
+            Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+          const documentHidden = typeof document !== 'undefined' && document.hidden;
+          if (
+            shouldPlayCardCutscene(event.cardId, {
+              vfxPreset: get().settings.vfxPreset,
+              reducedMotion,
+              instantMode: instantAnimationsMode,
+              documentHidden,
+            })
+          ) {
+            const cutsceneRes = await playCardCutscene({
+              cardId: event.cardId,
+              playerId: event.playerId,
+              instanceId: event.instanceId,
+            });
+            if (sessionId !== activeSessionId) return;
+            if (cutsceneRes.status !== 'fallback') {
+              markCutscenePlayedForEvent(event.id);
+            }
+          }
+        }
+
         visualState = applyVisualEventToDisplayState(visualState, event, finalState);
 
         set((state) => ({
@@ -2732,7 +2767,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const element = event.cardId === VAMPIRE_MANOR_MAID_ID ? 'shadow' : 'gold';
             const summonedDef = findCardDef(event.cardId);
             if (summonedDef?.rarity === 'LEGENDARY' || event.cardId === VAMPIRE_MANOR_MAID_ID) {
-              sfx.playLegendarySummon(event.cardId);
+              if (!wasCutscenePlayedForEvent(event.id)) {
+                sfx.playLegendarySummon(event.cardId);
+              }
               const emitLegendaryVfx = () => {
                 if (sessionId !== activeSessionId) return;
                 const pos =

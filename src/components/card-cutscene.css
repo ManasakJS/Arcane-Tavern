@@ -1,0 +1,156 @@
+/* Production-grade GPU-accelerated animations for Legendary Video Cutscenes */
+
+@keyframes cutscene-ken-burns {
+  0% {
+    transform: scale(1.065) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cutscene-letterbox-top {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cutscene-letterbox-bottom {
+  0% {
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cutscene-climax-rumble {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  12% {
+    transform: translate3d(-7px, 5px, 0) scale(1.016);
+  }
+  26% {
+    transform: translate3d(8px, -6px, 0) scale(1.018);
+  }
+  42% {
+    transform: translate3d(-6px, -4px, 0) scale(1.012);
+  }
+  58% {
+    transform: translate3d(5px, 4px, 0) scale(1.008);
+  }
+  76% {
+    transform: translate3d(-3px, 2px, 0) scale(1.003);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cutscene-climax-flash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cutscene-title-sweep {
+  0% {
+    background-position: -140% 50%;
+  }
+  100% {
+    background-position: 220% 50%;
+  }
+}
+
+@keyframes cutscene-divider-grow {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cutscene-ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--ember-drift, 18px), -28vh, 0) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.cutscene-video-motion {
+  animation: cutscene-ken-burns 7.4s cubic-bezier(0.18, 0.72, 0.24, 1) forwards;
+  will-change: transform;
+}
+
+.cutscene-letterbox-top {
+  animation: cutscene-letterbox-top 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.cutscene-letterbox-bottom {
+  animation: cutscene-letterbox-bottom 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.cutscene-rumble-active {
+  animation: cutscene-climax-rumble 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  will-change: transform;
+}
+
+.cutscene-climax-flash-active {
+  animation: cutscene-climax-flash 0.56s ease-out both;
+}
+
+.cutscene-title-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    #fff7ed 0%,
+    #fde68a 38%,
+    #ffffff 50%,
+    #fdba74 62%,
+    #fff7ed 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cutscene-title-sweep 2.1s cubic-bezier(0.25, 0.8, 0.25, 1) 0.12s forwards;
+}
+
+.cutscene-divider-reveal {
+  animation: cutscene-divider-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  transform-origin: center;
+}
+
+.cutscene-ember-particle {
+  animation-name: cutscene-ember-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}

@@ -75,6 +75,7 @@ import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
 import { VfxCanvas } from './VfxCanvas';
+import { CardCutsceneOverlay } from './CardCutsceneOverlay';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
 import './arena-lanterns.css';
@@ -1511,6 +1512,7 @@ export const GameBoard: React.FC = () => {
       {/* Overlays & Modals (Upright outside 3D plane) */}
       <CombatLinksOverlay />
       {!pveSettled && <VfxCanvas />}
+      {!pveSettled && <CardCutsceneOverlay />}
       {!pveSettled && <CombatEmblem3DOverlay />}
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />

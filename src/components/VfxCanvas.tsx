@@ -51,6 +51,7 @@ import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, getLegendarySummonArtwork, type LegendarySummon,
 } from '@/vfx/legendarySummon';
+import { warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
@@ -391,8 +392,14 @@ export function VfxCanvas() {
         if(event.cardId===EVANGELINE_CHAMBER)warmPurpleNative('chamber-entry',narrativeWantsHD());
         if ([EVANGELINE_VAMPIRE, EVANGELINE_HUMAN, ROTTEN_BLOOD_QUEEN, PURPLE_BLACK_HOLE].includes(event.cardId)) preparePurpleManorFx();
         warmGrayTimeSpell(event.cardId);
+        warmCardCutscene(event.cardId);
         prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
       } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
+        if (wasCutscenePlayedForEvent(event.id)) {
+          if (seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);
+          seenSummons.add(event.id);
+          return;
+        }
         if (!reduceMotion?.matches && (event.cardId === ERESA_DAY || event.cardId === ERESA_NIGHT)) prepareEresaShift();
         const summon = getLegendarySummon(event.cardId);
         if(summon?.nativeId)warmLegendaryIntro(summon.nativeId,narrativeWantsHD());

@@ -169,6 +169,29 @@ class MasterAudioBus {
     }
   }
 
+  /** Smoothly restores BGM duck gain back to unity (e.g. when a video cutscene ends or is skipped early). */
+  public restoreBgm(recoverSec = 0.45): void {
+    const ctx = this.ctx;
+    const duck = this.bgmDuckGain;
+    if (!ctx || !duck || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime ?? 0;
+    const param = duck.gain;
+    try {
+      if (typeof param.cancelScheduledValues === 'function') {
+        param.cancelScheduledValues(now);
+      }
+      if (typeof param.setValueAtTime === 'function') {
+        param.setValueAtTime(param.value, now);
+        param.linearRampToValueAtTime(1, now + Math.max(0.05, recoverSec));
+      } else {
+        param.value = 1;
+      }
+    } catch {
+      // Ignore Web Audio scheduling errors in partial environments.
+    }
+  }
+
   public getNoiseBuffer(ctx: AudioContext): AudioBuffer {
     if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
       return this.noiseBuffer;

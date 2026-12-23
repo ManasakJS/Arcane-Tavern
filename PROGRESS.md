@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-23): Reusable Legendary Video Cutscene System (Gorvath, World Destroyer `gbr-v2-red-126`)
+
+- Created central video cutscene registry & async playback controller in [cardCutscenes.ts](file:///d:/CardGame/Arcane-Tavern/src/vfx/cardCutscenes.ts#L1-L155), pre-registered with **กอร์วาธ ผู้ทำลายล้างโลก (`gbr-v2-red-126`)** at `public/vfx/cutscenes/gbr-v2-red-126.mp4` ([README.md](file:///d:/CardGame/Arcane-Tavern/public/vfx/cutscenes/README.md)).
+- Built fullscreen cinematic overlay [CardCutsceneOverlay.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/CardCutsceneOverlay.tsx#L1-L246) mounted in [GameBoard.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/GameBoard.tsx#L1515): letterbox bars, radial vignette, timed title reveal at `62%` playback, click / `ESC` / `Space` skip, smooth `380ms` cross-fade into board ETB impact, video audio synced to `audioBus` SFX volume/mute with automatic BGM ducking & smooth early recovery via `audioBus.restoreBgm()` ([audioBus.ts](file:///d:/CardGame/Arcane-Tavern/src/audio/audioBus.ts#L170-L190)), plus DEV console preview `window.__testCardCutscene('gbr-v2-red-126')`.
+- Integrated into `runEventQueue` in [useGameStore.ts](file:///d:/CardGame/Arcane-Tavern/src/store/useGameStore.ts#L2577-L2604,L2760-L2766) so registered Legendary summons (both Player & Opponent/AI) await cutscene completion/skip before committing the summon & ETB damage/burn VFX onto the board; skips overlapping `sfx.playLegendarySummon` and 2D Legendary Intro in [VfxCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/VfxCanvas.tsx#L397-L401) when the video plays, while seamlessly falling back to the 2D intro if the `.mp4` file is missing, fails to decode, or `vfxPreset === 'minimal'` / `prefers-reduced-motion` is enabled.
+- Added unit tests in [cardCutscenes.test.ts](file:///d:/CardGame/Arcane-Tavern/src/vfx/__tests__/cardCutscenes.test.ts#L1-L97).
+
+---
+
 ## Web update (2026-12-23): 4-Stage Three.js Wet VFX Pipeline (Real PNG Water Atlas & Normal-Mapped Beads + Parabolic Gravity + Concentric Ripples + Glossy Wetness Shader)
 
 - Generated and processed 3 real 512×512 PNG VFX textures in `public/vfx/wet/`: [water-atlas.png](file:///d:/CardGame/Arcane-Tavern/public/vfx/wet/water-atlas.png) (2×2 RGBA liquid sprite atlas: teardrop droplet, crown splash burst, streaking water jet, aquatic mist), [wet-beads-map.png](file:///d:/CardGame/Arcane-Tavern/public/vfx/wet/wet-beads-map.png) (water beads & dripping rivulet heightmap), and [wet-beads-normal.png](file:///d:/CardGame/Arcane-Tavern/public/vfx/wet/wet-beads-normal.png) (wrapping Sobel tangent-space normal map).
