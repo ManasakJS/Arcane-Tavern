@@ -31,6 +31,7 @@ import soulHarvestCards from '@/data/core-color-soul-harvest-cards.json';
 import grayTimeWaveCards from '@/data/dec13-time-cards.json';
 import redEmberCards from '@/data/dec13-ember-cards.json';
 import w7Campaign from '@/data/w7-campaign-cards.json';
+import w7CampaignRetired from '@/data/w7-campaign-retired.json';
 import whiteEdenCards from '@/data/dec13-eden-cards.json';
 import frostWaveCards from '@/data/dec13-frost-cards.json';
 import blackManorV2 from '@/data/black-manor-v2-cards.json';
@@ -174,13 +175,13 @@ describe('Expansion catalog and balance constraints', () => {
     expect(new Set(overrides.map(c=>c.id)).size).toBe(overrides.length);
     const authored = [...new Map([...legacyAuthored,...overrides].map(c=>[c.id,c])).values()];
     expect(authored).toHaveLength(1536); // 204 replacements and 116 genuinely new definitions.
-    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired]);
+    const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired,...w7CampaignRetired]);
     // Explicitly reinstated Blue cards remain active despite older historical retirement lists.
     retired.delete('ex-blue-006');retired.delete('aqua_shifter');
-    expect(retired.size).toBe(468);
+    expect(retired.size).toBe(508);
     expect(getAllCards()).toHaveLength(authored.length);
     const expectedActive=authored.filter(c=>c.collectible&&!('retired' in c&&c.retired)&&!retired.has(c.id));
-    expect(expectedActive).toHaveLength(885);
+    expect(expectedActive).toHaveLength(845);
     expect(cards.map(c=>c.id).sort()).toEqual(expectedActive.map(c=>c.id).sort());
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
@@ -189,7 +190,7 @@ describe('Expansion catalog and balance constraints', () => {
     // overlays and all retirement lists. Keep a tier regression for every color.
     const split=(color:string)=>rarities.map(rarity=>cards.filter(c=>c.color===color&&c.rarity===rarity).length);
     const activeTiers={
-      BLACK:[48,51,38,15], GRAY:[28,31,20,11], WHITE:[53,52,31,14],
+      BLACK:[48,51,38,15], GRAY:[28,31,20,11], WHITE:[37,40,23,10],
       BLUE:[30,33,27,9], RED:[30,32,24,10], YELLOW:[38,43,35,13],
       GREEN:[33,36,30,10], MULTI:[8,9,2,0], COLORLESS:[14,15,8,4],
     };
