@@ -517,6 +517,12 @@ export const GameBoard: React.FC = () => {
       )}
       {gameState?.phase === 'PLAYING' && (
         <div className="pointer-events-none absolute top-[18%] right-2 z-20 flex max-w-[45%] flex-wrap justify-end gap-1.5" aria-live="polite">
+          {gameState.gbrRedSolarWallUntil!==undefined&&gameState.gbrRedSolarWallUntil>=gameState.turnNumber&&(
+            <span role="status" title={t('ครีเชอร์ทั้งสองฝ่ายที่โจมตีหรือ Block จะ -4/-4 (HP ต่ำสุด 1); ที่ HP 1 ยกเลิกและ Untap','Both sides: attackers and blockers get -4/-4; at 1 HP cancel and untap.')}
+              className="rounded-md border border-orange-400/70 bg-stone-950/90 px-2 py-1 text-xs font-bold text-orange-100 shadow">
+              ☀ {t('กำแพงแสงดวงตะวัน','Solar Wall')} · {t('ทั้งสองฝ่าย','Both sides')} · {gameState.gbrRedSolarWallUntil-gameState.turnNumber+1}T
+            </span>
+          )}
           {(['ai', 'player'] as const).flatMap(side =>
             (gameState.players[side].pendingMeteors ?? []).map((meteor, index) => (
               <span key={`${side}-${meteor.sourceInstanceId ?? index}`}

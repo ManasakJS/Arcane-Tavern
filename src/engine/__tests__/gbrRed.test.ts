@@ -59,12 +59,12 @@ describe('GBR v2 red',()=>{
   const s=blank(),m=board(s,'player',59,3,'center');const a=m.attack,h=m.health;
   gbrRedSync(s,[]);gbrRedSync(s,[]);expect(m.attack).toBe(a);expect(m.health).toBe(h);
  });
- it('Solar Field redirects hero Burn and caps stored stacks',()=>{
+ it('Solar Field redirects hero Burn and cools below the explosion threshold',()=>{
   const s=blank();s.players.player.field={cardId:id(136),instanceId:'field',ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false};
-  applyStatus(s,'ai',{kind:'HERO',playerId:'player'},'burn',15,[]);
+  applyStatus(s,'ai',{kind:'HERO',playerId:'player'},'burn',9,[]);
   expect(s.players.player.hero.statuses.burn).toBe(0);
-  expect(s.players.player.field.gbrRedStoredBurn).toBe(10);gbrRedStartTurn(s,'player',[]);
-  expect(s.players.player.field.gbrRedStoredBurn).toBe(9);
+  expect(s.players.player.field.gbrRedStoredBurn).toBe(9);gbrRedStartTurn(s,'player',[]);
+  expect(s.players.player.field.gbrRedStoredBurn).toBe(8);
  });
  it('solar Burn survives ordinary combustion and vanishes at night',()=>{
   const s=blank();const m=board(s,'ai',124,3,'titan');run(s,131);

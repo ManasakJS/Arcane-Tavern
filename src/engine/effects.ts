@@ -1,7 +1,7 @@
 import {resolveGreenV2,monoGreenCreaturePool} from './greenV2';
 import {isAnimalCard} from './predator';
 import {resolveGbrBlue, GBR_XINGLING,applyGbrFreezeField} from './gbrBlue';
-import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal,gbrRedDiscard,gbrRedCleanEmptyRay} from './redGbr';
+import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal,gbrRedDiscard,gbrRedCleanEmptyRay,gbrRedStoreSolarBurn} from './redGbr';
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
@@ -268,7 +268,7 @@ export function resolveHydraGraveDamage(
   if (!effect || !selectedIds.length) return;
   const player = draft.players[side];
   const selected = new Set(selectedIds);
-  const exiled = player.graveyard.filter(card => selected.has(card.instanceId) && hasHydraName(findCardDef(card.cardId)));
+  const exiled = player.graveyard.filter(card => selected.has(card.instanceId) && hasHydraName(findCardDef(card.cardId)) && (effect.mode!=='BLEED'||findCardDef(card.cardId)?.type==='CREATURE'));
   if (!exiled.length) return;
   const exileIds = new Set(exiled.map(card=>card.instanceId));
   player.graveyard = player.graveyard.filter(card=>!exileIds.has(card.instanceId));
@@ -279,12 +279,13 @@ export function resolveHydraGraveDamage(
   const enemy = draft.players[getOpponentId(side)];
   if(effect.mode==='BLEED'){
     for(const spent of exiled){
-      const pool=getBoardMinions(enemy).filter(m=>m.health>0);
+      const pool=getBoardMinions(enemy).filter(m=>m.health>0&&getEffectiveCreatureStats(draft,m).health>0&&m.diveState?.level!=='ABYSSAL');
       if(!pool.length)break;
       const roll=nextInt(draft.rngState,pool.length);
       draft.rngState=roll.nextState;
       applyStatus(draft,side,{kind:'MINION',instanceId:pool[roll.value].instanceId},'bleeding',1,events,
-        undefined,undefined,{damagePerStack:Math.max(0,findCardDef(spent.cardId)?.attack??0)});
+        Math.max(0,findCardDef(spent.cardId)?.attack??0));
+      resolveDeaths(draft,events);
     }
     return;
   }
@@ -1275,7 +1276,7 @@ export function applyStatus(
 
   if (target.kind === 'HERO') {
     const redField=draft.players[target.playerId].field;
-    if(status==='burn'&&redField?.cardId===gbrRedId(136)){redField.gbrRedStoredBurn=Math.min(10,(redField.gbrRedStoredBurn??0)+amount);return;}
+    if(status==='burn'&&redField?.cardId===gbrRedId(136)){gbrRedStoreSolarBurn(draft,target.playerId,amount,events);return;}
     statuses = draft.players[target.playerId].hero.statuses;
     targetOwnerId = target.playerId;
   } else {
@@ -3273,7 +3274,7 @@ export function resolveEffects(
         break;
       }
       case 'HYDRA_GRAVE_DAMAGE': {
-        const eligibleInstanceIds = player.graveyard.filter(card=>hasHydraName(findCardDef(card.cardId))).map(card=>card.instanceId);
+        const eligibleInstanceIds = player.graveyard.filter(card=>hasHydraName(findCardDef(card.cardId))&&(effect.mode!=='BLEED'||findCardDef(card.cardId)?.type==='CREATURE')).map(card=>card.instanceId);
         if (!eligibleInstanceIds.length) break;
         draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
           outcome:'HYDRA_GRAVE',limit:effect.mode==='BLEED'?6:eligibleInstanceIds.length,eligibleInstanceIds,casterCardId:cardDef.id};

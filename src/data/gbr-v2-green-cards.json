@@ -120,7 +120,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "Final Trigger : รับการ์ด เนื้อหมูป่า 1 ใบขึ้นมือ",
+    "description": "Final Trigger: รับเนื้อหมูป่า 1 ใบขึ้นมือ",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -161,7 +161,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "ETB: ได้ทรัพยากรเขียว 2 หน่วย",
+    "description": "ETB: รับทรัพยากรเขียว 2 หน่วย",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -239,7 +239,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "Final Trigger : เรียกโทเคนหนู 1/1 จำนวน 1 ตัวลงสนาม",
+    "description": "Final Trigger: เรียกหนู 1/1 จำนวน 1 ตัว",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -281,7 +281,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "Bleeding / Aura : เมื่อมีครีเชอร์ตาย ไม่ว่าฝั่งไหน การ์ดใบนี้ +1/+0 ถาวร (สูงสุด 3 ครั้ง)",
+    "description": "Bleeding\nเมื่อครีเชอร์ฝ่ายใดก็ตามตาย: ตัวนี้ได้ +1/+0 ถาวร (สูงสุด 3 ครั้ง)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -334,7 +334,7 @@
       "FINAL_TRIGGER"
     ],
     "effects": [],
-    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสาน 2 ตัว",
+    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสานเรา 2 ตัว",
     "descriptionEn": "Final Trigger: Add two 1/1 One-Headed Hydras to your graveyard.",
     "attack": 2,
     "health": 2,
@@ -376,7 +376,7 @@
       "FINAL_TRIGGER"
     ],
     "effects": [],
-    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสาน 1 ตัว",
+    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสานเรา 1 ตัว",
     "descriptionEn": "Final Trigger: Add one 1/1 One-Headed Hydra to your graveyard.",
     "attack": 0,
     "health": 2,
@@ -412,7 +412,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "Fly",
+    "description": "Flying",
     "descriptionEn": "Flying",
     "collectible": true,
     "art": {
@@ -448,7 +448,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "กลางวัน : +0/+1\nกลางคืน: +1/+0",
+    "description": "กลางวัน: +0/+1\nกลางคืน: +1/+0",
     "descriptionEn": "Day: +0/+1. Night: +1/+0.",
     "collectible": true,
     "art": {
@@ -560,7 +560,7 @@
       }
     ],
     "targetRequirement": "ANY_MINION",
-    "description": "ฟื้นฟูพลังชีวิตให้ครีเชอร์ 2 แต้ม",
+    "description": "ฟื้นฟู HP ครีเชอร์ 1 ตัว 2 หน่วย",
     "art": {
       "theme": "nature",
       "emblem": "nature",
@@ -587,7 +587,7 @@
         "health": 0
       }
     ],
-    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +2/+0 จนจบเทิร์นนี้",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+0 จนจบเทิร์น",
     "descriptionEn": "Give a friendly creature +2/+0 until end of turn.",
     "colors": [
       "GREEN"
@@ -633,7 +633,7 @@
         "health": 2
       }
     ],
-    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +0/+2 จนจบเทิร์นนี้",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +0/+2 จนจบเทิร์น",
     "descriptionEn": "Give a friendly creature +0/+2 until end of turn.",
     "keywords": [],
     "rarity": "COMMON",
@@ -669,7 +669,7 @@
         "health": 1
       }
     ],
-    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +1/+1 จนจบเทิร์น",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +1/+1 จนจบเทิร์น",
     "descriptionEn": "Give a friendly creature +1/+1 until end of turn.",
     "keywords": [],
     "rarity": "COMMON",
@@ -706,7 +706,7 @@
         "temporary": true
       }
     ],
-    "description": "ครีเชอร์ฝ่ายเราทั้งหมดได้รับ +1/+0 จนจบเทิร์น",
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+0 จนจบเทิร์น",
     "descriptionEn": "Give all friendly creatures +1/+0 until end of turn.",
     "keywords": [],
     "rarity": "COMMON",
@@ -741,7 +741,7 @@
         "maxCost": 2
       }
     ],
-    "description": "เลือกครีเชอร์ฝ่ายตรงข้าม 1 ตัว ที่มีค่าร่าย ไม่เกิน 2 ทำลายครีเชอร์นั้น",
+    "description": "ทำลายครีเชอร์ศัตรู 1 ตัวที่ค่าร่ายไม่เกิน 2",
     "descriptionEn": "Destroy an enemy creature with printed cost 2 or less.",
     "keywords": [],
     "rarity": "COMMON",
@@ -772,7 +772,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "ให้ Bleeding 1 Stack แก่ครีเชอร์ฝ่ายตรงข้ามทั้งหมด (ความเสียหาย Bleeding จากการ์ดนี้ 1 หน่วย)",
+    "description": "มอบ Bleeding 1 ให้ศัตรูทุกตัว (เสีย 1 HP ต่อ Stack)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -849,7 +849,7 @@
         "amount": 1
       }
     ],
-    "description": "เพิ่ม Max Green Mana +1",
+    "description": "เพิ่ม Max Mana เขียว 1",
     "descriptionEn": "Increase maximum Green Mana by 1.",
     "keywords": [],
     "rarity": "COMMON",
@@ -884,7 +884,7 @@
         "refreshUntilTurnEnd": true
       }
     ],
-    "description": "ฟื้นฟู Green Mana 2 หน่วย (เฉพาะเทิร์นนี้)",
+    "description": "ฟื้น Mana เขียวสูงสุด 2 หน่วยในเทิร์นนี้",
     "descriptionEn": "Refresh up to 2 Green Mana until end of turn.",
     "keywords": [],
     "rarity": "COMMON",
@@ -955,7 +955,7 @@
         "count": 2
       }
     ],
-    "description": "รับการ์ดประเภท Food 2 ใบ",
+    "description": "สุ่มรับ Food 2 ใบขึ้นมือ",
     "descriptionEn": "Add 2 random wild Food cards to your hand.",
     "keywords": [],
     "collectible": true,
@@ -995,7 +995,7 @@
         ]
       }
     ],
-    "description": "มีผลนาน 3 เทิร์น สุ่มฟื้นฟูพลังชีวิตให้ครีเชอร์ฝ่ายเราที่ได้รับความเสียหายจากการต่อสู้แล้วไม่ตาย 1 หน่วย",
+    "description": "เริ่มเทิร์น 3 ครั้งถัดไป: สุ่มฮีลครีเชอร์ฝ่ายเราที่บาดเจ็บจากการต่อสู้ 1 ตัว 1 HP",
     "descriptionEn": "At the start of each of the next 3 turns, heal a random injured friendly creature that survived combat damage for 1.",
     "keywords": [],
     "collectible": true,
@@ -1031,7 +1031,7 @@
         "count": 2
       }
     ],
-    "description": "เรียกโทเคนกระต่าย 0/2 จำนวน 2 ตัวลงสนาม",
+    "description": "เรียกกระต่าย 0/2 จำนวน 2 ตัว",
     "descriptionEn": "Summon two 0/2 Wild Hare tokens.",
     "keywords": [],
     "collectible": true,
@@ -1066,7 +1066,7 @@
         "perGraveCardId": "ccr-green-039"
       }
     ],
-    "description": "สุ่มเพิ่มการ์ประเภท Food ลงไปในเด็ค 1 ใบ ทำซ้ำ 1ครั้ง ต่อการ์ด \"สัญญาณแห่งพงไพร\" อยู่ในสุสาน 1 ใบ",
+    "description": "สุ่มสับ Food 1 ใบเข้าเด็ค และเพิ่มอีก 1 ใบต่อ \"สัญญาณแห่งพงไพร\" ในสุสานเรา",
     "descriptionEn": "Shuffle a random wild Food into your deck, plus one per Forest Signal in your graveyard.",
     "keywords": [],
     "collectible": true,
@@ -1093,7 +1093,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "มอบคีย์เวิร์ด Poison ให้ครีเชอร์ฝ่ายเรา 1 ตัว และตัวมันก็ติด Poison ด้วยเช่นกัน",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้รับคีย์เวิร์ด Poison ถาวร และติด Poison 1",
     "descriptionEn": "A friendly creature permanently gains Poison and receives 1 Poison stack.",
     "collectible": true,
     "art": {
@@ -1133,7 +1133,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "สุ่มมอบ Bleeding 1 Stack แก่ครีเชอร์ฝ่ายตรงข้ามที่อยู่ในสถานะ Tap สูงสุด 2 ตัว (ความเสียหาย Bleeding จากการ์ดนี้ 1 หน่วย)",
+    "description": "สุ่มศัตรูที่ Tap สูงสุด 2 ตัว ติด Bleeding 1 (เสีย 1 HP ต่อ Stack)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1168,7 +1168,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "Bleeding / Predator (1 Trigger) : +0/+2",
+    "description": "Bleeding\nPredator (1): ได้ +0/+2 ถาวร",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1211,7 +1211,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "ETB: เรียกโทเคนลูกสิงโต 2/2 จำนวน 2 ตัว",
+    "description": "ETB: เรียกลูกสิงโต 2/2 จำนวน 2 ตัว",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1252,7 +1252,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "Bleeding / Predator (1 Trigger) : รับ Trample ถาวร",
+    "description": "Bleeding\nPredator (1): ได้ Trample ถาวร",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1295,7 +1295,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "Predator (3 Trigger) +1/+1 ถาวร",
+    "description": "Predator (3): ได้ +1/+1 ถาวร",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1335,7 +1335,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "Predator (1 Trigger) : เรียก แร้ง จำนวน 1 ตัว\nETB: หากมีครีเชอร์ที่ตายในเทิร์นนี้ เรียกแร้ง จำนวน 1 ตัว",
+    "description": "ETB: หากมีครีเชอร์ตายในเทิร์นนี้ เรียกแร้ง 1 ตัว\nPredator (1): เรียกแร้ง 1 ตัว",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1495,7 +1495,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "ETB: เพิ่มกล้วย 2 ใบที่มอบ +1/+0 ให้มือคุณ; เสียงสุดท้าย: เพิ่มผลไม้ 2 ใบที่ฟื้นฟูพลังชีวิต 2 หน่วยให้ตัวละคร 1 ตัว",
+    "description": "ETB: รับกล้วย 2 ใบขึ้นมือ\nFinal Trigger: รับผลไม้ฟื้น HP 2 หน่วย จำนวน 2 ใบขึ้นมือ",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1551,7 +1551,7 @@
       "FINAL_TRIGGER"
     ],
     "effects": [],
-    "description": "Trample; Final Trigger: เรียกไฮดร้าสองหัว 2/2 ลงสนาม 2 ตัว",
+    "description": "Trample\nFinal Trigger: เรียกไฮดร้าสองหัว 2/2 จำนวน 2 ตัว",
     "descriptionEn": "Trample • Final Trigger: Summon two 2/2 Twinhead Hydras.",
     "attack": 3,
     "health": 4,
@@ -1587,7 +1587,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "ETB: เพิ่ม Max Green Mana +1",
+    "description": "ETB: เพิ่ม Max Mana เขียว 1",
     "descriptionEn": "ETB: Gain +1 max green mana.",
     "collectible": true,
     "art": {
@@ -1629,7 +1629,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "Reach / Vigilance ",
+    "description": "Reach / Vigilance",
     "descriptionEn": "Reach, Vigilance.",
     "collectible": true,
     "art": {
@@ -1707,7 +1707,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "ทำลายครีเชอร์ฝ่ายเรา 1 ตัว ให้อีกตัวได้ ATK และ HP เพิ่มเท่ากับครึ่งหนึ่งของค่าสเตตัสพื้นฐานของตัวที่ถูกทำลาย ปัดลง",
+    "description": "ทำลายครีเชอร์ฝ่ายเรา 1 ตัว ให้อีกตัวได้รับ ATK/HP ครึ่งหนึ่งของสเตตัสพื้นฐานตัวที่ถูกทำลาย (ปัดลง)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1764,7 +1764,7 @@
         "type": "GUARD_NEXT_SLEEP"
       }
     ],
-    "description": "เลือกครีเชอร์ ฝ่ายเรา 1 ตัว ได้รับ +0/+3 จนจบเทิร์น และไม่ติดสถานะ Sleep เมื่อเปลี่ยนช่วงเวลา ครั้งถัดไป (เพียง 1 ครั้ง/ความสามารถการ์ดนี้ไม่ทับซ้อนเป้าหมายเดิม)",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +0/+3 จนจบเทิร์น ไม่ติด Sleep จากการเปลี่ยนกลางวัน/คืนครั้งถัดไป (ไม่ซ้อน)",
     "descriptionEn": "Give a friendly creature +0/+3 this turn. It ignores Sleep from the next day/night transition (does not stack).",
     "keywords": [],
     "collectible": true,
@@ -1798,7 +1798,7 @@
         "type": "FORCE_PREDATOR"
       }
     ],
-    "description": "ครีเชอร์ฝ่ายเราที่มีคีย์เวิร์ด Predator ทำการ Trigger 1 ครั้ง",
+    "description": "กระตุ้น Predator ของครีเชอร์ฝ่ายเราทุกตัว 1 ครั้ง หากยังมีจำนวนครั้งเหลือ",
     "descriptionEn": "Trigger each friendly creature’s Predator once, if it has a use remaining.",
     "keywords": [],
     "collectible": true,
@@ -1825,7 +1825,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "เลือกครีเชอร์เราได้สูงสุด 3 ตัว ให้โจมตีครีเชอร์ศัตรูเป้าหมายเดียวกัน หากเป้าหมายตาย ตัวที่รอดได้ +1/+1 ถาวร",
+    "description": "เลือกครีเชอร์ฝ่ายเราสูงสุด 3 ตัว โจมตีศัตรูตัวเดียวกัน หากศัตรูตาย ตัวที่รอดได้ +1/+1 ถาวร",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1860,7 +1860,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "นำการ์ดที่มีชื่อไฮดร้าจากสุสานฝ่ายเราออกจากเกม X ใบ; ทำดาเมจใบละ 1 ใส่ครีเชอร์ศัตรูแบบสุ่มทุกตัวบนสนาม (ไม่ทำดาเมจฮีโร่ และเลือกจำนวนที่จะนำออกได้)",
+    "description": "เลือกนำไฮดร้า X ใบจากสุสานเราออกจากเกม สุ่มยิงศัตรู 1 ดาเมจต่อใบ (ซ้ำเป้าหมายได้ ไม่โดนฮีโร่)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1898,7 +1898,7 @@
     "type": "FIELD",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "ทุกๆ ครั้งที่มีครีเชอร์ค่าร่ายเขียวตายครบ 3 ตัว รับทรัพยากรเขียว 3 หน่วย และรับการ์ด Food แบบสุ่ม 1 ใบ",
+    "description": "ทุกครั้งที่ครีเชอร์ค่าร่ายเขียวตายครบ 3 ตัว: รับทรัพยากรเขียว 3 หน่วย และสุ่ม Food 1 ใบ",
     "descriptionEn": "While this Field is active, for every 3 creatures that cost Green mana that die, gain 3 Green resources and a random wild Food.",
     "keywords": [],
     "collectible": true,
@@ -1949,7 +1949,7 @@
         ]
       }
     ],
-    "description": "เพิ่ม Max Green Mana +1 และเทิร์นหน้าได้รับ Green Mana 1 หน่วย ชั่วคร่าว (เฉพาะเทิร์นนั้น)",
+    "description": "เพิ่ม Max Mana เขียว 1 และเทิร์นหน้ารับ Mana เขียวชั่วคราว 1 หน่วย",
     "descriptionEn": "Increase maximum Green Mana by 1. On your next turn, gain 1 temporary Green Mana.",
     "keywords": [],
     "collectible": true,
@@ -1994,7 +1994,7 @@
         "replaceSameCard": true
       }
     ],
-    "description": "เมื่อเริ่มต้นเทิร์นเรา คุณได้รับ Green Mana 1 หน่วย ชั่วคร่าว (มีผลนาน 3 เทิร์น / ความสามารถนี้ไม่สามารถ Stack กันได้พร้อมกัน)",
+    "description": "เริ่มเทิร์นเรา 3 ครั้งถัดไป: รับ Mana เขียวชั่วคราว 1 หน่วย (ผลไม่ซ้อน)",
     "descriptionEn": "At the start of each of your next 3 turns, gain 1 temporary Green mana. This effect does not stack.",
     "keywords": [],
     "collectible": true,
@@ -2021,7 +2021,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "จั่ว 3 ใบ แล้วเลือกการ์ด 1 จาก 3 ใบที่จั่วได้ มือวางไว้ใต้เด็ค",
+    "description": "จั่ว 3 ใบ เลือก 1 ใบจากที่เพิ่งจั่วไปไว้ใต้เด็ค",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2065,7 +2065,7 @@
         "type": "SCENT_COST_TO_THIRD"
       }
     ],
-    "description": "ระบุค่าร่ายการ์ด 0-12 หน่วย. เพื่อสุ่มนำการ์ดค่าร่ายนั้น 1 ใบจากเด็คมาวางไว้ตำแหน่งใบที่ 3 นำจากบนสุดของเด็ค",
+    "description": "เลือกค่าร่าย 0–12 สุ่มย้ายการ์ดค่าร่ายนั้นในเด็คมาไว้ลำดับ 3 จากบนสุด (ถ้าเด็คสั้นกว่าให้ไว้ใต้เด็ค)",
     "descriptionEn": "Choose a cost from 0 to 12. Move a random matching card in your deck to third from the top, or the bottom if the deck is shorter.",
     "keywords": [],
     "collectible": true,
@@ -2111,7 +2111,7 @@
         ]
       }
     ],
-    "description": "เมื่อเริ่มเทิร์น ฟื้นฟู HP ฮีโร่ฝ่ายเรา 2 หน่วย มีผลนาน 4 เทิร์น (นับเฉพาะเทิร์นเรา)",
+    "description": "เริ่มเทิร์นเรา 4 ครั้งถัดไป: ฟื้นฟู HP ฮีโร่ 2",
     "descriptionEn": "At the start of each of your next 4 turns, heal your hero for 2.",
     "keywords": [],
     "collectible": true,
@@ -2147,7 +2147,7 @@
         "count": 3
       }
     ],
-    "description": "เรียก ไข่ไฮดรา 0/2 จำนวน 3 ตัวลงสนาม",
+    "description": "เรียกไข่ไฮดร้า 0/2 จำนวน 3 ตัว",
     "descriptionEn": "Summon three 0/2 Hydra Eggs.",
     "keywords": [],
     "collectible": true,
@@ -2183,7 +2183,7 @@
         "count": 6
       }
     ],
-    "description": "เพิ่มไฮดร้าหนึ่งหัวในสุสานเรา 6 ตัว\nInfection (6) : เรียกไฮดร้า 3/3 ลงบนสนาม 2 ตัว",
+    "description": "เพิ่มไฮดร้าหนึ่งหัวในสุสานเรา 6 ตัว\nInfection (6): เรียกไฮดร้า 3/3 เพิ่ม 2 ตัว",
     "descriptionEn": "Add six One-Headed Hydras to your graveyard. Infection (6): Also summon two 3/3 Hydras.",
     "keywords": [],
     "collectible": true,
@@ -2214,7 +2214,7 @@
     "cost": 4,
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "เลือกครีเชอร์ เผ่า \"Nature\" ในสุสานเรา 1 ตัว. ทำการจ่ายมานาตามค่าร่ายของมันเพื่อเรียกมันอีกครั้งลงบนสนาม.\nไม่เปิดความสามารถ ETB และหากมันตายหลังจากการเรียกด้วยการ์ดใบนี้ ส่งมันออกจากเกมส์ Final Trigger ไม่ทำงาน และไม่ได้รับทรัพยากร\nและเรียกครีเชอร์ระดับตำนานไม่ได้",
+    "description": "จ่ายค่าร่ายของครีเชอร์ Nature ในสุสานเรา 1 ตัว (ไม่ใช่ Legendary) เพื่อเรียกลงสนามโดยไม่เปิด ETB เมื่อตายให้ออกจากเกม ไม่เกิด Final Trigger หรือได้รับทรัพยากร",
     "descriptionEn": "Pay the printed cost of a non-Legendary Nature creature in your graveyard to summon it without ETB. It has one life: on death exile it without resources or Final Trigger.",
     "effects": [
       {
@@ -2258,7 +2258,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "เลือกครีเชอร์ศัตรูหนึ่งตัวที่มี Flying ลบ Flying จนจบเทิร์นถัดไปของเจ้าของ แล้วทำดาเมจ 1 แก่มัน",
+    "description": "ครีเชอร์ศัตรูที่มี Flying 1 ตัว สูญเสีย Flying จนจบเทิร์นถัดไปของเจ้าของและรับ 1 ดาเมจ",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2309,7 +2309,7 @@
         "mode": "WITHER"
       }
     ],
-    "description": "มอบ \"Spore\" ให้ครีเชอร์อีกฝ่ายทุกตัว และ -2/-0 จนจบเทิร์น\nInfection (2) : เปลี่ยนเป็น -4/-2 จนจบเทิร์น",
+    "description": "ศัตรูทุกตัวติด Spore และได้ -2/-0 จนจบเทิร์น\nInfection (2): เปลี่ยนเป็น -4/-2",
     "descriptionEn": "Give all enemy creatures Spore and −2/−0 this turn. Infection (2): Give −4/−2 instead.",
     "keywords": [],
     "collectible": true,
@@ -2352,8 +2352,8 @@
         "mode": "BLEED"
       }
     ],
-    "description": "นำการ์ด ไฮดร้าจากสุสานออกจากเกม X ตัว. (สูงสุด 6 ตัว) สุ่มมอบสถานะ Bleeding ให้ครีเชอร์ฝ่ายตรงข้ามแบบสุ่ม ตามจำนวน ไฮดร้า ที่เอาออกจากเกมส์ด้วยวิธีนี้\n(ความเสียหาย Bleeding คิดจาก ATK ไฮดร้าที่นำออกจากเกมส์)",
-    "descriptionEn": "Exile up to six Hydras from your graveyard. Each gives a random enemy creature one Bleeding, with damage equal to that Hydra’s printed ATK.",
+    "description": "นำการ์ดไฮดร้าในสุสานเราออกจากเกมสูงสุด 6 ใบ\nต่อไฮดร้า 1 ใบ สุ่มมอบ Bleeding 1 ให้ครีเชอร์ศัตรู (ซ้ำเป้าหมายได้; ดาเมจต่อสแต็ก = ATK ของไฮดร้า ÷ 3 ตามกฎ Bleeding)",
+    "descriptionEn": "Exile up to 6 Hydra cards from your graveyard. For each, apply 1 Bleeding to a random enemy creature (repeat targets allowed; Bleeding damage uses the Hydra’s ATK under the standard ATK/3 rule).",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -2389,7 +2389,7 @@
         "count": 4
       }
     ],
-    "description": "สับการ์ด \"ฝนดอกไม้\" เข้าเด็ค 4 ใบเข้าเด็ค เมื่อจั่วมันได้ทำการร่ายทันที และจั่วการ์ดเพิ่มลำดับถัดไป",
+    "description": "สับฝนเมล็ดหนาม 4 ใบเข้าเด็ค เมื่อจั่วได้จะร่ายเองและจั่วใบถัดไป",
     "descriptionEn": "Shuffle 4 Thornseed Rain into your deck. When drawn, each casts immediately and draws a replacement.",
     "collectible": true,
     "art": {
@@ -2415,7 +2415,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "สับการ์ดเนื้อสัตว์ป่าเข้าเด็คคุณ 5 ใบ",
+    "description": "สับเนื้อสัตว์ป่า 5 ใบเข้าเด็ค",
     "descriptionEn": "Shuffle five Wild Game Meat tokens into your deck.",
     "collectible": true,
     "art": {
@@ -2449,7 +2449,7 @@
       "GREEN"
     ],
     "rarity": "RARE",
-    "description": "ให้ Bleeding 1 แก่ครีเชอร์ศัตรูสูงสุด 2 ตัวที่อยู่ช่องติดกัน",
+    "description": "เมื่อจั่ว: สุ่มศัตรูช่องติดกันสูงสุด 2 ตัว ติด Bleeding 1 แล้วจั่วใบถัดไป",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -2484,7 +2484,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 จนจบเทิร์นนี้; Final Trigger: รับปุ๋ย +8",
+    "description": "ETB: ครีเชอร์ฝ่ายเราทุกตัวได้ +2/+2 จนจบเทิร์น\nFinal Trigger: รับทรัพยากรเขียว 8 หน่วย",
     "descriptionEn": "ETB: Friendly creatures get +2/+2 until end of turn. Final Trigger: Gain 8 Fertilizer.",
     "collectible": true,
     "art": {
@@ -2535,7 +2535,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "Trample / ETB: สุ่มเรียกครีเชอร์สีเขียวล้วน เผ่าสัตว์ แรร์ Common / Epic เท่านั้น จนเต็มสนาม",
+    "description": "Trample\nETB: สุ่มเรียกสัตว์เขียวล้วนระดับ Common หรือ Epic จนเต็มสนาม",
     "descriptionEn": "Trample. ETB: summon random mono-green Common or Epic Animals until the battlefield is full.",
     "collectible": true,
     "art": {
@@ -2576,7 +2576,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "Reach / Predator (1 Trigger) : +2/+0",
+    "description": "Reach\nPredator (1): ได้ +2/+0 ถาวร",
     "descriptionEn": "Reach. Predator (1): permanently gain +2/+0.",
     "collectible": true,
     "art": {
@@ -2617,7 +2617,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "Reach / เมื่อสร้างความเสียหายให้ Flying ติด Poison +1",
+    "description": "Reach\nเมื่อทำดาเมจครีเชอร์ Flying: ให้เป้าหมายติด Poison 1",
     "descriptionEn": "Reach • When it damages a creature with Flying, apply 1 Poison to it.",
     "collectible": true,
     "art": {
@@ -2654,7 +2654,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "Trample / Flank : Armor Pierce",
+    "description": "Trample\nFlank: ได้ Armor Pierce",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2700,7 +2700,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Predator (3 Trigger) : สุ่มรับคีย์เวิร์ด 1 อย่างต่อไปนี้ ต่อการ Trigger : First Strike / Trample / Vigilance / Untiring",
+    "description": "Predator (3): สุ่มรับ First Strike, Trample, Vigilance หรือ Untiring 1 อย่างต่อครั้ง",
     "descriptionEn": "Predator (3): Gain one random keyword from First Strike, Trample, Vigilance or Untiring.",
     "keywords": [
       "PREDATOR"
@@ -2749,7 +2749,7 @@
         "count": 3
       }
     ],
-    "description": "ETB : เพิ่มการ์ดเมล็ดต้นไม้ยักษ์ในสุสานเรา 3 ใบ. หลังจากการ์ดเหล่านั้นอยู่ในสุสาน ทุกครั้งที่เราได้รับทรัพยากรเขียว. เมล็ดต้นไม้ยักษ์จะเติบโต\nเมื่อครบ 8 หน่วย สามารถร่ายต้นไม้โบราณจากสุสานเพื่อเรียกลงสนามได้",
+    "description": "ETB: เพิ่มเมล็ดต้นไม้ยักษ์ในสุสานเรา 3 ใบ แต่ละใบสะสมทรัพยากรเขียวที่เราได้รับ เมื่อครบ 8 หน่วยจะเปลี่ยนเป็นพรรษายักษ์ที่ร่ายจากสุสานได้",
     "descriptionEn": "ETB: Add 3 Giant Tree Seeds to your graveyard.",
     "collectible": true,
     "art": {
@@ -2780,7 +2780,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Predator (2 Trigger) : ครีเชอร์บนมือเผ่า 'สัตว์' รับ +1/+1 ถาวร",
+    "description": "Predator (2): สัตว์ทุกตัวบนมือเราได้ +1/+1 ถาวร",
     "descriptionEn": "Predator (2): Each Beast creature card in your hand gets +1/+1 permanently.",
     "keywords": [
       "PREDATOR"
@@ -2820,7 +2820,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Fly / Predator (4 Trigger) : รับการ์ดเหล็กใน 1 ใบขึ้นมือ",
+    "description": "Flying\nPredator (4): รับเหล็กใน 1 ใบขึ้นมือ",
     "descriptionEn": "Flying. Predator (4): Add one Stinger to your hand.",
     "keywords": [
       "FLYING",
@@ -2860,7 +2860,7 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "ขณะที่การ์ดใบนี้อยู่ในสุสานทุกครั้งที่ได้รับทรัพยากรเขียวครบ 8 หน่วย เปลี่ยนการ์ดใบนี้เป็น พรรษายักษ์",
+    "description": "ขณะอยู่ในสุสาน สะสมทรัพยากรเขียวที่เราได้รับ เมื่อครบ 8 หน่วย เปลี่ยนเป็นพรรษายักษ์",
     "descriptionEn": "Graveyard token. After you gain 8 Fertilizer while it is in your graveyard, it becomes Giant Pansa.",
     "collectible": false,
     "art": {
@@ -2894,7 +2894,7 @@
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "สามารถร่ายการ์ดนี้จากสุสานเพื่อลงมาบนสนามได้\nWall / Reach ",
+    "description": "Wall / Reach\nร่ายจากสุสานได้ด้วย Mana เขียว 12 หน่วย",
     "descriptionEn": "Wall / Reach • You may pay 12 Green mana to cast this from your graveyard.",
     "collectible": false,
     "art": {
@@ -2922,7 +2922,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "เลือกครีเชอร์ 1 ตัวบนสนาม สร้างความเสียหาย 3 แต้ม",
+    "description": "สร้าง 3 ดาเมจแก่ครีเชอร์ 1 ตัว",
     "descriptionEn": "Deal 3 damage to a creature.",
     "collectible": false,
     "art": {
@@ -2964,7 +2964,7 @@
         "type": "GRANT_PREDATOR"
       }
     ],
-    "description": "มอบคีย์เวิร์ดความสามารถ \"Predator (1 Trigger) : ที่จะมอบ +2/+2\" ให้ครีเชอร์ฝ่ายเราทุกตัว",
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวได้ Predator (1): +2/+2 ถาวร",
     "descriptionEn": "Give all friendly creatures Predator (1): When it triggers, that creature gains +2/+2 permanently.",
     "keywords": [],
     "collectible": true,
@@ -2991,7 +2991,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "จ่ายทรัพยากรเขียว สูงสุด 6 หน่วย (อย่างน้อย 3): ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 ต่อ 3 หน่วย จนจบเทิร์น",
+    "description": "จ่ายทรัพยากรเขียว 3 หรือ 6 หน่วย ครีเชอร์ฝ่ายเราทุกตัวได้ +1/+1 ต่อ 3 หน่วยที่จ่าย จนจบเทิร์น",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3041,7 +3041,7 @@
         "mode": "APE_BLOW"
       }
     ],
-    "description": "เลือกสัตว์ที่มีค่ายร่าย 8 มากกว่าหรือเท่ากับ 1 ตัว ทิ้งลงสุสาน แล้วสร้างความเสียหายตาม ATK ครีเชอร์ที่ทิ้งไป (เลือกเป้าหมายครีเชอร์ระดับตำนานไม่ได้)",
+    "description": "ทิ้งสัตว์ค่าร่าย 8 ขึ้นไปจากมือ 1 ตัว ทำดาเมจเท่า ATK ของมันใส่ครีเชอร์ 1 ตัว (ไม่ใช่ Legendary)",
     "descriptionEn": "Discard an Animal costing 8 or more. Deal its ATK as damage to a non-Legendary creature.",
     "collectible": true,
     "art": {
@@ -3078,7 +3078,7 @@
         "mode": "HEART"
       }
     ],
-    "description": "มอบ Spore ใส่ครีเชอร์บนสนามอีกฝ่ายทุกตัว. หากครีเชอร์ที่มี Spore ตาย ฝ่ายเราได้รับทรัพยากรเขียวเพิ่ม และมีโอกาส 10% สุ่มรับทรัพยากรสีอื่นเพิ่มด้วย 1 หน่วย\nInfection (8) : รับทรัพยากรสีอื่น 2 หน่วย ทันที",
+    "description": "ศัตรูทุกตัวติด Spore เมื่อตัวที่ถูกทำเครื่องหมายตายลงสุสาน รับทรัพยากรเขียว 1 หน่วย และมีโอกาส 10% รับทรัพยากรสีอื่นแบบสุ่ม 1 หน่วย\nInfection (8): รับทรัพยากรสีอื่นแบบสุ่มเพิ่มทันที 2 หน่วย",
     "descriptionEn": "Give all enemy creatures Spore. Each marked creature that dies into a grave gives 1 Fertilizer and a 10% chance of 1 random non-Green resource. Infection (8): Also gain 2 of a random non-Green resource immediately.",
     "keywords": [],
     "collectible": true,
@@ -3130,7 +3130,7 @@
         ]
       }
     ],
-    "description": "ในเทิร์นถัดไปรับ Mana Green 3 หน่วย จนจบเทิร์น\nInfection (8) : รับ Max Mana Green 2 หน่วย",
+    "description": "เริ่มเทิร์นหน้ารับ Mana เขียวชั่วคราว 3 หน่วย\nInfection (8): เพิ่ม Max Mana เขียว 2 ทันที",
     "descriptionEn": "Gain 3 temporary Green mana at the start of your next turn. Infection (8): Also gain 2 maximum Green mana immediately.",
     "keywords": [],
     "collectible": true,
@@ -3178,7 +3178,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "ทั้งสองฝั่งจั่วการ์ดค่าร่ายสูงสุดในเด็คตัวเอง 1 ใบ; สุ่มลดค่าร่ายสีหนึ่งของการ์ดใบนั้นลง 2 หน่วย",
+    "description": "ทั้งสองฝ่ายจั่วการ์ดค่าร่ายสูงสุดจากเด็คตนเอง (หากเสมอกันให้สุ่ม) สุ่มลดค่าร่ายสีหนึ่งของใบนั้น 2 หน่วยถาวร",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3202,7 +3202,7 @@
     "nameEn": "Roar of the Beast King",
     "cost": 10,
     "rarity": "EPIC",
-    "description": "เรียกครีเชอร์ค่าร่ายสีเขียวล้วนและเผ่า 'สัตว์' แรร์ Common / Rare / Epic แบบสุ่มลงมาบนสนาม 4 ตัว\nInfection (8) : ไม่สุ่ม Common อีกต่อไป และเปลี่ยนเป็น Rare และ Epic แทน และมอบ +1/+1 ให้พวกมันถาวร",
+    "description": "สุ่มเรียกสัตว์เขียวล้วนระดับ Common–Epic สูงสุด 4 ตัว\nInfection (8): สุ่มเฉพาะ Rare/Epic และแต่ละตัวได้ +1/+1 ถาวร",
     "descriptionEn": "Summon up to four random mono-Green Common/Rare/Epic animals. Infection (8): Rare/Epic only and grant each +1/+1 permanently.",
     "effects": [
       {
@@ -3262,7 +3262,7 @@
         "mode": "BLOOM"
       }
     ],
-    "description": "มอบ Spore ให้ครีเชอร์ทุกตัว. ทุกครั้งที่ครีเชอร์มี Spore ตายเรียกต้นไม้เลือด 1/2\nInfection (10) : ครีเชอร์ที่ติด Spore ได้รับ Bleeding 2 Stack ด้วย (Bleeding จากความเสียหายของการ์ดนี้คือ 2 หน่วย)",
+    "description": "ครีเชอร์ทั้งสองฝ่ายติด Spore เมื่อตัวที่ถูกทำเครื่องหมายตายลงสุสาน เรียกต้นไม้เลือด 1/2 1 ตัว\nInfection (10): มอบ Bleeding 2 เพิ่ม (เสีย 2 HP ต่อ Stack)",
     "descriptionEn": "Give all creatures Spore. Summon one 1/2 Blood Sapling whenever a marked creature dies into a grave. Infection (10): Also give each two Bleeding stacks at 2 damage per stack.",
     "keywords": [],
     "collectible": true,
@@ -3304,7 +3304,7 @@
         "type": "INFECTION_EXILE"
       }
     ],
-    "description": "นำการ์ดครีเชอร์ร่ายสีเขียวล้วน จากสุสานออก 8 ใบ เพื่ออัพเกรดการ์ด Infection บนมือ 8 หน่วย แบบสุ่ม 1 ใบ ทันที",
+    "description": "นำครีเชอร์เขียวล้วน 8 ใบจากสุสานเราออกจากเกม สุ่มเพิ่ม Infection 8 ให้การ์ด Infection บนมือ 1 ใบ",
     "descriptionEn": "Exile eight mono-Green creatures in your graveyard, add 8 Infection to one random Infection card in your hand.",
     "keywords": [],
     "collectible": true,
@@ -3331,7 +3331,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "ลบ Flying ออกจากครีเชอร์ศัตรู 1 ตัว",
+    "description": "ลบ Flying ของครีเชอร์ศัตรู 1 ตัวถาวร",
     "descriptionEn": "Permanently remove Flying from an enemy creature.",
     "collectible": true,
     "art": {
@@ -3369,7 +3369,7 @@
       "GREEN"
     ],
     "rarity": "EPIC",
-    "description": "เรียกครีเชอร์ค่าร่ายเขียวไม่เกิน 8 ระดับ Epic 1 ใบ, Rare 1 ใบ และ Common 1 ใบ แบบสุ่มเข้าสนาม; ความสามารถ ETB ไม่ทำงาน",
+    "description": "สุ่มเรียกครีเชอร์ค่าร่ายเขียวไม่เกิน 8 ระดับ Epic, Rare และ Common อย่างละ 1 ตัว (เรียงตามลำดับ หากไม่มีที่ให้หยุด) ไม่เปิด ETB",
     "descriptionEn": "Create one random green creature costing at most 8 at each rarity, placing Epic, Rare then Common as space allows. No ETBs trigger.",
     "collectible": true,
     "art": {
@@ -3427,9 +3427,9 @@
           "type": "CANOPY_THORNS"
         }
       ],
-      "description": "จ่ายปุ๋ย 2: สุ่มมอบ Bleeding 1 และมีโอกาส 10% มอบ Spore 1"
+      "description": "Tap + ทรัพยากรเขียว 2: สุ่มศัตรูติด Bleeding 1 (ดาเมจ 1) โอกาส 10% ติด Spore 1 (2 ครั้ง/เทิร์น +1 ต่อขั้น Infection สูงสุด 2 ขั้น)"
     },
-    "description": "Tap ใช้ทรัพยากรเขียว 2 หน่วย : สุ่มมอบ Bleeding ให้ศัตรู 1 ตัว และมีโอกาส 10% ที่มันจะติดสถานะ Spore ร่วมด้วย(ใช้ได้ 2 ครั้งต่อเทิร์น)\nInfection (15) : เพิ่มจำนวนครั้ง +1 ต่อเทิร์น\nความสามารถ Infection ใบนี้สามารถอัพเกรดได้แม้จะอยู่บนสนาม และสามารถอัพเกรดสูงสุดได้ 2 ครั้ง\n(Bleeding จากความเสียหายของการ์ดนี้คือ 1 หน่วย)",
+    "description": "Tap + จ่ายทรัพยากรเขียว 2: สุ่มศัตรู 1 ตัว ติด Bleeding 1 (เสีย 1 HP ต่อ Stack) และมีโอกาส 10% ติด Spore 1 ใช้ได้ 2 ครั้ง/เทิร์น\nInfection (15): เพิ่มจำนวนครั้ง 1 ต่อขั้น สูงสุด 2 ขั้น สะสมได้ขณะอยู่บนสนาม",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3473,7 +3473,7 @@
       },
       "generic": 0
     },
-    "description": "สุ่มทำลายครีเชอร์ในเด็คเรา 1 ตัว (ยกเว้นการ์ครีเชอร์ Legendary) สับการ์ดเนื้อสัตว์ป่าเข้าเด็คคุณ 9 ใบ",
+    "description": "สุ่มส่งครีเชอร์ที่ไม่ใช่ Legendary จากเด็คเราไปสุสาน 1 ใบ แล้วสับเนื้อสัตว์ป่า 9 ใบเข้าเด็ค",
     "descriptionEn": "Send one random non-Legendary creature from your deck to your graveyard. Shuffle nine Wild Game Meat into your deck."
   },
   {
@@ -3502,7 +3502,7 @@
         "count": 6
       }
     ],
-    "description": "สับการ์ด ผลไม้ฤดูกาล 6 ใบเข้าเด็ค ซึ่งจะเริ่มฤดูกาลที่ 1 จนถึง 3 ซึ่งการ์ดจะเปลี่ยนไปขึ้นอยู่กับระยะเวลาที่อยู่ในเด็คและร่ายทันทีเมื่อจั่วได้",
+    "description": "สับผลไม้ฤดูกาล 6 ใบเข้าเด็ค ผลไม้เปลี่ยนขั้นทุก 2 เทิร์นเรา (สูงสุดขั้น 3) เมื่อจั่วจะร่ายเองและจั่วใบถัดไป",
     "descriptionEn": "Shuffle 6 Seasonal Fruit into your deck. Fruit advances a stage every 2 of your turns spent in the deck. When drawn, it casts immediately and draws a replacement.",
     "collectible": true,
     "art": {
@@ -3518,7 +3518,7 @@
     "nameEn": "Breeding Season",
     "cost": 8,
     "rarity": "EPIC",
-    "description": "เลือกครีเชอร์บนสนามมานาสีเขียวล้วน ฝ่ายเรา 1 ตัว (ยกเว้นระดับ Legendary) สับการ์ดครีเชอร์แรร์แบบสุ่มลงในเด็ค 3 ใบ \nโดยแรร์เดียวกันกับการ์ดที่เราเลือกมีโอกาสปรากฏ 50% และแรร์อื่นๆ จะแบ่งอย่างละ 25%/25%\nInfection (10) : ครีเชอร์ที่สับเข้าไปในเด็ค จะเป็นแรร์เดียวกันกับที่เราเลือก 100%",
+    "description": "เลือกครีเชอร์เขียวล้วนฝ่ายเรา 1 ตัวที่ไม่ใช่ Legendary สับครีเชอร์เขียวล้วนแบบสุ่ม 3 ใบเข้าเด็ค โอกาสแรร์เดียวกัน 50% แรร์อื่นอย่างละ 25%\nInfection (10): แรร์เดียวกันทั้งหมด",
     "descriptionEn": "Choose a friendly non-Legendary mono-Green creature. Shuffle three mono-Green creatures into your deck, 50% same rarity, 25% each other rarity. Infection (10): all share its rarity.",
     "effects": [
       {
@@ -3581,7 +3581,7 @@
         "stage": 1
       }
     ],
-    "description": "ร่ายทันทีเมื่อจั่วได้ สุ่มสร้างความเสียหายให้ HP ฮีโร่เรา 1-2 หน่วย หรือ สุ่มพื้นฟู HP ให้ฮีโร่เรา 1-2 หน่วย  และทำการจั่วใบถัดไป",
+    "description": "เมื่อจั่ว: สุ่มฮีลหรือทำดาเมจฮีโร่เรา 1–2 แล้วจั่วใบถัดไป",
     "descriptionEn": "When drawn: Randomly heal your hero for 1–2 or deal it 1–2 damage, then draw a replacement.",
     "collectible": false,
     "art": {
@@ -3616,7 +3616,7 @@
         "stage": 2
       }
     ],
-    "description": "ร่ายทันทีเมื่อจั่วได้ พื้นฟู HP ให้ฮีโร่เรา 4 หน่วย  และทำการจั่วใบถัดไป",
+    "description": "เมื่อจั่ว: ฟื้นฟู HP ฮีโร่เรา 4 แล้วจั่วใบถัดไป",
     "descriptionEn": "When drawn: Heal your hero for 4, then draw a replacement.",
     "collectible": false,
     "art": {
@@ -3651,7 +3651,7 @@
         "stage": 3
       }
     ],
-    "description": "ร่ายทันทีเมื่อจั่วได้ สร้างความเสียหายให้ HP ฮีโร่เรา 4 หน่วยและทำการจั่วใบถัดไป",
+    "description": "เมื่อจั่ว: ฮีโร่เรารับ 4 ดาเมจ แล้วจั่วใบถัดไป",
     "descriptionEn": "When drawn: Deal 4 damage to your hero, then draw a replacement.",
     "collectible": false,
     "art": {
@@ -3675,7 +3675,7 @@
     "color": "COLORLESS",
     "colors": [],
     "rarity": "COMMON",
-    "description": "เมื่อจั่วการ์ดนี้ได้ ร่ายอัตโนมัติ; สุ่มฟื้นฟู HP ฮีโร่ 1–2 หน่วย",
+    "description": "เมื่อจั่ว: สุ่มฟื้นฟู HP ฮีโร่เรา 1–2 แล้วจั่วใบถัดไป",
     "descriptionEn": "Token. When drawn: Cast immediately, heal your hero for a random 1–2 and draw a replacement.",
     "collectible": false,
     "art": {
@@ -3744,7 +3744,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "Bleeding \nเสียงสุดท้าย: เรียกไฮดรา 6/6 จำนวน 2 ตัว ซึ่งแต่ละตัวมีความสามารถเรียกไฮดร้า 3/3 ที่เรียกไฮดรา 1/1 จำนวน 2 ตัว จำนวน 2 ตัวลงสนาม",
+    "description": "Bleeding\nFinal Trigger: เรียกไฮดร้า 6/6 2 ตัว แต่ละตัวตายแล้วเรียกไฮดร้า 3/3 2 ตัว ซึ่งตายแล้วเรียกไฮดร้า 1/1 อีก 2 ตัว",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3796,7 +3796,7 @@
       "REACH"
     ],
     "effects": [],
-    "description": "Bleeding / Trample / Reach\nTap: สะบัดขน ให้ศัตรูช่องด้านหน้าการ์ดใบนี้ 3 ตัว ติด Bleeding 1 Stack (หากอยู่ Center เป็น ศัตรูทุกตัว) ความเสียหาย Bleeding จากการสะบัดขนคิดตาม ATK ของการ์ดนี้\nเมื่อการ์ดนี้อยู่ในสถานะ Tap จะโดนความเสียหาย 2 เท่า",
+    "description": "Bleeding / Trample / Reach\nTap: ศัตรูช่องตรงข้ามและช่องติดกัน 2 ข้างติด Bleeding 1 (ถ้าอยู่ Center โดนทุกตัว) แต่ละ Stack คิดดาเมจเท่า ATK ปัจจุบันของตัวนี้\nขณะ Tap รับดาเมจ 2 เท่า",
     "descriptionEn": "Bleeding, Trample, Reach. Tap: apply Bleeding 1 to enemies in the facing slot and its two neighbors (all enemy creatures when centered), each stack damaging equal to current ATK. While tapped, take double damage.",
     "attack": 1,
     "health": 8,
@@ -3818,7 +3818,7 @@
           "type": "QUILL_BURST"
         }
       ],
-      "description": "Tap: มอบ Bleeding 1 แก่ศัตรูช่องตรงหน้าและช่องข้าง (Center: ศัตรูทุกตัว) ดาเมจเท่ากับ ATK"
+      "description": "Tap: มอบ Bleeding 1 ให้ศัตรูตรงหน้าและช่องข้าง (Center: ศัตรูทุกตัว) ดาเมจต่อ Stack เท่า ATK ตัวนี้"
     },
     "cost": 18,
     "manaCost": {
@@ -3845,7 +3845,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "Wall / Reach / ETB: สุ่มจั่วการ์ด Field จากเด็คขึ้นมือ 1 ใบ, เพิ่ม Max Green Mana +1, ครีเชอร์ Wall บนสนามเรา +0/+2 ถาวร",
+    "description": "Wall / Reach\nETB: สุ่มจั่ว Field 1 ใบ เพิ่ม Max Mana เขียว 1 และมอบ +0/+2 ถาวรแก่ Wall ฝ่ายเราทุกตัว",
     "descriptionEn": "Wall, Reach. ETB: draw a random Field, gain +1 maximum Green mana, and all allied Walls gain +0/+2 permanently.",
     "collectible": true,
     "art": {
@@ -3896,7 +3896,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "Tap (เทิร์นละครั้ง) : ทำลายครีเชอร์ฝ่ายเรา 1 ตัวที่ไม่มีชื่อไฮดร้า เพื่อเรียกไฮดร้าองค์รักษ์ 1 ตัว ที่มีพลังโจมตีและพลังชีวิตขณะนั้นของครีเชอร์ที่ถูกทำลาย\nAura : เปลี่ยนความสามารถทรัพยากรเขียว เป็นการเรียก ไฮดร้า ที่มีพลังโจมตี 1/1 ลงสนาม หากสนามเต็ม สุ่มมอบ +1/+1 ให้ครีเชอร์ติดชื่อไฮดร้าแทน \n(ใช้ทรัพยากรเขียว 2 หน่วย และ ใช้ได้ 3 ครั้งต่อเทิร์น) \nกลางคืน: เปลี่ยนร่างเป็นเอลฟ์โดนสิ่งสู่",
+    "description": "Tap (1 ครั้ง/เทิร์น): สังเวยครีเชอร์ฝ่ายเราที่ไม่ใช่ไฮดร้า 1 ตัว เรียกไฮดร้าองค์รักษ์ที่มี ATK/HP ปัจจุบันเท่าตัวนั้น\nAura: จ่ายทรัพยากรเขียว 2 เพื่อเรียกไฮดร้า 1/1 หากสนามเต็ม สุ่มไฮดร้าฝ่ายเราได้ +1/+1 ถาวร (3 ครั้ง/เทิร์น)\nกลางคืน: แปลงร่าง",
     "descriptionEn": "Tap once per turn: sacrifice an allied non-Hydra to summon a Royal Guard with its current ATK/HP. Aura: green resources cost 2 and summon a One-Headed Hydra (when full, permanently buff a random allied Hydra +1/+1), max three times per turn. At night, transforms.",
     "collectible": true,
     "art": {
@@ -3915,7 +3915,7 @@
     "activatedAbility": {
       "id": "hydra-queen-royal-guard",
       "name": "เรียกไฮดร้าองค์รักษ์",
-      "description": "Tap (เทิร์นละครั้ง): ทำลายครีเชอร์ฝ่ายเราไม่มีชื่อไฮดร้า เรียกไฮดร้าองค์รักษ์ด้วย ATK/HP ณ ขณะนั้น",
+      "description": "Tap (1 ครั้ง/เทิร์น): สังเวยครีเชอร์ฝ่ายเราที่ไม่ใช่ไฮดร้า เรียกไฮดร้าองค์รักษ์ที่มี ATK/HP ปัจจุบันเท่าตัวนั้น",
       "cost": {
         "colored": {},
         "generic": 0
@@ -3946,7 +3946,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "กลางคืน: หลับตลอดช่วงกลางคืน; กลางวัน: เปลี่ยนร่างเป็นเอลฟ์ร่างจุติราชินีไฮดร้า",
+    "description": "กลางคืน: ติด Sleep ตลอดช่วง\nกลางวัน: กลับเป็นร่างราชินีไฮดร้า",
     "descriptionEn": "Asleep throughout the night. In daylight, returns to Hydra Queen Incarnate.",
     "collectible": false,
     "art": {
@@ -3977,7 +3977,7 @@
       "GREEN"
     ],
     "rarity": "COMMON",
-    "description": "ETB: รับคีย์เวิร์ดแบบสุ่ม 1 อย่าง Bleeding, Trample, Reach",
+    "description": "ETB: สุ่มรับ Bleeding, Trample หรือ Reach 1 อย่าง",
     "descriptionEn": "Token whose ATK/HP copy the sacrificed creature. ETB: randomly gain Bleeding, Trample, or Reach.",
     "collectible": false,
     "art": {
@@ -4021,7 +4021,7 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "Aura: มอบ Trample ให้ครีเชอร์ชื่อไฮดร้าบนสนามฝ่ายเราทุกตัว\nETB: เรียกไฮดร้าหนึ่งหัว 1/1 3 ตัว\nTap (เทิร์นละครั้ง) : จ่ายทรัพยากรเขียว 3 เพื่อมอบ +2/+2 ให้ครีเชอร์ 1 ตัว ",
+    "description": "Aura: ไฮดร้าฝ่ายเราทุกตัวมี Trample\nETB: เรียกไฮดร้าหนึ่งหัว 1/1 จำนวน 3 ตัว\nTap + จ่ายทรัพยากรเขียว 3 (1 ครั้ง/เทิร์น): ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+2 ถาวร",
     "descriptionEn": "Aura: friendly Hydras have Trample. ETB: summon three 1/1 One-Headed Hydras. Tap once per turn and spend 3 green resources: permanently give a friendly creature +2/+2.",
     "collectible": true,
     "art": {
@@ -4068,7 +4068,7 @@
           "health": 2
         }
       ],
-      "description": "Tap (เทิร์นละครั้ง): จ่ายปุ๋ย 3 ให้ครีเชอร์ฝ่ายเรา +2/+2 ถาวร",
+      "description": "Tap + ทรัพยากรเขียว 3 (1 ครั้ง/เทิร์น): ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+2 ถาวร",
       "oncePerTurn": true
     }
   },
@@ -4099,7 +4099,7 @@
         "count": 3
       }
     ],
-    "description": "สับการ์ดครีเชอร์ร่ายมานาเขียวล้วน Epic 4 ใบ / Rare 4 ใบ / Common 4 ใบ ลงในเด็ค\nจั่วการ์ด 3 ใบ",
+    "description": "สุ่มสับครีเชอร์เขียวล้วน Common, Rare และ Epic อย่างละ 4 ใบเข้าเด็ค แล้วจั่ว 3 ใบ",
     "descriptionEn": "Shuffle 4 random mono-Green creatures of each rarity (Common, Rare and Epic) into your deck, then draw 3.",
     "keywords": [],
     "collectible": true,
@@ -4134,7 +4134,7 @@
         "type": "PANSA_GROVE"
       }
     ],
-    "description": "เรียก พรรษายักษ์ 1 ตัวลงสนาม\nสามารถใช้ตัวเลือกด้านล่างจ่ายเพิ่มได้. (1 ตัวเลือก 1 ครั้ง) และเมื่อเลือกตัวเลือกใดแล้ว \nตัวเลือกถัดไปจะ x2 เท่า (เลือกสูงสุดได้ 3 ครั้ง)\nจ่ายทรัพยกรเขียว 12 หน่วย : เรียก พรรษายักษ์ 1 อีกตัว\nจ่ายพลังชีวิตฮีโร่เรา 12 หน่วย : เรียก พรรษายักษ์ 1 อีกตัว\nนำการ์ดจากสุสานเราออกจากเกม  12 ใบ : เรียก พรรษายักษ์ 1 อีกตัว",
+    "description": "เรียกพรรษายักษ์ 1 ตัว สามารถเรียกเพิ่มได้ครั้งละ 1 ตัว โดยเลือกจ่ายทรัพยากรเขียว, HP ฮีโร่เรา หรือการ์ดจากสุสานเราออกจากเกม อย่างละ 1 ครั้ง (ราคาเริ่ม 12 และเพิ่ม 2 เท่าทุกครั้งที่จ่าย)",
     "descriptionEn": "Summon 1 Giant Pansa. You may pay additional Fertilizer, hero HP, or cards exiled from your graveyard once each for one more Pansa per payment. Prices start at 12 and double after each payment.",
     "collectible": true,
     "art": {
@@ -4169,7 +4169,7 @@
         "mode": "ANIMAL_GRAVE"
       }
     ],
-    "description": "นำการ์ดครีเชอร์ที่มีมานาสีเขียวล้วนจากสุสานออกจากเกม 8/16/24 ใบ \n(เลือกรับผลแค่อย่างเดียว)\nเอาออก 8 ใบ : รับการ์ดความพิโรธแห่งพื้นป่า 1 ใบ\nเอาออก 16 ใบ : รับการ์ดความพิโรธแห่งสัตว์ป่า 1 ใบ\nเอาออก 24 ใบ : รับการ์ด \"การ์ดความพิโรธแห่งพื้นป่า\" และ \"การ์ดความพิโรธแห่งสัตว์ป่า\" อย่างละ 1 ใบ",
+    "description": "เลือกนำครีเชอร์เขียวล้วนจากสุสานเราออกจากเกม:\n8 ใบ: รับความพิโรธแห่งพื้นป่า\n16 ใบ: รับความพิโรธแห่งสัตว์ป่า\n24 ใบ: รับทั้งสองอย่างละ 1 ใบ",
     "descriptionEn": "Exile 8/16/24 mono-Green creatures from your graveyard to gain Wrath of the Forest Floor / Wrath of the Wild Beasts / both, respectively.",
     "collectible": true,
     "art": {
@@ -4212,7 +4212,7 @@
       },
       "generic": 0
     },
-    "description": "ลดค่าร่ายการ์ดนี้ลง 4 เมื่อมีราชาเม่นอยู่บนสนามฝั่งเรา\nย้ายการ์ดราชาเม่นไปอยู่ช่อง Center ไม่เปลี่ยนสถานะ Untap / Tap อยู่ ณ ขณะนั้น และไม่เปิดใช้ ETB หากมีครีเชอร์ถูกย้ายด้วยวิธีนี้ \n(หากอยู่ช่องนั้นอยู่แล้วข้ามขั้นตอนนี้/หากมีครีเชอร์ตัวอื่นอยู่ให้ทำการสลับตำแหน่ง)\nในเทิร์นนี้ ครีเชอร์ฝ่ายตรงข้ามที่มี Bleeding อยู่บนตัว -1/-0 ต่อ 1 Stack Bleeding ที่อยู่บนตัวครีเชอร์มันเอง จนจบเทิร์นนี้\nหากเกิดการ Trigger Laceration ให้ทำการ -6/-0 จนจบเทิร์น",
+    "description": "ค่าร่ายลด 4 หากมีราชาเม่นบนสนามเรา ย้ายราชาเม่นไป Center (สลับตัวที่อยู่ ไม่เปลี่ยน Tap/Untap หรือเปิด ETB) เทิร์นนี้ศัตรูได้ -1/-0 ต่อ Bleeding 1 Stack ที่มี และ -6/-0 เพิ่มต่อ Laceration ที่เกิดขึ้น",
     "descriptionEn": "Costs 4 less if you control King Hedgehog. Move it to Center, swapping occupants without re-entering or altering Tap. This turn, enemies get −1 ATK per Bleeding stack; each Laceration trigger grants a further −6 ATK until end of turn."
   },
   {
@@ -4248,7 +4248,7 @@
       },
       "generic": 0
     },
-    "description": "สุ่มรับครีเชอร์ร่ายเขียวล้วนแบบสุ่ม 10 ใบบนมือ (ไม่ได้รับแรร์ Legendary) โดยแบ่งเป็น Common 70% Rare 20% และ Epic 10%\nInfection (20) : เอาระดับ Common ออกและเหลือเพียงแรร์ Epic 50% และ Rare 50% ",
+    "description": "สุ่มรับครีเชอร์เขียวล้วน 10 ใบขึ้นมือ: Common 70%, Rare 20%, Epic 10%\nInfection (20): เปลี่ยนเป็น Rare 50%, Epic 50%",
     "descriptionEn": "Add ten random mono-Green creatures to hand: 70% Common, 20% Rare, 10% Epic. Infection (20): instead 50% Rare, 50% Epic.",
     "infectionThreshold": 20,
     "infectionEffects": [
@@ -4284,7 +4284,7 @@
         "mode": "THORN_WRATH"
       }
     ],
-    "description": "มอบ Bleeding 1 Stack ให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด (Bleeding จากความเสียหายของการ์ดนี้คือ 3 หน่วย)",
+    "description": "ศัตรูทุกตัวติด Bleeding 1 (เสีย 3 HP ต่อ Stack)",
     "descriptionEn": "Give all enemy creatures Bleeding 1. This stack deals 3 damage.",
     "collectible": false,
     "art": {
@@ -4319,7 +4319,7 @@
         "mode": "BEAST_WRATH"
       }
     ],
-    "description": "มอบ +3/+0 ให้ครีเชอร์ฝ่ายเราทั้งหมดในเทิร์นนี้",
+    "description": "ครีเชอร์ฝ่ายเราทุกตัวได้ +3/+0 จนจบเทิร์น",
     "descriptionEn": "All friendly creatures get +3/+0 this turn.",
     "collectible": false,
     "art": {

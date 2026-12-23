@@ -103,7 +103,7 @@ describe('Web refresh round nine',()=>{
   startTurn(q,'ai',[]);
   expect(q.players.player.board[a.slotIndex]?.statuses.sleep).toBe(1);
  });
- it('Hydra claws exile no more than six and use each chosen Hydra’s printed ATK',()=>{
+ it('Hydra claws exile no more than six and use standard Bleeding from printed ATK',()=>{
   const {s,p,e,cast}=setup('green-085');
   p.graveyard=Array.from({length:7},(_,i)=>entry('hydra-'+i,'dec11-grn-twinhead-hydra'));
   e.board.fill(null);
@@ -113,7 +113,7 @@ describe('Web refresh round nine',()=>{
   expect(()=>choose(q,...p.graveyard.map(c=>c.instanceId))).toThrow();
   const result=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['hydra-1']});
   expect(result.state.players.ai.board[foe.slotIndex]?.statuses.bleeding).toBe(1);
-  expect(result.state.players.ai.board[foe.slotIndex]?.statuses.bleedingDamage).toEqual([getCardDef('dec11-grn-twinhead-hydra').attack]);
+  expect(result.state.players.ai.board[foe.slotIndex]?.statuses.bleedingDamage).toEqual([Math.max(1,Math.floor((getCardDef('dec11-grn-twinhead-hydra').attack??0)/3))]);
   expect(result.state.players.ai.board[foe.slotIndex]?.health).toBe(foe.health);
   expect(result.state.permanentExileCount).toBe(1);
  });

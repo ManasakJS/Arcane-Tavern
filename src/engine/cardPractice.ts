@@ -195,6 +195,51 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }
   }
+  // Show the effect with real eligible targets; a practice match must not make
+  // a working card look inert simply because its printed prerequisite is absent.
+  const enemy=state.players.ai;
+  if(cardId==='glo-grn-026'){
+    for(const m of player.board)if(m){m.summoningSickness=false;m.tapped=false;m.health=m.maxHealth=4;}
+  }
+  if(cardId==='glo-ctl-grn-09'||cardId==='dec13-green-022'||cardId==='dec11-blue-011'){
+    const m=enemy.board[0];if(m){if(!m.keywords.includes('FLYING'))m.keywords.push('FLYING');m.health=m.maxHealth=5;}
+  }
+  if(cardId==='glo-ctl-grn-04')for(const m of enemy.board)if(m)m.tapped=true;
+  if(cardId==='glo-grn-028'){
+    player.board[0]=null;
+    placeMinionInSlot(state,'player',getCardDef('glo-grn-020'),practiceCard('glo-grn-020').instanceId,0);
+  }
+  if(cardId==='ccr-green-041'&&player.board[0]){
+    const m=player.board[0];m.maxHealth=5;m.health=2;m.survivedCombatHpDamage=true;
+  }
+  if(cardId==='ccr-green-082')player.graveyard.push(practiceCard('glo-grn-005'));
+  if(cardId==='gbr-v2-blue-070')player.deck.unshift(practiceCard('dec11-blue-047'));
+  if(cardId==='dec11-blue-066'){
+    enemy.hero.statuses.burn=2;
+    for(const m of [...player.board,...enemy.board])if(m)m.statuses.burn=2;
+    player.hero.statuses.burn=2;
+  }
+  if(cardId==='dec11-blue-027'){
+    for(const m of player.board)if(m){m.statuses.wet=1;m.statuses.wetTurns=[2];}
+    player.hand.push(practiceCard('ccr-blue-046'));
+  }
+  if(card.salvageSpell&&cardId.startsWith('ccr-blue-')){
+    const flank=cardId==='ccr-blue-094';
+    const adjacentSlots=flank?[1]:[2,4];
+    if(flank){player.board[0]=null;if(enemy.board[0])enemy.board[0].summoningSickness=false;}
+    for(const slot of adjacentSlots){
+      const m=placeMinionInSlot(state,'player',getCardDef(cardId==='ccr-blue-126'?'ccr-blue-113':'ccr-blue-114'),practiceCard('ccr-blue-114').instanceId,slot);
+      m.summoningSickness=false;m.tapped=false;
+    }
+    if(!flank&&!enemy.board[3]){
+      const m=placeMinionInSlot(state,'ai',getCardDef('glo-grn-016'),practiceCard('glo-grn-016').instanceId,3);
+      m.summoningSickness=false;m.tapped=false;
+    }
+  }
+  if(cardId==='ccr-blue-112'){
+    if(player.board[0])player.board[0].health=player.board[0].maxHealth=3;
+    if(enemy.board[0])enemy.board[0].health=enemy.board[0].maxHealth=7;
+  }
   if(cardId==='ccr-black-040')player.graveyard.push(practiceCard('dawn_squire'));
   if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'){
     state.turnStep='COMBAT_TRICKS';
@@ -283,12 +328,23 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   // GBR v2: seed the precise prerequisite rather than bypassing normal validation.
   const redRow = cardId.startsWith('gbr-v2-red-') ? Number(cardId.slice(-3)) : 0;
   const addGrave = (id:string,n:number) => { for(let i=0;i<n;i++) player.graveyard.push(practiceCard(id)); };
+  if(cardId==='ccr-green-085'){
+    player.graveyard=['dec11-grn-twinhead-hydra','glo-grn-014','dec11-grn-hydra-one-head','dec11-grn-twinhead-hydra','glo-grn-014','dec11-grn-hydra-one-head','dawn_squire'].map(practiceCard);
+    for(const m of enemy.board)if(m){m.health=m.maxHealth=20;m.armor=0;}
+  }
+  if([26,53].includes(redRow)){enemy.hero.armor=5;if(redRow===53)player.hero.armor=5;}
+  if(redRow===45&&player.board[0]){player.board[0].statuses.wet=2;player.board[0].statuses.wetTurns=[2,2];player.board[0].statuses.freeze=1;}
+  if([70,85].includes(redRow))for(const side of ['player','ai'] as const){
+    const m=placeMinionInSlot(state,side,getCardDef('iron_golem'),practiceCard('iron_golem').instanceId,3);
+    m.health=m.maxHealth=12;
+  }
+  if(redRow===76)player.deck.unshift(practiceCard('gbr-v2-red-085'));
   if(redRow===66) player.hand.push(practiceCard('gbr-v2-red-013'),practiceCard('gbr-v2-red-015'));
   if(redRow===73) addGrave('gbr-v2-red-013',4);
   if(redRow===75) addGrave('gbr-v2-red-020',4);
   if(redRow===77) player.hero.armor=8;
   if(redRow===111) addGrave('gbr-v2-red-051',7);
-  if([61,104,109,110].includes(redRow)) player.field={
+  if([61,97,104,109,110].includes(redRow)) player.field={
     cardId:'gbr-v2-red-085',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false,
   };
   if([69,93,94,95,105,115,126].includes(redRow))

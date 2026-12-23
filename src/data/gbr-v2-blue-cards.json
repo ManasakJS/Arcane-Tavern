@@ -30,12 +30,12 @@
     "attack": 0,
     "health": 5,
     "baseArmor": 0,
-    "description": "กดใช้ความสามารถ (เทิร์นละครั้ง) : จ่ายทรัพยากรน้ำ 2 หน่วย +1/+0 (สูงสุด 3 ครั้ง)",
+    "description": "จ่ายทรัพยากรน้ำ 2: ได้ +1/+0 ถาวร (1 ครั้ง/เทิร์น สูงสุด 3 ครั้ง)",
     "descriptionEn": "Once per turn: pay 2 Water resources to gain +1/+0 permanently (three uses per creature).",
     "activatedAbility": {
       "id": "gbr-blue-buoy",
       "name": "เพิ่มพลังทุ่นน้ำ",
-      "description": "Once per turn: pay 2 Water resources to gain +1/+0 permanently (three uses per creature).",
+      "description": "จ่ายทรัพยากรน้ำ 2: ได้ +1/+0 ถาวร (1 ครั้ง/เทิร์น สูงสุด 3 ครั้ง)",
       "cost": {
         "colored": {},
         "generic": 0
@@ -111,7 +111,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "กดใช้ความสามารถ (เทิร์นละครั้ง) : จ่ายทรัพยากรน้ำ 2 หน่วยจั่วการ์ด 1 ใบ (สูงสุดใช้ได้ 3 ครั้ง)",
+    "description": "จ่ายทรัพยากรน้ำ 2: จั่ว 1 ใบ (1 ครั้ง/เทิร์น สูงสุด 3 ครั้ง)",
     "descriptionEn": "Pay 2 Water Drops: Draw 1 card. Once per turn, up to 3 times per instance.",
     "keywords": [],
     "rarity": "COMMON",
@@ -145,7 +145,7 @@
           "count": 1
         }
       ],
-      "description": "จ่ายทรัพยากรน้ำ 2 หน่วย จั่วการ์ด 1 ใบ"
+      "description": "จ่ายทรัพยากรน้ำ 2: จั่ว 1 ใบ (1 ครั้ง/เทิร์น สูงสุด 3 ครั้ง)"
     },
     "cardSet": "STANDARD"
   },
@@ -179,7 +179,7 @@
         "count": 1
       }
     ],
-    "description": "ETB : จั่วการ์ด 1 ใบ",
+    "description": "ETB: จั่ว 1 ใบ",
     "collectible": true,
     "art": {
       "theme": "arcane",
@@ -213,7 +213,7 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "Final Trigger : มอบ Wet+2 ให้ศัตรู 1 ตัวแบบสุ่ม",
+    "description": "Final Trigger: สุ่มศัตรู 1 ตัว ติด Wet 2",
     "descriptionEn": "Final Trigger: give one random enemy 2 Wet.",
     "art": {
       "theme": "frost",
@@ -256,7 +256,7 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "Final Trigger : มอบ Freeze ให้แบบสุ่มศัตรู 1 ตัวที่ติด Wet อย่างน้อย 2 หน่วย",
+    "description": "Final Trigger: สุ่มศัตรูที่มี Wet 2 ขึ้นไป 1 ตัว ติด Freeze",
     "descriptionEn": "Final Trigger: Freeze one random enemy with at least 2 Wet.",
     "art": {
       "theme": "frost",
@@ -281,7 +281,7 @@
     "nameEn": "Ice-Shelf Stingray",
     "cost": 4,
     "rarity": "COMMON",
-    "description": "ETB : ลงมาอยู่ในสถานะ Deep Dive ทันที\n(กดใช้เทิร์นละครั้ง) Deep Dive : เมื่อทำการ Block ครั้งต่อไป ครีเชอร์ที่ได้รับความเสียหายจากการ์ดใบนี้ติด Freeze 1 เทิร์น",
+    "description": "ETB: เข้าสู่ Deep Dive ทันที\nDeep Dive (1 ครั้ง/เทิร์น): ครีเชอร์ที่ได้รับดาเมจจากการ Block ครั้งถัดไปของตัวนี้ ติด Freeze 1 เทิร์น",
     "descriptionEn": "ETB: Enter Deep Dive. The next creature damaged by its block receives Freeze 1.",
     "effects": [
       {
@@ -337,7 +337,7 @@
         "amount": 1
       }
     ],
-    "description": "Wall / Final Trigger : รับ Max Mana ฟ้า 1 หน่วย",
+    "description": "Wall\nFinal Trigger: เพิ่ม Max Mana ฟ้า 1",
     "descriptionEn": "Wall • Final Trigger: Gain 1 maximum Blue Mana.",
     "colors": [
       "BLUE"
@@ -374,7 +374,7 @@
     "attack": 2,
     "health": 9,
     "baseArmor": 0,
-    "description": "กุ้งน้ำแข็งเปลือกหนาผู้ซ่อนตัวใต้ธารน้ำแข็ง",
+    "description": "ไม่มีความสามารถ",
     "descriptionEn": "A thick-shelled shrimp from beneath the glacier.",
     "colors": [
       "BLUE"
@@ -402,7 +402,7 @@
     "nameEn": "Frost Gulper Eel",
     "cost": 5,
     "rarity": "COMMON",
-    "description": "Abyssal : เมื่อขึ้นมาบนสนามครั้งถัดไป +2/+0 ถาวร (ใช้ได้ครั้งเดียว)",
+    "description": "Abyssal: เมื่อขึ้นสู่สนามครั้งแรก ได้ +2/+0 ถาวร",
     "descriptionEn": "Abyssal: The first time it resurfaces, permanently gain +2/+0.",
     "effects": [],
     "type": "CREATURE",
@@ -457,7 +457,7 @@
         "mode": "WATER"
       }
     ],
-    "description": "มอบความสามารถนี้ให้กับครีเชอร์ 1 ตัวบนสนามฝั่งเรา \nมอบ : \"เมื่อครีเชอร์นี้ สั่งโจมตี/Block และสร้างความเสียหายแก่ HP เป้าหมาย เป้าหมายติด Wet 2 Stack\"\nCombo : รวมการ์ดนี้กับ \"ดาบเหมันต์ จากสำนักเหมัต์\"",
+    "description": "มอบให้ครีเชอร์ฝ่ายเรา 1 ตัว: เมื่อโจมตีหรือ Block จนทำดาเมจถึง HP เป้าหมาย ติด Wet 2\nCombo: ดาบเหมันต์ จากสำนักเหมันต์",
     "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target 2 Wet. Combines with the Ice School sword.",
     "keywords": [
       "COMBO"
@@ -495,7 +495,7 @@
         "mode": "ICE"
       }
     ],
-    "description": "มอบความสามารถนี้ให้กับครีเชอร์ 1 ตัวบนสนามฝั่งเรา \nมอบ : \"เมื่อครีเชอร์นี้ สั่งโจมตี/Block และสร้างความเสียหายแก่ HP เป้าหมาย เป้าหมายติด Freeze\"\nCombo : รวมการ์ดนี้กับ \"ดาบวารี จากสำนักวารี\"",
+    "description": "มอบให้ครีเชอร์ฝ่ายเรา 1 ตัว: เมื่อโจมตีหรือ Block จนทำดาเมจถึง HP เป้าหมาย ติด Freeze\nCombo: ดาบวารี จากสำนักวารี",
     "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target Freeze. Combines with the Water School sword.",
     "keywords": [
       "COMBO"
@@ -532,7 +532,7 @@
         "type": "TRIGGER_WET_FREEZE_TARGET"
       }
     ],
-    "description": "Trigger กลไก Wet & Freeze บนตัวเป้าหมาย 1 ตัวทันที",
+    "description": "กระตุ้น Wet และ Freeze ที่มีอยู่บนครีเชอร์ 1 ตัวทันที",
     "descriptionEn": "Immediately trigger the existing Wet and Freeze on a target creature.",
     "keywords": [],
     "collectible": true,
@@ -550,7 +550,7 @@
     "nameEn": "Deepwater Wreck",
     "cost": 4,
     "rarity": "COMMON",
-    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : จั่วการ์ดล่างเด็ค 1 ใบ\nSalvage (3/Center) : รับทรัพยากรสีฟ้า 4 หน่วย",
+    "description": "เลือก 1 อย่าง:\n• จั่วการ์ดใต้เด็ค 1 ใบ\n• Salvage (3/Center): ผู้ชนะรับทรัพยากรน้ำ 4 หน่วย",
     "descriptionEn": "Choose: draw the bottom card; or Salvage (3/Center), winner gains 4 Water resources.",
     "effects": [
       {
@@ -607,7 +607,7 @@
       }
     ],
     "collectible": true,
-    "description": "เพิ่ม Max Mana ฟ้า 1 หน่วย",
+    "description": "เพิ่ม Max Mana ฟ้า 1",
     "descriptionEn": "Increase maximum blue mana by 1.",
     "art": {
       "theme": "frost",
@@ -640,7 +640,7 @@
         "type": "OCEAN_DIVE_CHOICE"
       }
     ],
-    "description": "เลือก 1 อย่าง\n1.รับ Max Mana ฟ้า 1 หน่วย\n2.มีโอกาส 5% ที่จะได้รับ การ์ดแรร์ขาว 2 ใบขึ้นมือ พร้อมรับ Max Mana ฟ้า 1 หน่วย มีโอกาส 95% ที่จะไม่ได้รับอะไร",
+    "description": "เลือก 1 อย่าง:\n• เพิ่ม Max Mana ฟ้า 1\n• โอกาส 5% ได้การ์ดขาวระดับ Rare 2 ใบ และเพิ่ม Max Mana ฟ้า 1 (95% ไม่ได้อะไร)",
     "descriptionEn": "Choose guaranteed +1 Max Blue mana, or 5% chance for two random Rare White cards and +1 Max Blue mana; otherwise nothing.",
     "keywords": [],
     "collectible": true,
@@ -687,7 +687,7 @@
       }
     ],
     "collectible": true,
-    "description": "รับ Mana ฟ้า 2 หน่วย เฉพาะเทิร์นถัดไป",
+    "description": "รับ Mana ฟ้า 2 หน่วยเฉพาะเทิร์นหน้า",
     "art": {
       "theme": "arcane",
       "emblem": "book",
@@ -722,7 +722,7 @@
         "amount": 1
       }
     ],
-    "description": "ปลดขีดจำกัด Max Mana สีฟ้า 1 หน่วย",
+    "description": "เพิ่มขีดจำกัด Max Mana ฟ้า 1",
     "descriptionEn": "Raise the Blue maximum mana limit by 1.",
     "keywords": [],
     "collectible": true,
@@ -760,7 +760,7 @@
         "count": 2
       }
     ],
-    "description": "สุ่มการ์ด 2 ใบบนมือ ลดค่าร่ายมานาสีฟ้าลง  1 หน่วย",
+    "description": "สุ่มการ์ดบนมือที่มีค่าร่ายฟ้า 2 ใบ ลดค่าร่ายฟ้าลง 1 หน่วย",
     "descriptionEn": "Reduce the Blue cost of up to two random cards in hand that still cost Blue mana by 1.",
     "keywords": [],
     "collectible": true,
@@ -778,7 +778,7 @@
     "nameEn": "Treasure of the Ocean Floor",
     "cost": 0,
     "rarity": "COMMON",
-    "description": "การ์ดใบนี้อยู่ก้นเด็ดเสมอเมื่อเริ่มเกม.\nมีโอกาส 1% ที่จะจั่วมันแทนการจั่วปกติ\nมีโอกาส 15% ที่จะได้รับ หลังจากความสามารถ Deep Dive / Abyssal เมื่อโผล่ขึ้นมาจากสนามหลังจากใช้ความสามารถ \nรับ Mana ฟ้า 1 หน่วย เฉพาะเทิร์นนี้",
+    "description": "เริ่มเกมที่ใต้เด็ค มีโอกาส 1% ถูกจั่วแทนการ์ดปกติ และ 15% ถูกพบในเด็คเมื่อครีเชอร์ฝ่ายเราขึ้นจาก Deep Dive/Abyssal\nร่าย: รับ Mana ฟ้าชั่วคราว 1 หน่วยในเทิร์นนี้",
     "descriptionEn": "Starts at the bottom. Has a 1% chance to replace a draw and a 15% chance to be found in your deck when your creature surfaces. Gain one temporary Blue mana.",
     "effects": [
       {
@@ -868,7 +868,7 @@
         "type": "SEABED_MILL"
       }
     ],
-    "description": "สุ่มทำลายการ์ดค่าร่ายสีใดก็ได้รวมกันได้ เท่ากับหรือน้อยกว่า 2 หน่วย 3 ใบจากเด็คลงสุสาน",
+    "description": "สุ่มส่งการ์ดจากเด็คเราไปสุสานสูงสุด 3 ใบ โดยมีค่าร่ายรวมไม่เกิน 2",
     "descriptionEn": "Randomly mill up to three cards from your deck with a combined printed cost of no more than 2.",
     "keywords": [],
     "collectible": true,
@@ -911,7 +911,7 @@
         }
       }
     ],
-    "description": "จั่วการ์ด 1 ใบ หากมี Max Mana สีฟ้า 15 หน่วยขึ้นไป จั่วการ์ด 1 ใบ",
+    "description": "จั่ว 1 ใบ หาก Max Mana ฟ้าถึง 15 จั่วเพิ่ม 1 ใบ",
     "descriptionEn": "Draw 1 card. If you have at least 15 maximum Blue Mana, draw 1 more.",
     "keywords": [],
     "rarity": "COMMON",
@@ -954,7 +954,7 @@
         "random": true
       }
     ],
-    "description": "สุ่มจั่วการ์ดครีเชอร์ค่าร่ายสีฟ้าเท่ากับหรือน้อยกว่า 3 หน่วย 2 ใบขึ้นมือ",
+    "description": "สุ่มจั่วครีเชอร์ที่มีค่าร่ายฟ้าและค่าร่ายรวมไม่เกิน 3 สูงสุด 2 ใบ",
     "descriptionEn": "Draw up to 2 random creatures from your deck that use Blue mana and cost 3 or less.",
     "keywords": [],
     "collectible": true,
@@ -991,7 +991,7 @@
         "type": "WATER_RATION"
       }
     ],
-    "description": "จ่ายมานาฟ้า X หน่วย (สูงสุด 20 หน่วย) ทุกๆ 2 หน่วยจะใช้เวลา 1 เทิร์นเพื่อรับการ์ด \"น้ำดื่มที่กลั้นแล้ว\" การ์ดใบนั้นสามารถฟื้นฟูพลังชีวิต โดยคิดครึ่งหนึ่งของค่าใช้จ่ายการ์ดใบนี้ (เศษปัดลง)",
+    "description": "จ่าย Mana ฟ้า X (สูงสุด 20) รอ X÷2 เทิร์นเรา (ปัดลง) แล้วรับน้ำดื่มที่กลั้นแล้ว ซึ่งฮีล HP เท่าจำนวนเทิร์นที่รอ",
     "descriptionEn": "Pay X Blue mana (max 20). Wait floor(X/2) of your turns, then gain a draught that heals that much.",
     "keywords": [],
     "collectible": true,
@@ -1024,7 +1024,7 @@
     "type": "SORCERY",
     "collectible": true,
     "keywords": [],
-    "description": "เลือกจ่ายมานาฟ้าสูงสุด 4/8/12 หน่วย เพื่อเรียกร่างจำแลง 1/2 หรือ 3 ตัว\nและเลือกจ่ายหยดน้ำแยกอีก 1-6 หน่วย แต่ละร่างมี ATK 4 และ HP เท่ากับหยดน้ำที่จ่าย เมื่อร่างใดตาย คืนมานาฟ้าสูงสุด 4 หน่วยต่อร่าง",
+    "description": "จ่าย Mana ฟ้า 4/8/12 เพื่อเรียกร่างจำแลง 1/2/3 ตัว และจ่ายหยดน้ำ 1–6 หน่วยเพิ่มเติม แต่ละตัวมี 4 ATK และ HP เท่าหยดน้ำที่จ่าย เมื่อตายคืน Max Mana ฟ้า 4 ต่อร่าง",
     "targetRequirement": "NONE",
     "effects": [
       {
@@ -1065,7 +1065,7 @@
         "count": 1
       }
     ],
-    "description": "เพิ่มการ์ด มีดเหมันต์ 1 ใบขึ้นมือ\nCombo : รวมการ์ดนี้กับ ตั้งท่าร่ายรำวารี",
+    "description": "รับมีดเหมันต์ 1 ใบขึ้นมือ\nCombo: ตั้งท่าร่ายรำวารี",
     "descriptionEn": "Add one Flying Frost Knife to your hand. Combo: merges with Water Dance Stance when both are in hand.",
     "keywords": [
       "COMBO"
@@ -1104,7 +1104,7 @@
         "count": 1
       }
     ],
-    "description": "เพิ่มการ์ด มีดวารี 1 ใบขึ้นมือ\nCombo : รวมการ์ดนี้กับ ตั้งท่าร่ายรำเหมันต์",
+    "description": "รับมีดวารี 1 ใบขึ้นมือ\nCombo: ตั้งท่าร่ายรำเหมันต์",
     "descriptionEn": "Add one Water Blade to your hand. Combo: merges with Frost Dance Stance when both are in hand.",
     "keywords": [
       "COMBO"
@@ -1145,7 +1145,7 @@
       }
     ],
     "collectible": true,
-    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ย้ายมันไปทางซ้ายสุด หรือ ขวาสุด (ลงช่องว่างที่ลงได้/ไม่เปิดใช้ ETB ซ้ำ)",
+    "description": "ย้ายครีเชอร์ฝ่ายเรา 1 ตัวไปช่องว่างซ้ายสุดหรือขวาสุด ไม่เปิด ETB",
     "art": {
       "theme": "arcane",
       "emblem": "spark",
@@ -1183,7 +1183,7 @@
       }
     ],
     "collectible": true,
-    "description": "ล้างสถานะ Burn ทั้งหมดจากเป้าหมายใดก็ได้ 1 ตัว",
+    "description": "ล้าง Burn ทั้งหมดจากเป้าหมาย 1 ตัว",
     "descriptionEn": "Remove all Burn from any one target.",
     "art": {
       "theme": "frost",
@@ -1218,7 +1218,7 @@
       }
     ],
     "collectible": false,
-    "description": "มอบ +1/+0 ให้ครีเชอร์ที่มี Wet บนตัวถาวร",
+    "description": "ครีเชอร์ที่มี Wet 1 ตัวได้ +1/+0 ถาวร",
     "descriptionEn": "Target Wet creature gets +1/+0 permanently.",
     "art": {
       "theme": "frost",
@@ -1258,7 +1258,7 @@
       }
     ],
     "collectible": false,
-    "description": "มอบ Wet 1 ใส่เป้าหมาย",
+    "description": "มอบ Wet 1 ให้ครีเชอร์ 1 ตัว",
     "descriptionEn": "Give a target creature 1 Wet.",
     "art": {
       "theme": "frost",
@@ -1287,7 +1287,7 @@
     "type": "SORCERY",
     "collectible": false,
     "keywords": [],
-    "description": "มอบ Freeze ใส่เป้าหมาย หาก Freeze อยู่แล้วสร้างความเสียหาย 1 แทน",
+    "description": "มอบ Freeze ให้เป้าหมาย หากติด Freeze อยู่แล้ว ให้ทำ 1 ดาเมจแทน",
     "targetRequirement": "ANY",
     "effects": [
       {
@@ -1333,7 +1333,7 @@
         "count": 2
       }
     ],
-    "description": "เพิ่มการ์ด มีดเหมันต์ 2 ใบขึ้นมือ\nเพิ่มการ์ด มีดวารี 2 ใบขึ้นมือ",
+    "description": "รับมีดเหมันต์และมีดวารีอย่างละ 2 ใบขึ้นมือ",
     "descriptionEn": "Add two Flying Frost Knives and two Water Blades to your hand.",
     "keywords": [],
     "collectible": false,
@@ -1364,7 +1364,7 @@
     "keywords": [
       "FINAL_TRIGGER"
     ],
-    "description": "Final Trigger : รับ Max Mana ฟ้า คืนตามผลของการ์ดที่เรียกมันมา",
+    "description": "Final Trigger: คืน Max Mana ฟ้าตามเงื่อนไขของการ์ดที่เรียกร่างนี้",
     "targetRequirement": "NONE",
     "effects": [],
     "art": {
@@ -1406,7 +1406,7 @@
         "type": "WATER_RATION_DRINK"
       }
     ],
-    "description": "ฟื้นฟู HP ให้ฮีโร่เรา X หน่วย. จำนวน X เท่ากับค่ามานาที่ใช้จ่ายเพื่อรับการ์ดใบนี้ โดยหาร 2 (สูงสุด 10 หน่วย/เศษปัดลง)",
+    "description": "ฟื้นฟู HP ฮีโร่เราเท่าครึ่งหนึ่งของ Mana ที่จ่ายเพื่อรับการ์ดนี้ (ปัดลง สูงสุด 10)",
     "descriptionEn": "Heal your hero for the number of turns waited, up to 10.",
     "keywords": [],
     "collectible": false,
@@ -1442,7 +1442,7 @@
         "mode": "DUAL"
       }
     ],
-    "description": "มอบความสามารถนี้ให้กับครีเชอร์ 1 ตัวบนสนามฝั่งเรา \nมอบ : \"เมื่อครีเชอร์นี้ สั่งโจมตี/Block และสร้างความเสียหายแก่ HP เป้าหมาย เป้าหมายติด Wet 2 Stack พร้อม Freeze 1 เทิร์น\"",
+    "description": "มอบให้ครีเชอร์ฝ่ายเรา 1 ตัว: เมื่อโจมตีหรือ Block จนทำดาเมจถึง HP เป้าหมาย ติด Wet 2 และ Freeze 1 เทิร์น",
     "descriptionEn": "Enchant a friendly creature. When it hits HP while attacking or blocking, give the target 2 Wet and 1 turn of Freeze.",
     "keywords": [],
     "collectible": false,
@@ -1480,7 +1480,7 @@
     "activatedAbility": {
       "id": "aqua_swap",
       "name": "สลับร่างวารี",
-      "description": "Twice per turn: pay 2 Blue mana to swap the attack and health of a friendly creature.",
+      "description": "จ่าย Mana ฟ้า 2: สลับ ATK/HP ครีเชอร์ฝ่ายเรา 1 ตัว (2 ครั้ง/เทิร์น)",
       "cost": {
         "colored": {
           "BLUE": 2
@@ -1496,7 +1496,7 @@
         }
       ]
     },
-    "description": "เทิร์นละ 2 ครั้งจ่าย มานาสีฟ้า 2 หน่วย : สลับ ATK/HP ครีเชอร์ฝ่ายเรา 1 ตัว.",
+    "description": "จ่าย Mana ฟ้า 2: สลับ ATK/HP ครีเชอร์ฝ่ายเรา 1 ตัว (2 ครั้ง/เทิร์น)",
     "collectible": true,
     "art": {
       "theme": "frost",
@@ -1537,7 +1537,7 @@
       }
     ],
     "collectible": true,
-    "description": "ETB : รับ Max Mana ฟ้า 1 หน่วย",
+    "description": "ETB: เพิ่ม Max Mana ฟ้า 1",
     "descriptionEn": "ETB: +1 maximum Blue mana.",
     "art": {
       "theme": "frost",
@@ -1571,7 +1571,7 @@
     "keywords": [],
     "effects": [],
     "collectible": true,
-    "description": "เทิร์นละ 1 ครั้งจ่าย มานาสีฟ้า 3 หน่วย : จั่วการ์ด 1 ใบ",
+    "description": "จ่าย Mana ฟ้า 3: จั่ว 1 ใบ (1 ครั้ง/เทิร์น)",
     "art": {
       "theme": "arcane",
       "emblem": "spark",
@@ -1584,7 +1584,7 @@
     "activatedAbility": {
       "id": "ex-blue-art",
       "name": "ค้นหาสัมภาระ",
-      "description": "Once per turn: pay 3 Blue mana to draw a card.",
+      "description": "จ่าย Mana ฟ้า 3: จั่ว 1 ใบ (1 ครั้ง/เทิร์น)",
       "cost": {
         "colored": {
           "BLUE": 3
@@ -1625,7 +1625,7 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "Tap (เทิร์นละ 1 ครั้ง) : รับการ์ด มีดวารี 3 ใบขึ้นมือ",
+    "description": "Tap (1 ครั้ง/เทิร์น): รับมีดวารี 3 ใบขึ้นมือ",
     "descriptionEn": "Tap once per turn: add 3 Water Knives to hand.",
     "art": {
       "theme": "frost",
@@ -1639,7 +1639,7 @@
     "activatedAbility": {
       "id": "dec11-blue-047-tap",
       "name": "ระบำมีดวารี",
-      "description": "Tap once per turn: add 3 Water Knives to hand.",
+      "description": "Tap (1 ครั้ง/เทิร์น): รับมีดวารี 3 ใบขึ้นมือ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -1676,7 +1676,7 @@
     "type": "CREATURE",
     "collectible": true,
     "keywords": [],
-    "description": "Tap (เทิร์นละ 1 ครั้ง) : รับการ์ด มีเหมันต์ 1 ใบขึ้นมือ",
+    "description": "Tap (1 ครั้ง/เทิร์น): รับมีดเหมันต์ 1 ใบขึ้นมือ",
     "targetRequirement": "NONE",
     "effects": [],
     "art": {
@@ -1690,7 +1690,7 @@
     "activatedAbility": {
       "id": "frost-dancer-knives",
       "name": "รับมีดเหมันต์",
-      "description": "Tap once per turn: add 1 Frost Knife to hand.",
+      "description": "Tap (1 ครั้ง/เทิร์น): รับมีดเหมันต์ 1 ใบขึ้นมือ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -1750,7 +1750,7 @@
     "attack": 1,
     "health": 5,
     "baseArmor": 0,
-    "description": "ETB : นำการ์ด นักระบำมีดวารี จากเด็คขึ้นมือ",
+    "description": "ETB: นำนักระบำมีดวารีจากเด็คขึ้นมือ",
     "descriptionEn": "ETB: take the Water Knife Dancer from your deck into hand."
   },
   {
@@ -1779,7 +1779,7 @@
         "fromDeck": true
       }
     ],
-    "description": "ETB : นำการ์ด นักระบำมีดเหมันต์ จากเด็คขึ้นมือ",
+    "description": "ETB: นำนักระบำมีดเหมันต์จากเด็คขึ้นมือ",
     "descriptionEn": "ETB: Take one Frost Knife Dancer from your deck into your hand.",
     "keywords": [
       "ETB"
@@ -1825,7 +1825,7 @@
         ]
       }
     ],
-    "description": "ETB : จั่วการ์ด Instant หรือ Sorcery ค่าร่าย 3 หรือต่ำกว่า 1 ใบ",
+    "description": "ETB: จั่ว Instant หรือ Sorcery ค่าร่ายไม่เกิน 3 จำนวน 1 ใบ",
     "descriptionEn": "ETB: Draw an Instant or Sorcery with cost 3 or less from your deck.",
     "keywords": [
       "ETB"
@@ -1861,7 +1861,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "เทิร์นละ 1 ครั้ง จ่ายมานาฟ้า 2 หน่วย : สลับ ATK/HP ของครีเชอร์ตัวนี้",
+    "description": "จ่าย Mana ฟ้า 2: สลับ ATK กับ HP ปัจจุบันของตัวนี้ (1 ครั้ง/เทิร์น)",
     "descriptionEn": "Once per turn: pay 2 Blue mana to swap this creature’s Attack and current HP.",
     "keywords": [],
     "collectible": true,
@@ -1887,7 +1887,7 @@
           "type": "SWAP_ATK_HP"
         }
       ],
-      "description": "จ่ายมานาฟ้า 2: สลับ ATK กับ HP ของตัวนี้"
+      "description": "จ่าย Mana ฟ้า 2: สลับ ATK กับ HP ปัจจุบันของตัวนี้ (1 ครั้ง/เทิร์น)"
     },
     "attack": 2,
     "health": 5,
@@ -1900,7 +1900,7 @@
     "nameEn": "Lurking Deep Octopus",
     "cost": 6,
     "rarity": "RARE",
-    "description": "Deep Dive : เลือกครีเชอร์ศัตรู 1 ตัว -0/-3 จนกว่าการ์ดนี้จะออกจากสถานะ Deep Dive\nหากครีเชอร์ตัวที่เลือกออกจากสนาม การ์ดนี้โผล่ขึ้นมาอัตโนมัติ",
+    "description": "Deep Dive: ศัตรู 1 ตัวได้ -0/-3 จนกว่าตัวนี้จะขึ้นสู่สนาม หากเป้าหมายออกจากสนาม ตัวนี้จะขึ้นทันที",
     "descriptionEn": "Deep Dive: give a chosen enemy −0/−3 while submerged. Surface if that creature leaves the board.",
     "effects": [],
     "type": "CREATURE",
@@ -1937,7 +1937,7 @@
     "nameEn": "Deepwater Horror",
     "cost": 8,
     "rarity": "RARE",
-    "description": "Abyssal : เมื่อ ครีเชอร์ ตัวนี้โผล่ขึ้นจากสถานะ Abyssal บังคับให้มันโผล่ขึ้นมา จากนั้นลด -0/-3 ของมันลง และเลือกครีเชอร์อีกฝ่าย 1 ตัวเพื่อสร้างความเสียหาย 3 หน่วย",
+    "description": "Abyssal: เมื่อขึ้นสู่สนาม เสีย HP/Max HP 3 ถาวร แล้วสร้าง 3 ดาเมจแก่ศัตรูที่อยู่บนสนาม 1 ตัว",
     "descriptionEn": "Abyssal: When it surfaces, it permanently loses three health and maximum health, then deal three damage to a chosen surfaced enemy.",
     "effects": [],
     "type": "CREATURE",
@@ -2000,7 +2000,7 @@
       }
     ],
     "collectible": true,
-    "description": "มอบ +3/+0 ให้ครีเชอร์ฝ่ายเรา 1 ตัว จนจบเทิร์น และรับการ์ดเล็บน้ำแข็ง 2 ใบขึ้นมือ",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +3/+0 จนจบเทิร์น รับเล็บน้ำแข็ง 2 ใบขึ้นมือ",
     "descriptionEn": "Give a friendly creature +3/+0 this turn, and create two Ice Talons in your hand.",
     "art": {
       "theme": "frost",
@@ -2038,7 +2038,7 @@
         "amount": 4
       }
     ],
-    "description": "ลบสถานะ Freeze จากครีเชอร์อีกฝ่าย 1 ตัว แล้วสร้างความเสียหาย 4 หน่วยให้มัน",
+    "description": "ลบ Freeze จากศัตรู 1 ตัว แล้วสร้าง 4 ดาเมจแก่ตัวนั้น",
     "descriptionEn": "Remove Freeze from an enemy creature, then deal it 4 damage.",
     "keywords": [],
     "rarity": "RARE",
@@ -2080,7 +2080,7 @@
         "requiredStatus": "freeze"
       }
     ],
-    "description": "สุ่มสร้างความเสียหาย 2 หน่วย ให้ครีเชอร์ฝ่ายตรงข้ามที่ติด Freeze 2 ตัว",
+    "description": "สุ่มศัตรูที่ติด Freeze สูงสุด 2 ตัว รับ 2 ดาเมจต่อตัว",
     "descriptionEn": "Deal 2 damage to up to 2 different randomly chosen Frozen enemy creatures.",
     "keywords": [],
     "collectible": true,
@@ -2116,7 +2116,7 @@
         "action": "KNIFE_RAIN_BOTH"
       }
     ],
-    "description": "ทิ้งการ์ด มีดวารี ทั้งหมด สร้าง Wet 1 หน่วยต่อ 1 ใบ สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่งแบบสุ่ม\nทิ้งการ์ด มีดเหมันต์ ทั้งหมด สร้าง Freeze 1 หน่วยต่อ 1 ใบ สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่งแบบสุ่ม",
+    "description": "ทิ้งมีดวารีและมีดเหมันต์ทั้งหมดจากมือ แต่ละมีดวารีมอบ Wet 1 และแต่ละมีดเหมันต์มอบ Freeze 1 แก่ครีเชอร์แบบสุ่มทั้งสองฝ่าย",
     "descriptionEn": "Discard all Water and Ice Knives in hand. Each Water Knife gives a random creature 1 Wet; each Ice Knife gives a random creature Freeze. Either board may be hit.",
     "keywords": [],
     "collectible": true,
@@ -2134,7 +2134,7 @@
     "nameEn": "Deep-Sea Mystery Crate",
     "cost": 4,
     "rarity": "RARE",
-    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : รับทรัพยากรน้ำ 3 หน่วย\nSalvage (6/Center) : ผู้ที่เก็บกู้ได้ รับทรัพยากร 6 หน่วยแบบสุ่ม 1 สี",
+    "description": "เลือก 1 อย่าง:\n• รับทรัพยากรน้ำ 3 หน่วย\n• Salvage (6/Center): ผู้ชนะรับทรัพยากรแบบสุ่ม 1 สี จำนวน 6 หน่วย",
     "descriptionEn": "Gain three Water Drops, or Salvage (6/Center): winner gains six resources of one random color.",
     "effects": [
       {
@@ -2191,7 +2191,7 @@
       }
     ],
     "collectible": true,
-    "description": "เพิ่ม Max Mana สีฟ้า 2 หน่วย",
+    "description": "เพิ่ม Max Mana ฟ้า 2",
     "descriptionEn": "Increase maximum blue mana by 2.",
     "art": {
       "theme": "frost",
@@ -2236,12 +2236,12 @@
       },
       "generic": 0
     },
-    "description": "การ์ดนี้กักเก็บมานาสีฟ้าได้ 10 หน่วย\nETB : ปลดขีดจำกัด Max Mana สีฟ้า 1 หน่วย\nTap : จ่ายมานาสีฟ้า X หน่วย การ์ดนี้กักเก็บมานาสำรองไว้\nเมื่ออยู่ในเทิร์นฝ่ายตรงข้าม สามารถใช้มานาบนตัวการ์ดใบนี้ในการร่ายเวทย์มนต์ Instant ได้",
+    "description": "ETB: เพิ่มขีดจำกัด Max Mana ฟ้า 1\nTap: จ่าย Mana ฟ้า X เพื่อเก็บไว้ (สูงสุด 10) ใช้ Mana ที่เก็บไว้ร่าย Instant ในเทิร์นคู่ต่อสู้ได้",
     "descriptionEn": "ETB: raise the Blue mana limit by 1. Tap and pay X Blue mana to store up to 10. Spend reserve on Instants during the opponent turn.",
     "activatedAbility": {
       "id": "gbr-blue-tower",
       "name": "กักเก็บมานา",
-      "description": "ETB: raise the Blue mana limit by 1. Tap and pay X Blue mana to store up to 10. Spend reserve on Instants during the opponent turn.",
+      "description": "Tap: จ่าย Mana ฟ้า X เพื่อเก็บไว้ (สูงสุด 10) ใช้ร่าย Instant ในเทิร์นคู่ต่อสู้",
       "cost": {
         "colored": {},
         "generic": 0,
@@ -2286,7 +2286,7 @@
         "mode": "BLUE_REPRICE"
       }
     ],
-    "description": "เลือกการ์ดค่าร่ายสีฟ้าล้วน 1 ใบ มันมีค่ารายลดลง 3 หน่วยถาวร\nและ สุ่มการ์ดหนึ่งใบบนมือ เพิ่มค่าร่ายฟ้า 3 หน่วยให้มันแทน",
+    "description": "เลือกการ์ดฟ้าล้วน 1 ใบบนมือ ลดค่าร่ายฟ้า 3 ถาวร แล้วสุ่มการ์ดใบอื่นบนมือให้ค่าร่ายฟ้าเพิ่ม 3",
     "descriptionEn": "Reduce one chosen mono-blue card’s blue cost by 3 permanently. Then add 3 blue cost to a random other card in hand.",
     "keywords": [],
     "collectible": true,
@@ -2304,7 +2304,7 @@
     "nameEn": "Arcane Cavern Orb",
     "cost": 6,
     "rarity": "RARE",
-    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : เทิร์นถัดไปรับ Mana ฟ้า 3 หน่วย เฉพาะเทิร์นนั้น\nSalvage (6/Center) : ผู้ที่กู้ได้รับ Mana ฟ้า 8 หน่วย ทันทีเฉพาะเทิร์นนี้",
+    "description": "เลือก 1 อย่าง:\n• เทิร์นหน้าได้รับ Mana ฟ้าชั่วคราว 3 หน่วย\n• Salvage (6/Center): ผู้ชนะได้รับ Mana ฟ้าชั่วคราว 8 หน่วยทันที",
     "descriptionEn": "At your next turn start gain three temporary Blue mana, or Salvage (6/Center): winner gains eight temporary Blue mana.",
     "effects": [
       {
@@ -2369,7 +2369,7 @@
       }
     ],
     "collectible": true,
-    "description": "มีผลทันที และนาน 3 เทิร์น \nเมื่อเริ่มเทิร์นฝ่ายเรา Wet บนครีเชอร์บนสนามฝั่งเราทุกตัวลดลง 1 หน่วย\nลดค่าร่ายการ์ดสีฟ้าบนมือลง 1 หน่วย จนจเทิร์น",
+    "description": "มีผลทันทีและเริ่มเทิร์นเรา 3 ครั้งถัดไป: ลด Wet ของครีเชอร์ฝ่ายเราทุกตัว 1 และลดค่าร่ายการ์ดฟ้าบนมือ 1 จนจบเทิร์น",
     "descriptionEn": "Immediately and for three of your turns: remove one Wet from each friendly creature and discount Blue cards in hand by 1 for that turn.",
     "art": {
       "theme": "frost",
@@ -2395,7 +2395,7 @@
       "BLUE"
     ],
     "rarity": "RARE",
-    "description": "จั่วการ์ด 3 ใบ แล้วเลือกทิ้ง 1 ใบจากมือ.",
+    "description": "จั่ว 3 ใบ แล้วเลือกทิ้ง 1 ใบจากมือ",
     "collectible": true,
     "art": {
       "theme": "frost",
@@ -2434,7 +2434,7 @@
     "type": "SORCERY",
     "collectible": true,
     "keywords": [],
-    "description": "นำการ์ดที่มีคีย์เวิร์คComboจากเด็คขึ้นมือสูงสุด 2 ใบ",
+    "description": "นำการ์ด Combo จากเด็คขึ้นมือสูงสุด 2 ใบ",
     "targetRequirement": "NONE",
     "effects": [
       {
@@ -2481,7 +2481,7 @@
       }
     ],
     "collectible": true,
-    "description": "จั่วการ์ดครีเชอร์ 1 ใบ การ์ดเวทย์ Instant และ Sorcery อย่างละ 1 ใบ",
+    "description": "จั่ว Creature, Instant และ Sorcery จากเด็คอย่างละ 1 ใบ",
     "descriptionEn": "Draw the first creature, Instant and Sorcery found in your deck, one of each.",
     "art": {
       "theme": "frost",
@@ -2497,7 +2497,7 @@
     "nameEn": "Bottle Adrift",
     "cost": 3,
     "rarity": "RARE",
-    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : จั่วการ์ด 1 ใบ\nSalvage (6/Flank) : ผู้ที่เก็บกู้ได้ จั่วการ์ด 2 ใบ และหากมี Salvage อยู่บนช่องอื่นในสนามเรา ลดคอสการเก็บกู้ลง 1 หน่วย",
+    "description": "เลือก 1 อย่าง:\n• จั่ว 1 ใบ\n• Salvage (6/Flank): ผู้ชนะจั่ว 2 ใบและลดจำนวนที่ต้องกู้ของหีบอื่นฝั่งตนเอง 1",
     "descriptionEn": "Draw one, or Salvage (6/Flank): winner draws two and reduces other chests on their side by one.",
     "effects": [
       {
@@ -2557,7 +2557,7 @@
         "count": 3
       }
     ],
-    "description": "นำการ์ด มีดวารี และ มีดเหมันต์ อย่างละ 3 ใบ จากสุสาน กลับขึ้นมือเรา",
+    "description": "นำมีดวารีและมีดเหมันต์จากสุสานเรากลับขึ้นมืออย่างละสูงสุด 3 ใบ",
     "descriptionEn": "Return up to three Water Blades and three Flying Frost Knives from your graveyard to your hand.",
     "keywords": [],
     "collectible": true,
@@ -2593,7 +2593,7 @@
         "mode": "WATER"
       }
     ],
-    "description": "นำการ์ด มีดวารี บนมือลงสุสาน 6 ใบ สร้าง Wet 2 หน่วยแก่ครีเชอร์บนสนามฝั่งศัตรูทุกตัว\nCombo : รวมการ์ดนี้กับ ดาบเหมันต์ยักษ์",
+    "description": "ทิ้งมีดวารี 6 ใบจากมือ มอบ Wet 2 แก่ศัตรูทุกตัว\nCombo: ดาบเหมันต์ยักษ์",
     "descriptionEn": "Send 6 Water Blades from your hand to the graveyard. Give all enemy creatures Wet 2. Combo: merges with Great Frost Blade.",
     "keywords": [
       "COMBO"
@@ -2631,7 +2631,7 @@
         "mode": "FROST"
       }
     ],
-    "description": "นำการ์ด มีดเหมันต์ บนมือลงสุสาน 6 ใบ สร้าง Freeze แก่ครีเชอร์บนสนามฝั่งศัตรูทุกตัว\nCombo : รวมการ์ดนี้กับ ดาบวารียักษ์",
+    "description": "ทิ้งมีดเหมันต์ 6 ใบจากมือ มอบ Freeze แก่ศัตรูทุกตัว\nCombo: ดาบวารียักษ์",
     "descriptionEn": "Send 6 Flying Frost Knives from your hand to the graveyard. Give all enemy creatures Freeze 1. Combo: merges with Great Water Blade.",
     "keywords": [
       "COMBO"
@@ -2678,7 +2678,7 @@
         "requireBoth": true
       }
     ],
-    "description": "เลือกครีเชอร์ศัตรู 1 ตัว (ยกเว้นระดับ Legendary) ย้ายมันไปช่องว่างที่เลือกได้. พร้อม -0/-2 ให้มัน ไม่เปิดใช้งาน ETB\nหากโดน Freeze และ Wet อยู่ ให้กระตุ้นการทำงานของมันด้วยหลังย้ายเสร็จ",
+    "description": "ย้ายศัตรูที่ไม่ใช่ Legendary ไปช่องว่างของฝั่งเดิม ได้ -0/-2 ถาวร ไม่เปิด ETB หากมีทั้ง Wet และ Freeze ให้กระตุ้นทั้งสองหลังย้าย",
     "descriptionEn": "Move a non-Legendary enemy creature to an empty slot on its side and give it −0/−2 permanently. If it has both Wet and Freeze, trigger both after moving.",
     "keywords": [],
     "collectible": true,
@@ -2719,7 +2719,7 @@
       }
     ],
     "collectible": true,
-    "description": "เอา Flying ออกจากครีเชอร์อีกฝ่ายทุกตัว จนถึงเทิร์นถัดไปของเรา",
+    "description": "ลบ Flying ของครีเชอร์ศัตรูทุกตัวจนเริ่มเทิร์นถัดไปของเรา",
     "descriptionEn": "Remove Flying from all enemy creatures until your next turn begins.",
     "art": {
       "theme": "frost",
@@ -2764,7 +2764,7 @@
       },
       "generic": 0
     },
-    "description": "สุ่มครีเชอร์ศัตรู 6 ครั้ง : มอบ Freeze ให้มัน หากมันมี Freeze อยู่แล้วให้เปลี่ยนเป็นทำความเสียหาย 1 แทน\nCombo : รวมการ์ดนี้กับ พายุคมมีดวารี",
+    "description": "สุ่มศัตรู 6 ครั้ง ให้แต่ละตัวติด Freeze หากติดแล้ว รับ 1 ดาเมจแทน\nCombo: พายุคมมีดวารี",
     "descriptionEn": "Choose random enemies six times: Freeze, or deal 1 damage if already Frozen. Combo with Storm of Water Knives."
   },
   {
@@ -2802,7 +2802,7 @@
       },
       "generic": 0
     },
-    "description": "สุ่มครีเชอร์ศัตรู 6 ครั้ง : มอบ Wet 1 หน่วย\nCombo : รวมการ์ดนี้กับ พายุคมมีดเหมันต์",
+    "description": "สุ่มศัตรู 6 ครั้ง ให้ติด Wet 1 ต่อครั้ง\nCombo: พายุคมมีดเหมันต์",
     "descriptionEn": "Give a random enemy 1 Wet six times. Combo with Storm of Frost Knives."
   },
   {
@@ -2838,7 +2838,7 @@
       },
       "generic": 0
     },
-    "description": "สุ่มครีเชอร์ศัตรู 12 ครั้ง : สุ่มมอบ Wet 1 หน่วย หรือ Freeze ให้ \nหากสุ่มได้ Freeze และมันมี Freeze อยู่แล้วให้เปลี่ยนเป็นทำความเสียหาย 1 แทน",
+    "description": "สุ่มศัตรู 12 ครั้ง แต่ละครั้งสุ่มมอบ Wet 1 หรือ Freeze หากสุ่ม Freeze ใส่ตัวที่ติดแล้ว ทำ 1 ดาเมจแทน",
     "descriptionEn": "Choose random enemies 12 times, applying randomly 1 Wet or Freeze; a Freeze roll on an already Frozen target deals 1 damage instead."
   },
   {
@@ -2865,7 +2865,7 @@
         "mode": "BOTH"
       }
     ],
-    "description": "นำการ์ด มีดวารี และ มีดเหมันต์ บนมืออย่างละ 6 ใบ ลงสุสาน\nสร้าง Wet 2 หน่วย แก่ครีเชอร์บนสนามฝั่งศัตรูทุกตัวพร้อม Freeze หากมันโดน Freeze อยู่แล้ว สร้างความเสียหาย 2 แต้มแทน",
+    "description": "ทิ้งมีดวารีและมีดเหมันต์จากมืออย่างละ 6 ใบ ศัตรูทุกตัวติด Wet 2 และ Freeze 1 (ตัวที่ติด Freeze อยู่แล้วรับ 2 ดาเมจแทน Freeze)",
     "descriptionEn": "Send 6 of each blade from your hand to the graveyard. Give all enemy creatures Wet 2 and Freeze 1; already-frozen targets take 2 damage instead of gaining Freeze.",
     "keywords": [],
     "collectible": false,
@@ -2894,7 +2894,7 @@
     ],
     "rarity": "EPIC",
     "type": "CREATURE",
-    "description": "Tap เลือกใช้ความสามารถ 1 อย่าง\n1.รับการ์ด มีดวารี 4 ใบ\n2.ร่ายการ์ด มีดวารี บนมือสูงสุด 4 ใบ",
+    "description": "Tap เลือก: รับมีดวารี 4 ใบขึ้นมือ หรือร่ายมีดวารีจากมือฟรีสูงสุด 4 ใบ",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2913,7 +2913,7 @@
     "activatedAbility": {
       "id": "gbr-blue-water-master",
       "name": "ปรมาจารย์วารี",
-      "description": "Tap: choose create 4 Water Knives or cast up to 4 from hand without paying mana.",
+      "description": "Tap เลือก: รับมีดวารี 4 ใบ หรือร่ายมีดวารีจากมือฟรีสูงสุด 4 ใบ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2947,7 +2947,7 @@
     "type": "CREATURE",
     "collectible": true,
     "keywords": [],
-    "description": "Tap เลือกใช้ความสามารถ 1 อย่าง\n1.รับการ์ด มีดเหมันต์ 2 ใบ\n2.ร่ายการ์ด มีมีดเหมันต์ บนมือสูงสุด 2 ใบ",
+    "description": "Tap เลือก: รับมีดเหมันต์ 2 ใบขึ้นมือ หรือร่ายมีดเหมันต์จากมือฟรีสูงสุด 2 ใบ",
     "targetRequirement": "NONE",
     "effects": [],
     "art": {
@@ -2962,7 +2962,7 @@
     "activatedAbility": {
       "id": "frost-master-tap",
       "name": "Frost Knife Mastery",
-      "description": "รับหรือร่ายมีดเหมันต์",
+      "description": "Tap เลือก: รับมีดเหมันต์ 2 ใบ หรือร่ายมีดเหมันต์จากมือฟรีสูงสุด 2 ใบ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -3002,7 +3002,7 @@
         "type": "SWAP_TWO_HEALTH"
       }
     ],
-    "description": "ETB : เลือกครีเชอร์ 1 ตัวฝั่งใดก็ได้ และเลือกอีก 1 ตัวฝั่งใดก็ได้ นำ HP ครีเชอร์ของทั้งสองสลับกัน\n(ไม่สามารถเลือกครีเชอร์ระดับ Legendary ได้)",
+    "description": "ETB: เลือกครีเชอร์ 2 ตัวจากฝั่งใดก็ได้ สลับ HP ปัจจุบันกัน (ไม่ใช่ Legendary)",
     "descriptionEn": "ETB: Choose two non-Legendary creatures from either side and swap their current HP.",
     "keywords": [
       "ETB"
@@ -3038,7 +3038,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Tap (เทิร์นละครั้ง) : รับทรัพยากรสีอื่นแบบสุ่ม 3 หน่วย 1 สี",
+    "description": "Tap (1 ครั้ง/เทิร์น): สุ่มรับทรัพยากรสีอื่น 1 สี จำนวน 3 หน่วย",
     "descriptionEn": "Tap, once per turn: Gain 3 resources of one randomly chosen non-Blue color.",
     "keywords": [],
     "collectible": true,
@@ -3075,7 +3075,7 @@
           "amount": 3
         }
       ],
-      "description": "รับทรัพยากรสีอื่นแบบสุ่ม 3 หน่วย"
+      "description": "Tap (1 ครั้ง/เทิร์น): สุ่มรับทรัพยากรสีอื่น 1 สี จำนวน 3 หน่วย"
     },
     "cardSet": "STANDARD"
   },
@@ -3085,7 +3085,7 @@
     "nameEn": "Heavy Iron Diver",
     "cost": 8,
     "rarity": "EPIC",
-    "description": "เมื่อการ์ดนี้ถูกสั่ง Tap ด้วยคีย์เวิร์ค \"Salvage\" ลดการเก็บกู้ 4 หน่วยทันที\nDeep Dive : เมื่อโผล่ขึ้นมาครั้งถัดไป มีโอกาส 10% ได้รับการ์ดประเภท Salvage สุ่มแรร์ Rare / Common1 ใบ\nAbyssal : เมื่อโผล่ขึ้นมาครั้งถัดไป มีโอกาส 5% ที่ได้รับการ์ดInstant หรือ Sorcery แรร์ Epic 2 ใบ และมีโอกาส 95% ที่จะไม่ได้รับอะไรเลย อีกทั่งมีโอกาส 80% ที่ครีเชอร์นี้จะถูกทำลาย และ อีก 20% จะไม่ถูกทำลาย",
+    "description": "เมื่อ Tap เพื่อ Salvage: ลดจำนวนที่ต้องกู้ 4 ทันที\nDeep Dive: เมื่อขึ้นจากน้ำ มีโอกาส 10% รับ Salvage ระดับ Common หรือ Rare 1 ใบ\nAbyssal: เมื่อขึ้นจากน้ำ มีโอกาส 5% รับ Instant/Sorcery ระดับ Epic 2 ใบ และโอกาส 80% ถูกทำลาย",
     "descriptionEn": "Salvage: reduces by four immediately if it survives entry. Deep Dive surfacing: 10% gain a Salvage card. Abyssal surfacing: 5% gain two Epic spells and 80% risk of death.",
     "effects": [],
     "type": "CREATURE",
@@ -3123,7 +3123,7 @@
     "nameEn": "Giant Abyssal Flying Fish",
     "cost": 8,
     "rarity": "EPIC",
-    "description": "ETB : ลงมาอยู่ในสภาพ Abyssal\nAbyssal : ในช่วงต่อสู้สามารถสั่ง Block ครีเชอร์ที่มี Flying ได้ หลังจาก Block เสร็จการ์ดนี้โผล่ขึ้นมาบนสนามทันที",
+    "description": "ETB: เข้าสู่ Abyssal\nAbyssal: สามารถ Block ผู้โจมตีที่มี Flying ขณะดำน้ำ แล้วขึ้นสู่สนามทันทีหลัง Block",
     "descriptionEn": "ETB: Enter Abyssal. It may block Flying attackers while submerged, then surfaces after blocking.",
     "effects": [
       {
@@ -3186,7 +3186,7 @@
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Haste / ค่าร่ายลดลง 1 หน่วย ต่อจำนวนครีเชอร์ฝั่งใดก็ตามที่ได้รับ Freeze (นับซ้ำได้)",
+    "description": "Haste\nค่าร่ายฟ้าลด 1 ทุกครั้งที่ครีเชอร์ฝั่งใดก็ตามติด Freeze ในเกมนี้ (นับซ้ำได้)",
     "descriptionEn": "Costs 1 less Blue mana for each time a creature on either side was Frozen this match, including repeated applications.",
     "art": {
       "theme": "frost",
@@ -3228,7 +3228,7 @@
         "health": 4
       }
     ],
-    "description": "มอบ Freeze ให้ครีเชอร์ฝ่ายเรา 1 ตัว พร้อมมอบ +4/+4 ให้มันถาวร",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวติด Freeze 1 และได้ +4/+4 ถาวร",
     "descriptionEn": "Give a friendly creature 1 Freeze and +4/+4 permanently.",
     "keywords": [],
     "collectible": true,
@@ -3261,7 +3261,7 @@
     "targetRequirement": "ANY_MINION",
     "effects": [],
     "collectible": true,
-    "description": "เลือกครีเชอร์บนสนามฝั่งเรา 1 ตัว นำ HP ครึ่งหนึ่ง (ปัดเศษลง) ของมันสร้างความเสียหายแก่ครีเชอร์ฝ่ายศัตรู 1 ตัว",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ทำดาเมจแก่ศัตรู 1 ตัว เท่าครึ่งหนึ่งของ HP ปัจจุบันตัวที่เลือก (ปัดลง)",
     "descriptionEn": "Choose a friendly creature and an enemy creature. Deal damage to the enemy equal to half the friendly creature’s current HP, rounded down.",
     "art": {
       "theme": "frost",
@@ -3312,7 +3312,7 @@
         }
       }
     ],
-    "description": "เพิ่มการ์ด มีดวารี บนมือ 10 ใบ ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่งได้รับความเสียหาย 1 หน่วย",
+    "description": "รับมีดวารี 10 ใบขึ้นมือ ครีเชอร์ทั้งสองฝ่ายรับ 1 ดาเมจ\nCombo: เหมันต์ฉีกกระชาก",
     "descriptionEn": "Add ten Water Blades. Deal 1 damage to all creatures. Combo: Frost Rends.",
     "keywords": [
       "COMBO"
@@ -3360,7 +3360,7 @@
         }
       }
     ],
-    "description": "เพิ่มการ์ด มีดเหมันต์ บนมือ 5 ใบ ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่งได้รับความเสียหาย 1 หน่วย",
+    "description": "รับมีดเหมันต์ 5 ใบขึ้นมือ ครีเชอร์ทั้งสองฝ่ายรับ 1 ดาเมจ\nCombo: วารีฉีกกระชาก",
     "descriptionEn": "Add five Flying Frost Knives. Deal 1 damage to all creatures. Combo: Water Rends.",
     "keywords": [
       "COMBO"
@@ -3380,7 +3380,7 @@
     "nameEn": "Drifting Cargo Crate",
     "cost": 6,
     "rarity": "EPIC",
-    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : รับทรัพยากรแบบสุ่ม 3 หน่วย 1 สี\nSalvage (5/Center) : ผู้ที่กู้ได้รับ รับทรัพยากรแบบสุ่ม 3 หน่วย 2 สี\nSalvage (10/Center) : ผู้ที่กู้ได้รับ รับทรัพยากรแบบสุ่ม 3 หน่วย 3 สี\nคืนกล่อง (ใช้ได้ครั้งเดียวต่อเกม) : ตัวเลือกนี้เปิดใช้งานได้เมื่อมี ครีเชอร์ที่ชื่อว่า \"เรือบรรทุกสินค้าจากแดนไกล\" บนสนามฝั่งเรา ค่าร่ายการ์ดนี้เป็น 0 และได้รับทรัพยากรแบบสุ่ม 2 หน่วย ทุกสี",
+    "description": "เลือก 1 อย่าง:\n• สุ่มรับทรัพยากร 1 สี สีละ 3 หน่วย\n• Salvage (5/Center): ผู้ชนะสุ่มรับ 2 สี สีละ 3 หน่วย\n• Salvage (10/Center): ผู้ชนะสุ่มรับ 3 สี สีละ 3 หน่วย\n• คืนกล่อง (1 ครั้ง/เกม): หากมีเรือบรรทุกสินค้าจากแดนไกลบนสนามเรา ร่ายฟรีและรับทรัพยากรทุกสี สีละ 2 หน่วย",
     "descriptionEn": "Gain three resources in one random color; Salvage (5 or 10/Center) gives three in two or three colors. Your Cargo Ship offers a free return for two resources of each color.",
     "effects": [
       {
@@ -3437,7 +3437,7 @@
       }
     ],
     "collectible": true,
-    "description": "เพิ่ม Max Mana สีฟ้า 3 หน่วย",
+    "description": "เพิ่ม Max Mana ฟ้า 3",
     "descriptionEn": "Increase maximum blue mana by 3.",
     "art": {
       "theme": "frost",
@@ -3477,7 +3477,7 @@
         "count": 1
       }
     ],
-    "description": "เพิ่ม Max Mana สีฟ้า 4 หน่วย. สับการ์ด นักเรียนอาร์เคนเกรด F ลงในเด็ค 1 ใบ",
+    "description": "เพิ่ม Max Mana ฟ้า 4 แล้วสับนักเรียนอาร์เคนเกรด F 1 ใบเข้าเด็ค",
     "descriptionEn": "Gain 4 maximum Blue mana, then shuffle one F-Grade Arcane Student into your deck.",
     "keywords": [],
     "collectible": true,
@@ -3527,7 +3527,7 @@
       },
       "generic": 0
     },
-    "description": "จั่วการ์ด 3 ใบ รับมีดวารี 4 ใบขึ้นมือ",
+    "description": "จั่ว 3 ใบ และรับมีดวารี 4 ใบขึ้นมือ",
     "descriptionEn": "Draw 3 cards and add 4 Water Knives to hand."
   },
   {
@@ -3568,7 +3568,7 @@
       },
       "generic": 0
     },
-    "description": "จั่วการ์ด 3 ใบ รับมีดเหมนัต์ 2 ใบขึ้นมือ",
+    "description": "จั่ว 3 ใบ และรับมีดเหมันต์ 2 ใบขึ้นมือ",
     "descriptionEn": "Draw 3 cards and add 2 Frost Knives to hand."
   },
   {
@@ -3578,7 +3578,7 @@
     "cost": 12,
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "จั่วการ์ด 4 ใบ \n- เพิ่มการ์ด มีดวารี 2 ใบ ลงในเด็ค ต่อครีเชอร์ 1 ตัวที่จั่วได้ด้วยวิธีนี้\n- เพิ่มการ์ด มีดเหมันต์ 1 ใบ ลงในเด็ค ต่อการ์ดที่ไม่ใช่ครีเชอร์ 1 ตัวที่จั่วได้ด้วยวิธีนี้",
+    "description": "จั่ว 4 ใบ สับมีดวารี 2 ใบเข้าเด็คต่อ Creature ที่จั่วได้ และมีดเหมันต์ 1 ใบต่อการ์ดประเภทอื่น",
     "descriptionEn": "Draw 4. For each creature drawn shuffle 2 Water Knives into your deck; for each other card shuffle 1 Frost Knife.",
     "effects": [
       {
@@ -3614,7 +3614,7 @@
     "cost": 6,
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "นำการ์ด มีดวารี จากสุสานออกสูงสุด 7 ใบ. มอบ Wet 2 หน่วย ใส่ครีเชอร์อีกฝ่าย X ครั้ง (จำนวนครั้งตาม การ์ด มีดวารี ที่นำออกด้วยวิธีนี้)\nCombo : รวมการ์ดนี้กับ เหมันต์ฉีกกระชาก",
+    "description": "นำมีดวารีจากสุสานเราออกจากเกมสูงสุด 7 ใบ สุ่มมอบ Wet 2 แก่ศัตรู 1 ครั้งต่อใบ\nCombo: ยกคลื่นสร้างมีดเหมันต์",
     "descriptionEn": "Exile up to seven Water Knives from your graveyard. Each applies Wet 2 to a random enemy creature. Combo: Tide of Frost Knives.",
     "effects": [
       {
@@ -3652,7 +3652,7 @@
     "cost": 6,
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "นำการ์ด มีดเหมันต์ จากสุสานออกสูงสุด 7 ใบ. มอบ Freeze ใส่ครีเชอร์อีกฝ่ายไม่ซ้ำกัน X ครั้ง (จำนวนครั้งตาม การ์ด มีดเหมันต์ ที่นำออกด้วยวิธีนี้)\nCombo : รวมการ์ดนี้กับ เหมันต์ฉีกกระชาก",
+    "description": "นำมีดเหมันต์จากสุสานเราออกจากเกมสูงสุด 7 ใบ สุ่มมอบ Freeze แก่ศัตรูไม่ซ้ำ 1 ตัวต่อใบ\nCombo: ยกคลื่นสร้างมีดวารี",
     "descriptionEn": "Exile up to seven Frost Knives from your graveyard. Each applies Freeze 1 to a different random enemy creature. Combo: Tide of Water Knives.",
     "effects": [
       {
@@ -3710,7 +3710,7 @@
       }
     ],
     "collectible": true,
-    "description": "ห้ามวางหรือย้ายครีเชอร์เข้าช่อง Center ทั้งสองฝั่งตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไป ครีเชอร์ที่อยู่ช่องนั้นอยู่ต่อได้ในสภาพ ติด Freeze จนกว่าจะหมดผลของการ์ดนี้",
+    "description": "ห้ามวางหรือย้ายครีเชอร์เข้า Center ทั้งสองฝ่าย จนจบ 2 เทิร์นถัดไป ตัวที่อยู่ในช่องนั้นติด Freeze ตลอดผลนี้",
     "descriptionEn": "Neither player can place or move a creature into their Center slot for the next two turns. Current occupants remain frozen for the full duration.",
     "art": {
       "theme": "frost",
@@ -3752,7 +3752,7 @@
         ]
       }
     ],
-    "description": "มีผลทันที และ นาน 3 เทิร์นของแต่ละฝั่ง\nครีเชอร์บนสนามทุกตัวทั้งสองฝั่งได้รับ Wet 1 หน่วย เมื่อเริ่มเทิร์นของทั้งสองฝั่ง\nและลบสถานะ Burn ออกจากครีเชอร์ทุกตัวและทุกครั้งเมื่อเริ่มเทิร์นด้วย",
+    "description": "มีผลทันทีและเริ่มเทิร์นแต่ละฝ่าย 3 ครั้งถัดไป: ครีเชอร์ทั้งสองฝ่ายติด Wet 1 และล้าง Burn ทั้งหมด",
     "descriptionEn": "Give every creature 1 Wet and clear Burn now. Repeat on the next three turn starts of each player.",
     "keywords": [],
     "collectible": true,
@@ -3770,7 +3770,7 @@
     "nameEn": "Chart of the Sunken Treasury",
     "cost": 10,
     "rarity": "EPIC",
-    "description": "เลือก 1 ตัวเลือกเท่านั้น\nรับทันที : รับการ์ด Common มานาฟ้าล้วน 1 ใบ\nSalvage (5/Center) : ผู้ที่กู้ได้รับ รับการ์ด Common / Rare มานาฟ้าล้วนอย่างละ 1 ใบ\nSalvage (10/Center) : ผู้ที่กู้ได้รับ  Common / Rare / Epic มานาฟ้าล้วนอย่างละ 2 ใบ มีโอกาส 50% ที่ฝั่งที่เก็บกู้สำเร็จ จะได้รับความเสียหายทะลุเกราะ 6 หน่วย",
+    "description": "เลือก 1 อย่าง:\n• รับ Common ฟ้าล้วน 1 ใบ\n• Salvage (5/Center): ผู้ชนะรับ Common และ Rare ฟ้าล้วนอย่างละ 1 ใบ\n• Salvage (10/Center): ผู้ชนะรับ Common, Rare, Epic ฟ้าล้วนอย่างละ 2 ใบ และมีโอกาส 50% รับ 6 ดาเมจทะลุเกราะ",
     "descriptionEn": "Gain one mono-Blue Common. Salvage (5/Center): one mono-Blue Common and Rare. Salvage (10): two of each Common, Rare and Epic, with a 50% chance of six piercing damage.",
     "effects": [
       {
@@ -3827,7 +3827,7 @@
       }
     ],
     "collectible": true,
-    "description": "เพิ่มการ์ดซัดน้ำไล่ละอองเพลิง 4 ใบขึ้นมือ",
+    "description": "รับซัดน้ำไล่ละอองเพลิง 4 ใบขึ้นมือ",
     "descriptionEn": "Create four Wash Away Embers in your hand.",
     "art": {
       "theme": "frost",
@@ -3844,7 +3844,7 @@
     "cost": 5,
     "rarity": "EPIC",
     "type": "FIELD",
-    "description": "ETB : ปลดขีดจำกัด Max Mana สีฟ้า 3 หน่วย\nTap (ใช้มานาฟ้า 4 หน่วย) เลือก 1 อย่าง\n1.จั่วการ์ด 1 ใบ\n2.ปลดขีดจำกัด Max Mana สีฟ้า 1 หน่วย",
+    "description": "ETB: เพิ่มขีดจำกัด Max Mana ฟ้า 3\nTap + จ่าย Mana ฟ้า 4: เลือกจั่ว 1 ใบหรือเพิ่มขีดจำกัด Max Mana ฟ้า 1",
     "descriptionEn": "ETB: Raise your Blue mana limit by 3. Tap (pay 4 Blue): Draw one card or raise the Blue limit by 1.",
     "effects": [
       {
@@ -3876,7 +3876,7 @@
     "activatedAbility": {
       "id": "arcane-college",
       "name": "Tap: วิชาอาร์เคน",
-      "description": "เลือกจั่ว หรือเพิ่มเพดานมานาฟ้า",
+      "description": "Tap + Mana ฟ้า 4: เลือกจั่ว 1 ใบหรือเพิ่มขีดจำกัด Max Mana ฟ้า 1",
       "cost": {
         "colored": {
           "BLUE": 4
@@ -3902,7 +3902,7 @@
     "cost": 18,
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "เพิ่มการ์ด มีดวารี บนมือ 12 ใบ เพิ่มการ์ด มีดเหมันต์ บนมือ 6 ใบ\nหลังจากนั้นร่ายทั้งสองแบบ ที่อยู่บนมือทั้งหมด",
+    "description": "รับมีดวารี 12 ใบ และมีดเหมันต์ 6 ใบขึ้นมือ แล้วร่ายมีดทั้งสองชนิดทั้งหมดจากมือฟรี ใส่ศัตรูแบบสุ่ม",
     "descriptionEn": "Add 12 Water Knives and six Frost Knives. Cast both kinds from your hand at random legal enemies for free.",
     "effects": [
       {
@@ -3948,7 +3948,7 @@
     "cost": 10,
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "นำการ์ด มีดวารี และ มีดเหมันต์ จากสุสานแบบใดก็ได้ ผลรวม 14 ใบ\nสุ่มสร้างมอบ Wet +1 หรือ Freeze 1 หน่วย หากติด Freeze อยู่แล้วมอบ Wet +1 แทน สุ่มครีเชอร์ฝ่ายตรงข้ามทุกตัว จำนวน 14 ครั้ง",
+    "description": "นำมีดวารีหรือมีดเหมันต์จากสุสานเราออกจากเกมรวม 14 ใบ สุ่มศัตรู 14 ครั้ง มอบ Wet 1 หรือ Freeze 1 แบบสุ่ม หากเป้าหมายติด Freeze อยู่แล้ว มอบ Wet 1 แทน",
     "descriptionEn": "Exile 14 Water or Frost Knives from your graveyard, then 14 times apply random 1 Wet or Freeze to random enemy creatures. A Frozen target receives Wet instead.",
     "effects": [
       {
@@ -3994,7 +3994,7 @@
     "type": "CREATURE",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "เมื่อจั่วได้การ์ดนี้ ทำลาย Max Mana สีฟ้า 8 หน่วย ทันที และลงการ์ดใบนี้บนสนามหากทำได้ / หากทำไม่ได้ให้ทิ้งลงสุสาน",
+    "description": "เมื่อจั่ว: ลด Max Mana ฟ้า 8 ลงสนามทันที หากลงไม่ได้ให้ส่งลงสุสาน",
     "descriptionEn": "When drawn, lose 8 maximum Blue mana. Play this immediately, or send it to the graveyard if there is no open slot.",
     "keywords": [],
     "collectible": false,
@@ -4038,7 +4038,7 @@
       }
     ],
     "collectible": true,
-    "description": "ETB : มีผลทันทีและนาน 2 เทิร์น ของทั้งสองฝ่าย. ครีเชอร์บนสนามทุกตัวของทั้งสองฝั่ง ติด Freeze จนกว่าความสามารถนี้จะหมดลง",
+    "description": "ETB: ครีเชอร์ทั้งสองฝ่ายติด Freeze ทันทีและคงสถานะไว้ 2 เทิร์นของแต่ละฝ่าย",
     "descriptionEn": "ETB: immediately Freeze all creatures on both boards, and maintain the effect for two turns of each side.",
     "art": {
       "theme": "frost",
@@ -4072,7 +4072,7 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "การ์ดใบนี้กักเก็บมานาได้ในตอนกลางคืน (สูงสุด 100 หน่วย)\nใช้ความสามารถไม่ต้อง Tap เทิร์นละครั้ง\nตอนเช้า (จ่ายมานาที่กักเก็บไว้) : รีเฟซมานาสีฟ้า 12 หน่วย เฉพาะเทิร์นนี้เท่านั้น (ใช้ความสามารถไม่ได้หากมีมานาที่กักเก็บไม่เพียงพอ)\nตอนกลางคืน : กักเก็บมานาลงบนการ์ดใบนี้ 18 หน่วย",
+    "description": "ใช้ได้ 1 ครั้ง/เทิร์น ไม่ต้อง Tap:\nกลางคืน: เก็บ Mana 18 (สูงสุด 100)\nกลางวัน: จ่าย Mana ที่เก็บไว้ 12 เพื่อฟื้น Mana ฟ้า 12 ในเทิร์นนี้",
     "descriptionEn": "Once per turn, no Tap: at night store 18 mana (max 100); by day spend 12 stored to refresh up to 12 Blue mana this turn.",
     "art": {
       "theme": "frost",
@@ -4086,7 +4086,7 @@
     "activatedAbility": {
       "id": "dec11-blue-035-tap",
       "name": "มานาอาร์เคน",
-      "description": "Once per turn, no Tap: at night store 18 mana (max 100); by day spend 12 stored to refresh up to 12 Blue mana this turn.",
+      "description": "1 ครั้ง/เทิร์น ไม่ต้อง Tap: กลางคืนเก็บ Mana 18 (สูงสุด 100) / กลางวันใช้ที่เก็บไว้ 12 เพื่อฟื้น Mana ฟ้า 12 ในเทิร์นนี้",
       "cost": {
         "colored": {},
         "generic": 0
@@ -4125,7 +4125,7 @@
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
-    "description": "Tap (จ่ายมานาฟ้า 8 หน่วย) : เลือกรับการ์ดเลวีอาธาน 1 ใน 4 แบบ ขึ้นมือ 1 ใบ\n\nDeep Dive : เมื่ออยู่ในสถานะ Deep Dive และทำการ Tap ครั้งต่อไปเพื่อใช้ความสามารถ จะจ่ายมานาฟ้า 4 หน่วยแทน และเลือกรับเพิ่มได้อีก 1 ใบ\nAbyssal : เมื่ออยู่ในสถานะ Abyssal  และทำการ Tap ครั้งถัดไป จะไม่จ่ายมานาฟ้า และเลือกรับการ์ดเลวีอาธาน 4 แบบทันที",
+    "description": "Tap: จ่าย Mana ฟ้า 8 เลือกเวทเลวีอาธาน 1 จาก 4 แบบ\nหลัง Deep Dive: จ่าย 4 เลือก 2 แบบ\nหลัง Abyssal: ร่ายฟรีและรับครบ 4 แบบ\nส่วนลดใช้ได้ 1 ครั้งต่อการดำดิ่ง",
     "descriptionEn": "Reach. Tap: Pay 8 Blue to choose one Leviathan spell; Deep Dive pays 4 to choose two; Abyssal pays 0 to gain all four. One discounted activation per dive.",
     "art": {
       "theme": "frost",
@@ -4153,7 +4153,7 @@
           "type": "LEVIATHAN_PICK_PAIR"
         }
       ],
-      "description": "Reach • Tap: จ่ายฟ้า 8 เลือกเวทเลวีอาธาน 1 แบบ / Deep Dive จ่าย 4 เลือก 2 / Abyssal จ่าย 0 รับทั้ง 4 (ใช้ประโยชน์จากการดำน้ำได้ครั้งเดียวต่อการดำ)"
+      "description": "Tap: จ่าย Mana ฟ้า 8 รับเวทเลวีอาธาน 1 จาก 4 แบบ / หลัง Deep Dive จ่าย 4 รับ 2 แบบ / หลัง Abyssal จ่าย 0 รับ 4 แบบ (ใช้ส่วนลดได้ 1 ครั้งต่อการดำ)"
     },
     "diveOptions": [
       "DEEP",
@@ -4194,12 +4194,12 @@
     "attack": 12,
     "health": 24,
     "baseArmor": 0,
-    "description": "Reach / ไม่รับผลกระทบ Wet และ Freeze\n\nเทิร์นละครั้ง (ไม่ต้อง Tap ) เลือกใช้ความสามารถ 1 อย่าง \nแต่ละความสามารถใช้ได้แค่ครั้งเดียว หลังจากใช้ครบทุกความสามารถ การ์ดนี้ออกจากเกม\n\n1.รับการ์ดประเภท Combo (การ์ดที่รวมแล้ว) แรร์ Epic/ Rare ที่ติดชื่อ \"วารี หรือ เหมันต์\" อยู่ในชื่อแบบไหนก็ได้แรร์ละ 2 ใบขึ้นมือ\n2.เรียกการ์ด ดาบวารีเหมันต์ 10 ใบลงสู่สนาม ใบที่ลงไม่ได้ขึ้นมือแทน\n3. ทิ้งการ์ดทั้งหมดบนมือ รับการ์ด ดาบวารีเหมันต์ 2 ใบ ต่อการ์ด 1 ใบที่ทิ้งลงสุสานด้วยวิธีนี้\n4.รับการ์ด มหาวิบัติพายุดาบเหมันต์วารี",
+    "description": "Reach / ไม่ติด Wet และ Freeze\nเลือกใช้ 1 อย่าง/เทิร์น ไม่ต้อง Tap และแต่ละแบบใช้ได้ครั้งเดียว:\n• รับ Combo วารี/เหมันต์ระดับ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ ที่ลงไม่พอให้ขึ้นมือ\n• ทิ้งมือทั้งหมด รับดาบวารีเหมันต์ 2 ใบต่อใบที่ทิ้ง\n• รับมหาวิบัติพายุดาบเหมันต์วารี\nใช้ครบทุกแบบ: ตัวนี้ออกจากเกม",
     "descriptionEn": "Reach. Immune to Wet and Freeze. Once per turn choose an unused mode: gain two Rare and two Epic qualifying Combo outputs; summon 10 Frostwater Swords (overflow to hand); discard your hand and create two Swords per card discarded; or obtain Cataclysm. After using all four, exile this creature.",
     "activatedAbility": {
       "id": "gbr-blue-xingling",
       "name": "วิชาดาบวารีเหมันต์",
-      "description": "Reach. Immune to Wet and Freeze. Once per turn choose an unused mode: gain two Rare and two Epic qualifying Combo outputs; summon 10 Frostwater Swords (overflow to hand); discard your hand and create two Swords per card discarded; or obtain Cataclysm. After using all four, exile this creature.",
+      "description": "เลือก 1 แบบ/เทิร์น ไม่ซ้ำ ไม่ต้อง Tap:\n• รับ Combo วารี/เหมันต์ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ (ที่ลงไม่ได้ขึ้นมือ)\n• ทิ้งมือทั้งหมด รับดาบ 2 ใบต่อใบที่ทิ้ง\n• รับมหาวิบัติพายุดาบเหมันต์วารี\nใช้ครบ 4 แบบ: ตัวนี้ออกจากเกม",
       "cost": {
         "colored": {},
         "generic": 0
@@ -4295,7 +4295,7 @@
       },
       "generic": 0
     },
-    "description": "มีผลทันที และ นาน 3 เทิร์นของแต่ละฝั่ง เมื่อเริ่มแต่ละเทิร์นของแต่ละฝั่ง เกิดความสามารถที่แตกต่างกัน โดยสุ่มเกิดจาก 2 อย่างนี้\n1.สร้าง Wet +2 หน่วย 14 ครั้ง สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่ง และฮีโร่ทั้งสองฝั่ง\n2. สร้าง Freeze +1 เป็นจำนวน 14 ครั้ง สุ่มใส่ครีเชอร์บนสนามทั้งสองฝั่ง และฮีโร่ทั้งสองฝั่ง",
+    "description": "มีผลทันทีและเริ่มเทิร์นทั้งสองฝ่าย 3 ครั้งถัดไป: สุ่มเลือกระหว่างมอบ Wet 2 หรือ Freeze 1 จำนวน 14 ครั้ง โดยแต่ละครั้งสุ่มครีเชอร์หรือฮีโร่ทั้งสองฝ่าย",
     "descriptionEn": "Immediately and for three turns of each side: on each turn start randomly choose one effect — apply 2 Wet 14 times, or Freeze 14 times. Each target is random among creatures and heroes on both sides."
   },
   {
@@ -4331,7 +4331,7 @@
     "attack": 4,
     "health": 4,
     "baseArmor": 0,
-    "description": "Wall / เมื่อการ์ดใบนี้สร้างความเสียหายจากการต่อสู้ ถึง HP เป้าหมายติด Wet +4 และ Freeze +1\nหากมี \"ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี\" อยู่บนสนาม เอาคีย์เวิร์ด Wall ออกจากการ์ดใบนี้",
+    "description": "Wall\nเมื่อทำดาเมจต่อสู้ถึง HP เป้าหมาย มอบ Wet 4 และ Freeze 1\nหากมีซิงหลิงบนสนามเรา ตัวนี้สูญเสีย Wall",
     "descriptionEn": "Wall. Combat damage that reaches HP gives the target 4 Wet and 1 Freeze. While Xingling is on your board, this loses Wall.",
     "onDamageStatuses": {
       "wet": 4,
@@ -4364,7 +4364,7 @@
       }
     ],
     "collectible": true,
-    "description": "สร้างความเสียหาย ครึ่งหนึ่งของมานาที่จ่าย (เศษปัดลง) ให้ครีเชอร์ทั้งหมดบนสนามทั้งสองฝ่าย",
+    "description": "สร้างดาเมจแก่ครีเชอร์ทั้งสองฝ่ายเท่าครึ่งหนึ่งของ Mana ที่จ่าย (ปัดลง)",
     "descriptionEn": "Deal floor(X/2) damage to all creatures on both sides.",
     "art": {
       "theme": "frost",
@@ -4400,7 +4400,7 @@
       }
     ],
     "collectible": true,
-    "description": "ปลดขีดจำกัด Max Mana สีฟ้า 10 หน่วย",
+    "description": "เพิ่มขีดจำกัด Max Mana ฟ้า 10",
     "descriptionEn": "Raise the Blue maximum mana limit by 10.",
     "art": {
       "theme": "frost",
@@ -4438,12 +4438,12 @@
       },
       "generic": 0
     },
-    "description": "Aura : เราถือการ์ดบนมือได้สูงสุด 20 ใบ\n\nTap จ่ายมานาฟ้า 2 หน่วย : รับมีดวารี 4 ใบ และ มีดเหมันต์ 2 ใบขึ้นมือ. \n\nทุกครั้งที่ใช้ความสามารถ ค่าร่ายครั้งถัดไป เพิ่ม 3 หน่วย (สูงสุด 30 หน่วย)\nและจำนวนที่รับเพิ่มอย่างละ 1 (สูงสุด มีดวารี 12 และ มีดเหมันต์ 6)",
+    "description": "Aura: เพิ่มขีดจำกัดการ์ดบนมือเป็น 20\nTap + จ่าย Mana ฟ้า 2: รับมีดวารี 4 ใบ และมีดเหมันต์ 2 ใบ\nทุกครั้งที่ใช้ ค่าจ่ายครั้งถัดไปเพิ่ม 3 (สูงสุด 30) และจำนวนมีดที่รับเพิ่มอย่างละ 1 (สูงสุดวารี 12 / เหมันต์ 6)",
     "descriptionEn": "Hand limit 20. Tap: pay 2 Blue mana and gain 4 Water Knives and 2 Frost Knives; each use increases the next cost by 3 (cap 30) and each quantity by 1 (caps 12 and 6).",
     "activatedAbility": {
       "id": "gbr-blue-school",
       "name": "ฝึกวิชาดาบ",
-      "description": "Hand limit 20. Tap: pay 2 Blue mana and gain 4 Water Knives and 2 Frost Knives; each use increases the next cost by 3 (cap 30) and each quantity by 1 (caps 12 and 6).",
+      "description": "Tap + Mana ฟ้า เริ่ม 2: รับมีดวารี 4 และมีดเหมันต์ 2 ครั้งถัดไปค่าจ่ายเพิ่ม 3 (สูงสุด 30) และมีดเพิ่มอย่างละ 1 (สูงสุดวารี 12/เหมันต์ 6)",
       "cost": {
         "colored": {
           "BLUE": 2
