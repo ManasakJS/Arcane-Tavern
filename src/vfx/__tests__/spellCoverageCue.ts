@@ -1,3 +1,4 @@
+import { INFERNAL_PILLARS_ID,planInfernalPillar } from '../infernalPillars';
 import { FATE_SUN_ID } from '../fateOfSun';
 import { SUN_DICE_ID } from '../sunDice';
 import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
@@ -8,6 +9,10 @@ import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '.
 
 /** Coverage includes spells that emit their visuals on resolution rather than initiation. */
 export function coverageCues(card: CardDefinition, cast: Extract<GameEvent, { type: 'SPELL_CAST' }>, anchors: SpellAnchors) {
+  if(card.id===INFERNAL_PILLARS_ID){
+    const cue=planInfernalPillar({type:'INFERNAL_PILLAR_ERUPTED',id:cast.id,playerId:cast.playerId,ownerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,slotIndex:3,index:0,power:12},anchors);
+    return cue?[cue]:[];
+  }
   if(card.id===FATE_SUN_ID)return planSpellShowcase(card,cast,anchors,[cast,
     {type:'FATE_SUN_RESOLVED',id:cast.id+'-roll',playerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,result:'heads',guesses:{player:'heads',ai:'tails'}}]);
   if(card.id===SUN_DICE_ID)return planSpellShowcase(card,cast,anchors,[cast,
