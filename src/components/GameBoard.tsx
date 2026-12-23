@@ -1410,6 +1410,7 @@ export const GameBoard: React.FC = () => {
               <BattlefieldCardPreview
                 card={hoveredCardDef}
                 minion={hoveredBoardMinion ?? undefined}
+                gameState={state}
                 hand={hoveredHandInstance}
                 field={hoveredField}
                 w7={state.players[hoveredBoardMinion?.ownerId ?? hoveredField?.ownerId ?? 'player'].w7}

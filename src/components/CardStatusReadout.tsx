@@ -1,5 +1,5 @@
 import {findCardDef} from '@/engine/cardRegistry';
-import type { CardDefinition, CardInstance, CombatWear, FieldInstance, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
+import type { CardDefinition, CardInstance, CombatWear, FieldInstance, GameState, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
 import { blackNecropolisCost } from '@/engine/batchNineteen';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
 import { isW7Card, W7_FAITH_MAX, W7_RING_CYCLE, type W7State } from '@/engine/w7Mechanics';
@@ -10,7 +10,7 @@ type StatusItem = { id: string; label: string; tone: Tone; help?: [string, strin
 type CardStatusProps = {
   card: CardDefinition; minion?: MinionInstance; hand?: CardInstance; field?: FieldInstance;
   statuses?: StatusEffects; armor?: number; combatWear?: CombatWear;
-  w7?: W7State; timeOfDay?: TimeOfDay;
+  w7?: W7State; timeOfDay?: TimeOfDay; gameState?: GameState;
 };
 
 const palettes: Record<Tone, string> = {
@@ -26,7 +26,7 @@ const item = (id: string, label: string, tone: Tone, help?: [string, string]): S
   ({ id, label, tone, help });
 
 /** New, per-creature counters; never use player-level Faith/Ring as creature stacks. */
-export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance): StatusItem[] {
+export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance, gameState?: GameState): StatusItem[] {
   const result: StatusItem[] = [];
   if ((m.w7Sin ?? 0) > 0) result.push(item('sin', `Sin ${m.w7Sin}/3`, 'rose'));
   if(m.coreWhiteZeroThroughTurn!==undefined)result.push(item('core-white-zero-atk','Judgment · ATK 0','amber'));
@@ -35,6 +35,26 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance):
   if(m.coreWhitePriestDueTurn!==undefined)result.push(item('priest-trial','Trial · turn #'+m.coreWhitePriestDueTurn,'amber'));
   if(m.coreWhiteOath)result.push(item('core-oath',`Oath ${m.coreWhiteOath.remaining}/3`,'amber',['ห้ามตัวนี้โจมตี นับเทิร์นเราที่เหลือ','This creature must not attack; remaining owner turns']));
   if(m.coreWhiteOathHealing)result.push(item('core-oath-healing',`Oath Heal +${m.coreWhiteOathHealing}`,'amber'));
+  // Virtue is a public player pact tied to one battlefield instance, not a card-wide stack.
+  if (card.id === 'core-white-v2-116' && gameState) {
+    const pact = gameState.players[m.ownerId].coreWhitePacts?.find(p =>
+      p.targetId === m.instanceId && p.sourceId === m.instanceId && p.cardId === card.id);
+    if (pact) {
+      const turns = Math.max(0, Math.floor((pact.throughTurn - gameState.turnNumber) / 2) + 1);
+      if (pact.kind === 'VIRTUE_HEAL') result.push(item('virtue', `Virtue ① · ${pact.progress}/12 HP`, 'amber', [
+        `คู่แข่งเลือกข้อ 1: ฟื้น HP ฮีโร่คู่แข่งจริง · เหลือ ${turns} เทิร์นของคู่แข่ง`,
+        `Opponent chose 1: restore actual HP to the opposing hero · ${turns} opponent turns left`,
+      ]));
+      if (pact.kind === 'VIRTUE_DRAW') result.push(item('virtue', `Virtue ② · ${turns}T`, 'amber', [
+        `คู่แข่งเลือกข้อ 2: งดจั่วเพิ่ม · เหลือ ${turns} เทิร์นของเจ้าของ (จั่วตามปกติได้)`,
+        `Opponent chose 2: no extra draws · ${turns} owner turns left (normal draws allowed)`,
+      ]));
+      if (pact.kind === 'VIRTUE_DAMAGE') result.push(item('virtue', `Virtue ③ · ${turns}T`, 'amber', [
+        `คู่แข่งเลือกข้อ 3: ไม่ทำความเสียหายถึง HP ฮีโร่คู่แข่ง · เหลือ ${turns} เทิร์นของเจ้าของ`,
+        `Opponent chose 3: no damage to opposing hero HP · ${turns} owner turns left`,
+      ]));
+    }
+  }
   if (m.w7Oath) {
     const oath = m.w7Oath;
     const condition = {
@@ -69,9 +89,9 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance):
   return result;
 }
 
-export function getCardStatusItems({card, minion: m, hand, field, statuses, armor, combatWear, w7, timeOfDay}: CardStatusProps): StatusItem[] {
+export function getCardStatusItems({card, minion: m, hand, field, statuses, armor, combatWear, w7, timeOfDay, gameState}: CardStatusProps): StatusItem[] {
   const result: StatusItem[] = [];
-  if (m) result.push(...getNewCreatureStatuses(card, m));
+  if (m) result.push(...getNewCreatureStatuses(card, m, gameState));
   const s = statuses ?? m?.statuses;
   if (s) {
     if (s.poison > 0) result.push(item('poison', `Poison ${s.poison}T`, 'emerald'));
@@ -132,9 +152,9 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
   return result;
 }
 
-export function CompactNewStatusBadges({card, minion}: {card: CardDefinition; minion: MinionInstance}) {
+export function CompactNewStatusBadges({card, minion, gameState}: {card: CardDefinition; minion: MinionInstance; gameState?: GameState}) {
   const {t} = useLocale();
-  return <>{getNewCreatureStatuses(card, minion).map(status=>(
+  return <>{getNewCreatureStatuses(card, minion, gameState).map(status=>(
     <span key={status.id} data-card-status={status.id} title={status.help ? t(...status.help) : status.label}
       className={`px-1 py-0 rounded-full border text-[9px] font-bold shadow whitespace-nowrap ${palettes[status.tone]}`}>
       {status.label}
@@ -154,7 +174,7 @@ export function CardStatusReadout(props: CardStatusProps) {
           className={`rounded-md px-1.5 py-0.5 border font-semibold text-[11px] leading-tight ${palettes[status.tone]}`}
           title={status.help ? t(...status.help) : status.label}>
           {status.label}
-          {status.help && (status.id === 'oath' || status.id === 'burn') && <small className="block text-[10px] opacity-90">{t(...status.help)}</small>}
+          {status.help && (status.id === 'oath' || status.id === 'burn' || status.id === 'virtue') && <small className="block text-[10px] opacity-90">{t(...status.help)}</small>}
         </span>)}
       </div> : <span className="text-[11px] text-slate-300">{t('ไม่มีสถานะ','No active statuses')}</span>}
     </section>

@@ -876,7 +876,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
       ? Math.max(0, Math.min(100, Math.round((minion.statuses.burnRemainingMs / BURN_DURATION_MS) * 100)))
       : 0;
   const domeCharges = card.whiteGlassDome ? minion.whiteDomeCharges ?? 0 : undefined;
-  const hasNewStatuses = getNewCreatureStatuses(card,minion).length > 0;
+  const hasNewStatuses = getNewCreatureStatuses(card,minion,gameState).length > 0;
   const sleepStacks=Math.max(creatureSleepStacks(minion),card.sleepsDuringDay&&gameState?.timeOfDay==='DAY'?1:0);
   const hasAnyStatus =
     hasNewStatuses||minion.graveClaimedBy!==undefined||minion.natureFinalLife||minion.schoolBladeWater||minion.schoolBladeIce||
@@ -1141,7 +1141,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
               {minion.schoolBladeIce&&<span title={t('ดาบเหมันต์: Freeze เมื่อทำดาเมจถึง HP ในการต่อสู้','Ice School: Freeze on combat HP damage')} className="px-1 rounded-full bg-sky-950 text-sky-100 border border-sky-400 text-[8px] font-bold">Freeze</span>}
               {minion.graveClaimedBy!==undefined&&<span title={t('เมื่อตายจะลงสุสานอีกฝั่ง','Death sends it to the opposite graveyard')} className="px-1 rounded-full bg-violet-950 border border-violet-400 text-violet-100 text-[8px] font-bold">{t('ตราสุสาน','Grave Mark')}</span>}
               {minion.natureFinalLife&&<span title={t('นำออกจากเกมเมื่อตาย','Exile on death')} className="px-1 rounded-full bg-emerald-950 border border-lime-500 text-lime-100 text-[8px] font-bold">{t('ชีวิตสุดท้าย','Last Life')}</span>}
-              <CompactNewStatusBadges card={card} minion={minion} />
+              <CompactNewStatusBadges card={card} minion={minion} gameState={gameState} />
               {minion.statuses.laceration > 0 && (
                 <span
                   title={t(`Laceration ${minion.statuses.laceration} (ทะลุเกราะต้นเทิร์น)`, `Laceration ${minion.statuses.laceration} (bypasses Armor at turn start)`)}
