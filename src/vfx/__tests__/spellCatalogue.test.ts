@@ -1,3 +1,4 @@
+import { INFERNAL_PILLARS_ID,planInfernalPillar } from '../infernalPillars';
 import { FATE_SUN_ID } from '../fateOfSun';
 import {prepareManorV2Practice} from '@/engine/manorV2Practice';
 import { SUN_DICE_ID } from '../sunDice';
@@ -290,6 +291,15 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
           if(marker?.type!=='FATE_SUN_RESOLVED')throw Error('Missing actual coin result');
           out=planSpellShowcase(card,cast,anchors,resolved);
           expect(out[0]?.fateCoin).toEqual({result:marker.result,guesses:marker.guesses});
+        }
+        if(card.id===INFERNAL_PILLARS_ID){
+          expect(planSpellShowcase(card,cast,anchors,events)).toEqual([]);
+          const marks=events.filter(e=>e.type==='INFERNAL_PILLAR_ERUPTED');
+          expect(marks).toHaveLength(14);
+          const cues=marks.map(event=>planInfernalPillar(event,anchors)!);
+          expect(cues.every(c=>c?.cinematic==='infernalPillar')).toBe(true);
+          validateDraw(cues);
+          out=cues.slice(0,1); // one cue per emitted event, not one 14-cue batch
         }
         if(card.id===SUN_DICE_ID){
           const roll=events.find(e=>e.type==='SUN_DICE_ROLLED');

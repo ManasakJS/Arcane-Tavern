@@ -209,7 +209,17 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
  case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
- case 132:{const first=phase==='OWN'?owner:foe(owner);for(const [side,pattern,order] of [[first,[1,3,6,12,6,3,1],[3,2,4,1,5,0,6]],[foe(first),[12,6,3,1,3,6,12],[0,6,1,5,2,4,3]]] as const)for(const i of order){const m=s.players[side].board[i];if(m)h(r(m),pattern[i]!);}return;}
+ case 132:{
+  const first=phase==='OWN'?owner:foe(owner);let index=0;
+  // The marker is emitted for every slot, even an empty or immune slot; damage remains authoritative.
+  for(const [side,pattern,order] of [[first,[1,3,6,12,6,3,1],[3,2,4,1,5,0,6]],[foe(first),[12,6,3,1,3,6,12],[0,6,1,5,2,4,3]]] as const){
+   for(const i of order){
+    const power=pattern[i]!;
+    e.push({id:allocEventId(s),type:'INFERNAL_PILLAR_ERUPTED',playerId:owner,ownerId:side,cardId:c.id,instanceId:source,slotIndex:i,index:index++,power});
+    const m=s.players[side].board[i];if(m)h(r(m),power);
+   }
+  }
+  return;}
  case 133:s.gbrRedSolarWallUntil=s.turnNumber+2;return;
  case 134:offer(s,owner,c.id,source,['gbr-heads','gbr-tails'],e);return;
  case 135:{const k=(randomInt(s,6)+1) as 1|2|3|4|5|6;
