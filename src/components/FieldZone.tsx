@@ -26,6 +26,7 @@ import { useViewportMode } from '@/hooks/useViewportMode';
 import type { Point } from '@/vfx';
 import { CardArtSvg } from './CardArtSvg';
 import { PlacementLanding } from './PlacementLanding';
+import {ManorAbilityChoice,VAMPIRE_MANOR_ID} from './ManorAbilityChoice';
 
 export interface FieldInspectInfo {
   source: 'FIELD';
@@ -131,6 +132,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   const { locale, t } = useLocale();
   const isPlayerSide = playerId === 'player';
   const [showRichTooltip, setShowRichTooltip] = useState(false);
+  const [manorChoice,setManorChoice]=useState<{instanceId:string;turn:number;origin:Point}|null>(null);
 
   const landingId = useGameStore((s) =>
     s.activeEvent?.type === 'FIELD_PLAYED' ? s.activeEvent.instanceId : null,
@@ -241,7 +243,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
   const fieldAura = cardDef.fieldAura;
   const secondary=cardDef.secondaryActivatedAbility;
   const canSecondary=Boolean(secondary&&isPlayerSide&&isHumanPriority&&canActivateAbility(gameState,playerId,'FIELD',field.instanceId,secondary.id).valid);
-  const secondaryButton=canSecondary&&secondary?<button type="button" aria-label={secondary.id==='necropolis-giant'?t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8'):t('รับใช้เอวานเจลีน','Serve Evangeline')} title={secondary.description} className="absolute bottom-1 right-0 z-30 rounded px-1 bg-violet-900 border border-violet-300 text-violet-50 text-[10px] font-bold" onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();onActivateField?.(field,{x:r.left+r.width/2,y:r.top+r.height/2},secondary.id);}}>{secondary.id==='necropolis-giant'?'CC8':t('เอวา','Eva')}</button>:null;
+  const secondaryButton=field.cardId!==VAMPIRE_MANOR_ID&&canSecondary&&secondary?<button type="button" aria-label={secondary.id==='necropolis-giant'?t('เรียกโครงกระดูกยักษ์: Corpsecraft 8','Summon Giant Skeleton: Corpsecraft 8'):t('รับใช้เอวานเจลีน','Serve Evangeline')} title={secondary.description} className="absolute bottom-1 right-0 z-30 rounded px-1 bg-violet-900 border border-violet-300 text-violet-50 text-[10px] font-bold" onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();onActivateField?.(field,{x:r.left+r.width/2,y:r.top+r.height/2},secondary.id);}}>{secondary.id==='necropolis-giant'?'CC8':t('เอวา','Eva')}</button>:null;
 
   const canActivate =
     isPlayerSide &&
@@ -249,6 +251,17 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     Boolean(ability) &&
     canActivateAbility(gameState, playerId, 'FIELD', field.instanceId, ability!.id).valid;
 
+  const isManor=field.cardId===VAMPIRE_MANOR_ID;
+  const manorPicker=isManor&&isHumanPriority&&(canActivate||canSecondary)&&manorChoice?.instanceId===field.instanceId&&manorChoice.turn===gameState.turnNumber
+    ? <ManorAbilityChoice field={field} state={gameState} onCancel={()=>setManorChoice(null)} onChoose={id=>{
+        if(canActivateAbility(gameState,playerId,'FIELD',field.instanceId,id).valid){
+          const origin=manorChoice.origin;setManorChoice(null);onActivateField?.(field,origin,id);
+        }
+      }}/> : null;
+  const openFieldAbility=(origin:Point)=>{
+    if(isManor){setManorChoice({instanceId:field.instanceId,turn:gameState.turnNumber,origin});setShowRichTooltip(false);onHoverCard?.(null);}
+    else onActivateField?.(field,origin);
+  };
   const isUsed = field.tapped || field.activatedUsedThisTurn;
   const blueReserve=field.cardId==='gbr-v2-blue-087'?field.gbrBlueReserve??0:undefined;
   const solarBurn=field.cardId==='gbr-v2-red-136'?field.gbrRedStoredBurn??0:undefined;
@@ -280,6 +293,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
         aria-label={containerLabel}
       >
         {secondaryButton}
+        {manorPicker}
         <PlacementLanding animate={landingId === field.instanceId} fillContainer>
           <button
             type="button"
@@ -292,12 +306,9 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             data-target-id={field.instanceId}
             onClick={(e) => {
               e.stopPropagation();
-              if (canActivate) {
+              if (canActivate || (isManor&&canSecondary)) {
                 const rect = e.currentTarget.getBoundingClientRect();
-                onActivateField?.(field, {
-                  x: rect.left + rect.width / 2,
-                  y: rect.top + rect.height / 2,
-                });
+                openFieldAbility({x:rect.left+rect.width/2,y:rect.top+rect.height/2});
                 return;
               }
               if (touchFirst) {
@@ -431,6 +442,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
 
       <div className="relative flex items-center gap-1.5">
         {secondaryButton}
+        {manorPicker}
         <PlacementLanding animate={landingId === field.instanceId}>
           <motion.button
             type="button"
@@ -450,12 +462,9 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             data-target-id={field.instanceId}
             onClick={(e) => {
               e.stopPropagation();
-              if (canActivate) {
+              if (canActivate || (isManor&&canSecondary)) {
                 const rect = e.currentTarget.getBoundingClientRect();
-                onActivateField?.(field, {
-                  x: rect.left + rect.width / 2,
-                  y: rect.top + rect.height / 2,
-                });
+                openFieldAbility({x:rect.left+rect.width/2,y:rect.top+rect.height/2});
                 return;
               }
               if (touchFirst) {
