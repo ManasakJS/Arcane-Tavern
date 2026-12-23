@@ -1,5 +1,5 @@
 import type {GameEvent} from '@/engine/events';
-import type {GameState,PlayerId} from '@/engine/types';
+import type {GameState} from '@/engine/types';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
 import waterSwordArt from './frostwater-water-sword.webp';
