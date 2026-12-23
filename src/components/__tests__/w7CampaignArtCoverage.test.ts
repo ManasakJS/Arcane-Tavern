@@ -1,13 +1,14 @@
 import {describe,expect,it} from 'vitest';
 import {getCardIllustrationUrl} from '../cardArtRegistry';
 import {getLegendarySummon,getLegendarySummonArtwork} from '@/vfx/legendarySummon';
-import {getCollectibleCards,getRandomCollectibleCards} from '@/engine/cardRegistry';
+import {getAllCards,getCollectibleCards,getRandomCollectibleCards} from '@/engine/cardRegistry';
 const ids=Array.from({length:40},(_,i)=>'w7-white-'+String(i+1).padStart(3,'0'));
 describe('W7 campaign registry and presentation',()=>{
-  it('contains exactly 40 collectible Campaign cards, excludes them from random generation',()=>{
-    const cards=getCollectibleCards().filter(c=>c.id.startsWith('w7-white-'));
+  it('retains exactly 40 retired Campaign definitions and art, excludes them from active pools',()=>{
+    const cards=getAllCards().filter(c=>c.id.startsWith('w7-white-'));
     expect(cards.map(c=>c.id).sort()).toEqual(ids);
-    expect(cards.every(c=>c.cardSet==='CAMPAIGN')).toBe(true);
+    expect(cards.every(c=>c.cardSet==='CAMPAIGN'&&c.retired)).toBe(true);
+    expect(getCollectibleCards().some(c=>c.id.startsWith('w7-white-'))).toBe(false);
     expect(getRandomCollectibleCards().some(c=>c.id.startsWith('w7-white-'))).toBe(false);
   });
   it('uses forty distinct dedicated full-bleed illustrations',()=>{
