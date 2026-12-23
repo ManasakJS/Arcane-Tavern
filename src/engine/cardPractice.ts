@@ -315,12 +315,23 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   // GBR v2: seed the precise prerequisite rather than bypassing normal validation.
   const redRow = cardId.startsWith('gbr-v2-red-') ? Number(cardId.slice(-3)) : 0;
   const addGrave = (id:string,n:number) => { for(let i=0;i<n;i++) player.graveyard.push(practiceCard(id)); };
+  if(cardId==='ccr-green-085'){
+    player.graveyard=['dec11-grn-twinhead-hydra','glo-grn-014','dec11-grn-hydra-one-head','dec11-grn-twinhead-hydra','glo-grn-014','dec11-grn-hydra-one-head','dawn_squire'].map(practiceCard);
+    for(const m of enemy.board)if(m){m.health=m.maxHealth=20;m.armor=0;}
+  }
+  if([26,53].includes(redRow)){enemy.hero.armor=5;if(redRow===53)player.hero.armor=5;}
+  if(redRow===45&&player.board[0]){player.board[0].statuses.wet=2;player.board[0].statuses.wetTurns=[2,2];player.board[0].statuses.freeze=1;}
+  if([70,85].includes(redRow))for(const side of ['player','ai'] as const){
+    const m=placeMinionInSlot(state,side,getCardDef('iron_golem'),practiceCard('iron_golem').instanceId,3);
+    m.health=m.maxHealth=12;
+  }
+  if(redRow===76)player.deck.unshift(practiceCard('gbr-v2-red-085'));
   if(redRow===66) player.hand.push(practiceCard('gbr-v2-red-013'),practiceCard('gbr-v2-red-015'));
   if(redRow===73) addGrave('gbr-v2-red-013',4);
   if(redRow===75) addGrave('gbr-v2-red-020',4);
   if(redRow===77) player.hero.armor=8;
   if(redRow===111) addGrave('gbr-v2-red-051',7);
-  if([61,104,109,110].includes(redRow)) player.field={
+  if([61,97,104,109,110].includes(redRow)) player.field={
     cardId:'gbr-v2-red-085',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false,
   };
   if([69,93,94,95,105,115,126].includes(redRow))
