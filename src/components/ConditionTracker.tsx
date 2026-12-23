@@ -1,0 +1,98 @@
+import {findCardDef} from '@/engine/cardRegistry';
+import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@/engine/types';
+import {useLocale} from '@/i18n/Locale';
+import './ConditionTracker.css';
+
+type Side=PlayerId|'both';
+type Label=readonly [string,string];
+type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn';targetId?:string;failed?:number};
+const other=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
+const sourceEffect=(e:CardEffect)=>e.type==='WHITE_COVENANT'||e.type==='WHITE_CORE_PACT'||e.type==='WHITE_CORE_OATH'||e.type==='WHITE_CORE_ATTACK_SENTENCE'||(e.type==='WHITE_CORE_MODE'&&e.mode==='VIRTUE')||(e.type==='WHITE_CORE_SUPPORT'&&e.mode==='PRIEST_TRIAL');
+/** Card catalog audit: sources that create a persisted White trial, not one-shot choices or Oath payoffs. */
+export function isTrackedConditionCard(card:CardDefinition):boolean {
+ return !card.retired&&Boolean(card.whiteCoreOath||[...card.effects,...(card.activatedAbility?.effects??[]),...(card.secondaryActivatedAbility?.effects??[]),...(card.ownerTurnStartEffects??[]),...(card.multiCreatureTargets?.effects??[])].some(sourceEffect));
+}
+const conditions:Record<CoreWhitePact['kind'],Label>={
+ LIGHT:['Sin · ห้ามใช้แสง','Sin · No Light spend'],
+ HEAL_ENEMY:['Virtue · ฟื้น HP คู่แข่ง','Virtue · Heal opponent'],
+ MANA:['Sin · ห้ามมานาขาวหมด','Sin · Keep White mana'],
+ BUFF_ENEMY:['Virtue · เพิ่ม ATK เป้าหมาย','Virtue · Raise target ATK'],
+ PEACEFUL_NEXT:['Virtue · งดโจมตีเทิร์นถัดไป','Virtue · No attacks next turn'],
+ PEACE_WARD:['Sin · งดโจมตี','Sin · No attacks'],
+ NO_COMBAT:['Sin · งดโจมตีและบล็อก','Sin · No attack or block'],
+ WATCH_HIGH:['Sin · ATK สูงสุด ห้ามโจมตีหรือ Tap ใช้สกิล','Sin · Highest ATK: no attack or ability Tap'],
+ NO_EXTRA_DRAW:['Sin · งดจั่วเพิ่มในเทิร์นถัดไป','Sin · No extra draws next turn'],
+ CHURCH_OATH:['Oath · ATK สูงสุดงดโจมตี','Oath · Highest ATK must not attack'],
+ NO_ENEMY_HERO_HP:['Virtue · ไม่ทำดาเมจถึง HP ฮีโร่คู่แข่ง','Virtue · No opposing hero HP damage'],
+ VIRTUE_HEAL:['Virtue ① · ฟื้น HP คู่แข่ง','Virtue ① · Heal opponent'],
+ VIRTUE_DRAW:['Virtue ② · งดจั่วเพิ่ม','Virtue ② · No extra draws'],
+ VIRTUE_DAMAGE:['Virtue ③ · ไม่ทำดาเมจถึง HP ฮีโร่คู่แข่ง','Virtue ③ · No opposing hero HP damage'],
+};
+function remainingTurns(state:GameState,through:number,side:Side):number {
+ const diff=through-state.turnNumber;
+ if(diff<0)return 0;
+ if(side==='both')return diff+1;
+ return Math.max(0,Math.floor((diff-(state.activePlayer===side?0:1))/2)+1);
+}
+function pactTracker(state:GameState,side:PlayerId,p:CoreWhitePact,index:number):Tracker{
+ const clock:Side=p.kind==='VIRTUE_HEAL'?other(side):p.kind==='NO_ENEMY_HERO_HP'||p.kind==='NO_COMBAT'?'both':side;
+ let remaining=remainingTurns(state,p.throughTurn,clock);
+ const single=['PEACEFUL_NEXT','PEACE_WARD','WATCH_HIGH','NO_EXTRA_DRAW','CHURCH_OATH'].includes(p.kind);
+ if(single)remaining=Math.min(1,remaining);
+ if(p.kind==='NO_COMBAT')remaining=Math.max(0,p.throughTurn-state.turnNumber); // resolves at the following owner start
+ const goal=p.kind==='VIRTUE_HEAL'?12:p.kind==='HEAL_ENEMY'||p.kind==='BUFF_ENEMY'?3:undefined;
+ const duration=p.kind==='LIGHT'||p.kind==='VIRTUE_DRAW'||p.kind==='VIRTUE_DAMAGE'?2:p.kind==='MANA'?3:p.kind==='NO_ENEMY_HERO_HP'||p.kind==='NO_COMBAT'?2:1;
+ return {key:side+'-'+p.sourceId+'-'+p.kind+'-'+index,cardId:p.cardId,side,clock,condition:conditions[p.kind],remaining,
+  ...(goal!==undefined?{goal,progress:Math.min(goal,p.progress),unit:p.kind==='BUFF_ENEMY'?'ATK':'HP'}:{goal:duration,progress:Math.max(0,duration-remaining),unit:'turn'}),
+  targetId:p.targetId,failed:p.violatedIds?.length};
+}
+/** All rows are derived from public authoritative state; no local countdown or hidden information. */
+export function getConditionTrackers(state:GameState):Tracker[]{
+ if(state.phase!=='PLAYING')return [];
+ const rows:Tracker[]=[];
+ for(const [index,p] of (state.whiteCovenants??[]).entries()){
+  const remaining=remainingTurns(state,p.throughTurn,'both');
+  if(remaining>0)rows.push({key:'covenant-'+p.caster+'-'+index,cardId:p.cardId,side:'both',condition:['Sin · ห้ามทำดาเมจอีกฝ่าย','Sin · Neither side may damage the other'],remaining,clock:'both',goal:3,progress:Math.max(0,3-remaining),unit:'turn'});
+ }
+ for(const side of ['player','ai'] as const){
+  for(const [index,p] of (state.players[side].coreWhitePacts??[]).entries()){
+   if(p.throughTurn>=state.turnNumber)rows.push(pactTracker(state,side,p,index));
+  }
+  for(const m of state.players[side].board){
+   if(!m||m.diveState||m.health<=0)continue;
+   if(m.coreWhiteOath)rows.push({key:'oath-'+m.instanceId,cardId:m.coreWhiteOath.kind==='ARMY'?'core-white-v2-126':m.cardId,side,condition:['Oath · ตัวนี้ห้ามโจมตี','Oath · This creature must not attack'],remaining:m.coreWhiteOath.remaining,clock:side,goal:3,progress:3-m.coreWhiteOath.remaining,unit:'turn',targetId:m.instanceId});
+   if(m.coreWhiteNoAttackThroughTurn!==undefined&&m.coreWhiteNoAttackThroughTurn>=state.turnNumber)
+    rows.push({key:'sentence-'+m.instanceId,cardId:'core-white-v2-046',side,condition:['Sin · ตัวนี้ห้ามโจมตี','Sin · This creature must not attack'],remaining:1,clock:side,goal:1,progress:0,unit:'turn',targetId:m.instanceId});
+   if(m.coreWhitePriestDueTurn!==undefined){
+    const remaining=remainingTurns(state,m.coreWhitePriestDueTurn,side)-(state.activePlayer===side?1:0);
+    if(remaining>0)rows.push({key:'trial-'+m.instanceId,cardId:'core-white-v2-083',side,condition:['Trial · นักบวชต้องรอดถึงต้นเทิร์น','Trial · Priest must survive to turn start'],remaining,clock:side,goal:2,progress:Math.max(0,2-remaining),unit:'turn',targetId:m.instanceId});
+   }
+  }
+ }
+ return rows;
+}
+export function ConditionTracker({state}:{state:GameState}){
+ const {t,locale}=useLocale();
+ const rows=getConditionTrackers(state);
+ if(!rows.length)return null;
+ const sideName=(side:Side)=>side==='both'?t('ทั้งสองฝ่าย','Both sides'):side==='player'?t('เรา','You'):t('คู่แข่ง','Opponent');
+ const cardName=(id:string)=>{const d=findCardDef(id);return d?(locale==='en'?d.nameEn||d.name:d.name):id;};
+ const targetName=(id:string)=>{for(const s of ['player','ai'] as const){const m=state.players[s].board.find(m=>m?.instanceId===id);if(m)return cardName(m.cardId);}return undefined;};
+ return <section className="condition-tracker" aria-label={t('ความคืบหน้าเงื่อนไขการ์ด','Card condition progress')} onClick={e=>e.stopPropagation()}>
+  <span className="condition-tracker-title">{t('เงื่อนไข','Trials')} <b>{rows.length}</b><small>{rows.length>1?t('เลื่อนดู ›','Swipe ›'):t('กำลังทำ','Active')}</small></span>
+  <div className="condition-tracker-scroll" tabIndex={0} aria-label={t('รายการเงื่อนไขที่กำลังทำงาน','Active conditions')}>
+   {rows.map(r=>{
+    const name=cardName(r.cardId),label=t(...r.condition),target=r.targetId&&targetName(r.targetId);
+    const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit}`:null;
+    const deadline=t('เหลือ','Left')+' '+r.remaining+' '+(r.clock==='both'?t('เทิร์นรวม','total turns'):t('เทิร์น','turns')+' · '+sideName(r.clock));
+    const failed=r.failed?t('ผิดเงื่อนไข '+r.failed+' ตัว',r.failed+' violations'):null;
+    return <article key={r.key} className="condition-tracker-card" data-side={r.side} data-violated={!!failed} aria-label={[sideName(r.side),name,label,progress,deadline,target,failed].filter(Boolean).join(' · ')} title={[name,label,target,progress,deadline,failed].filter(Boolean).join(' · ')}>
+     <div className="condition-tracker-name"><b>{sideName(r.side)}</b><span>{name}</span></div>
+     <div className="condition-tracker-condition">{label}{target&&target!==name?' · '+target:''}</div>
+     <div className="condition-tracker-progress"><strong>{progress}</strong><span>{failed??deadline}</span></div>
+     {r.goal!==undefined&&r.progress!==undefined&&<progress aria-label={label} max={r.goal} value={r.progress}/>}
+    </article>;
+   })}
+  </div>
+ </section>;
+}

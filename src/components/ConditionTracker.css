@@ -1,0 +1,22 @@
+.condition-tracker{position:relative;z-index:20;display:flex;align-items:stretch;gap:5px;flex:none;min-width:0;width:100%;max-width:80rem;margin-inline:auto;color:#f7e5be}
+.condition-tracker-title{display:flex;flex:none;flex-direction:column;justify-content:center;align-items:center;min-width:52px;padding:2px 4px;background:#16121bf2;border:1px solid #997941;border-radius:8px;font-size:10px;font-weight:700;line-height:1.15}
+.condition-tracker-title b{font-size:14px;color:#ffe4a0}
+.condition-tracker-title small{font-size:8px;color:#c6b698}
+.condition-tracker-scroll{display:flex;gap:5px;min-width:0;flex:1;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#a98a52 #18151e;touch-action:pan-x;padding-bottom:2px}
+.condition-tracker-card{flex:0 0 auto;max-width:min(280px,70vw);min-width:180px;display:flex;flex-direction:column;gap:2px;padding:3px 7px;border:1px solid #9b8250;border-radius:7px;background:#131a24f5;line-height:1.15;font-size:10px}
+.condition-tracker-card[data-side=ai]{border-color:#a8656c;background:#29151df5}
+.condition-tracker-card[data-side=both]{border-color:#ddb36b;background:#292117f5}
+.condition-tracker-name{display:flex;align-items:center;gap:5px;color:#fff0d1;font-size:10px;font-weight:700}
+.condition-tracker-name b{flex:none;color:#b9e8fa}
+.condition-tracker-card[data-side=ai] .condition-tracker-name b{color:#ffb4b5}
+.condition-tracker-card[data-side=both] .condition-tracker-name b{color:#f8d78d}
+.condition-tracker-name span,.condition-tracker-condition{overflow-wrap:anywhere;white-space:normal}
+.condition-tracker-condition{color:#ded2bd}
+.condition-tracker-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.condition-tracker-progress strong{color:#ffdf93}
+.condition-tracker-card[data-violated=true] .condition-tracker-progress span{color:#ffb4b5}
+.condition-tracker-card progress{width:100%;height:3px;border:0;border-radius:3px;background:#514638;overflow:hidden;accent-color:#ecc77b}
+.condition-tracker-card progress::-webkit-progress-bar{background:#514638}
+.condition-tracker-card progress::-webkit-progress-value{background:#ecc77b}
+[data-phone-layout=landscape] .condition-tracker-card{padding:2px 5px;gap:1px}
+[data-phone-layout=landscape] .condition-tracker-title small{display:none}
