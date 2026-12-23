@@ -120,6 +120,7 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
+import {SOLAR_WALL_ID,SOLAR_WALL_MS,SOLAR_WALL_REDUCED_MS,planSolarWallPenalty} from '@/vfx/solarWall';
 import { FATE_SUN_ID,FATE_SUN_MS,FATE_SUN_REDUCED_MS,FATE_SUN_LAND_MS,planFateSun,fateFaceLabel,fateGuessResults } from '@/vfx/fateOfSun';
 import { SUN_DICE_ID, SUN_DICE_MS, SUN_DICE_REDUCED_MS, SUN_DICE_LAND_MS, planSunDiceRoll, sunDiceOutcome } from '@/vfx/sunDice';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
@@ -1391,6 +1392,11 @@ function buildLogLanguage(
       case 'MINION_BUFFED': {
         const minionName = findMinionName(afterState, event.targetInstanceId, en);
         const tempNote = event.temporary ? (en ? " (until end of turn)" : ' (จบเทิร์น)') : '';
+        if(event.solarWall){
+          entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,kind:'system',
+            text:en?`Solar Wall: ${minionName} ${event.attackDelta}/${event.healthDelta}${event.solarWall.canceled?' · canceled and untapped':''}`:`กำแพงแสงดวงตะวัน: ${minionName} ${event.attackDelta}/${event.healthDelta}${event.solarWall.canceled?' · ยกเลิกและ Untap':''}`});
+          break;
+        }
         entries.push({
           id: `log_${event.id}`,
           turn: currentTurn,
@@ -2156,6 +2162,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SCHEDULED_SPELL_IMPACT':
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if(event.cardId===SOLAR_WALL_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?SOLAR_WALL_REDUCED_MS:SOLAR_WALL_MS;}
       if (typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         if(event.cardId===PURPLE_BLACK_HOLE) return PURPLE_BLACK_HOLE_EXILE_VISUAL_MS;
         if(event.cardId===ARCANE_SPHERE_ID) return ARCANE_SPHERE_IMPACT_MS;
@@ -3344,13 +3351,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'MINION_BUFFED': {
-            sfx.play('buff');
+            sfx.play(event.solarWall?'block':'buff');
             const targetId = event.targetInstanceId;
             const buffAt = getTargetCenter({ kind: 'MINION', instanceId: targetId });
             const buffAmount = Math.max(0, event.attackDelta ?? 0) + Math.max(0, event.healthDelta ?? 0);
-            if (buffAt) {
+            if (buffAt&&event.solarWall) {
+              const own=getSlotCenter('player',3,'CREATURE')??getBoardSideCenter('player'),foe=getSlotCenter('ai',3,'CREATURE')??getBoardSideCenter('ai');
+              const center=own&&foe?{x:buffAt.x,y:(own.y+foe.y)/2}:undefined;
+              vfxBus.emit({type:'SPELL_SHOWCASE',cues:[planSolarWallPenalty(buffAt,{attackDelta:event.attackDelta,healthDelta:event.healthDelta,canceled:event.solarWall.canceled},center)]});
+            } else if (buffAt) {
               vfxBus.emit({ type: 'BUFF_RING', at: buffAt, element: 'gold', amount: buffAmount });
             }
+            // The wall is a debuff, not the ordinary green buff flash.
+            if(event.solarWall)break;
             const buffSeq = (buffedMinionSeq.get(targetId) ?? 0) + 1;
             buffedMinionSeq.set(targetId, buffSeq);
             set((state) => ({

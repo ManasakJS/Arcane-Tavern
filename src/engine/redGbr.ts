@@ -332,8 +332,12 @@ export function gbrRedPlayed(s:GameState,side:PlayerId,c:CardInstance){
 }
 export function gbrRedCombatAllowed(s:GameState,m:MinionInstance,e:GameEvent[]):boolean{
  if(s.gbrRedSolarWallUntil===undefined||s.turnNumber>s.gbrRedSolarWallUntil)return true;
- const hp=getEffectiveCreatureStats(s,m).health;boost(s,m,-4,-Math.min(4,Math.max(0,hp-1)),e);
- if(getEffectiveCreatureStats(s,m).health<=1){setCreatureTapped(s,m.ownerId,m,false,e);return false;}return true;
+ const hp=getEffectiveCreatureStats(s,m).health,start=e.length;boost(s,m,-4,-Math.min(4,Math.max(0,hp-1)),e);
+ const canceled=getEffectiveCreatureStats(s,m).health<=1;
+ // Mark only the real MINION_BUFFED event emitted by this wall, never infer from stat values.
+ const penalty=e.slice(start).find(ev=>ev.type==='MINION_BUFFED'&&ev.targetInstanceId===m.instanceId);
+ if(penalty?.type==='MINION_BUFFED')penalty.solarWall={canceled};
+ if(canceled){setCreatureTapped(s,m.ownerId,m,false,e);return false;}return true;
 }
 export function gbrRedPlayRequirement(s:GameState,side:PlayerId,card:CardDefinition):string|undefined{
  const p=s.players[side],n=card.id.startsWith('gbr-v2-red-')?Number(card.id.slice(-3)):0;

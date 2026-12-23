@@ -24,6 +24,15 @@ describe('Action Log public card previews', () => {
     expect(logs.map(x => x.previewCardId)).toEqual(['lightning_bolt', undefined, undefined, undefined, undefined, undefined]);
   });
 
+  it('labels the real Solar Wall penalty and canceled combat in both languages',()=>{
+    const game=state();
+    const logs=buildLogEntries([{type:'MINION_BUFFED',id:'solar',playerId:'ai',targetInstanceId:'missing-minion',attackDelta:-4,healthDelta:-3,newAttack:5,newHealth:1,newMaxHealth:1,solarWall:{canceled:true}}],game,game,true);
+    expect(logs[0].text).toContain('กำแพงแสงดวงตะวัน');
+    expect(logs[0].text).toContain('ยกเลิก');
+    expect(logs[0].textEn).toContain('Solar Wall');
+    expect(logs[0].textEn).toContain('canceled and untapped');
+  });
+
   it('retains the public attacker after it leaves the board and previews summoned tokens', () => {
     const before = state();
     const after = state();
