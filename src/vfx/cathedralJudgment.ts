@@ -53,7 +53,7 @@ function seal(c:CanvasRenderingContext2D,p:Point,r:number,t:number,compact:boole
 // A curved, tapered ribbon is filled from both edges, not a fat line with
 // abrupt round caps. Its bright inner filament and soft outer sheath travel
 // as one coherent spell. Both the beginning and the leading tip pinch to zero.
-function ribbon(c:CanvasRenderingContext2D,curve:(t:number)=>Point,q:number,tail:number,width:number,color:string,compact:boolean){
+export function ribbon(c:CanvasRenderingContext2D,curve:(t:number)=>Point,q:number,tail:number,width:number,color:string,compact:boolean){
  const a=Math.max(0,q-tail),b=Math.min(1,q);if(b-a<.001)return;
  const steps=compact?18:34;
  for(const [mult,ink] of [[1.9,color+'22'],[1,color+'b0'],[.30,'#fffdf0ed']] as const){
@@ -65,7 +65,7 @@ function ribbon(c:CanvasRenderingContext2D,curve:(t:number)=>Point,q:number,tail
   c.fillStyle=ink;c.beginPath();c.moveTo(left[0].x,left[0].y);for(const p of left.slice(1))c.lineTo(p.x,p.y);for(const p of right.reverse())c.lineTo(p.x,p.y);c.closePath();c.fill();
  }
 }
-function cubic(a:Point,b:Point,d:Point,e:Point,t:number):Point{
+export function cubic(a:Point,b:Point,d:Point,e:Point,t:number):Point{
  const j=1-t;return {x:j*j*j*a.x+3*j*j*t*b.x+3*j*t*t*d.x+t*t*t*e.x,y:j*j*j*a.y+3*j*j*t*b.y+3*j*t*t*d.y+t*t*t*e.y};
 }
 function glassWheel(c:CanvasRenderingContext2D,p:Point,r:number,phase:number,alpha:number){
