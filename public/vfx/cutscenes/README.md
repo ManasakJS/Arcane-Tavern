@@ -3,6 +3,7 @@
 Place Legendary summon cutscene videos here using the card's `cardId` as filename:
 
 - `gbr-v2-red-126.mp4` — **กอร์วาธ ผู้ทำลายล้างโลก (Gorvath, World Destroyer)**
+- `gbr-v2-blue-151.mp4` — **ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี (Xingling, Master of Frostwater Swords)**
 
 Recommended encoding for smooth web playback:
 - Container/Codec: MP4 (H.264 + AAC)

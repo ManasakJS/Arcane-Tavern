@@ -1,7 +1,7 @@
 import type { PlayerId } from '@/engine';
 import type { VfxPreset } from './types';
 
-export type CutsceneExitTransition = 'ember-bloom' | 'fade';
+export type CutsceneExitTransition = 'ember-bloom' | 'frost-bloom' | 'fade';
 
 export interface CardCutsceneDef {
   readonly cardId: string;
@@ -77,6 +77,25 @@ export const CARD_CUTSCENES: Readonly<Record<string, CardCutsceneDef>> = {
     exitTransition: 'ember-bloom',
     maxDurationMs: 14000,
     fadeOutMs: 520,
+  },
+  'gbr-v2-blue-151': {
+    cardId: 'gbr-v2-blue-151',
+    videoUrl: resolvePublicVfxUrl('vfx/cutscenes/gbr-v2-blue-151.mp4'),
+    titleTh: 'ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี',
+    titleEn: 'XINGLING, MASTER OF FROSTWATER SWORDS',
+    subtitle: 'LEGENDARY CREATURE',
+    accentColor: '#38bdf8',
+    titleRevealAt: 0.55,
+    // Tight ~4.8s wuxia choreography on gbr-v2-blue-151.mp4:
+    // 1.8s icy crescent sweep -> 3.0-4.8s water ribbon dance & leap -> 4.95s title sweep -> 6.0s sword slam ice-spike shockwave -> 7.55s frost-bloom exit
+    trimStartSec: 1.8,
+    trimEndSec: 7.55,
+    playbackRate: 1.18,
+    titleRevealSec: 4.95,
+    climaxBeatSec: 6.0,
+    exitTransition: 'frost-bloom',
+    maxDurationMs: 12000,
+    fadeOutMs: 480,
   },
 };
 

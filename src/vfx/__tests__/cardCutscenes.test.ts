@@ -33,6 +33,18 @@ describe('cardCutscenes registry & controller', () => {
     expect(def?.exitTransition).toBe('ember-bloom');
   });
 
+  it('registers Xingling, Master of Frostwater Swords (gbr-v2-blue-151) with tight frost-bloom choreography', () => {
+    const def = getCardCutscene('gbr-v2-blue-151');
+    expect(def).not.toBeNull();
+    expect(def?.videoUrl).toBe('/vfx/cutscenes/gbr-v2-blue-151.mp4');
+    expect(def?.titleTh).toContain('ซิงหลิง');
+    expect(def?.titleEn).toBe('XINGLING, MASTER OF FROSTWATER SWORDS');
+    expect(def?.trimStartSec).toBeGreaterThan(0);
+    expect(def?.trimEndSec).toBeGreaterThan(def?.climaxBeatSec ?? 0);
+    expect(def?.climaxBeatSec).toBeGreaterThan(def?.titleRevealSec ?? 0);
+    expect(def?.exitTransition).toBe('frost-bloom');
+  });
+
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'cinematic' })).toBe(true);

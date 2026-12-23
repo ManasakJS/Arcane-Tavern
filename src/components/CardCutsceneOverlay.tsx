@@ -280,7 +280,11 @@ export const CardCutsceneOverlay: React.FC = () => {
 
   const { def, playerId } = request;
   const accent = def.accentColor;
-  const useEmberBloom = def.exitTransition === 'ember-bloom' && !reduceFlashes;
+  const isFrostTheme = def.exitTransition === 'frost-bloom';
+  const useBloomExit = (def.exitTransition === 'ember-bloom' || isFrostTheme) && !reduceFlashes;
+  const peakTint = isFrostTheme ? 'rgba(224,247,255,0.88)' : 'rgba(255,220,150,0.85)';
+  const highlightHex = isFrostTheme ? '#bae6fd' : '#fef08a';
+  const shimmerClass = isFrostTheme ? 'cutscene-title-shimmer-frost' : 'cutscene-title-shimmer';
 
   const handleLoadedMetadata = (e: React.SyntheticEvent<HTMLVideoElement>) => {
     const el = e.currentTarget;
@@ -407,26 +411,26 @@ export const CardCutsceneOverlay: React.FC = () => {
         }}
       />
 
-      {/* Climax Radial Heat Flash (clamped for reduceFlashes) */}
+      {/* Climax Radial Heat/Frost Flash (clamped for reduceFlashes) */}
       {climaxActive && !reduceFlashes && (
         <div
           aria-hidden="true"
           className="cutscene-climax-flash-active pointer-events-none absolute inset-0 mix-blend-screen"
           style={{
-            background: `radial-gradient(circle at 52% 58%, rgba(255,236,195,0.82) 0%, ${accent}66 38%, transparent 74%)`,
+            background: `radial-gradient(circle at 52% 58%, ${peakTint} 0%, ${accent}66 38%, transparent 74%)`,
           }}
         />
       )}
 
-      {/* Ember-Bloom Cross-Fade Layer on Exit into Board ETB Impact */}
-      {useEmberBloom && (
+      {/* Ember/Frost-Bloom Cross-Fade Layer on Exit into Board Impact */}
+      {useBloomExit && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 mix-blend-screen transition-opacity"
           style={{
             opacity: fadingOut ? 0.65 : 0,
             transitionDuration: `${Math.round(def.fadeOutMs * 0.65)}ms`,
-            background: `radial-gradient(circle at center, rgba(255,220,150,0.85) 0%, ${accent}88 45%, rgba(0,0,0,0) 82%)`,
+            background: `radial-gradient(circle at center, ${peakTint} 0%, ${accent}88 45%, rgba(0,0,0,0) 82%)`,
           }}
         />
       )}
@@ -488,7 +492,7 @@ export const CardCutsceneOverlay: React.FC = () => {
         </span>
         <h2
           className={`text-2xl sm:text-4xl font-bold tracking-wide ${
-            titleVisible ? 'cutscene-title-shimmer' : 'text-amber-50'
+            titleVisible ? shimmerClass : 'text-amber-50'
           }`}
           style={{
             filter: `drop-shadow(0 3px 16px rgba(0,0,0,0.95)) drop-shadow(0 0 22px ${accent}77)`,
@@ -501,12 +505,14 @@ export const CardCutsceneOverlay: React.FC = () => {
             titleVisible ? 'cutscene-divider-reveal' : 'opacity-0'
           }`}
           style={{
-            background: `linear-gradient(90deg, transparent, ${accent}, #fef08a, ${accent}, transparent)`,
+            background: `linear-gradient(90deg, transparent, ${accent}, ${highlightHex}, ${accent}, transparent)`,
             boxShadow: `0 0 14px ${accent}`,
           }}
         />
         <p
-          className="text-[11px] sm:text-xs font-medium tracking-[0.32em] text-amber-100/85 uppercase transition-opacity duration-500 delay-150"
+          className={`text-[11px] sm:text-xs font-medium tracking-[0.32em] uppercase transition-opacity duration-500 delay-150 ${
+            isFrostTheme ? 'text-sky-100/85' : 'text-amber-100/85'
+          }`}
           style={{ opacity: titleVisible ? 1 : 0 }}
         >
           {def.titleEn}
@@ -522,7 +528,7 @@ export const CardCutsceneOverlay: React.FC = () => {
           className="h-full transition-[width] duration-150 ease-linear"
           style={{
             width: `${Math.round(progress * 100)}%`,
-            background: `linear-gradient(90deg, ${accent}99, #fde68a)`,
+            background: `linear-gradient(90deg, ${accent}99, ${highlightHex})`,
             boxShadow: `0 0 10px ${accent}`,
           }}
         />
