@@ -1,3 +1,4 @@
+import {EDEN_EDICT_ID,EDICT_MS,EDICT_REDUCED_MS,edictResult} from '@/vfx/edenEdict';
 import {CATHEDRAL_JUDGMENT_ID,JUDGMENT_INTRO_MS,JUDGMENT_REDUCED_MS,judgmentLedger,isJudgmentHit,planJudgmentShot} from '@/vfx/cathedralJudgment';
 import {WILD_WRATH_ID,WILD_WRATH_MS,WILD_WRATH_REDUCED_MS,wildWrathResult} from '@/vfx/wildWrath';
 import {FOREST_WRATH_ID,WRATH_MS,WRATH_REDUCED_MS,forestWrathResult} from '@/vfx/forestWrath';
@@ -2187,6 +2188,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'SCHEDULED_SPELL_IMPACT':
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if(event.cardId===EDEN_EDICT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?EDICT_REDUCED_MS:EDICT_MS;}
       if(event.cardId===CATHEDRAL_JUDGMENT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?JUDGMENT_REDUCED_MS:JUDGMENT_INTRO_MS;}
       if(event.cardId===WILD_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WILD_WRATH_REDUCED_MS:WILD_WRATH_MS;}
       if(event.cardId===FOREST_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WRATH_REDUCED_MS:WRATH_MS;}
@@ -3060,6 +3062,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();
                 return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;
               },
+              edictResult:event.cardId===EDEN_EDICT_ID?edictResult(beforeState,finalState,event.playerId,event.instanceId,events)??undefined:undefined,
+              edictHand:marks=>marks.flatMap(mark=>{const at=codexHandCardPoint(mark.instanceId);return at?[{at,color:mark.color,amount:mark.amount}]:[];}),
               judgmentLedger:event.cardId===CATHEDRAL_JUDGMENT_ID?judgmentLedger(beforeState,event.playerId):undefined,
               wildWrathResult:event.cardId===WILD_WRATH_ID?wildWrathResult(prevVisualState,event.playerId,event.instanceId,events)??undefined:undefined,
               wrathResult:event.cardId===FOREST_WRATH_ID?forestWrathResult(beforeState,event.playerId,event.instanceId,events)??undefined:undefined,

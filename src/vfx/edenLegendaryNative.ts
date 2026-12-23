@@ -10,7 +10,7 @@ export const EDEN_CREATURE_IDS:ReadonlySet<string>=new Set([
   'dec11-white-051','dec13-eden-025','dec13-eden-026','dec13-eden-027','dec13-eden-028','dec13-eden-031',
 ]);
 export const EDEN_SPELL_IDS:ReadonlySet<string>=new Set([
-  EDEN_WARNING_ID,'dec11-white-041','dec13-eden-017',
+  'dec11-white-041','dec13-eden-017',
 ]);
 const clips={...manifest,...emberManifest,...grayManifest} as Readonly<Partial<Record<string,NativeAtlas>>>;
 const imageCache=new Map<string,Map<number,HTMLImageElement>>();
