@@ -51,8 +51,57 @@ function rewardIcon(ctx:CanvasRenderingContext2D,reward:Reward,x:number,y:number
  if(art?.complete&&art.naturalWidth){const d=size*(card ? .77 : 1);ctx.drawImage(art,x-d/2,y-d/2,d,d);}else{ctx.fillStyle=hue;ctx.beginPath();ctx.arc(x,y,size*.25,0,tau);ctx.fill();}
  ctx.restore();
 }
-function spirit(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,opacity:number){
- ctx.save();ctx.globalAlpha*=clamp(opacity);glow(ctx,x,y,size*1.6,'#bbffbea0',.72);ctx.fillStyle='#c9ffd1';ctx.beginPath();ctx.moveTo(x,y-size*.6);ctx.quadraticCurveTo(x+size*.5,y+size*.15,x,y+size*.6);ctx.quadraticCurveTo(x-size*.5,y+size*.15,x,y-size*.6);ctx.fill();ctx.restore();
+const noise=(i:number)=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
+function curve(a:Point,b:Point,c:Point,t:number):Point{
+ const u=1-t;return {x:u*u*a.x+2*u*t*b.x+t*t*c.x,y:u*u*a.y+2*u*t*b.y+t*t*c.y};
+}
+function spirit(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,opacity:number,angle=0,hue='#c9ffd1'){
+ ctx.save();ctx.globalAlpha*=clamp(opacity);glow(ctx,x,y,size*1.6,hue+'a0',.72);
+ ctx.translate(x,y);ctx.rotate(angle);
+ // A tapered spectral ember, with flowing wisps rather than a cartoon face.
+ const shade=ctx.createRadialGradient(size*.24,-size*.08,0,size*.15,0,size*.98);shade.addColorStop(0,'#f3fff0');shade.addColorStop(.48,hue+'c0');shade.addColorStop(1,hue+'00');
+ ctx.fillStyle=shade;ctx.beginPath();ctx.moveTo(size*.67,0);ctx.bezierCurveTo(size*.23,-size*.68,-size*.64,-size*.25,-size*1.08,-size*.26);
+ ctx.bezierCurveTo(-size*.53,size*.08,-size*.53,size*.38,-size*1.08,size*.35);
+ ctx.bezierCurveTo(-size*.28,size*.58,size*.42,size*.54,size*.67,0);ctx.fill();
+ ctx.strokeStyle=hue+'a0';ctx.lineWidth=Math.max(.7,size*.055);
+ for(let i=0;i<2;i++){const offset=(i-.5)*size*.35;ctx.beginPath();ctx.moveTo(size*.33,offset*.2);ctx.quadraticCurveTo(-size*.14,offset*2,-size*.94,offset);ctx.stroke();}
+ ctx.restore();
+}
+/** Branches rise and curl around the ritual; their tips keep growing with every offering. */
+function growingRoots(ctx:CanvasRenderingContext2D,gate:Point,r:number,th:number,elapsed:number,charge:number,fade:number,compact:boolean){
+ const count=compact?6:10,progress=ease((elapsed-40)/600);
+ for(let i=0;i<count;i++){
+  const side=i%2?1:-1,k=Math.floor(i/2),seed=noise(i+87),spread=r*(.28+k*.15),segments=9;
+  const life=clamp(progress*(.85+k*.04)+charge*.18),phase=elapsed*.003+k*1.73;
+  const root=Array.from({length:segments+1},(_,j)=>{
+   const t=j/segments,arc=Math.sin(t*Math.PI*.72);
+   return {x:gate.x+side*(r*.08+spread*arc+Math.sin(phase+t*5)*r*.055*t*t),y:gate.y+th*.24-th*(.15+k*.021)*t-th*.23*arc};
+  });
+  const n=Math.max(1,Math.ceil(segments*life));ctx.save();ctx.globalAlpha=fade*(.45+charge*.32)*progress;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(let pass=0;pass<2;pass++){ctx.strokeStyle=pass?'#a1e99a':'#102e21';ctx.lineWidth=pass?(compact?1.3:2.1):(compact?4:6);ctx.beginPath();ctx.moveTo(root[0]!.x,root[0]!.y);for(let j=1;j<=n;j++)ctx.lineTo(root[j]!.x,root[j]!.y);ctx.stroke();}
+  for(let j=3;j<n;j+=3){const q=root[j]!,p=root[j-1]!,dx=q.x-p.x,dy=q.y-p.y;
+   ctx.strokeStyle='#8ece8a';ctx.lineWidth=compact?1.1:1.6;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.quadraticCurveTo(q.x+side*r*.08,q.y-th*.06,q.x+dx*.6+side*r*.11,q.y+dy*.6-th*(.05+.06*seed));ctx.stroke();
+  }
+  const tip=root[n]!;glow(ctx,tip.x,tip.y,r*.045,'#cdffc697',.78);ctx.restore();
+ }
+}
+/** The specific earned spell releases a distinct local flourish, not fictitious combat damage. */
+function rewardBurst(ctx:CanvasRenderingContext2D,reward:Reward,x:number,y:number,size:number,q:number,fade:number,compact:boolean){
+ if(q<=0||q>=1)return;
+ const forestReward=reward===FOREST_WRATH,hue=forestReward?'#bafa8b':'#f6cf82';
+ const alpha=Math.sin(q*Math.PI);ctx.save();ctx.globalAlpha=fade*alpha*.92;ctx.strokeStyle=hue;ctx.lineWidth=compact?1.6:2.5;
+ if(forestReward){
+  const count=compact?6:10;for(let i=0;i<count;i++){
+   const a=i*tau/count+q*.8,rr=size*(.23+q*.65),dx=Math.cos(a),dy=Math.sin(a);
+   ctx.beginPath();ctx.moveTo(x+dx*size*.15,y+dy*size*.15);ctx.quadraticCurveTo(x+dx*rr-dy*size*.19,y+dy*rr+dx*size*.19,x+dx*rr,y+dy*rr);ctx.stroke();
+   glow(ctx,x+dx*rr,y+dy*rr,size*.07,'#efffa0b0',.75);
+  }
+ }else{
+  for(let i=0;i<3;i++){const shift=(i-1)*size*.21,rr=size*(.32+.6*q);ctx.beginPath();ctx.moveTo(x-rr*.7+shift,y+rr*.46);ctx.quadraticCurveTo(x+shift*.7,y-rr*.65,x+rr*.57+shift,y-rr*.48);ctx.stroke();}
+  for(let i=0;i<(compact?8:15);i++){const a=i*tau/15+q*1.5,rr=size*(.15+q*(.6+noise(i+34)*.5));glow(ctx,x+Math.cos(a)*rr,y+Math.sin(a)*rr,size*.045,'#ffe0a4a0',.78);}
+ }
+ ctx.restore();
 }
 /** Offering flies from the caster's graveyard into the barrow. Only the confirmed
  * 8/16/24 sacrifice produces the corresponding public reward(s) into the caster's hand. */
@@ -69,28 +118,48 @@ export function drawAnimalBarrow(ctx:CanvasRenderingContext2D,at:Point,width:num
  glow(ctx,x,y,r*1.25,'#8bffac65',rise);
  for(let i=0;i<3;i++){const rad=r*(.55+i*.18)*rise;ctx.globalAlpha=fade*(.7-i*.16);ctx.strokeStyle=i===0?'#d8ffa8':'#79e2ae';ctx.lineWidth=compact?1.5:3;ctx.beginPath();ctx.ellipse(x,bottom-th*.06,Math.max(1,rad),Math.max(1,rad*.23),0,-t*tau+i*.6,-t*tau+i*.6+tau*.9);ctx.stroke();}
  ctx.globalAlpha=fade;
- if(tomb?.complete&&tomb.naturalWidth){const scale=.65+.35*rise;ctx.drawImage(tomb,x-tw*scale/2,bottom-th*scale+th*.19*(1-rise),tw*scale,th*scale);}
+ if(tomb?.complete&&tomb.naturalWidth){const scale=.65+.35*rise+(reduced?0:Math.sin(elapsed*.005)*.012*rise);const lift=reduced?0:Math.sin(elapsed*.0048)*th*.016*rise;ctx.drawImage(tomb,x-tw*scale/2,bottom-th*scale+th*.19*(1-rise)+lift,tw*scale,th*scale);}
  let landed=0;const step=mark.count>16?34:mark.count>8?48:80;
  for(let i=0;i<mark.count;i++){
-  const start=500+i*step,flight=620,size=Math.max(10,Math.min(compact?17:26,tw*.044));
+  const start=450+i*step,flight=670,size=Math.max(10,Math.min(compact?17:26,tw*.044));const group=Math.floor(i/8),hue=['#cafddd','#e3ffb4','#b6efef'][group]!;
   if(reduced){const row=Math.floor(i/8),col=i%8;spirit(ctx,x+(col-3.5)*size*.84,gate.y+row*size*.65,size*.54,1);continue;}
   if(elapsed<start)continue;
   const q=clamp((elapsed-start)/flight);if(q>=1){landed++;if(elapsed<start+flight+100)glow(ctx,gate.x,gate.y,size*2,'#baffc380',1-(elapsed-start-flight)/100);continue;}
-  const f=ease(q),mid={x:(from.x+gate.x)/2+(i%5-2)*size*2,y:Math.min(from.y,gate.y)-th*.27};
-  const px=(1-f)*(1-f)*from.x+2*f*(1-f)*mid.x+f*f*gate.x,py=(1-f)*(1-f)*from.y+2*f*(1-f)*mid.y+f*f*gate.y;
-  ctx.globalAlpha=fade*Math.sin(q*Math.PI)*.7;ctx.strokeStyle='#b6fbc8';ctx.lineWidth=compact?1.5:2.4;ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.quadraticCurveTo(from.x+(mid.x-from.x)*f,from.y+(mid.y-from.y)*f,px,py);ctx.stroke();ctx.globalAlpha=fade;spirit(ctx,px,py,size*(1-.45*f),1);
+  const f=ease(q),mid={x:(from.x+gate.x)/2+(i%5-2)*size*2+(group-1)*r*.2,y:Math.min(from.y,gate.y)-th*(.17+.08*group)};
+  const path=(u:number)=>{const a=curve(from,mid,gate,clamp(u)),wave=Math.sin(u*Math.PI);return {x:a.x+Math.sin(i*1.4+u*tau*2)*size*.7*wave,y:a.y+Math.cos(i*.9+u*tau*2)*size*.55*wave};};
+  const p=path(f),prev=path(f-.025),angle=Math.atan2(p.y-prev.y,p.x-prev.x),trail=compact?4:7;
+  ctx.save();ctx.globalAlpha=fade*Math.sin(q*Math.PI)*.86;ctx.lineCap='round';
+  for(let k=trail;k>0;k--){const a=path(f-k*.038),b=path(f-(k-1)*.038);ctx.strokeStyle=hue;ctx.lineWidth=(compact?1.6:2.8)*(1-k/(trail+2));ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  ctx.restore();ctx.globalAlpha=fade;spirit(ctx,p.x,p.y,size*(.75+.30*Math.sin(q*Math.PI)),1,angle,hue);
  }
- const complete=reduced||landed===mark.count;
+ const complete=reduced||landed===mark.count,charge=reduced?1:landed/mark.count;
+ if(!reduced){
+  growingRoots(ctx,gate,r,th,elapsed,charge,fade,compact);
+  ctx.globalAlpha=fade;
+  const rg=r*(.11+.26*charge);
+  glow(ctx,gate.x,gate.y,Math.max(1,rg),'#c0ffc5c7',.3+.44*charge);
+  for(let i=0;i<(compact?10:18);i++){const phase=(noise(i+19)+elapsed*.0008)%1,a=i*tau/18+elapsed*.0022,rr=rg*(.7+.5*phase);
+   const px=gate.x+Math.cos(a)*rr,py=gate.y+Math.sin(a)*rr*.64-th*.18*phase;ctx.globalAlpha=fade*Math.sin(phase*Math.PI)*(.45+.5*charge);ctx.fillStyle=i%3?'#a4f1ad':'#ffe6a6';ctx.beginPath();ctx.ellipse(px,py,1.5+2*phase,1.1+phase,a,0,tau);ctx.fill();
+  }
+  if(complete){const phase=clamp((elapsed-1905)/640);ctx.globalAlpha=fade*Math.sin(phase*Math.PI);ctx.strokeStyle='#ceffd0';ctx.lineWidth=compact?2:3;ctx.beginPath();ctx.ellipse(gate.x,gate.y,r*(.12+.84*phase),r*(.06+.35*phase),0,0,tau);ctx.stroke();}
+ }
  if(complete){ctx.globalAlpha=fade;const pulse=reduced?1:Math.max(0,1-Math.abs(elapsed-1960)/350);glow(ctx,gate.x,gate.y,r*.85,'#d1ffbce0',pulse);}
+ ctx.globalAlpha=fade;
  const icon=Math.max(64,Math.min(compact?110:170,tw*.24)),n=mark.rewards.length;
  for(let i=0;i<n;i++){
   const reward=mark.rewards[i]!,spawn=2040+i*90,launch=2500+i*70,flight=540,sx=x+(i-(n-1)/2)*icon*1.5,sy=y-th*.06;
   if(reduced){rewardIcon(ctx,reward,sx,sy-th*.20,icon*.64,1,true);continue;}
   if(elapsed<spawn||!complete)continue;
-  if(elapsed<launch){rewardIcon(ctx,reward,sx,sy,icon,ease((elapsed-spawn)/200),false);continue;}
+  if(elapsed<launch){const q=ease((elapsed-spawn)/240),drift=Math.sin((elapsed-spawn)*.012+i)*icon*.035;
+   const px=gate.x+(sx-gate.x)*q,py=gate.y+(sy-gate.y)*q-icon*.10*Math.sin(q*Math.PI)+drift;
+   rewardBurst(ctx,reward,px,py,icon,clamp((elapsed-spawn)/380),fade,compact);
+   ctx.globalAlpha=fade;rewardIcon(ctx,reward,px,py,icon*(.35+.65*q),q,false);continue;}
   const q=clamp((elapsed-launch)/flight);if(q>=1){if(elapsed<launch+flight+180)glow(ctx,goal.x,goal.y,icon*.5,'#d7ffaeb0',1-(elapsed-launch-flight)/180);continue;}
   const f=ease(q),mid={x:(sx+goal.x)/2+(i-(n-1)/2)*icon,y:(sy+goal.y)/2-th*.15};
-  rewardIcon(ctx,reward,(1-f)*(1-f)*sx+2*f*(1-f)*mid.x+f*f*goal.x,(1-f)*(1-f)*sy+2*f*(1-f)*mid.y+f*f*goal.y,icon*(1-.60*f),1,true);
+  const startPoint={x:sx,y:sy},p=curve(startPoint,mid,goal,f),hue=reward===FOREST_WRATH?'#bcff89':'#ffe19d';
+  ctx.save();ctx.globalAlpha=fade*Math.sin(q*Math.PI)*.8;ctx.strokeStyle=hue;ctx.lineWidth=compact?2:3;ctx.beginPath();
+  for(let k=6;k>=0;k--){const prev=curve(startPoint,mid,goal,clamp(f-k*.045));if(k===6)ctx.moveTo(prev.x,prev.y);else ctx.lineTo(prev.x,prev.y);}
+  ctx.stroke();ctx.restore();ctx.globalAlpha=fade;rewardIcon(ctx,reward,p.x,p.y,icon*(1-.60*f),1,true);
  }
  ctx.globalAlpha=fade;ctx.textAlign='center';ctx.textBaseline='middle';const font=Math.max(12,Math.min(compact?17:25,w*.032)),labelY=Math.min(h-62,bottom+2);
  ctx.font='800 '+font+'px system-ui,sans-serif';ctx.fillStyle='#e9ffcb';ctx.strokeStyle='#071a13';ctx.lineWidth=4;

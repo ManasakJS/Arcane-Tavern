@@ -29,13 +29,19 @@ describe('Mount of the Wild Gathering',()=>{
   expect(projected.filter(e=>e.type==='CARD_DRAWN').every(e=>e.cardId==='hidden_card')).toBe(true);
  });
  it.each([[1280,720],[390,720],[720,390]] as const)('renders finite geometry with all twelve shown at %sx%s',(w,h)=>{
-  const labels:string[]=[];const ctx=new Proxy({}, {get:(_,k)=>{
+  const labels:string[]=[];let transformations=0;const ctx=new Proxy({}, {get:(_,k)=>{
    if(k==='canvas')return {width:w,height:h};
    if(k==='createRadialGradient'||k==='createLinearGradient')return ()=>({addColorStop(){}});
    if(k==='globalAlpha')return 1;
-   return (...a:unknown[])=>{if(a.some(v=>typeof v==='number'&&!Number.isFinite(v)))throw Error('nonfinite');if(k==='fillText')labels.push(String(a[0]));};
+   return (...a:unknown[])=>{if(a.some(v=>typeof v==='number'&&!Number.isFinite(v)))throw Error('nonfinite');if(k==='fillText')labels.push(String(a[0]));if(k==='translate'||k==='rotate'||k==='scale')transformations++;};
   }}) as CanvasRenderingContext2D;
-  for(const reduced of [false,true])for(const t of [0,180,480,900,1450,2100,2850,3200])drawWildGathering(ctx,{x:w/2,y:h/2},w*.8,{destination:{x:w*.88,y:h*.76},tiers:gatheringTiers()},t,w<560,reduced);
+  const mark={destination:{x:w*.88,y:h*.76},tiers:gatheringTiers()};
+  for(const t of [0,180,480,900,1450,2100,2850,3200])drawWildGathering(ctx,{x:w/2,y:h/2},w*.8,mark,t,w<560,false);
   expect(labels.some(x=>x.includes('12/12'))).toBe(true);
+  expect(transformations).toBeGreaterThan(0);
+  transformations=0;labels.length=0;
+  drawWildGathering(ctx,{x:w/2,y:h/2},w*.8,mark,340,w<560,true);
+  expect(labels.some(x=>x.includes('12/12'))).toBe(true);
+  expect(transformations).toBe(0);
  });
 });
