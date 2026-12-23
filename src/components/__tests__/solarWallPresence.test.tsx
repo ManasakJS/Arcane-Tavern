@@ -25,6 +25,7 @@ describe('Solar Wall persistent divider',()=>{
     expect(view.container.querySelectorAll('[data-solar-wall-present]')).toHaveLength(1);
     const wall=view.container.querySelector('[data-solar-wall-present]')!;
     expect(wall.getAttribute('aria-hidden')).toBe('true');
+    expect(wall.querySelector('img.solar-wall-core')?.getAttribute('src')).toContain('solar-wall-seal.webp');
     if(projectedMode)expect((wall as HTMLElement).style.top).toBe('295px');
   }
   view.rerender(<Battlefield gameState={{...cast,turnNumber:cast.turnNumber+3}} {...props}/>);

@@ -1,6 +1,7 @@
 import type {Point} from './types';
 import type {SpellCue} from './spellShowcase';
 import flameArt from './solar-wall-flame.webp';
+import sealArt from './solar-wall-seal.webp';
 
 export const SOLAR_WALL_ID='gbr-v2-red-133';
 export const SOLAR_WALL_MS=2650;
@@ -8,9 +9,11 @@ export const SOLAR_WALL_REDUCED_MS=1000;
 export const SOLAR_WALL_HIT_MS=820;
 export type SolarWallPenalty={attackDelta:number;healthDelta:number;canceled:boolean};
 let flame:HTMLImageElement|undefined;
+let seal:HTMLImageElement|undefined;
 export function warmSolarWall(){
-  if(flame||typeof Image==='undefined')return;
-  flame=new Image();flame.decoding='async';flame.src=flameArt;
+  if(typeof Image==='undefined')return;
+  if(!flame){flame=new Image();flame.decoding='async';flame.src=flameArt;}
+  if(!seal){seal=new Image();seal.decoding='async';seal.src=sealArt;}
 }
 const TAU=Math.PI*2;
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
@@ -39,16 +42,19 @@ function solarSeal(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,t:num
   const g=ctx.createRadialGradient(0,0,0,0,0,r*1.6);
   g.addColorStop(0,'#fffac6');g.addColorStop(.28,'#ffcb43b0');g.addColorStop(.56,'#f5631675');g.addColorStop(1,'#ff561000');
   disk(ctx,0,0,r*1.6,g);
-  ring(ctx,r,'#fff0a0',Math.max(1,r*.018));ring(ctx,r*.86,'#ffb649',1.3);ring(ctx,r*.68,'#ffe5a0',1);
-  const count=compact?16:28;
-  for(let i=0;i<count;i++){
-    const a=i/count*TAU+t*.13;
-    ctx.save();ctx.rotate(a);
-    ctx.beginPath();ctx.moveTo(-r*.026,-r*.97);ctx.quadraticCurveTo(-r*.09,-r*1.12,0,-r*(i%2===0?1.39:1.19));
-    ctx.quadraticCurveTo(r*.09,-r*1.12,r*.026,-r*.97);ctx.closePath();
-    ctx.fillStyle=i%2===0?'#fff0ae':'#ff9a3f';ctx.fill();ctx.restore();
-    if(i%2===0){
-      ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.74,Math.sin(a)*r*.74);ctx.lineTo(Math.cos(a)*r*.83,Math.sin(a)*r*.83);ctx.strokeStyle='#fff4ce';ctx.lineWidth=1.2;ctx.stroke();
+  const ready=seal?.complete&&seal.naturalWidth;
+  if(!ready){
+    ring(ctx,r,'#fff0a0',Math.max(1,r*.018));ring(ctx,r*.86,'#ffb649',1.3);ring(ctx,r*.68,'#ffe5a0',1);
+    const count=compact?16:28;
+    for(let i=0;i<count;i++){
+      const a=i/count*TAU+t*.13;
+      ctx.save();ctx.rotate(a);
+      ctx.beginPath();ctx.moveTo(-r*.026,-r*.97);ctx.quadraticCurveTo(-r*.09,-r*1.12,0,-r*(i%2===0?1.39:1.19));
+      ctx.quadraticCurveTo(r*.09,-r*1.12,r*.026,-r*.97);ctx.closePath();
+      ctx.fillStyle=i%2===0?'#fff0ae':'#ff9a3f';ctx.fill();ctx.restore();
+      if(i%2===0){
+        ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.74,Math.sin(a)*r*.74);ctx.lineTo(Math.cos(a)*r*.83,Math.sin(a)*r*.83);ctx.strokeStyle='#fff4ce';ctx.lineWidth=1.2;ctx.stroke();
+      }
     }
   }
   // Orbiting engraved rings and radiant lines of the sun inside the large crest.
@@ -58,7 +64,12 @@ function solarSeal(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,t:num
     ctx.beginPath();ctx.arc(0,0,r*(1.09+i*.065),-.44,.88);ctx.stroke();
     ctx.beginPath();ctx.arc(0,0,r*(1.09+i*.065),Math.PI-.44,Math.PI+.88);ctx.stroke();ctx.restore();
   }
-  // central solar crest: glowing disc, engraved double crown and compass.
+  if(ready&&seal){
+    // Keep the embossed illustration still while its surrounding sigils orbit.
+    ctx.drawImage(seal,-r*1.42,-r*1.42,r*2.84,r*2.84);
+    ctx.restore();return;
+  }
+  // Fallback: central solar crest: glowing disc, engraved double crown and compass.
   const coin=ctx.createLinearGradient(-r*.6,-r*.55,r*.5,r*.6);
   coin.addColorStop(0,'#fffacc');coin.addColorStop(.3,'#fcb843');coin.addColorStop(.55,'#a94c0e');coin.addColorStop(1,'#ffe6a0');
   disk(ctx,0,0,r*.59,coin);ring(ctx,r*.52,'#fff3b6',r*.013);

@@ -34,13 +34,14 @@ import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { BoardMinionToken } from './CardView';
 import { CardArtSvg } from './CardArtSvg';
+import solarWallSeal from '@/vfx/solar-wall-seal.webp';
 import { PlacementLanding } from './PlacementLanding';
 import type { ArenaProjectedAnchors, ScreenRect } from './arena3d';
 
 function SolarWallPresence({style}:{style:React.CSSProperties}){
   return <div aria-hidden="true" data-solar-wall-present className="solar-wall-presence" style={style}>
     <div className="solar-wall-runes">{Array.from({length:9},(_,i)=><span key={i}/>)}</div>
-    <div className="solar-wall-core"/>
+    <img className="solar-wall-core" src={solarWallSeal} alt="" draggable={false}/>
   </div>;
 }
 

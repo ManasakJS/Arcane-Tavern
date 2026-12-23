@@ -21,8 +21,8 @@
 .solar-wall-runes span {width: clamp(4px,1vw,10px);aspect-ratio: 1;transform: rotate(45deg);border: 1px solid #ffda8b;background:#7d270b70;box-shadow:0 0 6px #ffab39;}
 .solar-wall-presence .solar-wall-core {
   position: absolute; left: 50%; top: 50%; width: clamp(16px,2.6vw,32px);aspect-ratio:1;
-  transform: translate(-50%,-50%);border: 1px solid #ffebbb;border-radius:50%;background:radial-gradient(circle,#fff7b4 0 16%,#ff9d2e 23% 40%,#8e280a 55%,#fff0a5 69%,#ffb33a 76%,transparent 78%);
-  box-shadow:0 0 8px #ffad52;
+  transform: translate(-50%,-50%);object-fit:contain;
+  filter:drop-shadow(0 0 4px #ffad52);z-index:1;
 }
 @media (prefers-reduced-motion: no-preference) {
   .solar-wall-presence::before {animation: solar-wall-breathe 1.5s ease-in-out infinite alternate;}
