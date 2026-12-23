@@ -256,7 +256,7 @@ export function cloneGameState(state: GameState): GameState {
  * Allocates the next sequential event ID on a cloned draft state.
  */
 export function hasHydraName(definition?: CardDefinition): boolean {
-  return definition?.type==='CREATURE' && (/ไฮดร้?า/.test(definition.name) || /\bhydra\b/i.test(definition.nameEn));
+  return !!definition && (/ไฮดร้?า/.test(definition.name) || /\bhydra\b/i.test(definition.nameEn));
 }
 
 /** Selection has been validated against the owner's graveyard by the reducer. */
@@ -268,7 +268,7 @@ export function resolveHydraGraveDamage(
   if (!effect || !selectedIds.length) return;
   const player = draft.players[side];
   const selected = new Set(selectedIds);
-  const exiled = player.graveyard.filter(card => selected.has(card.instanceId) && hasHydraName(findCardDef(card.cardId)));
+  const exiled = player.graveyard.filter(card => selected.has(card.instanceId) && hasHydraName(findCardDef(card.cardId)) && (effect.mode!=='BLEED'||findCardDef(card.cardId)?.type==='CREATURE'));
   if (!exiled.length) return;
   const exileIds = new Set(exiled.map(card=>card.instanceId));
   player.graveyard = player.graveyard.filter(card=>!exileIds.has(card.instanceId));
@@ -3274,7 +3274,7 @@ export function resolveEffects(
         break;
       }
       case 'HYDRA_GRAVE_DAMAGE': {
-        const eligibleInstanceIds = player.graveyard.filter(card=>hasHydraName(findCardDef(card.cardId))).map(card=>card.instanceId);
+        const eligibleInstanceIds = player.graveyard.filter(card=>hasHydraName(findCardDef(card.cardId))&&(effect.mode!=='BLEED'||findCardDef(card.cardId)?.type==='CREATURE')).map(card=>card.instanceId);
         if (!eligibleInstanceIds.length) break;
         draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:sourcePlayerId,sourceInstanceId,
           outcome:'HYDRA_GRAVE',limit:effect.mode==='BLEED'?6:eligibleInstanceIds.length,eligibleInstanceIds,casterCardId:cardDef.id};
