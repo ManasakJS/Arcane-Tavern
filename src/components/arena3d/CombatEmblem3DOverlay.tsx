@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useGameStore } from '@/store/useGameStore';
-import { getGuardAnchor, vfxBus } from '@/vfx';
+import { getGuardAnchor, vfxBus, vfxClock } from '@/vfx';
 import type { Point, VfxCommand } from '@/vfx/types';
 import {
   buildEmblemRig,
@@ -10,6 +10,7 @@ import {
   EMBLEM_PALETTES,
   resolveBladeCoreColor,
   resolveEmblemKindForStatus,
+  shouldSpawnCombatEmblem,
   type EmblemKind,
   type EmblemVisualRig,
 } from './combatEmblem3dFactory';
@@ -17,6 +18,7 @@ import { computeComboStaggerDelay, computeCrowdOpacityScale } from './combatVfxS
 
 interface ActiveEmblem {
   kind: EmblemKind;
+  poolKey: string;
   rig: EmblemVisualRig;
   halo: THREE.Mesh;
   haloMat: THREE.ShaderMaterial;
@@ -141,8 +143,13 @@ function prefersReducedMotion(): boolean {
 export const CombatEmblem3DOverlay: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fxQuality = useGameStore((s) => s.settings.fxQuality) ?? 'high';
+  const vfxPreset = useGameStore((s) => s.settings.vfxPreset) ?? 'balanced';
   const { isMobile, isTouch } = useViewportMode();
-  const enabled = fxQuality === 'high' && !(isMobile && isTouch) && !prefersReducedMotion();
+  const enabled =
+    fxQuality === 'high' &&
+    vfxPreset !== 'minimal' &&
+    !(isMobile && isTouch) &&
+    !prefersReducedMotion();
 
   useEffect(() => {
     if (!enabled) return;
@@ -218,6 +225,9 @@ export const CombatEmblem3DOverlay: React.FC = () => {
     let nextFgParticle = 0;
 
     const active: ActiveEmblem[] = [];
+    // R12: Pool rigs + halo materials by (kind, accentColor) to avoid per-spawn shader/material allocations
+    const rigPool = new Map<string, Array<{ rig: EmblemVisualRig; halo: THREE.Mesh; haloMat: THREE.ShaderMaterial }>>();
+    const MAX_POOL_PER_KEY = 4;
 
     let viewportW = window.innerWidth;
     let viewportH = window.innerHeight;
@@ -286,17 +296,36 @@ export const CombatEmblem3DOverlay: React.FC = () => {
       }
     };
 
-    const disposeEmblem = (item: ActiveEmblem) => {
+    const releaseEmblem = (item: ActiveEmblem) => {
       scene.remove(item.rig.root);
       scene.remove(item.halo);
-      item.rig.materials.forEach((m) => m.dispose());
-      item.haloMat.dispose();
+      item.rig.root.visible = false;
+      item.halo.visible = false;
+      const bucket = rigPool.get(item.poolKey);
+      if (bucket && bucket.length < MAX_POOL_PER_KEY) {
+        bucket.push({ rig: item.rig, halo: item.halo, haloMat: item.haloMat });
+      } else if (!bucket) {
+        rigPool.set(item.poolKey, [{ rig: item.rig, halo: item.halo, haloMat: item.haloMat }]);
+      } else {
+        item.rig.materials.forEach((m) => m.dispose());
+        item.haloMat.dispose();
+      }
+    };
+
+    const disposePool = () => {
+      for (const bucket of rigPool.values()) {
+        for (const entry of bucket) {
+          entry.rig.materials.forEach((m) => m.dispose());
+          entry.haloMat.dispose();
+        }
+      }
+      rigPool.clear();
     };
 
     const clearAll = () => {
       while (active.length > 0) {
         const item = active.pop();
-        if (item) disposeEmblem(item);
+        if (item) releaseEmblem(item);
       }
       for (let i = 0; i < MAX_FG_PARTICLES; i += 1) {
         fgParticles[i].active = false;
@@ -324,15 +353,16 @@ export const CombatEmblem3DOverlay: React.FC = () => {
     const tick = (ts: number) => {
       rafId = null;
       if (contextLost || !renderer) return;
-      const dt = lastTs > 0 ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+      const rawDt = lastTs > 0 ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+      const dt = rawDt * vfxClock.getTimeScale(ts);
       lastTs = ts;
 
-      const crowdScale = computeCrowdOpacityScale(active.length);
+      const crowdScale = computeCrowdOpacityScale(active.length) * (vfxClock.isReduceFlashes() ? 0.8 : 1.0);
 
       for (let i = active.length - 1; i >= 0; i -= 1) {
         const item = active[i];
         if (item.delay > 0) {
-          item.delay -= dt;
+          item.delay -= rawDt;
           item.rig.root.visible = false;
           item.halo.visible = false;
           continue;
@@ -340,7 +370,7 @@ export const CombatEmblem3DOverlay: React.FC = () => {
 
         item.age += dt;
         if (item.age >= item.duration) {
-          disposeEmblem(item);
+          releaseEmblem(item);
           active.splice(i, 1);
           continue;
         }
@@ -518,7 +548,7 @@ export const CombatEmblem3DOverlay: React.FC = () => {
       if (document.hidden || contextLost) return;
       if (active.length >= MAX_ACTIVE_EMBLEMS) {
         const oldest = active.shift();
-        if (oldest) disposeEmblem(oldest);
+        if (oldest) releaseEmblem(oldest);
       }
 
       // Smart 45ms cascade stagger when multiple emblems fire within 90ms
@@ -531,20 +561,40 @@ export const CombatEmblem3DOverlay: React.FC = () => {
       lastSpawnTs = now;
       const delay = computeComboStaggerDelay(burstCounter);
 
-      const rig = buildEmblemRig(kind, geoLib, accentColor);
-      const pal = EMBLEM_PALETTES[kind];
-      const haloMat = new THREE.ShaderMaterial({
-        vertexShader: HALO_VERTEX,
-        fragmentShader: HALO_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uOpacity: { value: 0 },
-          uColor: { value: new THREE.Color(accentColor ?? pal.glow) },
-        },
-      });
-      const halo = new THREE.Mesh(haloGeo, haloMat);
+      // R6: Shift emblem upward ~18% of card height so it frames card art without covering ATK/HP stat badges
+      const shiftedPt: Point = {
+        x: screenPt.x,
+        y: Math.max(24, screenPt.y - 22),
+      };
+
+      const poolKey = `${kind}:${accentColor ?? 'default'}`;
+      const pooled = rigPool.get(poolKey)?.pop();
+      let rig: EmblemVisualRig;
+      let halo: THREE.Mesh;
+      let haloMat: THREE.ShaderMaterial;
+
+      if (pooled) {
+        rig = pooled.rig;
+        halo = pooled.halo;
+        haloMat = pooled.haloMat;
+        haloMat.uniforms.uOpacity.value = 0;
+      } else {
+        rig = buildEmblemRig(kind, geoLib, accentColor);
+        const pal = EMBLEM_PALETTES[kind];
+        haloMat = new THREE.ShaderMaterial({
+          vertexShader: HALO_VERTEX,
+          fragmentShader: HALO_FRAGMENT,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uOpacity: { value: 0 },
+            uColor: { value: new THREE.Color(accentColor ?? pal.glow) },
+          },
+        });
+        halo = new THREE.Mesh(haloGeo, haloMat);
+      }
+
       halo.visible = delay <= 0;
       rig.root.visible = delay <= 0;
 
@@ -552,10 +602,11 @@ export const CombatEmblem3DOverlay: React.FC = () => {
       scene.add(rig.root);
       active.push({
         kind,
+        poolKey,
         rig,
         halo,
         haloMat,
-        screenPt,
+        screenPt: shiftedPt,
         age: 0,
         delay,
         duration,
@@ -566,25 +617,32 @@ export const CombatEmblem3DOverlay: React.FC = () => {
     };
 
     const unsubBus = vfxBus.subscribe((cmd: VfxCommand) => {
+      if (cmd.type === 'CLEAR_ALL') {
+        clearAll();
+        return;
+      }
+      // R2: Gate 3D foreground emblems to high-signal moments
+      if (!shouldSpawnCombatEmblem(cmd, vfxClock.getPreset())) {
+        return;
+      }
       switch (cmd.type) {
         case 'ARMOR_SHIELD':
-          spawnEmblem('aegis_shield', cmd.at, 0.92, (cmd.amount ?? 1) >= 3 ? 0.86 : 0.72);
+          spawnEmblem('aegis_shield', cmd.at, 0.88, (cmd.amount ?? 1) >= 3 ? 0.84 : 0.72);
           break;
         case 'BUFF_RING':
-          spawnEmblem('empower_crest', cmd.at, 0.82, 0.50);
+          spawnEmblem('empower_crest', cmd.at, 0.8, 0.52);
           break;
         case 'HEAL_MOTES':
-          spawnEmblem('heal_cross', cmd.at, 0.88, 0.50);
+          spawnEmblem('heal_cross', cmd.at, 0.84, 0.52);
           break;
-        case 'COLOR_STRIKE':
-          if (cmd.damage >= 5) {
-            const elem = cmd.color === 'RED' ? 'fire' : cmd.color === 'BLUE' ? 'frost' : cmd.color === 'BLACK' ? 'shadow' : cmd.color === 'GREEN' ? 'nature' : cmd.color === 'WHITE' ? 'holy' : cmd.color === 'YELLOW' ? 'gold' : 'arcane';
-            spawnEmblem('warblade', cmd.to, 0.62, 0.78, resolveBladeCoreColor(elem));
-          }
+        case 'COLOR_STRIKE': {
+          const elem = cmd.color === 'RED' ? 'fire' : cmd.color === 'BLUE' ? 'frost' : cmd.color === 'BLACK' ? 'shadow' : cmd.color === 'GREEN' ? 'nature' : cmd.color === 'WHITE' ? 'holy' : cmd.color === 'YELLOW' ? 'gold' : 'arcane';
+          spawnEmblem('warblade', cmd.to, 0.62, 0.78, resolveBladeCoreColor(elem));
           break;
+        }
         case 'STATUS_PROC': {
           const emblemKind = resolveEmblemKindForStatus(cmd.status);
-          const dur = emblemKind === 'ice_cage' ? 1.05 : emblemKind === 'water_splash' ? 0.78 : 0.84;
+          const dur = emblemKind === 'ice_cage' ? 0.96 : emblemKind === 'water_splash' ? 0.78 : 0.82;
           const sc = emblemKind === 'ice_cage' ? 0.58 : emblemKind === 'water_splash' ? 0.48 : 0.44;
           spawnEmblem(emblemKind, cmd.at, dur, sc);
           break;
@@ -592,12 +650,9 @@ export const CombatEmblem3DOverlay: React.FC = () => {
         case 'REANIMATE_RISE': {
           // Carved 3D Skull with elemental glowing eyes (neon violet for Black/Shadow, card element on Final Trigger)
           const eyeColor = resolveBladeCoreColor(cmd.element ?? 'shadow');
-          spawnEmblem('necro_seal', cmd.at, 0.95, 0.56, eyeColor);
+          spawnEmblem('necro_seal', cmd.at, 0.92, 0.56, eyeColor);
           break;
         }
-        case 'CLEAR_ALL':
-          clearAll();
-          break;
         default:
           break;
       }
@@ -627,6 +682,7 @@ export const CombatEmblem3DOverlay: React.FC = () => {
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (rafId !== null) cancelAnimationFrame(rafId);
       clearAll();
+      disposePool();
       haloGeo.dispose();
       fgParticleGeo.dispose();
       fgParticleMat.dispose();

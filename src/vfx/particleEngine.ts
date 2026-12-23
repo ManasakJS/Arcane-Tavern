@@ -1,5 +1,6 @@
 import type { ManaColor, PlayerId, StatusKind, TimeOfDay } from '@/engine';
 import type { FxQuality, Point, VfxCommand, VfxElement } from './types';
+import { vfxClock } from './vfxClock';
 
 import { COLOR_EFFECT_MS, drawColorStrike } from './colorCombat';
 const colorAtlasUrl = new URL('./color-strikes.webp', import.meta.url).href;
@@ -235,9 +236,22 @@ export class ParticleEngine {
   private ambientCount = 0;
   private ambientSpawnAcc = 0;
   private hybrid3d = false;
+  // R5 / A4: Optional soft screen flash governed by WCAG 2.3.1 rate limiter
+  private flashAlpha = 0;
+  private flashColor = '#ffffff';
+  private flashLife = 0;
+  private flashMaxLife = 0.36;
+  // R9: Pre-rendered radial glow sprites cached by (coreColor, midColor) to eliminate per-particle createRadialGradient
+  private glowSpriteCache = new Map<string, HTMLCanvasElement>();
 
   setHybrid3d(enabled: boolean): void {
     this.hybrid3d = enabled;
+    if (enabled && this.ambientCount > 0) {
+      // R8: 3D arena already renders 160 motes; drop redundant 2D ambient loop so VfxCanvas sleeps at 0% idle CPU
+      this.particles = this.particles.filter((p) => p.kind !== 'ambient');
+      this.ambientCount = 0;
+      this.ambientSpawnAcc = 0;
+    }
   }
 
   isHybrid3d(): boolean {
@@ -264,7 +278,12 @@ export class ParticleEngine {
   }
 
   isAmbientEnabled(): boolean {
-    return this.quality === 'high' && !this.compactCombat;
+    return (
+      this.quality === 'high' &&
+      !this.compactCombat &&
+      !this.hybrid3d &&
+      vfxClock.getPreset() !== 'minimal'
+    );
   }
 
   setTimeOfDay(timeOfDay: TimeOfDay): void {
@@ -296,6 +315,8 @@ export class ParticleEngine {
     this.waves.length = 0;
     this.symbols.length = 0;
     this.ambientCount = 0;
+    this.flashAlpha = 0;
+    this.flashLife = 0;
     this.timeOfDay = 'DAY';
   }
 
@@ -308,8 +329,17 @@ export class ParticleEngine {
       this.rings.length +
       this.slashes.length +
       this.waves.length +
-      this.symbols.length
+      this.symbols.length +
+      (this.flashAlpha > 0.005 ? 1 : 0)
     );
+  }
+
+  getRingCount(): number {
+    return this.rings.length;
+  }
+
+  getSymbolCount(): number {
+    return this.symbols.length;
   }
 
   private scaleCount(highCount: number): number {
@@ -354,18 +384,25 @@ export class ParticleEngine {
       case 'LIGHTNING_BOLT':
         this.spawnLightningBolt(cmd.from, cmd.to, cmd.color, cmd.branches);
         break;
-      case 'IMPACT_BURST':
-        // The color strike already draws a contact effect at this point.
-        if (this.compactCombat && this.colorStrikes.some(({ to, elapsed }) =>
-          elapsed < 520 && (to.x - cmd.at.x) ** 2 + (to.y - cmd.at.y) ** 2 < 12 ** 2,
-        )) break;
+      case 'IMPACT_BURST': {
+        // R1: Deduplicate IMPACT_BURST arriving within 40px / 520ms of a COLOR_STRIKE across both Mobile and Desktop
+        const isDuplicate = this.colorStrikes.some(({ to, elapsed }) =>
+          elapsed < 520 && (to.x - cmd.at.x) ** 2 + (to.y - cmd.at.y) ** 2 <= 40 ** 2,
+        );
+        if (isDuplicate) {
+          if (!this.compactCombat) {
+            this.spawnAccentSparks(cmd.at, cmd.element, 6);
+          }
+          break;
+        }
         this.spawnImpactBurst(cmd.at, cmd.element, this.compactCombat ? 'light' : cmd.intensity ?? 'medium');
         break;
+      }
       case 'SLASH_ARC':
         this.spawnSlashArc(cmd.at, cmd.angleRad, cmd.element);
         break;
       case 'AOE_WAVE':
-        this.spawnAoeWave(cmd.origin, cmd.side, cmd.element);
+        this.spawnAoeWave(cmd.origin, cmd.side, cmd.element, Boolean(cmd.hasAtmosphere));
         break;
       case 'HEAL_MOTES':
         this.spawnHealMotes(cmd.at, cmd.count ?? 14);
@@ -388,6 +425,24 @@ export class ParticleEngine {
       case 'STATUS_PROC':
         this.spawnStatusProc(cmd.at, cmd.status);
         break;
+      case 'BLIZZARD_FREEZE': {
+        if (!this.hybrid3d) {
+          // 2D fallback on Low FX / mobile: crisp frost wave sweep
+          this.spawnAoeWave(
+            { x: this.viewportW * 0.15, y: this.viewportH * (cmd.side === 'player' ? 0.65 : 0.35) },
+            cmd.side === 'BOTH' ? 'ALL_ENEMIES' : cmd.side,
+            'frost',
+            false,
+          );
+        } else if (vfxClock.canEmitFlash()) {
+          // Subtle cold frost pulse complementing 3D Full-Board Blizzard (WCAG rate-limited)
+          this.flashAlpha = 0.14;
+          this.flashColor = '#38bdf8';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.48;
+        }
+        break;
+      }
       case 'REANIMATE_RISE':
         this.spawnReanimateRise(cmd.at, cmd.element ?? 'shadow');
         break;
@@ -396,6 +451,15 @@ export class ParticleEngine {
         break;
       case 'LAND_TAP_SHIMMER':
         this.spawnLandTapShimmer(cmd.at, cmd.color);
+        break;
+      case 'MANA_SPEND':
+        this.spawnManaSpend(cmd.from, cmd.to, cmd.color);
+        break;
+      case 'SPELL_ORIGIN':
+        this.spawnSpellOrigin(cmd.at, cmd.element);
+        break;
+      case 'LETHAL_CLIMAX':
+        this.spawnLethalClimax(cmd.at, cmd.winner);
         break;
     }
   }
@@ -553,6 +617,37 @@ export class ParticleEngine {
     }
   }
 
+  private spawnAccentSparks(at: Point, element: VfxElement, count: number): void {
+    const palette = ELEMENT_PALETTES[element];
+    const particleKind =
+      element === 'frost' ? 'shard' : element === 'fire' ? 'ember' : 'spark';
+    for (let i = 0; i < count; i++) {
+      const ang = randRange(0, Math.PI * 2);
+      const spd = randRange(80, 210);
+      this.pushParticle({
+        kind: particleKind,
+        x: at.x + randRange(-4, 4),
+        y: at.y + randRange(-4, 4),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        ax: 0,
+        ay: element === 'fire' ? -70 : 100,
+        size: randRange(2.4, 4.4),
+        endSize: 0.4,
+        alpha: 0.9,
+        life: 0,
+        maxLife: randRange(0.18, 0.34),
+        color: i % 2 === 0 ? palette.mid : palette.glow,
+        coreColor: palette.core,
+        drag: 0.91,
+        rotation: ang,
+        vRot: randRange(-5, 5),
+        swayPhase: 0,
+        additive: true,
+      });
+    }
+  }
+
   private spawnImpactBurst(
     at: Point,
     element: VfxElement,
@@ -664,30 +759,34 @@ export class ParticleEngine {
   private spawnAoeWave(
     origin: Point,
     side: PlayerId | 'ALL_ENEMIES',
-    element: VfxElement
+    element: VfxElement,
+    hasAtmosphere = false,
   ): void {
     const palette = ELEMENT_PALETTES[element];
-    this.waves.push({
-      origin,
-      side,
-      element,
-      life: 0,
-      maxLife: 0.52,
-    });
+    // R4: When AtmosphereFx + 3D wave already own this AoE, skip redundant 2D wave & ring layers
+    if (!hasAtmosphere) {
+      this.waves.push({
+        origin,
+        side,
+        element,
+        life: 0,
+        maxLife: 0.52,
+      });
 
-    this.rings.push({
-      x: origin.x,
-      y: origin.y,
-      startR: 24,
-      endR: Math.max(this.viewportW, this.viewportH) * 0.55,
-      lineWidth: 6,
-      color: palette.mid,
-      coreColor: palette.core,
-      life: 0,
-      maxLife: 0.48,
-    });
+      this.rings.push({
+        x: origin.x,
+        y: origin.y,
+        startR: 24,
+        endR: Math.max(this.viewportW, this.viewportH) * 0.55,
+        lineWidth: 6,
+        color: palette.mid,
+        coreColor: palette.core,
+        life: 0,
+        maxLife: 0.48,
+      });
+    }
 
-    const count = this.scaleCount(38);
+    const count = this.scaleCount(hasAtmosphere ? 12 : this.hybrid3d ? 18 : 38);
     const targetYMin = side === 'player' ? this.viewportH * 0.48 : this.viewportH * 0.12;
     const targetYMax = side === 'player' ? this.viewportH * 0.78 : this.viewportH * 0.46;
 
@@ -726,24 +825,26 @@ export class ParticleEngine {
     const palette = ELEMENT_PALETTES.holy;
     const nature = ELEMENT_PALETTES.nature;
 
-    // Unmistakable rising emerald '+' healing crosses over the card
-    const plusOffsets = [-22, 0, 22];
-    for (let i = 0; i < plusOffsets.length; i++) {
-      this.symbols.push({
-        kind: 'plus',
-        x: at.x + plusOffsets[i],
-        y: at.y + 16 - i * 4,
-        vy: -56 - i * 8,
-        size: i === 1 ? 10 : 7.5,
-        color: nature.mid,
-        coreColor: '#f0fff6',
-        life: 0,
-        maxLife: 0.72,
-        delay: i * 0.07,
-      });
+    // R2: On Desktop 3D Hybrid, 3D floor cross + optional 3D emblem own iconography; preserve 100% 2D fallback when !hybrid3d
+    if (!this.hybrid3d) {
+      const plusOffsets = [-22, 0, 22];
+      for (let i = 0; i < plusOffsets.length; i++) {
+        this.symbols.push({
+          kind: 'plus',
+          x: at.x + plusOffsets[i],
+          y: at.y + 16 - i * 4,
+          vy: -56 - i * 8,
+          size: i === 1 ? 10 : 7.5,
+          color: nature.mid,
+          coreColor: '#f0fff6',
+          life: 0,
+          maxLife: 0.72,
+          delay: i * 0.07,
+        });
+      }
     }
 
-    const actual = this.scaleCount(count);
+    const actual = this.hybrid3d ? Math.min(6, this.scaleCount(count)) : this.scaleCount(count);
     for (let i = 0; i < actual; i++) {
       const useNature = i % 3 === 0;
       this.pushParticle({
@@ -775,40 +876,42 @@ export class ParticleEngine {
     const isIron = element === 'iron';
     const isGold = element === 'gold';
 
-    // Unmistakable rising golden '▲' upward chevrons so BUFF never looks like DAMAGE
-    const chevronColor = isIron ? '#93c5fd' : '#ffd84d';
-    const chevronOffsets = [-24, 0, 24];
-    for (let i = 0; i < chevronOffsets.length; i++) {
-      this.symbols.push({
-        kind: 'chevron',
-        x: at.x + chevronOffsets[i],
-        y: at.y + 22 - (i === 1 ? 10 : 0),
-        vy: -68 - (i === 1 ? 14 : 0),
-        size: i === 1 ? 13 : 9.5,
-        color: chevronColor,
+    // R2: On Desktop 3D Hybrid, 3D floor ring/pillar + optional 3D emblem own BUFF iconography; preserve 100% 2D fallback when !hybrid3d
+    if (!this.hybrid3d) {
+      const chevronColor = isIron ? '#93c5fd' : '#ffd84d';
+      const chevronOffsets = [-24, 0, 24];
+      for (let i = 0; i < chevronOffsets.length; i++) {
+        this.symbols.push({
+          kind: 'chevron',
+          x: at.x + chevronOffsets[i],
+          y: at.y + 22 - (i === 1 ? 10 : 0),
+          vy: -68 - (i === 1 ? 14 : 0),
+          size: i === 1 ? 13 : 9.5,
+          color: chevronColor,
+          coreColor: '#fffbe6',
+          life: 0,
+          maxLife: 0.68,
+          delay: i === 1 ? 0 : 0.08,
+        });
+      }
+
+      // Subtle soft aura ring only (distinct from sharp double damage shockwaves)
+      this.rings.push({
+        x: at.x,
+        y: at.y,
+        startR: 22,
+        endR: isGold ? 64 : 54,
+        lineWidth: 2.2,
+        color: isIron ? '#93c5fd' : '#ffd84d',
         coreColor: '#fffbe6',
         life: 0,
-        maxLife: 0.68,
-        delay: i === 1 ? 0 : 0.08,
+        maxLife: 0.44,
       });
     }
 
-    // Subtle soft aura ring only (distinct from sharp double damage shockwaves)
-    this.rings.push({
-      x: at.x,
-      y: at.y,
-      startR: 22,
-      endR: isGold ? 64 : 54,
-      lineWidth: 2.2,
-      color: isIron ? '#93c5fd' : '#ffd84d',
-      coreColor: '#fffbe6',
-      life: 0,
-      maxLife: 0.44,
-    });
-
     if (isIron) {
       // Crisp metallic silver-blue shield shards + sparks
-      const shardCount = this.scaleCount(12);
+      const shardCount = this.hybrid3d ? 6 : this.scaleCount(12);
       for (let i = 0; i < shardCount; i++) {
         const ang = (i / shardCount) * Math.PI * 2 + randRange(-0.15, 0.15);
         const spd = randRange(85, 195);
@@ -837,7 +940,7 @@ export class ParticleEngine {
       return;
     }
 
-    if (isGold) {
+    if (isGold && !this.hybrid3d) {
       // Radiant golden legendary burst + ascending motes
       const burstCount = this.scaleCount(14);
       for (let i = 0; i < burstCount; i++) {
@@ -867,7 +970,7 @@ export class ParticleEngine {
       }
     }
 
-    const count = this.scaleCount(14);
+    const count = this.hybrid3d ? 5 : this.scaleCount(14);
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
       const r = randRange(12, 26);
@@ -1307,6 +1410,182 @@ export class ParticleEngine {
     }
   }
 
+  /** A5: Subtle mana-spend wisps traveling from spent mana crystal to played card (<= 300ms, 2D only). */
+  private spawnManaSpend(from: Point, to: Point, color: ManaColor): void {
+    const palette = MANA_COLOR_PALETTES[color] ?? ELEMENT_PALETTES.arcane;
+    this.rings.push({
+      x: from.x,
+      y: from.y,
+      startR: 4,
+      endR: 22,
+      lineWidth: 2,
+      color: palette.mid,
+      coreColor: palette.core,
+      life: 0,
+      maxLife: 0.24,
+    });
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const count = this.quality === 'high' ? 4 : 3;
+    for (let i = 0; i < count; i++) {
+      const life = 0.22 + i * 0.025;
+      const spreadX = randRange(-26, 26);
+      const spreadY = randRange(-18, 18);
+      this.pushParticle({
+        kind: 'orb',
+        x: from.x + randRange(-6, 6),
+        y: from.y + randRange(-6, 6),
+        vx: (dx + spreadX) / life,
+        vy: (dy + spreadY) / life,
+        ax: 0,
+        ay: -40,
+        size: randRange(2.4, 4.0),
+        endSize: 0.5,
+        alpha: 0.88,
+        life: 0,
+        maxLife: life,
+        color: palette.mid,
+        coreColor: palette.core,
+        drag: 0.98,
+        rotation: 0,
+        vRot: 0,
+        swayPhase: 0,
+        additive: true,
+      });
+    }
+  }
+
+  /** A6: Crisp 250ms elemental sigil glint when casting a non-showcase spell from hand. */
+  private spawnSpellOrigin(at: Point, element: VfxElement): void {
+    const palette = ELEMENT_PALETTES[element];
+    this.rings.push({
+      x: at.x,
+      y: at.y,
+      startR: 8,
+      endR: 40,
+      lineWidth: 2.4,
+      color: palette.mid,
+      coreColor: palette.core,
+      life: 0,
+      maxLife: 0.25,
+    });
+    const count = this.scaleCount(5);
+    for (let i = 0; i < count; i++) {
+      const ang = (i / Math.max(1, count)) * Math.PI * 2 + randRange(-0.2, 0.2);
+      const spd = randRange(55, 130);
+      this.pushParticle({
+        kind: 'spark',
+        x: at.x,
+        y: at.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        ax: 0,
+        ay: 0,
+        size: randRange(2.2, 3.8),
+        endSize: 0.3,
+        alpha: 0.92,
+        life: 0,
+        maxLife: 0.24,
+        color: palette.mid,
+        coreColor: palette.core,
+        drag: 0.9,
+        rotation: ang,
+        vRot: 0,
+        swayPhase: 0,
+        additive: true,
+      });
+    }
+  }
+
+  /** A4: Hero-shatter climax burst + single soft white flash (WCAG rate-limited). */
+  private spawnLethalClimax(at: Point, winner: 'PLAYER_WIN' | 'AI_WIN' | 'DRAW'): void {
+    const palette = winner === 'PLAYER_WIN' ? ELEMENT_PALETTES.gold : ELEMENT_PALETTES.fire;
+    this.rings.push({
+      x: at.x,
+      y: at.y,
+      startR: 16,
+      endR: 135,
+      lineWidth: 5.5,
+      color: palette.mid,
+      coreColor: '#ffffff',
+      life: 0,
+      maxLife: 0.52,
+    });
+    this.rings.push({
+      x: at.x,
+      y: at.y,
+      startR: 8,
+      endR: 92,
+      lineWidth: 3.5,
+      color: palette.glow,
+      coreColor: palette.core,
+      life: 0,
+      maxLife: 0.38,
+    });
+    const shardCount = this.scaleCount(26);
+    for (let i = 0; i < shardCount; i++) {
+      const ang = (i / Math.max(1, shardCount)) * Math.PI * 2 + randRange(-0.18, 0.18);
+      const spd = randRange(120, 380);
+      this.pushParticle({
+        kind: i % 3 === 0 ? 'spark' : 'shard',
+        x: at.x + randRange(-14, 14),
+        y: at.y + randRange(-14, 14),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        ax: 0,
+        ay: 140,
+        size: randRange(4.2, 8.2),
+        endSize: 0.6,
+        alpha: 0.96,
+        life: 0,
+        maxLife: randRange(0.45, 0.85),
+        color: i % 2 === 0 ? palette.mid : palette.glow,
+        coreColor: '#ffffff',
+        drag: 0.92,
+        rotation: ang,
+        vRot: randRange(-10, 10),
+        swayPhase: 0,
+        additive: true,
+      });
+    }
+    if (vfxClock.canEmitFlash()) {
+      this.flashAlpha = 0.34;
+      this.flashColor = '#ffffff';
+      this.flashLife = 0;
+      this.flashMaxLife = 0.36;
+    }
+  }
+
+  private getRadialSprite(coreColor: string, midColor: string): HTMLCanvasElement | null {
+    if (typeof document === 'undefined') return null;
+    const key = `${coreColor}|${midColor}`;
+    const cached = this.glowSpriteCache.get(key);
+    if (cached) return cached;
+    try {
+      const size = 64;
+      const half = size / 2;
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const gCtx = off.getContext('2d');
+      if (!gCtx) return null;
+      const grad = gCtx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, coreColor);
+      grad.addColorStop(0.35, midColor);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      gCtx.fillStyle = grad;
+      gCtx.fillRect(0, 0, size, size);
+      if (this.glowSpriteCache.size >= 48) {
+        const firstKey = this.glowSpriteCache.keys().next().value;
+        if (firstKey !== undefined) this.glowSpriteCache.delete(firstKey);
+      }
+      this.glowSpriteCache.set(key, off);
+      return off;
+    } catch {
+      return null;
+    }
+  }
+
   private spawnAmbientEmber(): void {
     if (this.ambientCount >= MAX_AMBIENT_PARTICLES || this.viewportW <= 0 || this.viewportH <= 0) {
       return;
@@ -1352,10 +1631,19 @@ export class ParticleEngine {
   }
 
   step(dtSec: number, nowMs: number): void {
-    const dt = clamp(dtSec, 0, 0.05);
-    if (dt <= 0) return;
+    const rawDt = clamp(dtSec, 0, 0.05);
+    if (rawDt <= 0) return;
+    // A1: Visual-only hit-stop / slow-mo (never stalls game state or input)
+    const dt = rawDt * vfxClock.getTimeScale(nowMs);
 
-    // Ambient tavern fireplace embers in desktop high quality only.
+    if (this.flashAlpha > 0.005) {
+      this.flashLife += rawDt;
+      if (this.flashLife >= this.flashMaxLife) {
+        this.flashAlpha = 0;
+      }
+    }
+
+    // Ambient tavern fireplace embers in desktop high 2D-fallback quality only.
     if (this.isAmbientEnabled()) {
       this.ambientSpawnAcc += dt;
       while (this.ambientSpawnAcc >= 0.16) {
@@ -1511,8 +1799,16 @@ export class ParticleEngine {
       }
     }
 
-    // Pass 2: Additive luminous effects
+    // Pass 2: Additive luminous effects (R5: crowd brightness governor + reduceFlashes cap)
     ctx.globalCompositeOperation = 'lighter';
+    const brightOverlap =
+      this.colorStrikes.length + this.rings.length + this.waves.length + this.bolts.length;
+    const crowdAlpha =
+      brightOverlap <= 2 ? 1.0 : brightOverlap === 3 ? 0.9 : brightOverlap === 4 ? 0.8 : 0.72;
+    const additiveCap = vfxClock.isReduceFlashes() ? Math.min(0.74, crowdAlpha) : crowdAlpha;
+    if (additiveCap < 0.99) {
+      ctx.globalAlpha = additiveCap;
+    }
 
     const readyImage = (img: HTMLImageElement | null): HTMLImageElement | null =>
       img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null;
@@ -1574,8 +1870,21 @@ export class ParticleEngine {
     // Rising buff chevrons (▲) & healing crosses (+) — crisp source-over with dark backing for readability
     if (this.symbols.length > 0) {
       ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
       for (let i = 0; i < this.symbols.length; i++) {
         this.drawRisingSymbol(ctx, this.symbols[i]);
+      }
+    }
+
+    // A4: Single soft lethal flash (WCAG rate-limited)
+    if (this.flashAlpha > 0.005 && this.viewportW > 0 && this.viewportH > 0) {
+      const ft = clamp(this.flashLife / this.flashMaxLife, 0, 1);
+      const a = this.flashAlpha * (1 - ft) * (1 - ft);
+      if (a > 0.005) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = a;
+        ctx.fillStyle = this.flashColor;
+        ctx.fillRect(0, 0, this.viewportW, this.viewportH);
       }
     }
 
@@ -1687,15 +1996,21 @@ export class ParticleEngine {
       ctx.fillStyle = p.color;
       ctx.fillRect(-r * 0.7, -r * 0.45, r * 1.4, r * 0.9);
     } else {
-      // Soft glowing orb / ember / mote / ambient
-      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
-      grad.addColorStop(0, p.coreColor);
-      grad.addColorStop(0.35, p.color);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2);
-      ctx.fill();
+      // R9: Pre-rendered radial glow sprite (falls back to radial gradient in headless/jsdom)
+      const rad = r * 2.2;
+      const sprite = this.getRadialSprite(p.coreColor, p.color);
+      if (sprite) {
+        ctx.drawImage(sprite, -rad, -rad, rad * 2, rad * 2);
+      } else {
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rad);
+        grad.addColorStop(0, p.coreColor);
+        grad.addColorStop(0.35, p.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -1708,18 +2023,23 @@ export class ParticleEngine {
     const isVibrant = proj.element === 'fire' || proj.element === 'holy';
 
     ctx.save();
-    // Outer radial aura
+    // Outer radial aura (R9 cached sprite)
     const auraR = isVibrant ? 35 : 28;
-    const grad = ctx.createRadialGradient(pos.x, pos.y, 2, pos.x, pos.y, auraR);
-    grad.addColorStop(0, palette.core);
-    grad.addColorStop(0.32, palette.mid);
-    grad.addColorStop(0.68, palette.glow);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    const sprite = this.getRadialSprite(palette.core, palette.mid);
+    if (sprite) {
+      ctx.drawImage(sprite, pos.x - auraR, pos.y - auraR, auraR * 2, auraR * 2);
+    } else {
+      const grad = ctx.createRadialGradient(pos.x, pos.y, 2, pos.x, pos.y, auraR);
+      grad.addColorStop(0, palette.core);
+      grad.addColorStop(0.32, palette.mid);
+      grad.addColorStop(0.68, palette.glow);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
 
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(pos.x, pos.y, auraR, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, auraR, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Radiant star-flare glint for Holy projectiles
     if (proj.element === 'holy') {

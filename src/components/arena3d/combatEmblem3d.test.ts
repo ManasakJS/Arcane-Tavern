@@ -5,6 +5,7 @@ import {
   createEmblemGeometryLibrary,
   resolveBladeCoreColor,
   resolveEmblemKindForStatus,
+  shouldSpawnCombatEmblem,
   type EmblemKind,
 } from './combatEmblem3dFactory';
 import { screenPointToOverlayWorld } from './CombatEmblem3DOverlay';
@@ -68,5 +69,32 @@ describe('3D AAA Combat Emblem Factory & Overlay', () => {
     expect(topRight.y).toBeGreaterThan(0);
 
     expect(screenPointToOverlayWorld({ x: 100, y: 100 }, 0, 0, camera)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('gates 3D foreground emblems by threshold and VFX preset (R2)', () => {
+    const pt = { x: 500, y: 300 };
+    // Balanced (default): routine +1/+1 buffs, small heals, small armor, non-freeze statuses are suppressed
+    expect(shouldSpawnCombatEmblem({ type: 'BUFF_RING', at: pt, amount: 2 }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'BUFF_RING', at: pt, amount: 3 }, 'balanced')).toBe(true);
+    expect(shouldSpawnCombatEmblem({ type: 'BUFF_RING', at: pt, amount: 1, isLegendary: true }, 'balanced')).toBe(true);
+    expect(shouldSpawnCombatEmblem({ type: 'HEAL_MOTES', at: pt, amount: 2 }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'HEAL_MOTES', at: pt, amount: 3 }, 'balanced')).toBe(true);
+    expect(shouldSpawnCombatEmblem({ type: 'ARMOR_SHIELD', at: pt, amount: 2 }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'ARMOR_SHIELD', at: pt, amount: 3 }, 'balanced')).toBe(true);
+    // Single-target freeze is owned by the dedicated 4-Stage FreezeVfx3D + CardFrostShell3D pipeline
+    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'freeze' }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'freeze' }, 'cinematic')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'wet' }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'REANIMATE_RISE', at: pt }, 'balanced')).toBe(true);
+    expect(shouldSpawnCombatEmblem({ type: 'COLOR_STRIKE', color: 'RED', from: pt, to: pt, damage: 4 }, 'balanced')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'COLOR_STRIKE', color: 'RED', from: pt, to: pt, damage: 5 }, 'balanced')).toBe(true);
+
+    // Minimal disables all foreground emblems
+    expect(shouldSpawnCombatEmblem({ type: 'REANIMATE_RISE', at: pt }, 'minimal')).toBe(false);
+    expect(shouldSpawnCombatEmblem({ type: 'COLOR_STRIKE', color: 'RED', from: pt, to: pt, damage: 8 }, 'minimal')).toBe(false);
+
+    // Cinematic shows non-freeze status and support emblems
+    expect(shouldSpawnCombatEmblem({ type: 'BUFF_RING', at: pt, amount: 1 }, 'cinematic')).toBe(true);
+    expect(shouldSpawnCombatEmblem({ type: 'STATUS_PROC', at: pt, status: 'wet' }, 'cinematic')).toBe(true);
   });
 });

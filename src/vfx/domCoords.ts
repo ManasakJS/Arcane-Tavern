@@ -1,5 +1,6 @@
 import type { ManaColor, PlayerId, TargetRef } from '@/engine';
 import type { Point } from './types';
+import { vfxClock } from './vfxClock';
 
 function escapeAttrValue(value: string): string {
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
@@ -66,6 +67,54 @@ export function clearCardFaces(ctx: CanvasRenderingContext2D, canvasRect: Pick<D
   forEachCardFace(canvasRect, (x, y, w, h) => ctx.clearRect(x, y, w, h));
 }
 
+const STAT_BADGE_SELECTOR = '.board-creature-stats, [data-vfx-stat-badge]';
+let cachedStatRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+let cachedStatRectsTs = 0;
+
+/** Invalidates cached DOM layout rectangles (called on resize / viewport changes). */
+export function invalidateVfxRectCache(): void {
+  cachedStatRects = [];
+  cachedStatRectsTs = 0;
+}
+
+/**
+ * R6 + R11: Clears ONLY creature ATK/HP/Armor stat badges from the 2D VFX canvas
+ * so live combat numbers remain 100% readable without erasing the entire card face,
+ * caching layout reads for 120ms to avoid per-frame getBoundingClientRect thrashing.
+ */
+export function clearStatBadges(
+  ctx: CanvasRenderingContext2D,
+  canvasRect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  nowMs = typeof performance !== 'undefined' ? performance.now() : 0,
+): void {
+  if (typeof document === 'undefined') return;
+  if (cachedStatRectsTs === 0 || nowMs - cachedStatRectsTs >= 120) {
+    const next: Array<{ x: number; y: number; w: number; h: number }> = [];
+    for (const badge of document.querySelectorAll(STAT_BADGE_SELECTOR)) {
+      const r = badge.getBoundingClientRect();
+      const x = r.left - canvasRect.left;
+      const y = r.top - canvasRect.top;
+      if (
+        r.width <= 0 ||
+        r.height <= 0 ||
+        x >= canvasRect.width ||
+        y >= canvasRect.height ||
+        x + r.width <= 0 ||
+        y + r.height <= 0
+      ) {
+        continue;
+      }
+      next.push({ x: x - 2, y: y - 2, w: r.width + 4, h: r.height + 4 });
+    }
+    cachedStatRects = next;
+    cachedStatRectsTs = nowMs || 1;
+  }
+  for (let i = 0; i < cachedStatRects.length; i += 1) {
+    const b = cachedStatRects[i];
+    ctx.clearRect(b.x, b.y, b.w, b.h);
+  }
+}
+
 export function stopAtCardEdge(origin: Point, tip: Point): Point {
   if (typeof document === 'undefined' || !document.elementsFromPoint) return tip;
   const card = document.elementsFromPoint(tip.x, tip.y)
@@ -100,18 +149,42 @@ export function reactToCardHit(target: TargetRef, magnitude: number): void {
   ], { duration: 172, easing: 'ease-out' }));
 }
 
-/** Highlight the struck medallion without moving it or the battlefield. */
-export function reactToHeroHit(target: Extract<TargetRef, { kind: 'HERO' }>): void {
+/** A3: Tactile hero-hit feedback — crisp 200ms portrait recoil + soft 250ms crimson rim pulse scaled by damage. */
+export function reactToHeroHit(
+  target: Extract<TargetRef, { kind: 'HERO' }>,
+  damage = 6,
+): void {
   if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const portrait = document.querySelector<HTMLElement>(targetSelector(target));
   if (!portrait?.animate) return;
 
+  const allowShake = !vfxClock.isReduceShake();
+  const reduceFlashes = vfxClock.isReduceFlashes();
+  const amp = allowShake ? Math.min(6, Math.max(2, Math.round(damage * 0.75))) : 0;
+  const crimsonAlpha = reduceFlashes ? 0.25 : Math.min(0.68, 0.3 + damage * 0.055);
+  const brightPeak = reduceFlashes ? 1.08 : Math.min(1.28, 1.12 + damage * 0.025);
+
   recoilByElement.get(portrait)?.cancel();
-  recoilByElement.set(portrait, portrait.animate([
-    { filter: 'none' },
-    { filter: 'brightness(1.32)', offset: 0.28 },
-    { filter: 'none' },
-  ], { duration: 160, easing: 'ease-out' }));
+  recoilByElement.set(
+    portrait,
+    portrait.animate(
+      [
+        { translate: '0 0', filter: 'none' },
+        {
+          translate: `${amp}px ${amp > 0 ? 2 : 0}px`,
+          filter: `brightness(${brightPeak}) drop-shadow(0 0 12px rgba(239, 68, 68, ${crimsonAlpha}))`,
+          offset: 0.22,
+        },
+        {
+          translate: `${-Math.round(amp * 0.65)}px ${amp > 0 ? -1 : 0}px`,
+          filter: `drop-shadow(0 0 8px rgba(220, 38, 38, ${crimsonAlpha * 0.65}))`,
+          offset: 0.56,
+        },
+        { translate: '0 0', filter: 'none' },
+      ],
+      { duration: 240, easing: 'ease-out' },
+    ),
+  );
 }
 
 export function getMatchClockCenter(side:PlayerId):Point|null {

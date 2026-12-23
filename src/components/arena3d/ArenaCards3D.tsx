@@ -45,6 +45,7 @@ import {
   getDeckEdgeTexture,
   RARITY_TRIM_PALETTES,
 } from './cardTextureCache';
+import { CardFrostShell3D } from './FreezeVfx3D';
 
 export interface ArenaCards3DProps {
   gameState: GameState;
@@ -865,6 +866,10 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
           material={materials}
           castShadow={fxQuality === 'high'}
           receiveShadow
+        />
+        <CardFrostShell3D
+          instanceId={minion.instanceId}
+          frozen={isFrozen(minion.statuses)}
         />
         {auraState && (
           <mesh

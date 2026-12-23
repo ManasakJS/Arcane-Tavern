@@ -131,6 +131,57 @@ export function computeCrowdOpacityScale(activeCount: number): number {
   return 0.72;
 }
 
+export interface RecentStrikeRecord {
+  x: number;
+  y: number;
+  ts: number;
+}
+
+/**
+ * Records a screen-space COLOR_STRIKE point so a follow-up IMPACT_BURST from
+ * DAMAGE_DEALT (~210ms later at the same target) can be deduplicated.
+ */
+export function recordRecentStrike(
+  records: RecentStrikeRecord[],
+  at: Point,
+  nowMs: number,
+  maxEntries = 10,
+): void {
+  records.push({ x: at.x, y: at.y, ts: nowMs });
+  if (records.length > maxEntries) {
+    records.splice(0, records.length - maxEntries);
+  }
+}
+
+/**
+ * Returns true if an IMPACT_BURST lands within `radiusPx` (default 40px) and
+ * `windowMs` (default 520ms) of a recent COLOR_STRIKE.
+ */
+export function isRecentStrikeDuplicate(
+  records: readonly RecentStrikeRecord[],
+  at: Point,
+  nowMs: number,
+  radiusPx = 40,
+  windowMs = 520,
+): boolean {
+  const r2 = radiusPx * radiusPx;
+  for (let i = records.length - 1; i >= 0; i -= 1) {
+    const rec = records[i];
+    if (nowMs - rec.ts > windowMs) continue;
+    const dx = rec.x - at.x;
+    const dy = rec.y - at.y;
+    if (dx * dx + dy * dy <= r2) return true;
+  }
+  return false;
+}
+
+/**
+ * Capped lingering ground scar durations (R3): heavy <= 1.4s, light/normal <= 0.9s.
+ */
+export function resolveScarDuration(highFx: boolean, damageScore: number): number {
+  return highFx && damageScore >= 5 ? 1.4 : 0.9;
+}
+
 export interface AoeWaveLayout {
   centerX: number;
   centerZ: number;
@@ -177,19 +228,19 @@ export interface AuraProfile {
 export function resolveAuraProfile(kind: AuraKind): AuraProfile {
   switch (kind) {
     case 'heal':
-      return { duration: 1.05, ringScale: 1.05, pillarHeight: 1.55, hasPillar: true, hasDome: false, reverseSpin: false };
+      return { duration: 0.88, ringScale: 1.05, pillarHeight: 1.55, hasPillar: true, hasDome: false, reverseSpin: false };
     case 'buff':
-      return { duration: 0.92, ringScale: 1.16, pillarHeight: 1.75, hasPillar: true, hasDome: false, reverseSpin: false };
+      return { duration: 0.85, ringScale: 1.16, pillarHeight: 1.75, hasPillar: true, hasDome: false, reverseSpin: false };
     case 'reanimate':
-      return { duration: 1.25, ringScale: 1.28, pillarHeight: 2.15, hasPillar: true, hasDome: false, reverseSpin: true };
+      return { duration: 1.0, ringScale: 1.28, pillarHeight: 2.15, hasPillar: true, hasDome: false, reverseSpin: true };
     case 'burn':
-      return { duration: 1.05, ringScale: 1.02, pillarHeight: 1.25, hasPillar: true, hasDome: false, reverseSpin: false };
+      return { duration: 0.92, ringScale: 1.02, pillarHeight: 1.25, hasPillar: true, hasDome: false, reverseSpin: false };
     case 'shatter':
-      return { duration: 0.95, ringScale: 1.18, pillarHeight: 0, hasPillar: false, hasDome: false, reverseSpin: false };
+      return { duration: 0.92, ringScale: 1.18, pillarHeight: 0, hasPillar: false, hasDome: false, reverseSpin: false };
     case 'shield':
-      return { duration: 0.98, ringScale: 1.12, pillarHeight: 0, hasPillar: false, hasDome: true, reverseSpin: false };
+      return { duration: 0.88, ringScale: 1.12, pillarHeight: 0, hasPillar: false, hasDome: true, reverseSpin: false };
     case 'frost_rime':
-      return { duration: 1.8, ringScale: 1.32, pillarHeight: 0, hasPillar: false, hasDome: false, reverseSpin: false };
+      return { duration: 1.1, ringScale: 1.32, pillarHeight: 0, hasPillar: false, hasDome: false, reverseSpin: false };
     case 'water_ripple':
       return { duration: 0.78, ringScale: 1.16, pillarHeight: 0, hasPillar: false, hasDome: false, reverseSpin: false };
   }
@@ -328,6 +379,7 @@ export const COMBAT_QUAD_VERTEX = /* glsl */ `
 export const SHOCKWAVE_FRAGMENT = /* glsl */ `
   uniform float uProgress;
   uniform float uHeavy;
+  uniform float uIntensity;
   uniform vec3 uCoreColor;
   uniform vec3 uOuterColor;
   varying vec2 vUv;
@@ -361,9 +413,9 @@ export const SHOCKWAVE_FRAGMENT = /* glsl */ `
     // Deep crimson-charcoal impact backing behind the jagged ring so DAMAGE pops sharply on snow/marble
     float halo = exp(-pow((r - ringRadius) / (thickness * 2.3), 2.0)) * fade * 0.62;
     vec3 impactDark = mix(uOuterColor * 0.32, vec3(0.18, 0.03, 0.03), 0.45);
-    vec3 impactBright = mix(uOuterColor, uCoreColor, clamp(ring1 * 0.55 + xFlash, 0.0, 1.0)) * (1.5 + uHeavy * 0.5);
+    vec3 impactBright = mix(uOuterColor, uCoreColor, clamp(ring1 * 0.55 + xFlash, 0.0, 1.0)) * (1.5 + uHeavy * 0.5) * mix(0.74, 1.0, uIntensity);
     vec3 col = mix(impactDark, impactBright, clamp(coreEnergy * 1.35, 0.0, 1.0));
-    float alpha = clamp(max(coreEnergy * 1.18, halo), 0.0, 0.96);
+    float alpha = clamp(max(coreEnergy * 1.18, halo), 0.0, 0.96) * uIntensity;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col, alpha);
   }
@@ -430,6 +482,7 @@ export const DECAL_FRAGMENT = /* glsl */ `
 
 export const SLASH_FRAGMENT = /* glsl */ `
   uniform float uProgress;
+  uniform float uIntensity;
   uniform vec3 uCoreColor;
   uniform vec3 uMidColor;
   varying vec2 vUv;
@@ -445,10 +498,10 @@ export const SLASH_FRAGMENT = /* glsl */ `
     float hotCore = exp(-crossDist * crossDist * 18.0);
 
     float fade = 1.0 - smoothstep(0.58, 1.0, uProgress);
-    float alpha = clamp(along * blade * fade * 1.35, 0.0, 0.98);
+    float alpha = clamp(along * blade * fade * 1.35, 0.0, 0.98) * uIntensity;
     if (alpha < 0.01) discard;
 
-    vec3 col = mix(uMidColor * 1.35, uCoreColor * 1.85, hotCore);
+    vec3 col = mix(uMidColor * 1.35, uCoreColor * 1.85, hotCore) * mix(0.75, 1.0, uIntensity);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -457,6 +510,7 @@ export const SLASH_FRAGMENT = /* glsl */ `
 export const AOE_WAVE_FRAGMENT = /* glsl */ `
   uniform float uProgress;
   uniform float uDirection;
+  uniform float uIntensity;
   uniform vec3 uCoreColor;
   uniform vec3 uMidColor;
   uniform vec3 uOuterColor;
@@ -485,10 +539,10 @@ export const AOE_WAVE_FRAGMENT = /* glsl */ `
     float timeFade = smoothstep(0.0, 0.08, uProgress) * (1.0 - smoothstep(0.68, 1.0, uProgress));
 
     float brightEnergy = (crest * 1.35 + wake * 0.65) * edgeFadeX * timeFade;
-    float alpha = clamp(max(brightEnergy, darkBacking * edgeFadeX * timeFade), 0.0, 0.92);
+    float alpha = clamp(max(brightEnergy, darkBacking * edgeFadeX * timeFade), 0.0, 0.92) * uIntensity;
     if (alpha < 0.01) discard;
 
-    vec3 brightCol = mix(uOuterColor * 1.25, mix(uMidColor * 1.45, uCoreColor * 1.95, crest), clamp(crest * 0.8 + wake * 0.4, 0.0, 1.0));
+    vec3 brightCol = mix(uOuterColor * 1.25, mix(uMidColor * 1.45, uCoreColor * 1.95, crest), clamp(crest * 0.8 + wake * 0.4, 0.0, 1.0)) * mix(0.74, 1.0, uIntensity);
     vec3 col = mix(uOuterColor * 0.35, brightCol, clamp(brightEnergy * 1.45, 0.0, 1.0));
     gl_FragColor = vec4(col, alpha);
   }
@@ -499,6 +553,7 @@ export const SUPPORT_RING_FRAGMENT = /* glsl */ `
   uniform float uProgress;
   uniform float uReverse;
   uniform float uMode;
+  uniform float uIntensity;
   uniform vec3 uCoreColor;
   uniform vec3 uMidColor;
   uniform vec3 uOuterColor;
@@ -556,10 +611,10 @@ export const SUPPORT_RING_FRAGMENT = /* glsl */ `
 
     float darkHalo = exp(-pow((r - outerR) / 0.15, 2.0)) * 0.42;
     float energy = pattern * env;
-    float alpha = clamp(max(energy, darkHalo * env), 0.0, 0.92);
+    float alpha = clamp(max(energy, darkHalo * env), 0.0, 0.92) * uIntensity;
     if (alpha < 0.01) discard;
 
-    vec3 glowCol = mix(uOuterColor * 1.15, mix(uMidColor * 1.45, uCoreColor * 1.85, clamp(pattern * 0.75, 0.0, 1.0)), clamp(energy * 1.1, 0.0, 1.0));
+    vec3 glowCol = mix(uOuterColor * 1.15, mix(uMidColor * 1.45, uCoreColor * 1.85, clamp(pattern * 0.75, 0.0, 1.0)), clamp(energy * 1.1, 0.0, 1.0)) * mix(0.75, 1.0, uIntensity);
     vec3 col = mix(uOuterColor * 0.36, glowCol, clamp(energy * 1.5, 0.0, 1.0));
     gl_FragColor = vec4(col, alpha);
   }
@@ -570,6 +625,7 @@ export const PILLAR_FRAGMENT = /* glsl */ `
   uniform float uProgress;
   uniform float uReverse;
   uniform float uChevrons;
+  uniform float uIntensity;
   uniform vec3 uCoreColor;
   uniform vec3 uMidColor;
   varying vec2 vUv;
@@ -589,10 +645,10 @@ export const PILLAR_FRAGMENT = /* glsl */ `
 
     float fadeIn = smoothstep(0.0, 0.12, uProgress);
     float fadeOut = 1.0 - smoothstep(0.50, 1.0, uProgress);
-    float alpha = verticalFade * (0.22 + ribbons * 0.45 + chevron * 0.85) * fadeIn * fadeOut;
+    float alpha = verticalFade * (0.22 + ribbons * 0.45 + chevron * 0.85) * fadeIn * fadeOut * uIntensity;
     if (alpha < 0.01) discard;
 
-    vec3 col = mix(uMidColor * 1.35, uCoreColor * 1.95, clamp(ribbons * 0.55 + chevron * 0.95, 0.0, 1.0));
+    vec3 col = mix(uMidColor * 1.35, uCoreColor * 1.95, clamp(ribbons * 0.55 + chevron * 0.95, 0.0, 1.0)) * mix(0.75, 1.0, uIntensity);
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.86));
   }
 `;
@@ -613,6 +669,7 @@ export const SHIELD_DOME_VERTEX = /* glsl */ `
 
 export const SHIELD_DOME_FRAGMENT = /* glsl */ `
   uniform float uProgress;
+  uniform float uIntensity;
   uniform vec3 uCoreColor;
   uniform vec3 uMidColor;
   uniform vec3 uOuterColor;
@@ -637,10 +694,10 @@ export const SHIELD_DOME_FRAGMENT = /* glsl */ `
 
     float energy = (fresnel * 1.15 + gridLine * 0.55 + scan * 0.85) * env;
     float baseTint = 0.24 * env;
-    float alpha = clamp(max(energy, baseTint), 0.0, 0.90);
+    float alpha = clamp(max(energy, baseTint), 0.0, 0.90) * uIntensity;
     if (alpha < 0.01) discard;
 
-    vec3 col = mix(uOuterColor * 0.65, mix(uMidColor * 1.4, uCoreColor * 1.9, clamp(fresnel + scan, 0.0, 1.0)), clamp(energy * 1.25, 0.0, 1.0));
+    vec3 col = mix(uOuterColor * 0.65, mix(uMidColor * 1.4, uCoreColor * 1.9, clamp(fresnel + scan, 0.0, 1.0)), clamp(energy * 1.25, 0.0, 1.0)) * mix(0.75, 1.0, uIntensity);
     gl_FragColor = vec4(col, alpha);
   }
 `;

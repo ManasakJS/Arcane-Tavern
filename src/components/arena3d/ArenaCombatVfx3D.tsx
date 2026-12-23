@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CardColor, PlayerId, StatusKind } from '@/engine/types';
 import { vfxBus } from '@/vfx/vfxBus';
+import { vfxClock } from '@/vfx/vfxClock';
 import type { Point, VfxCommand, VfxElement } from '@/vfx/types';
 import { ARENA_SURFACE_Y } from './arenaSlotCoords';
 import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
@@ -12,13 +13,16 @@ import {
   computeCrowdOpacityScale,
   DECAL_FRAGMENT,
   fillLightningSegments,
+  isRecentStrikeDuplicate,
   PILLAR_FRAGMENT,
+  recordRecentStrike,
   resolveAoeWaveLayout,
   resolveAuraProfile,
   resolveBuffPalette,
   resolveDamageTier,
   resolveHealPalette,
   resolveProjectileStyle,
+  resolveScarDuration,
   resolveScarMode,
   resolveStrikePaletteFromColor,
   resolveStrikePaletteFromElement,
@@ -30,6 +34,7 @@ import {
   SUPPORT_RING_FRAGMENT,
   type AuraKind,
   type ProjectileStyle,
+  type RecentStrikeRecord,
   type StrikePalette,
 } from './combatVfxShaders';
 
@@ -52,6 +57,16 @@ const MAX_BOLTS = 4;
 const BOLT_MAX_VERTS = 48; // 10 trunk segments (20 verts) + up to 4×2 branch segments (16 verts) + margin
 const MAX_WAVES = 3;
 const MAX_AURAS = 8;
+const MAX_SHARED_LIGHTS = 4; // R10: 4 shared dynamic pointLights replace 19 dedicated pool lights
+
+interface SharedLightRequest {
+  intensity: number;
+  x: number;
+  y: number;
+  z: number;
+  distance: number;
+  color: THREE.Color;
+}
 
 const TOTAL_SPARKS = 144; // Shared bouncing HDR sparks & trail particles
 const TOTAL_DEBRIS = 96;  // 3D tumbling shatter shards
@@ -206,12 +221,13 @@ interface DevCombatVfxHarness {
       | 'HEAL_MOTES'
       | 'BUFF_RING'
       | 'ARMOR_SHIELD'
-      | 'STATUS_PROC',
+      | 'STATUS_PROC'
+      | 'BLIZZARD_FREEZE',
     opts?: {
       element?: VfxElement;
       color?: CardColor;
       damage?: number;
-      side?: PlayerId | 'ALL_ENEMIES';
+      side?: PlayerId | 'ALL_ENEMIES' | 'BOTH';
       status?: StatusKind;
     },
   ) => void;
@@ -236,7 +252,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       active: false,
       age: 0,
       strikeDuration: 0.62,
-      decalDuration: 1.75,
+      decalDuration: 0.9,
       x: 0,
       z: 0,
       yaw: 0,
@@ -385,23 +401,34 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
   const shockMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
   const decalMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
   const slashMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const strikeLightRefs = useRef<Array<THREE.PointLight | null>>([]);
 
   const projGroupRefs = useRef<Array<THREE.Group | null>>([]);
   const projCoreMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
   const projHaloMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const projLightRefs = useRef<Array<THREE.PointLight | null>>([]);
 
   const boltLineRefs = useRef<Array<THREE.LineSegments | null>>([]);
   const boltHaloLineRefs = useRef<Array<THREE.LineSegments | null>>([]);
-  const boltLightRefs = useRef<Array<THREE.PointLight | null>>([]);
 
   const waveMeshRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const waveLightRefs = useRef<Array<THREE.PointLight | null>>([]);
 
   const auraRingRefs = useRef<Array<THREE.Mesh | null>>([]);
   const auraPillarRefs = useRef<Array<THREE.Mesh | null>>([]);
   const auraDomeRefs = useRef<Array<THREE.Mesh | null>>([]);
+
+  // R10: 4 shared dynamic pointLights + zero-alloc candidate slots
+  const sharedLightRefs = useRef<Array<THREE.PointLight | null>>([]);
+  const lightSlotsRef = useRef<SharedLightRequest[]>(
+    Array.from({ length: MAX_SHARED_LIGHTS }, () => ({
+      intensity: 0,
+      x: 0,
+      y: ARENA_SURFACE_Y + 0.85,
+      z: 0,
+      distance: 4.8,
+      color: new THREE.Color('#ffffff'),
+    })),
+  );
+  // R1: Recent COLOR_STRIKE screen positions for IMPACT_BURST deduplication
+  const recentStrikesRef = useRef<RecentStrikeRecord[]>([]);
 
   const sparksMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const debrisMeshRef = useRef<THREE.InstancedMesh | null>(null);
@@ -474,6 +501,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         uniforms: {
           uProgress: { value: 1 },
           uHeavy: { value: 0 },
+          uIntensity: { value: 1 },
           uCoreColor: { value: new THREE.Color('#ffffff') },
           uOuterColor: { value: new THREE.Color('#ff7b29') },
         },
@@ -505,6 +533,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         toneMapped: false,
         uniforms: {
           uProgress: { value: 1 },
+          uIntensity: { value: 1 },
           uCoreColor: { value: new THREE.Color('#ffffff') },
           uMidColor: { value: new THREE.Color('#ff7b29') },
         },
@@ -568,6 +597,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         uniforms: {
           uProgress: { value: 1 },
           uDirection: { value: -1 },
+          uIntensity: { value: 1 },
           uCoreColor: { value: new THREE.Color('#ffffff') },
           uMidColor: { value: new THREE.Color('#ff7b29') },
           uOuterColor: { value: new THREE.Color('#e62e1a') },
@@ -586,6 +616,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           uProgress: { value: 1 },
           uReverse: { value: 0 },
           uMode: { value: 0 },
+          uIntensity: { value: 1 },
           uCoreColor: { value: new THREE.Color('#ffffff') },
           uMidColor: { value: new THREE.Color('#ffe680') },
           uOuterColor: { value: new THREE.Color('#f5a623') },
@@ -605,6 +636,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           uProgress: { value: 1 },
           uReverse: { value: 0 },
           uChevrons: { value: 0 },
+          uIntensity: { value: 1 },
           uCoreColor: { value: new THREE.Color('#ffffff') },
           uMidColor: { value: new THREE.Color('#ffe680') },
         },
@@ -621,6 +653,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         toneMapped: false,
         uniforms: {
           uProgress: { value: 1 },
+          uIntensity: { value: 1 },
           uCoreColor: { value: new THREE.Color('#f0fdff') },
           uMidColor: { value: new THREE.Color('#5ee7ff') },
           uOuterColor: { value: new THREE.Color('#1d7ef2') },
@@ -820,9 +853,9 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       const slot = strikesRef.current[idx];
       slot.active = true;
       slot.age = 0;
-      slot.strikeDuration = tier.heavy ? 0.82 : 0.62;
-      // Lingering 3.5s battlefield scars on Desktop High FX for heavy hits (damage >= 5)
-      slot.decalDuration = highFx && damageScore >= 5 ? 3.5 : 1.75;
+      slot.strikeDuration = tier.heavy ? 0.78 : 0.56;
+      // R3: Capped lingering battlefield scars (heavy 1.4s / normal 0.9s)
+      slot.decalDuration = resolveScarDuration(highFx, damageScore);
       slot.x = target3D.x;
       slot.z = target3D.z;
       slot.yaw = yaw;
@@ -1061,12 +1094,21 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       sparksRef.current.forEach((sp) => { sp.active = false; });
       debrisRef.current.forEach((db) => { db.active = false; });
       motesRef.current.forEach((mt) => { mt.active = false; });
+      recentStrikesRef.current.length = 0;
     };
 
     return vfxBus.subscribe((cmd: VfxCommand) => {
+      if (vfxClock.getPreset() === 'minimal' && cmd.type !== 'CLEAR_ALL') {
+        // Minimal mode keeps only clean ground strikes/shatter without heavy waves or auras
+        if (cmd.type === 'BUFF_RING' || cmd.type === 'HEAL_MOTES' || cmd.type === 'STATUS_PROC') {
+          return;
+        }
+      }
       const rect = gl.domElement.getBoundingClientRect();
+      const nowMs = performance.now();
       switch (cmd.type) {
         case 'COLOR_STRIKE': {
+          recordRecentStrike(recentStrikesRef.current, cmd.to, nowMs);
           const to3D = screenToArenaGround(cmd.to, camera, rect);
           if (!to3D) return;
           const from3D = screenToArenaGround(cmd.from, camera, rect);
@@ -1085,11 +1127,17 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         case 'IMPACT_BURST': {
           const at3D = screenToArenaGround(cmd.at, camera, rect);
           if (!at3D) return;
+          const palette = resolveStrikePaletteFromElement(cmd.element);
+          // R1: When DAMAGE_DEALT fires right after COLOR_STRIKE at the same spot, emit only 6 crisp accent sparks
+          if (isRecentStrikeDuplicate(recentStrikesRef.current, cmd.at, nowMs, 40, 520)) {
+            emitSparksAt(at3D.x, ARENA_SURFACE_Y + 0.16, at3D.z, 6, palette, 0.72, false);
+            break;
+          }
           const score = cmd.intensity === 'heavy' ? 7 : cmd.intensity === 'light' ? 1 : 4;
           spawnStrikeAt3D(
             at3D,
             null,
-            resolveStrikePaletteFromElement(cmd.element),
+            palette,
             score,
             false,
             resolveScarMode(cmd.element),
@@ -1124,9 +1172,8 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           spawnAura(cmd.at, 'shield', resolveStrikePaletteFromElement('frost'));
           break;
         case 'STATUS_PROC':
-          if (cmd.status === 'freeze') {
-            spawnAura(cmd.at, 'frost_rime', resolveStrikePaletteFromElement('frost'));
-          } else if (cmd.status === 'wet') {
+          // Single-target freeze is now owned by the dedicated 4-Stage FreezeVfx3D + CardFrostShell3D pipeline
+          if (cmd.status === 'wet') {
             spawnAura(cmd.at, 'water_ripple', resolveStrikePaletteFromElement('frost'));
           }
           break;
@@ -1172,7 +1219,12 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           vfxBus.emit({ type: 'LIGHTNING_BOLT', from: playerSlot, to: aiSlot, branches: 3 });
           break;
         case 'AOE_WAVE':
-          vfxBus.emit({ type: 'AOE_WAVE', origin: center, side: opts.side ?? 'ai', element });
+          vfxBus.emit({
+            type: 'AOE_WAVE',
+            origin: center,
+            side: opts.side === 'BOTH' ? 'ALL_ENEMIES' : (opts.side ?? 'ai'),
+            element,
+          });
           break;
         case 'DEATH_SHATTER':
           vfxBus.emit({ type: 'DEATH_SHATTER', at: aiSlot, element });
@@ -1194,6 +1246,12 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           break;
         case 'STATUS_PROC':
           vfxBus.emit({ type: 'STATUS_PROC', at: aiSlot, status: opts.status ?? 'freeze' });
+          break;
+        case 'BLIZZARD_FREEZE':
+          vfxBus.emit({
+            type: 'BLIZZARD_FREEZE',
+            side: opts.side === 'player' ? 'player' : opts.side === 'BOTH' ? 'BOTH' : 'ai',
+          });
           break;
       }
     };
@@ -1232,28 +1290,73 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
 
   // --- Per-frame Zero-Allocation Update Loop ---
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const nowMs = performance.now();
+    // A1: Visual-only hit-stop / lethal slow-mo (never touches game logic or input)
+    const dt = Math.min(delta, 0.05) * vfxClock.getTimeScale(nowMs);
+    const reduceFlashes = vfxClock.isReduceFlashes();
 
-    // 1. Strikes (Shockwave + Lingering 3.5s Scar Decal + Crescent Slash + Crowd-Controlled PointLight)
-    const strikes = strikesRef.current;
-    let activeStrikeCount = 0;
-    for (let i = 0; i < MAX_STRIKES; i += 1) {
-      if (strikes[i].active && strikes[i].age < 0.5) activeStrikeCount += 1;
+    // R10: Reset 4 shared light candidates (zero heap allocation)
+    const lightSlots = lightSlotsRef.current;
+    for (let li = 0; li < MAX_SHARED_LIGHTS; li += 1) {
+      lightSlots[li].intensity = 0;
     }
-    const crowdLightScale = computeCrowdOpacityScale(activeStrikeCount);
+    const submitSharedLight = (
+      x: number,
+      y: number,
+      z: number,
+      color: THREE.Color,
+      intensity: number,
+      distance: number,
+    ) => {
+      if (!highFx || intensity <= 0.05) return;
+      const governedIntensity = reduceFlashes ? intensity * 0.55 : intensity;
+      let weakestIdx = 0;
+      let weakestVal = lightSlots[0].intensity;
+      for (let li = 1; li < MAX_SHARED_LIGHTS; li += 1) {
+        if (lightSlots[li].intensity < weakestVal) {
+          weakestVal = lightSlots[li].intensity;
+          weakestIdx = li;
+        }
+      }
+      if (governedIntensity > weakestVal) {
+        const slot = lightSlots[weakestIdx];
+        slot.intensity = governedIntensity;
+        slot.x = x;
+        slot.y = y;
+        slot.z = z;
+        slot.distance = distance;
+        slot.color.copy(color);
+      }
+    };
 
+    // R5: Count total overlapping bright 3D effects to govern shader emissive + alpha
+    const strikes = strikesRef.current;
+    const waves = wavesRef.current;
+    const auras = aurasRef.current;
+    let activeBrightCount = 0;
+    for (let i = 0; i < MAX_STRIKES; i += 1) {
+      if (strikes[i].active && strikes[i].age < strikes[i].strikeDuration) activeBrightCount += 1;
+    }
+    for (let i = 0; i < MAX_WAVES; i += 1) {
+      if (waves[i].active) activeBrightCount += 1;
+    }
+    for (let i = 0; i < MAX_AURAS; i += 1) {
+      if (auras[i].active) activeBrightCount += 1;
+    }
+    const crowdScale = computeCrowdOpacityScale(activeBrightCount);
+    const shaderIntensity = reduceFlashes ? Math.min(0.72, crowdScale) : crowdScale;
+
+    // 1. Strikes (Shockwave + Capped Scar Decal + Crescent Slash + Shared PointLight)
     for (let i = 0; i < MAX_STRIKES; i += 1) {
       const slot = strikes[i];
       const shockMesh = shockMeshRefs.current[i];
       const decalMesh = decalMeshRefs.current[i];
       const slashMesh = slashMeshRefs.current[i];
-      const light = strikeLightRefs.current[i];
 
       if (!slot.active) {
         if (shockMesh) shockMesh.visible = false;
         if (decalMesh) decalMesh.visible = false;
         if (slashMesh) slashMesh.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1263,7 +1366,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         if (shockMesh) shockMesh.visible = false;
         if (decalMesh) decalMesh.visible = false;
         if (slashMesh) slashMesh.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1276,6 +1378,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           shockMesh.position.set(slot.x, ARENA_SURFACE_Y + 0.025, slot.z);
           shockMesh.scale.setScalar(slot.scale);
           resources.shockMats[i].uniforms.uProgress.value = strikeP;
+          resources.shockMats[i].uniforms.uIntensity.value = shaderIntensity;
         }
       }
 
@@ -1289,8 +1392,8 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         }
       }
 
-      // Emit subtle rising embers / frost wisps from lingering 3.5s heavy battlefield scars
-      if (highFx && slot.decalDuration >= 3.0 && slot.age > 0.35 && slot.age < 2.4) {
+      // Emit subtle rising embers / frost wisps from lingering 1.4s heavy battlefield scars
+      if (highFx && slot.decalDuration >= 1.3 && slot.age > 0.25 && slot.age < 1.05) {
         slot.scarWispAcc += dt;
         if (slot.scarWispAcc >= 0.22) {
           slot.scarWispAcc = 0;
@@ -1299,7 +1402,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           const mt = motesRef.current[mIdx];
           mt.active = true;
           mt.age = 0;
-          mt.life = 0.75 + Math.random() * 0.4;
+          mt.life = 0.55 + Math.random() * 0.3;
           mt.cx = slot.x + (Math.random() - 0.5) * 0.75;
           mt.cz = slot.z + (Math.random() - 0.5) * 0.75;
           mt.y = ARENA_SURFACE_Y + 0.06;
@@ -1320,14 +1423,20 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           slashMesh.rotation.set(0.32, slot.yaw + Math.PI * 0.15, -0.24);
           slashMesh.scale.setScalar(slot.scale * 0.95);
           resources.slashMats[i].uniforms.uProgress.value = Math.min(1, strikeP / 0.92);
+          resources.slashMats[i].uniforms.uIntensity.value = shaderIntensity;
         }
       }
 
-      if (light) {
-        const flashP = Math.min(1, slot.age / 0.42);
-        light.position.set(slot.x, ARENA_SURFACE_Y + 0.85, slot.z);
-        light.color.copy(slot.midColor);
-        light.intensity = flashP < 1 ? Math.pow(1 - flashP, 2.0) * 6.8 * slot.lightBoost * crowdLightScale : 0;
+      const flashP = Math.min(1, slot.age / 0.42);
+      if (flashP < 1) {
+        submitSharedLight(
+          slot.x,
+          ARENA_SURFACE_Y + 0.85,
+          slot.z,
+          slot.midColor,
+          Math.pow(1 - flashP, 2.0) * 6.8 * slot.lightBoost * crowdScale,
+          4.8,
+        );
       }
     }
 
@@ -1336,11 +1445,9 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
     for (let i = 0; i < MAX_PROJECTILES; i += 1) {
       const p = projectiles[i];
       const grp = projGroupRefs.current[i];
-      const light = projLightRefs.current[i];
 
       if (!p.active) {
         if (grp) grp.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1362,11 +1469,14 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         grp.rotation.z += p.age * 10;
       }
 
-      if (light) {
-        light.position.set(x, ARENA_SURFACE_Y + 0.72, z);
-        light.color.copy(p.midColor);
-        light.intensity = 4.6 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
-      }
+      submitSharedLight(
+        x,
+        ARENA_SURFACE_Y + 0.72,
+        z,
+        p.midColor,
+        4.6 * Math.sin(Math.min(1, t * 1.1) * Math.PI) * crowdScale,
+        4.2,
+      );
 
       // Emit continuous trail sparks
       p.trailAcc += dt;
@@ -1392,15 +1502,14 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       if (t >= 1) {
         p.active = false;
         if (grp) grp.visible = false;
-        if (light) light.intensity = 0;
-        // Arrival ground ripple without crescent slash
+        // Arrival ground ripple without crescent slash (capped 0.85s)
         const sIdx = nextStrikeRef.current;
         nextStrikeRef.current = (sIdx + 1) % MAX_STRIKES;
         const sSlot = strikesRef.current[sIdx];
         sSlot.active = true;
         sSlot.age = 0;
-        sSlot.strikeDuration = 0.46;
-        sSlot.decalDuration = 1.2;
+        sSlot.strikeDuration = 0.44;
+        sSlot.decalDuration = 0.85;
         sSlot.x = p.toX;
         sSlot.z = p.toZ;
         sSlot.yaw = Math.random() * Math.PI * 2;
@@ -1411,6 +1520,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
 
         resources.shockMats[sIdx].uniforms.uProgress.value = 0;
         resources.shockMats[sIdx].uniforms.uHeavy.value = 0;
+        resources.shockMats[sIdx].uniforms.uIntensity.value = shaderIntensity;
         resources.shockMats[sIdx].uniforms.uCoreColor.value.set(p.palette.core);
         resources.shockMats[sIdx].uniforms.uOuterColor.value.set(p.palette.outer);
 
@@ -1428,12 +1538,10 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       const b = bolts[i];
       const line = boltLineRefs.current[i];
       const haloLine = boltHaloLineRefs.current[i];
-      const light = boltLightRefs.current[i];
 
       if (!b.active) {
         if (line) line.visible = false;
         if (haloLine) haloLine.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1442,7 +1550,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         b.active = false;
         if (line) line.visible = false;
         if (haloLine) haloLine.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1471,31 +1578,24 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       const env = Math.pow(1 - p, 1.35) * flicker;
       if (line) {
         line.visible = true;
-        resources.boltMats[i].opacity = Math.min(1, env * 1.15);
+        resources.boltMats[i].opacity = Math.min(1, env * 1.15 * shaderIntensity);
       }
       if (haloLine) {
         haloLine.visible = true;
         haloLine.position.set(0.035, 0.04, 0.02);
         resources.boltHaloMats[i].color.copy(b.coreColor).multiplyScalar(1.65);
-        resources.boltHaloMats[i].opacity = Math.min(0.75, env * 0.72);
+        resources.boltHaloMats[i].opacity = Math.min(0.75, env * 0.72 * shaderIntensity);
       }
-      if (light) {
-        light.position.set(b.toX, ARENA_SURFACE_Y + 0.95, b.toZ);
-        light.color.copy(b.coreColor);
-        light.intensity = env * 8.2 * crowdLightScale;
-      }
+      submitSharedLight(b.toX, ARENA_SURFACE_Y + 0.95, b.toZ, b.coreColor, env * 8.2 * crowdScale, 5.4);
     }
 
     // 4. Sweeping 3D AoE Waves
-    const waves = wavesRef.current;
     for (let i = 0; i < MAX_WAVES; i += 1) {
       const w = waves[i];
       const mesh = waveMeshRefs.current[i];
-      const light = waveLightRefs.current[i];
 
       if (!w.active) {
         if (mesh) mesh.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1503,7 +1603,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
       if (w.age >= w.duration) {
         w.active = false;
         if (mesh) mesh.visible = false;
-        if (light) light.intensity = 0;
         continue;
       }
 
@@ -1513,15 +1612,12 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         mesh.position.set(w.centerX, ARENA_SURFACE_Y + 0.04, w.centerZ);
         mesh.scale.set(w.width, w.depth, 1);
         resources.waveMats[i].uniforms.uProgress.value = p;
+        resources.waveMats[i].uniforms.uIntensity.value = shaderIntensity;
       }
 
       const headNorm = 1 - Math.pow(1 - p, 1.85);
       const zSweep = w.centerZ + (headNorm - 0.5) * w.depth * w.directionZ;
-      if (light) {
-        light.position.set(w.centerX, ARENA_SURFACE_Y + 1.25, zSweep);
-        light.color.copy(w.midColor);
-        light.intensity = Math.sin(p * Math.PI) * 7.5;
-      }
+      submitSharedLight(w.centerX, ARENA_SURFACE_Y + 1.25, zSweep, w.midColor, Math.sin(p * Math.PI) * 7.5 * crowdScale, 7.0);
 
       // Spawn sparks along the advancing wavefront
       w.sparkAcc += dt;
@@ -1549,7 +1645,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
     }
 
     // 5. Creature Fate & Support Auras (Ring + Pillar + Shield Dome)
-    const auras = aurasRef.current;
     for (let i = 0; i < MAX_AURAS; i += 1) {
       const a = auras[i];
       const ring = auraRingRefs.current[i];
@@ -1578,6 +1673,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
         ring.position.set(a.x, ARENA_SURFACE_Y + 0.03, a.z);
         ring.scale.setScalar(a.ringScale);
         resources.auraRingMats[i].uniforms.uProgress.value = p;
+        resources.auraRingMats[i].uniforms.uIntensity.value = shaderIntensity;
       }
 
       if (pillar) {
@@ -1588,6 +1684,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           pillar.position.set(a.x, ARENA_SURFACE_Y + h * 0.5, a.z);
           pillar.scale.set(a.ringScale * 0.88, h, a.ringScale * 0.88);
           resources.pillarMats[i].uniforms.uProgress.value = p;
+          resources.pillarMats[i].uniforms.uIntensity.value = shaderIntensity;
         }
       }
 
@@ -1599,6 +1696,24 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           dome.scale.setScalar(a.ringScale * pop);
           dome.rotation.y = a.age * 1.25;
           resources.domeMats[i].uniforms.uProgress.value = p;
+          resources.domeMats[i].uniforms.uIntensity.value = shaderIntensity;
+        }
+      }
+    }
+
+    // Apply top-4 shared dynamic pointLights
+    if (highFx) {
+      for (let li = 0; li < MAX_SHARED_LIGHTS; li += 1) {
+        const light = sharedLightRefs.current[li];
+        if (!light) continue;
+        const req = lightSlots[li];
+        if (req.intensity > 0.05) {
+          light.position.set(req.x, req.y, req.z);
+          light.color.copy(req.color);
+          light.distance = req.distance;
+          light.intensity = req.intensity;
+        } else {
+          light.intensity = 0;
         }
       }
     }
@@ -1753,7 +1868,19 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
 
   return (
     <group name="arena-combat-vfx-3d">
-      {/* Pool 1: Strike Shockwaves, Decals, Slashes & Impact Lights */}
+      {/* R10: 4 Shared Dynamic Combat PointLights (replaces 19 per-slot lights) */}
+      {highFx &&
+        Array.from({ length: MAX_SHARED_LIGHTS }, (_, li) => (
+          <pointLight
+            key={`combat-vfx-shared-light-${li}`}
+            ref={(el) => { sharedLightRefs.current[li] = el; }}
+            intensity={0}
+            distance={5.0}
+            decay={2}
+          />
+        ))}
+
+      {/* Pool 1: Strike Shockwaves, Decals & Slashes */}
       {Array.from({ length: MAX_STRIKES }, (_, i) => (
         <React.Fragment key={`combat-vfx-slot-${i}`}>
           <mesh
@@ -1779,14 +1906,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
             visible={false}
             renderOrder={14}
           />
-          {highFx && (
-            <pointLight
-              ref={(el) => { strikeLightRefs.current[i] = el; }}
-              intensity={0}
-              distance={4.8}
-              decay={2}
-            />
-          )}
         </React.Fragment>
       ))}
 
@@ -1807,14 +1926,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
               renderOrder={15}
             />
           </group>
-          {highFx && (
-            <pointLight
-              ref={(el) => { projLightRefs.current[i] = el; }}
-              intensity={0}
-              distance={4.2}
-              decay={2}
-            />
-          )}
         </React.Fragment>
       ))}
 
@@ -1837,14 +1948,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
             frustumCulled={false}
             renderOrder={16}
           />
-          {highFx && (
-            <pointLight
-              ref={(el) => { boltLightRefs.current[i] = el; }}
-              intensity={0}
-              distance={5.4}
-              decay={2}
-            />
-          )}
         </React.Fragment>
       ))}
 
@@ -1859,14 +1962,6 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
             visible={false}
             renderOrder={13}
           />
-          {highFx && (
-            <pointLight
-              ref={(el) => { waveLightRefs.current[i] = el; }}
-              intensity={0}
-              distance={7.0}
-              decay={2}
-            />
-          )}
         </React.Fragment>
       ))}
 

@@ -107,6 +107,7 @@ import {
   reactToHeroHit,
   resolveCardVfxElement,
   vfxBus,
+  vfxClock,
 } from '@/vfx';
 import { LEDGER_ID, LEDGER_ARMOR_MS, ledgerResolvedEvents } from '@/vfx/sevenCities';
 import { TIME_DUEL_ID,TIME_DUEL_IMPACT_MS } from '@/vfx/timeDuel';
@@ -123,7 +124,7 @@ import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
 import { PURPLE_BLACK_HOLE_EXILE_VISUAL_MS } from '@/vfx/purpleBlackHole';
 import { PURPLE_BLACK_HOLE } from '@/vfx/purpleManorCinematics';
 import { GRAY_CLAW_ID, planGrayClawImpact } from '@/vfx/grayTimeSpellFx';
-import type { FxQuality, Point, VfxElement } from '@/vfx';
+import type { FxQuality, Point, VfxElement, VfxPreset } from '@/vfx';
 
 export type ActionLogKind =
   | 'turn'
@@ -220,6 +221,9 @@ export interface EmoteBanner {
 }
 
 const FX_QUALITY_STORAGE_KEY = 'arcane-tcg-fx-quality';
+const VFX_PRESET_STORAGE_KEY = 'arcane-tcg-vfx-preset';
+const REDUCE_FLASHES_STORAGE_KEY = 'arcane-tcg-reduce-flashes';
+const REDUCE_SHAKE_STORAGE_KEY = 'arcane-tcg-reduce-shake';
 
 function loadFxQuality(): FxQuality {
   try {
@@ -240,6 +244,40 @@ function saveFxQuality(preference: FxQuality): void {
   }
 }
 
+function loadVfxPreset(): VfxPreset {
+  try {
+    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(VFX_PRESET_STORAGE_KEY);
+    if (raw === 'minimal' || raw === 'balanced' || raw === 'cinematic') return raw;
+  } catch {
+    // Fallback to balanced
+  }
+  return 'balanced';
+}
+
+function saveVfxPreset(preset: VfxPreset): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(VFX_PRESET_STORAGE_KEY, preset);
+  } catch {
+    // Session only
+  }
+}
+
+function loadBoolPref(key: string): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveBoolPref(key: string, val: boolean): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.setItem(key, val ? '1' : '0');
+  } catch {
+    // Session only
+  }
+}
+
 export interface GameSettings {
   muted: boolean;
   bgmMuted: boolean;
@@ -252,6 +290,9 @@ export interface GameSettings {
   playerDeckId: string;
   aiDeckId: string;
   fxQuality: FxQuality;
+  vfxPreset: VfxPreset;
+  reduceFlashes: boolean;
+  reduceShake: boolean;
   autoPickPrimaryMana: boolean;
 }
 
@@ -363,6 +404,7 @@ export interface GameStoreState {
   buffedMinionIds: string[];
   burnedCardAlert: { playerId: PlayerId; cardId: string; id: string } | null;
   aoePulseSide: PlayerId | 'ALL_ENEMIES' | null;
+  lethalClimaxPending: boolean;
   opponentRevealCard: OpponentRevealState | null;
   turnBanner: TurnBannerState | null;
   actionLog: ActionLogEntry[];
@@ -2240,6 +2282,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     opponentRevealPinned = false;
     opponentRevealExpired = false;
     clearAllPendingTimers();
+    vfxClock.reset();
     vfxBus.emit({ type: 'CLEAR_ALL' });
     set({
       isAnimating: false,
@@ -2250,6 +2293,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       buffedMinionIds: [],
       burnedCardAlert: null,
       aoePulseSide: null,
+      lethalClimaxPending: false,
       opponentRevealCard: null,
       turnBanner: null,
       xPicker: null,
@@ -2352,6 +2396,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       buffedMinionIds: [],
       burnedCardAlert: null,
       aoePulseSide: null,
+      lethalClimaxPending: false,
       opponentRevealCard: null,
       turnBanner: null,
       hoveredCard: pruneHoveredCard(state.hoveredCard, finalState),
@@ -2394,6 +2439,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const {armor}=ledgerResolvedEvents(cast,events);
       armor.forEach((mark,i)=>ledgerArmor.set(mark.id,i===0 && armor.length===2 &&
         events[events.findIndex(e=>e.id===mark.id)+1]?.id===armor[1].id));
+    }
+
+    // Detect AoE Freeze (>= 3 minions frozen in one action) -> upgrade to unified 4-Stage Full-Board Blizzard Freeze!
+    const batchFreezeEvents = events.filter(
+      (e): e is Extract<GameEvent, { type: 'STATUS_APPLIED' }> =>
+        e.type === 'STATUS_APPLIED' && e.status === 'freeze' && e.target.kind === 'MINION',
+    );
+    const batchFreezeEventIds = new Set<string>();
+    const batchFreezeTargetIds: string[] = [];
+    let blizzardSide: PlayerId | 'BOTH' = 'ai';
+    let blizzardEmitted = false;
+    if (batchFreezeEvents.length >= 3) {
+      let hitsAi = false;
+      let hitsPlayer = false;
+      for (const fe of batchFreezeEvents) {
+        batchFreezeEventIds.add(fe.id);
+        if (fe.target.kind === 'MINION') {
+          batchFreezeTargetIds.push(fe.target.instanceId);
+          const m =
+            findMinionOnAnyBoard(beforeState, fe.target.instanceId) ??
+            findMinionOnAnyBoard(finalState, fe.target.instanceId);
+          if (m?.ownerId === 'ai') hitsAi = true;
+          else if (m?.ownerId === 'player') hitsPlayer = true;
+        }
+      }
+      blizzardSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
     }
 
     try {
@@ -2543,6 +2614,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'CARD_PLAYED': {
+            // A5: Subtle mana-spend wisps from mana tray to played card/board (<= 300ms, 2D only)
+            if (event.manaSpent > 0) {
+              const playedDef = findCardDef(event.cardId);
+              const manaColor: ManaColor =
+                playedDef && playedDef.color !== 'COLORLESS' && playedDef.color !== 'MULTI'
+                  ? playedDef.color
+                  : prevVisualState.players[event.playerId].hero.color;
+              const manaOrigin = getLandCenter(manaColor, event.playerId);
+              const dest = getBoardSideCenter(event.playerId);
+              if (manaOrigin && dest) {
+                vfxBus.emit({
+                  type: 'MANA_SPEND',
+                  from: manaOrigin,
+                  to: dest,
+                  color: manaColor,
+                });
+              }
+            }
             if (event.playerId === 'ai') {
               const revealId = event.id;
               opponentRevealExpired = false;
@@ -2580,7 +2669,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   getSlotCenter(event.playerId, event.slotIndex, 'CREATURE') ??
                   getBoardSideCenter(event.playerId);
                 if (pos) {
-                  vfxBus.emit({ type: 'BUFF_RING', at: pos, element });
+                  vfxBus.emit({ type: 'BUFF_RING', at: pos, element, isLegendary: true });
                   vfxBus.emit({
                     type: 'IMPACT_BURST',
                     at: pos,
@@ -2816,6 +2905,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               const targetSide = isFriendlyBuffAoe
                 ? event.playerId
                 : getOpponentId(event.playerId);
+              const hasAtmosphere = event.cardId === 'flame_sweep';
               const origin =
                 casterCenter ??
                 getBoardSideCenter(event.playerId) ?? {
@@ -2827,33 +2917,53 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 origin,
                 side: targetSide,
                 element: spellElement,
+                hasAtmosphere,
               });
-              for (const boardMinion of prevVisualState.players[targetSide].board) {
-                if (!boardMinion) continue;
-                const mCenter = getTargetCenter({
-                  kind: 'MINION',
-                  instanceId: boardMinion.instanceId,
-                });
-                if (mCenter) {
-                  vfxBus.emit({
-                    type: isFriendlyBuffAoe ? 'BUFF_RING' : 'IMPACT_BURST',
-                    at: mCenter,
-                    element: spellElement,
-                    ...(isFriendlyBuffAoe ? {} : { intensity: 'medium' as const }),
+              // R4: Only emit per-minion BUFF_RING here for friendly AoE buffs; hostile AoEs emit IMPACT_BURST on DAMAGE_DEALT (eliminates double AoE impact bursts)
+              if (isFriendlyBuffAoe) {
+                for (const boardMinion of prevVisualState.players[targetSide].board) {
+                  if (!boardMinion) continue;
+                  const mCenter = getTargetCenter({
+                    kind: 'MINION',
+                    instanceId: boardMinion.instanceId,
                   });
+                  if (mCenter) {
+                    vfxBus.emit({
+                      type: 'BUFF_RING',
+                      at: mCenter,
+                      element: spellElement,
+                    });
+                  }
                 }
               }
-              const pulseSeq = ++aoePulseSeq;
-              set({ aoePulseSide: targetSide });
-              scheduleTimeout(
-                () => {
-                  if (aoePulseSeq === pulseSeq) {
-                    set({ aoePulseSide: null });
-                  }
-                },
-                420,
-                sessionId
-              );
+              // R4: Skip redundant DOM aoePulseSide gradient when AtmosphereFx already paints the full-lane sweep
+              if (!hasAtmosphere) {
+                const pulseSeq = ++aoePulseSeq;
+                set({ aoePulseSide: targetSide });
+                scheduleTimeout(
+                  () => {
+                    if (aoePulseSeq === pulseSeq) {
+                      set({ aoePulseSide: null });
+                    }
+                  },
+                  420,
+                  sessionId
+                );
+              }
+            } else {
+              // A6: Non-showcase, non-targeted spell origin glint (250ms)
+              const handEl =
+                typeof document !== 'undefined'
+                  ? document.querySelector(event.playerId === 'player' ? '[data-player-hand]' : '[data-opponent-hand]')
+                  : null;
+              const handRect = handEl?.getBoundingClientRect();
+              const origin =
+                handRect && handRect.width > 0 && handRect.height > 0
+                  ? { x: handRect.left + handRect.width * 0.5, y: handRect.top + handRect.height * 0.35 }
+                  : casterCenter ?? getBoardSideCenter(event.playerId);
+              if (origin) {
+                vfxBus.emit({ type: 'SPELL_ORIGIN', at: origin, element: spellElement });
+              }
             }
             break;
           }
@@ -2895,23 +3005,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 640,
                   y: event.playerId === 'player' ? 460 : 280,
                 };
+              // R4: AtmosphereFx handles 'inferno' lane sweep; pass hasAtmosphere=true and skip redundant DOM pulse
               vfxBus.emit({
                 type: 'AOE_WAVE',
                 origin,
                 side: 'ALL_ENEMIES',
                 element: 'fire',
+                hasAtmosphere: true,
               });
-              const pulseSeq = ++aoePulseSeq;
-              set({ aoePulseSide: 'ALL_ENEMIES' });
-              scheduleTimeout(
-                () => {
-                  if (aoePulseSeq === pulseSeq) {
-                    set({ aoePulseSide: null });
-                  }
-                },
-                450,
-                sessionId
-              );
             } else if (event.cardId === 'leviathan_tempest') {
               const targetSide = getOpponentId(event.playerId);
               const origin =
@@ -2920,23 +3021,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 640,
                   y: event.playerId === 'player' ? 460 : 280,
                 };
+              // R4: AtmosphereFx handles 'frost' lane sweep; pass hasAtmosphere=true and skip redundant DOM pulse
               vfxBus.emit({
                 type: 'AOE_WAVE',
                 origin,
                 side: targetSide,
                 element: 'frost',
+                hasAtmosphere: true,
               });
-              const pulseSeq = ++aoePulseSeq;
-              set({ aoePulseSide: targetSide });
-              scheduleTimeout(
-                () => {
-                  if (aoePulseSeq === pulseSeq) {
-                    set({ aoePulseSide: null });
-                  }
-                },
-                420,
-                sessionId
-              );
             }
             break;
           }
@@ -3016,8 +3108,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (event.target.kind === 'MINION') {
               reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
             }
-            if (event.target.kind === 'HERO' && intensity === 'heavy') {
-              reactToHeroHit(event.target);
+            if (event.target.kind === 'HERO') {
+              // A3 + A2: Tactile hero recoil + crimson rim + trauma shake scaled by damage
+              reactToHeroHit(event.target, event.amount);
+              vfxClock.addBoardTrauma(
+                event.amount >= 5 ? 0.44 : event.amount >= 3 ? 0.24 : 0.14,
+              );
+            }
+            // A1 + A2: Visual-only micro hit-stop (70ms) and trauma shake on heavy hits (damage >= 5)
+            if (event.amount >= 5) {
+              vfxClock.triggerHitStop(70, 0.05);
+              if (event.target.kind !== 'HERO') {
+                vfxClock.addBoardTrauma(0.32);
+              }
             }
             pushFloatingIndicator({
               id: `dmg_${event.id}`, target: event.target, amount: event.amount, kind: 'damage',
@@ -3041,6 +3144,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 type: 'HEAL_MOTES',
                 at: healAt,
                 count: Math.min(18, Math.max(8, event.amount * 3)),
+                amount: event.amount,
               });
             }
             pushFloatingIndicator(
@@ -3076,6 +3180,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'STATUS_APPLIED': {
+            if (event.status === 'freeze' && batchFreezeEventIds.has(event.id)) {
+              if (!blizzardEmitted) {
+                blizzardEmitted = true;
+                sfx.play('freeze');
+                vfxBus.emit({
+                  type: 'BLIZZARD_FREEZE',
+                  side: blizzardSide,
+                  targetIds: batchFreezeTargetIds,
+                });
+                vfxClock.addBoardTrauma(0.28);
+              }
+              break;
+            }
             sfx.play(
               event.status === 'poison'
                 ? 'poison'
@@ -3087,10 +3204,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             );
             const statusAt = getTargetCenter(event.target);
             if (statusAt) {
+              const statusSourceAt =
+                (event.sourceInstanceId
+                  ? getTargetCenter({ kind: 'MINION', instanceId: event.sourceInstanceId })
+                  : null) ??
+                getTargetCenter({ kind: 'HERO', playerId: event.sourcePlayerId }) ??
+                undefined;
               vfxBus.emit({
                 type: 'STATUS_PROC',
                 at: statusAt,
                 status: event.status,
+                sourceAt: statusSourceAt,
+                targetId: event.target.kind === 'MINION' ? event.target.instanceId : undefined,
               });
             }
             break;
@@ -3165,8 +3290,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             sfx.play('buff');
             const targetId = event.targetInstanceId;
             const buffAt = getTargetCenter({ kind: 'MINION', instanceId: targetId });
+            const buffAmount = Math.max(0, event.attackDelta ?? 0) + Math.max(0, event.healthDelta ?? 0);
             if (buffAt) {
-              vfxBus.emit({ type: 'BUFF_RING', at: buffAt, element: 'gold' });
+              vfxBus.emit({ type: 'BUFF_RING', at: buffAt, element: 'gold', amount: buffAmount });
             }
             const buffSeq = (buffedMinionSeq.get(targetId) ?? 0) + 1;
             buffedMinionSeq.set(targetId, buffSeq);
@@ -3197,10 +3323,41 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 element: resolveCardVfxElement(event.cardId),
               });
             }
+            // A1 + A2: Subtle impact weight on creature destruction
+            vfxClock.triggerHitStop(55, 0.08);
+            vfxClock.addBoardTrauma(0.2);
             break;
           }
-          case 'GAME_OVER':
+          case 'GAME_OVER': {
             sfx.play(event.winner === 'PLAYER_WIN' ? 'victory' : 'defeat');
+            const prefs = get().settings;
+            const reduced =
+              typeof window !== 'undefined' &&
+              Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+            const runClimax =
+              !get().pveActiveNpcId &&
+              prefs.vfxPreset !== 'minimal' &&
+              !reduced &&
+              typeof document !== 'undefined';
+            if (runClimax) {
+              const loserSide: PlayerId = event.winner === 'PLAYER_WIN' ? 'ai' : 'player';
+              const heroAt =
+                getTargetCenter({ kind: 'HERO', playerId: loserSide }) ??
+                getBoardSideCenter(loserSide);
+              if (heroAt) {
+                vfxClock.triggerSlowMo(600, 0.4);
+                vfxClock.addBoardTrauma(0.5);
+                vfxBus.emit({ type: 'LETHAL_CLIMAX', at: heroAt, winner: event.winner });
+                set({ lethalClimaxPending: true });
+                scheduleTimeout(
+                  () => {
+                    set({ lethalClimaxPending: false });
+                  },
+                  950,
+                  sessionId,
+                );
+              }
+            }
             if (get().gameMode === 'BOT' && !get().pveActiveNpcId) {
               triggerEmote('ai', 'Good Game!', sessionId, false);
             } else if (get().gameMode === 'ONLINE' && authHooks?.onOnlineMatchEnded) {
@@ -3209,6 +3366,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               }, 800);
             }
             break;
+          }
           default:
             break;
         }
@@ -3907,6 +4065,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
   wireOnlineListeners();
 
+  const initialVfxPreset = loadVfxPreset();
+  const initialReduceFlashes = loadBoolPref(REDUCE_FLASHES_STORAGE_KEY);
+  const initialReduceShake = loadBoolPref(REDUCE_SHAKE_STORAGE_KEY);
+  vfxClock.setPreferences({
+    preset: initialVfxPreset,
+    reduceFlashes: initialReduceFlashes,
+    reduceShake: initialReduceShake,
+  });
+
   return {
     screen: 'LOBBY',
     pveProgress: loadLocalPveProgress(),
@@ -3946,6 +4113,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     buffedMinionIds: [],
     burnedCardAlert: null,
     aoePulseSide: null,
+    lethalClimaxPending: false,
     opponentRevealCard: null,
     turnBanner: null,
     actionLog: [],
@@ -3970,6 +4138,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       playerDeckId: 'red_deck',
       aiDeckId: 'random',
       fxQuality: loadFxQuality(),
+      vfxPreset: initialVfxPreset,
+      reduceFlashes: initialReduceFlashes,
+      reduceShake: initialReduceShake,
       autoPickPrimaryMana: false,
     },
     customDecks: loadCustomDecks(),
@@ -4282,6 +4453,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         const nextSettings = { ...state.settings, ...synced };
         if (partial.fxQuality !== undefined) saveFxQuality(partial.fxQuality);
+        if (partial.vfxPreset !== undefined) saveVfxPreset(partial.vfxPreset);
+        if (partial.reduceFlashes !== undefined) {
+          saveBoolPref(REDUCE_FLASHES_STORAGE_KEY, partial.reduceFlashes);
+        }
+        if (partial.reduceShake !== undefined) {
+          saveBoolPref(REDUCE_SHAKE_STORAGE_KEY, partial.reduceShake);
+        }
+        if (
+          partial.vfxPreset !== undefined ||
+          partial.reduceFlashes !== undefined ||
+          partial.reduceShake !== undefined
+        ) {
+          vfxClock.setPreferences({
+            preset: nextSettings.vfxPreset,
+            reduceFlashes: nextSettings.reduceFlashes,
+            reduceShake: nextSettings.reduceShake,
+          });
+        }
         if (
           partial.muted !== undefined ||
           partial.bgmMuted !== undefined ||

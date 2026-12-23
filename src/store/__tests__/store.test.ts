@@ -137,6 +137,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       playerColor: 'RED',
       aiColor: 'BLUE',
       fxQuality: 'high',
+      vfxPreset: 'balanced',
+      reduceFlashes: false,
+      reduceShake: false,
       autoPickPrimaryMana: false,
     });
   });
@@ -325,6 +328,9 @@ describe('Zustand MTG v2 GameStore Integration', () => {
       playerDeckId: 'green_deck',
       aiDeckId: 'white_deck',
       fxQuality: 'high',
+      vfxPreset: 'balanced',
+      reduceFlashes: false,
+      reduceShake: false,
       autoPickPrimaryMana: false,
     });
 

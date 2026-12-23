@@ -51,6 +51,8 @@ import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
 import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { AudioControlsPopover } from './AudioControlsPopover';
+import { VfxControlsPopover } from './VfxControlsPopover';
+import { vfxClock } from '@/vfx/vfxClock';
 import { sfx } from '@/audio/sfx';
 import { ChessClockBar } from './ChessClockBar';
 import { GraveyardResourceBar } from './GraveyardResourceBar';
@@ -94,6 +96,7 @@ export const GameBoard: React.FC = () => {
   const fieldCue = useGameStore((s) => s.activeEvent?.type === 'FIELD_PLAYED' ? s.activeEvent : null);
   const gameState = useGameStore((s) => s.gameState);
   const isAnimating = useGameStore((s) => s.isAnimating);
+  const lethalClimaxPending = useGameStore((s) => s.lethalClimaxPending);
   const attackingMinionId = useGameStore((s) => s.attackingMinionId);
   const interaction = useGameStore((s) => s.interaction);
   const xPicker = useGameStore((s) => s.xPicker);
@@ -150,7 +153,19 @@ export const GameBoard: React.FC = () => {
   const lastDragEndRef = useRef(0);
   const arenaStageRef = useRef<HTMLDivElement>(null);
   const arenaFrameRef = useRef<HTMLDivElement>(null);
+  const shakeStageRef = useRef<HTMLDivElement>(null);
   const prevDraggingRef = useRef(false);
+
+  // A2: Trauma-based board container shake (zero React re-renders, strictly resets to rest)
+  useEffect(() => {
+    const el = shakeStageRef.current;
+    return vfxClock.subscribeShake(({ x, y }) => {
+      const target = shakeStageRef.current ?? el;
+      if (!target) return;
+      target.style.translate =
+        x === 0 && y === 0 ? '' : `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+    });
+  }, []);
   const [arenaAnchors, setArenaAnchors] = useState<ArenaProjectedAnchors | null>(null);
   const enable3DCards = !isMobilePortrait && settings.fxQuality !== 'low';
   const is3DHybridActive = enable3DCards && arenaAnchors !== null;
@@ -570,6 +585,7 @@ export const GameBoard: React.FC = () => {
         className="pointer-events-none fixed inset-x-0 bottom-0 z-[5] h-28 bg-gradient-to-t from-slate-950/55 via-slate-950/22 to-transparent"
       />
       <div
+        ref={shakeStageRef}
         className={`phone-match-layout relative z-10 flex-1 min-h-0 w-full flex flex-col justify-between ${
           isCompactLandscape
             ? 'px-1.5 py-0'
@@ -713,22 +729,14 @@ export const GameBoard: React.FC = () => {
           {isMobilePortrait && (
             <div className="phone-hud-tools flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
               <ActionLog embedded />
-              <button
-                type="button"
-                onClick={() =>
-                  updateSettings({
-                    fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
-                  })
-                }
-                aria-label={t(`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`, `FX Quality: ${settings.fxQuality === 'high' ? 'High' : 'Low'}`)}
-                className={`arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl border text-xs font-bold ${
+              <VfxControlsPopover
+                compact
+                buttonClassName={`arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl border text-xs font-bold ${
                   settings.fxQuality === 'high'
                     ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200'
                     : 'bg-tavern-wood/90 border-tavern-gold/40 text-tavern-parchment/75'
                 }`}
-              >
-                <Sparkles className="w-4 h-4" />
-              </button>
+              />
               <AudioControlsPopover buttonClassName="arena-hud-button min-w-[40px] min-h-[44px] flex items-center justify-center rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 text-tavern-gold-bright" />
               <button
                 type="button"
@@ -794,28 +802,15 @@ export const GameBoard: React.FC = () => {
         {!isMobilePortrait && (
           <div className="phone-hud-tools flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             {isMobileLandscape && <ActionLog embedded />}
-            <button
-              type="button"
-              onClick={() =>
-                updateSettings({
-                  fxQuality: settings.fxQuality === 'high' ? 'low' : 'high',
-                })
-              }
-              aria-label={t(`คุณภาพเอฟเฟกต์ ${settings.fxQuality === 'high' ? 'สูง' : 'เบา'}`, `FX Quality: ${settings.fxQuality === 'high' ? 'High' : 'Low'}`)}
-              title={t("สลับคุณภาพเอฟเฟกต์ (FX Quality)")}
-              className={`arena-hud-button flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
+            <VfxControlsPopover
+              buttonClassName={`arena-hud-button flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors ${
                 isCompactLandscape ? 'min-h-[40px]' : ''
               } ${
                 settings.fxQuality === 'high'
                   ? 'bg-indigo-950/80 border-sky-400/60 text-sky-200 hover:border-sky-300'
                   : 'bg-tavern-wood/90 border-tavern-gold/40 text-tavern-parchment/75 hover:border-tavern-gold-bright'
               }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">
-                FX: {settings.fxQuality === 'high' ? t("สูง") : t("เบา")}
-              </span>
-            </button>
+            />
 
             <AudioControlsPopover buttonClassName="arena-hud-button p-2 rounded-xl bg-tavern-wood/90 border border-tavern-gold/40 hover:border-tavern-gold-bright text-tavern-gold-bright" />
 
@@ -1544,7 +1539,7 @@ export const GameBoard: React.FC = () => {
         <DrawHandChoiceModal key={gameState.pendingDrawHandChoice.sourceInstanceId} state={gameState} />
       )}
       {state.phase === 'MULLIGAN' && <MulliganModal gameState={state} />}
-      {state.phase === 'GAME_OVER' && (!pveNpcId || pveSettled) && <GameOverModal gameState={state} />}
+      {state.phase === 'GAME_OVER' && !lethalClimaxPending && (!pveNpcId || pveSettled) && <GameOverModal gameState={state} />}
       </div>
     </div>
   );

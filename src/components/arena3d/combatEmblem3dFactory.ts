@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { StatusKind } from '@/engine/types';
-import type { VfxElement } from '@/vfx/types';
+import type { VfxCommand, VfxElement, VfxPreset } from '@/vfx/types';
 
 export type EmblemKind =
   | 'aegis_shield'
@@ -13,6 +13,37 @@ export type EmblemKind =
   | 'venom_sigil'
   | 'moon_sigil'
   | 'necro_seal';
+
+/**
+ * R2 Gating: 3D foreground emblems are reserved for high-signal moments so
+ * routine +1/+1 buffs or small heals don't quadruple-stack iconography.
+ */
+export function shouldSpawnCombatEmblem(
+  cmd: VfxCommand,
+  preset: VfxPreset = 'balanced',
+): boolean {
+  if (preset === 'minimal') return false;
+  switch (cmd.type) {
+    case 'COLOR_STRIKE':
+      return cmd.damage >= 5;
+    case 'ARMOR_SHIELD':
+      return preset === 'cinematic' ? true : (cmd.amount ?? 1) >= 3;
+    case 'BUFF_RING':
+      return preset === 'cinematic'
+        ? true
+        : Boolean(cmd.isLegendary) || (cmd.amount ?? 0) >= 3;
+    case 'HEAL_MOTES':
+      return preset === 'cinematic' ? true : (cmd.amount ?? 0) >= 3;
+    case 'STATUS_PROC':
+      // Single-target freeze is owned by the 4-Stage Three.js Freeze VFX pipeline (FreezeVfx3D + CardFrostShell3D)
+      if (cmd.status === 'freeze') return false;
+      return preset === 'cinematic';
+    case 'REANIMATE_RISE':
+      return true;
+    default:
+      return false;
+  }
+}
 
 export interface EmblemPalette {
   metal: number;

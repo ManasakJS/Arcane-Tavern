@@ -35,9 +35,15 @@ import { warmGrayTimeSpell } from '@/vfx/grayTimeSpellFx';
 import { effekseerLayerFor, prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '@/store/useGameStore';
-import { getGuardAnchor, ParticleEngine } from '@/vfx';
-import { vfxBus } from '@/vfx';
-import type { FxQuality } from '@/vfx';
+import {
+  clearStatBadges,
+  getGuardAnchor,
+  invalidateVfxRectCache,
+  ParticleEngine,
+  vfxBus,
+  vfxClock,
+} from '@/vfx';
+import type { FxQuality, VfxPreset } from '@/vfx';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
 import { getSlotCenter, getTargetCenter } from '@/vfx/domCoords';
@@ -57,6 +63,7 @@ type SummonFx = {
   instanceId: string; side: PlayerId; slot: number; queuedAt: number;
   summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip; frostScene?:FrostLegendaryClip; edenScene?:string; knightOath?:boolean;
   particles: ReturnType<typeof legendaryParticles>; startedAt?: number; at?: Point;
+  repeatFast?: boolean;
 };
 
 
@@ -65,16 +72,22 @@ export function VfxCanvas() {
   const engineRef = useRef<ParticleEngine | null>(null);
   const wakeRef = useRef<(() => void) | null>(null);
   const fxQuality = useGameStore((s) => s.settings.fxQuality) ?? 'high';
+  const vfxPreset = useGameStore((s) => s.settings.vfxPreset) ?? 'balanced';
+  const reduceFlashes = useGameStore((s) => s.settings.reduceFlashes) ?? false;
+  const reduceShake = useGameStore((s) => s.settings.reduceShake) ?? false;
   const qualityRef = useRef<FxQuality>(fxQuality);
+  const presetRef = useRef<VfxPreset>(vfxPreset);
 
   useEffect(() => {
     qualityRef.current = fxQuality;
+    presetRef.current = vfxPreset;
+    vfxClock.setPreferences({ preset: vfxPreset, reduceFlashes, reduceShake });
     engineRef.current?.setQuality(fxQuality);
     const compact = readViewportMode().isMobile;
     const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     engineRef.current?.setHybrid3d(fxQuality === 'high' && !compact && !reduced);
     wakeRef.current?.();
-  }, [fxQuality]);
+  }, [fxQuality, vfxPreset, reduceFlashes, reduceShake]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -98,6 +111,7 @@ export function VfxCanvas() {
     let viewportH = canvas.clientHeight || window.innerHeight;
 
     const updateViewport = () => {
+      invalidateVfxRectCache();
       const compact = readViewportMode().isMobile;
       engine.setCompactCombat(compact);
       const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -131,10 +145,13 @@ export function VfxCanvas() {
     const spellFx: Array<{ cue: SpellCue; start: number }> = [];
     const stars:Star[]=[];
     const rites:RoyalFx[]=[];
-    const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point}> = [];
+    const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point;resolvedAt?:Point}> = [];
     const ritualSince:Partial<Record<PlayerId,number>>={};
-    const ritualMarks:Array<{side:PlayerId;target:import('@/engine/types').TargetRef;slot?:number;start:number}> = [];
+    const ritualMarks:Array<{side:PlayerId;target:import('@/engine/types').TargetRef;slot?:number;start:number;at?:Point;source?:Point|null}> = [];
     const seenChamberEvents=new Set<string>();
+    // R7: Track legendary cardIds already summoned in the current match so repeat summons play 50% faster
+    const seenLegendaryCardIds = new Set<string>();
+    let trackedMatchId: string | undefined;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const narrativeFxMobile = () => isLedgerMobileDevice(navigator.userAgent,
       Boolean(window.matchMedia?.('(pointer: coarse)').matches), navigator.maxTouchPoints > 0,
@@ -384,11 +401,17 @@ export function VfxCanvas() {
         if (summonFx.length >= 3) summonFx.shift();
         const manorScene=event.cardId===EVANGELINE_HUMAN?'eva-summon-day':event.cardId===EVANGELINE_VAMPIRE?'eva-summon-night':event.cardId===ROTTEN_BLOOD_QUEEN?'queen-summon':undefined;
         if(manorScene&&!reduceMotion?.matches)warmPurpleNative(manorScene,narrativeWantsHD());
+        if (next.gameState?.matchId !== trackedMatchId) {
+          trackedMatchId = next.gameState?.matchId;
+          seenLegendaryCardIds.clear();
+        }
+        const repeatFast = seenLegendaryCardIds.has(event.cardId);
+        seenLegendaryCardIds.add(event.cardId);
         summonFx.push({ instanceId: event.instanceId, side: event.playerId,manorScene,greenScene,frostScene,edenScene,
           knightOath: event.cardId === HEROIC_KNIGHT_ID,
           slot: event.slotIndex ?? event.boardIndex, summon,
           image: reduceMotion?.matches ? undefined : prepareLegendaryImage(summon.url),
-          particles: legendaryParticles(event.id), queuedAt: performance.now() });
+          particles: legendaryParticles(event.id), queuedAt: performance.now(), repeatFast });
         wake();
       }
     });
@@ -410,10 +433,29 @@ export function VfxCanvas() {
 
     let rafId: number | undefined;
     let lastTime = performance.now();
+    let lastAmbientDraw = 0;
     let hadActiveFrame = false;
 
+    const hasCombatWork = () =>
+      crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || rites.length > 0 || stars.length > 0 || midasProps.length > 0 || ritualMarks.length > 0 || shifts.length > 0;
+
     const hasWork = () =>
-      engine.getActiveCount() > 0 || crests.length > 0 || summonFx.length > 0 || spellFx.length > 0 || rites.length > 0 || stars.length > 0 || midasProps.length > 0 || ritualMarks.length > 0 || shifts.length > 0 || engine.isAmbientEnabled();
+      engine.getActiveCount() > 0 || hasCombatWork() || engine.isAmbientEnabled();
+
+    // R7: Click-to-skip active legendary summon cinematic after 250ms grace
+    const onPointerDownSkip = () => {
+      if (summonFx.length === 0) return;
+      const now = performance.now();
+      let skipped = false;
+      for (let i = summonFx.length - 1; i >= 0; i -= 1) {
+        const fx = summonFx[i];
+        if (fx.startedAt !== undefined && now - fx.startedAt >= 250) {
+          summonFx.splice(i, 1);
+          skipped = true;
+        }
+      }
+      if (skipped) wake();
+    };
 
     function wake() {
       if (rafId !== undefined || document.hidden || (!hasWork() && !hadActiveFrame)) return;
@@ -438,9 +480,16 @@ export function VfxCanvas() {
       rafId = undefined;
       if (document.hidden) return;
       const dtSec = Math.min(0.05, Math.max(0, (nowMs - lastTime) / 1000));
-      lastTime = nowMs;
 
       const isActive = hasWork();
+      // R8: In 2D ambient-only fallback mode, throttle redraws to ~30fps to save CPU
+      const ambientOnly = !hasCombatWork() && engine.isAmbientEnabled() && engine.getActiveCount() <= 28;
+      if (isActive && ambientOnly && nowMs - lastAmbientDraw < 33) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      if (ambientOnly) lastAmbientDraw = nowMs;
+      lastTime = nowMs;
 
       if (isActive) {
         engine.step(dtSec, nowMs);
@@ -448,10 +497,14 @@ export function VfxCanvas() {
         engine.render(ctx);
         const compactSpellFx = Math.min(viewportW, viewportH) < 560;
         const particleBudget = newParticleBudget(compactSpellFx || qualityRef.current === 'low');
+        const capNonLegendary = presetRef.current !== 'cinematic';
         for (let i = spellFx.length - 1; i >= 0; i--) {
           const fx = spellFx[i], age = nowMs - fx.start;
           const reduce = Boolean(reduceMotion?.matches);
-          if (age >= spellMotionLifetime(fx.cue, reduce)) spellFx.splice(i, 1);
+          const rawLifetime = spellMotionLifetime(fx.cue, reduce);
+          // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
+          const lifetime = capNonLegendary ? Math.min(1600, rawLifetime) : rawLifetime;
+          if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':
               fx.cue.cinematic==='hydraFeast'&&fx.cue.hydraConsumed?'hydra-feast':undefined;
@@ -471,13 +524,19 @@ export function VfxCanvas() {
           if(reduceMotion?.matches||!drawRoyal(ctx,rites[i],nowMs,scale,compactSpellFx||qualityRef.current==='low'))rites.splice(i,1);
         }
         for(let i=midasProps.length-1;i>=0;i--){
-          const fx=midasProps[i],age=nowMs-fx.start, t=age/2400;
+          const fx=midasProps[i],age=nowMs-fx.start;
+          const maxMidasMs = capNonLegendary ? 1600 : 2400;
+          const t=age/maxMidasMs;
           if (fx.edenClip) {
-            if(reduceMotion?.matches||age>=edenLegendaryDuration(fx.edenClip,0)){midasProps.splice(i,1);continue;}
+            const dur = capNonLegendary ? Math.min(1600, edenLegendaryDuration(fx.edenClip,0)) : edenLegendaryDuration(fx.edenClip,0);
+            if(reduceMotion?.matches||age>=dur){midasProps.splice(i,1);continue;}
             const fallback={x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
-            const at=fx.at??((fx.id===EDEN_GARDEN_ID||fx.id===EMBER_SUNFORGE_ID)?(getSlotCenter(fx.side,0,'FIELD')??fallback)
-              :(fx.id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(fx.id))?{x:viewportW*.5,y:viewportH*.48}
-              :fx.id===EDEN_WARNING_ID?(getTargetCenter({kind:'HERO',playerId:fx.side})??fallback):fallback);
+            if (!fx.resolvedAt) {
+              fx.resolvedAt = fx.at??((fx.id===EDEN_GARDEN_ID||fx.id===EMBER_SUNFORGE_ID)?(getSlotCenter(fx.side,0,'FIELD')??fallback)
+                :(fx.id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(fx.id))?{x:viewportW*.5,y:viewportH*.48}
+                :fx.id===EDEN_WARNING_ID?(getTargetCenter({kind:'HERO',playerId:fx.side})??fallback):fallback);
+            }
+            const at = fx.resolvedAt;
             if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
             drawEdenLegendary(ctx,fx.edenClip,age,at,viewportW,viewportH,narrativeWantsHD(),
               Math.min(viewportW*.95,880),Math.min(viewportH*.73,560));
@@ -485,8 +544,12 @@ export function VfxCanvas() {
           }
           if (fx.id===FROST_ACADEMY_ID) {
             const key=fx.ritual?'academy-activate':'academy-arrival';
-            if (reduceMotion?.matches||age>=frostLegendaryDuration(key,0)) { midasProps.splice(i,1);continue; }
-            const at=getSlotCenter(fx.side,0,'FIELD') ?? {x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
+            const dur = capNonLegendary ? Math.min(1600, frostLegendaryDuration(key,0)) : frostLegendaryDuration(key,0);
+            if (reduceMotion?.matches||age>=dur) { midasProps.splice(i,1);continue; }
+            if (!fx.resolvedAt) {
+              fx.resolvedAt = getSlotCenter(fx.side,0,'FIELD') ?? {x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
+            }
+            const at = fx.resolvedAt;
             if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
             drawFrostLegendary(ctx,key,age,at,viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.94,820),Math.min(viewportH*.7,500));
             continue;
@@ -494,8 +557,13 @@ export function VfxCanvas() {
           if (fx.id===EVANGELINE_CHAMBER) {
             const reduce=Boolean(reduceMotion?.matches);
             const key=fx.ritual?'chamber-activate':'chamber-entry';
-            if (age>=(reduce?340:purpleNativeDuration(key,EVANGELINE_FIELD_MS))) { midasProps.splice(i,1);continue; }
-            const at=getSlotCenter(fx.side,0,'FIELD') ?? {x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
+            const rawDur = reduce ? 340 : purpleNativeDuration(key,EVANGELINE_FIELD_MS);
+            const dur = capNonLegendary ? Math.min(1600, rawDur) : rawDur;
+            if (age>=dur) { midasProps.splice(i,1);continue; }
+            if (!fx.resolvedAt) {
+              fx.resolvedAt = getSlotCenter(fx.side,0,'FIELD') ?? {x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
+            }
+            const at = fx.resolvedAt;
             const width=Math.min(viewportW*.92,viewportH*1.38,820);
             const center={x:Math.max(width*.28,Math.min(viewportW-width*.28,at.x)),y:at.y};
             if(!drawPurpleNative(ctx,key,age,center,{width,height:width*9/16},narrativeWantsHD(),reduce))
@@ -504,10 +572,14 @@ export function VfxCanvas() {
           }
           if(t>=1||reduceMotion?.matches){midasProps.splice(i,1);continue;}
           const w=Math.min(viewportW*.87,viewportH*1.18,655),h=w*9/16;
-          const field=fx.id==='dec13-midas-013'?getSlotCenter(fx.side,0,'FIELD'):null;
-          const x=Math.min(viewportW-w/2-6,Math.max(w/2+6,field?.x??viewportW/2));
-          const y=Math.min(viewportH-h/2-6,Math.max(h/2+6,field?.y??viewportH*.5));
-          drawLegendaryIntro(ctx,fx.id,t,{x,y,w,h},false,narrativeWantsHD());
+          if (!fx.resolvedAt) {
+            const field=fx.id==='dec13-midas-013'?getSlotCenter(fx.side,0,'FIELD'):null;
+            fx.resolvedAt = {
+              x: Math.min(viewportW-w/2-6,Math.max(w/2+6,field?.x??viewportW/2)),
+              y: Math.min(viewportH-h/2-6,Math.max(h/2+6,field?.y??viewportH*.5)),
+            };
+          }
+          drawLegendaryIntro(ctx,fx.id,t,{x:fx.resolvedAt.x,y:fx.resolvedAt.y,w,h},false,narrativeWantsHD());
         }
         for (let i = summonFx.length - 1; i >= 0; i--) {
           const fx = summonFx[i];
@@ -522,7 +594,9 @@ export function VfxCanvas() {
             } else if (nowMs - fx.queuedAt > 260) summonFx.splice(i, 1);
           }
           if (!fx.at || fx.startedAt === undefined) continue;
-          const age = (nowMs - fx.startedAt) / 1000;
+          // R7: Repeat summons of the same Legendary in a match play 50% faster (2x playback speed)
+          const speedMult = fx.repeatFast && presetRef.current !== 'cinematic' ? 2.0 : 1.0;
+          const age = ((nowMs - fx.startedAt) / 1000) * speedMult;
           const long=fx.knightOath?HEROIC_KNIGHT_DURATION:fx.manorScene?purpleNativeDuration(fx.manorScene,LEGENDARY_SUMMON_DURATION*1000)/1000:
             fx.edenScene?Math.max(LEGENDARY_SUMMON_DURATION,edenLegendaryDuration(fx.edenScene,0)/1000):(fx.summon.duration??LEGENDARY_SUMMON_DURATION);
           if (age >= (reduceMotion?.matches ? .45 : long)) {
@@ -580,8 +654,12 @@ export function VfxCanvas() {
         for(let i=ritualMarks.length-1;i>=0;i--){
           const mark=ritualMarks[i],reduce=Boolean(reduceMotion?.matches),t=(nowMs-mark.start)/(reduce?300:900);
           if(t>=1){ritualMarks.splice(i,1);continue;}
-          const at=getTargetCenter(mark.target)??(mark.slot===undefined?null:getSlotCenter(mark.side,mark.slot,'CREATURE'));
-          const source=getSlotCenter(mark.side,0,'FIELD');
+          if (!mark.at) {
+            mark.at = getTargetCenter(mark.target)??(mark.slot===undefined?undefined:getSlotCenter(mark.side,mark.slot,'CREATURE')??undefined);
+            mark.source = getSlotCenter(mark.side,0,'FIELD');
+          }
+          const at = mark.at;
+          const source = mark.source;
           if(!at)continue;
           const ink=mark.target.kind==='HERO'?'#ffd388':'#fc7699',power=Math.sin(Math.PI*t);
           ctx.save();ctx.globalAlpha=power*.7;ctx.strokeStyle=ink;
@@ -595,6 +673,8 @@ export function VfxCanvas() {
           crests[i].age += dtSec;
           if (crests[i].age >= 0.46) crests.splice(i, 1);
         }
+        // R6: Keep creature ATK/HP/Armor stat badges uncovered by 2D VFX (cached 120ms for zero layout thrash)
+        clearStatBadges(ctx, { left: 0, top: 0, width: viewportW, height: viewportH }, nowMs);
         hadActiveFrame = true;
       } else if (hadActiveFrame) {
         ctx.clearRect(0, 0, viewportW, viewportH);
@@ -606,12 +686,14 @@ export function VfxCanvas() {
 
     wakeRef.current = wake;
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pointerdown', onPointerDownSkip, { passive: true });
     wake();
 
     return () => {
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       wakeRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pointerdown', onPointerDownSkip);
       window.removeEventListener('resize', updateViewport);
       resizeObserver?.disconnect();
       unsubscribe();

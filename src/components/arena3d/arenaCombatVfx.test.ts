@@ -12,12 +12,16 @@ import {
   computeComboStaggerDelay,
   computeCrowdOpacityScale,
   fillLightningSegments,
+  isRecentStrikeDuplicate,
+  recordRecentStrike,
   resolveAoeWaveLayout,
   resolveAuraProfile,
   resolveBuffPalette,
   resolveHealPalette,
   resolveProjectileStyle,
+  resolveScarDuration,
   resolveScarMode,
+  type RecentStrikeRecord,
 } from './combatVfxShaders';
 
 describe('ArenaCombatVfx3D & combatVfxShaders helpers', () => {
@@ -167,5 +171,39 @@ describe('ArenaCombatVfx3D & combatVfxShaders helpers', () => {
     expect(computeCrowdOpacityScale(2)).toBe(1.0);
     expect(computeCrowdOpacityScale(3)).toBeLessThan(1.0);
     expect(computeCrowdOpacityScale(8)).toBe(0.72);
+  });
+
+  it('deduplicates follow-up IMPACT_BURST after COLOR_STRIKE (R1) and caps scar/aura durations (R3)', () => {
+    const recent: RecentStrikeRecord[] = [];
+    recordRecentStrike(recent, { x: 400, y: 300 }, 1000);
+    expect(isRecentStrikeDuplicate(recent, { x: 418, y: 312 }, 1210)).toBe(true);
+    expect(isRecentStrikeDuplicate(recent, { x: 480, y: 300 }, 1210)).toBe(false);
+    expect(isRecentStrikeDuplicate(recent, { x: 400, y: 300 }, 1600)).toBe(false);
+
+    expect(resolveScarDuration(true, 6)).toBe(1.4);
+    expect(resolveScarDuration(true, 2)).toBe(0.9);
+    expect(resolveScarDuration(false, 6)).toBe(0.9);
+    expect(resolveAuraProfile('frost_rime').duration).toBeLessThanOrEqual(1.1);
+    expect(resolveAuraProfile('heal').duration).toBeLessThanOrEqual(1.0);
+    expect(resolveAuraProfile('buff').duration).toBeLessThanOrEqual(1.0);
+    expect(resolveAuraProfile('reanimate').duration).toBeLessThanOrEqual(1.0);
+  });
+
+  it('suppresses 2D ambient embers and redundant buff/heal symbols when hybrid3d is active (R2 + R8)', () => {
+    const engine = new ParticleEngine();
+    engine.setQuality('high');
+    expect(engine.isAmbientEnabled()).toBe(true);
+
+    engine.spawn({ type: 'BUFF_RING', at: { x: 300, y: 300 }, element: 'gold', amount: 4 });
+    expect(engine.getSymbolCount()).toBe(3);
+    expect(engine.getRingCount()).toBe(1);
+
+    engine.clear();
+    engine.setHybrid3d(true);
+    expect(engine.isAmbientEnabled()).toBe(false);
+    engine.spawn({ type: 'BUFF_RING', at: { x: 300, y: 300 }, element: 'gold', amount: 4 });
+    engine.spawn({ type: 'HEAL_MOTES', at: { x: 300, y: 300 }, amount: 4 });
+    expect(engine.getSymbolCount()).toBe(0);
+    expect(engine.getRingCount()).toBe(0);
   });
 });
