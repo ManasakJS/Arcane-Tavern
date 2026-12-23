@@ -16,7 +16,7 @@ describe('Ancient Grove actual summons',()=>{
   const res=pay(cast.state,'pansa-resource'),life=pay(res.state,'pansa-life'),ex=pay(life.state,'pansa-exile'),done=pay(ex.state,...Array.from({length:48},(_,i)=>'grave'+i));
   const steps=[{before:s,result:cast,kind:'free',cost:0,ordinal:1},{before:cast.state,result:res,kind:'resource',cost:12,ordinal:2},{before:res.state,result:life,kind:'life',cost:24,ordinal:3},{before:ex.state,result:done,kind:'exile',cost:48,ordinal:4}];
   for(const {before,result,kind,cost,ordinal} of steps){
-   const event=result.events.find(e=>e.type==='MINION_SUMMONED'&&e.cardId===GIANT_PANSA)!;const m=groveSummonEvents(before,result.events);
+   const event=result.events.find(e=>e.type==='MINION_SUMMONED'&&e.cardId===GIANT_PANSA)!;if(event.type!=='MINION_SUMMONED')throw Error('Expected Pansa summon');const m=groveSummonEvents(before,result.events);
    expect(m.size).toBe(1);expect(m.get(event.id)).toMatchObject({side:'player',kind,cost,ordinal,slot:event.slotIndex});
    const projected=groveSummonEvents(projectStateForSeat(before,'ai'),projectEventsForSeat(result.events,'ai'));expect(projected.get(event.id)).toMatchObject({side:'ai',kind,cost,ordinal,slot:event.slotIndex});
    const cue=planAncientGrove(m.get(event.id)!,anchors)!;
