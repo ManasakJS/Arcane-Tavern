@@ -35,8 +35,8 @@ export function shouldSpawnCombatEmblem(
     case 'HEAL_MOTES':
       return preset === 'cinematic' ? true : (cmd.amount ?? 0) >= 3;
     case 'STATUS_PROC':
-      // Single-target freeze and wet are owned by dedicated 4-Stage FreezeVfx3D & WetVfx3D pipelines
-      if (cmd.status === 'freeze' || cmd.status === 'wet') return false;
+      // Single-target freeze, wet, and burn are owned by dedicated 4-Stage 3D pipelines
+      if (cmd.status === 'freeze' || cmd.status === 'wet' || cmd.status === 'burn') return false;
       return preset === 'cinematic';
     case 'REANIMATE_RISE':
       return true;

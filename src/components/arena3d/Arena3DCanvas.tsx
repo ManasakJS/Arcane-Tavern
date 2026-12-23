@@ -16,9 +16,12 @@ import { ArenaCards3D } from './ArenaCards3D';
 import { BiomeStage25D } from './BiomeStage25D';
 import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
 import { ChristmasArena3D, disposeChristmasModelCache } from './ChristmasArena3D';
+import { AbandonedTempleArena3D } from './AbandonedTempleArena3D';
+import { isAbandonedTempleStarterActive } from './abandonedTempleConfig';
 import { ArenaCombatVfx3D } from './ArenaCombatVfx3D';
 import { FreezeVfx3D } from './FreezeVfx3D';
 import { WetVfx3D } from './WetVfx3D';
+import { BurnVfx3D } from './BurnVfx3D';
 import { CHRISTMAS_ARENA_THEME, isChristmasStarterActive } from './christmasArenaConfig';
 import { disposeArenaModelCache } from './arenaModelLoader';
 import { disposeCardTextureCache } from './cardTextureCache';
@@ -279,101 +282,149 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
     }
   });
 
+  const abandonedTempleActive =
+    transparentBackdrop &&
+    isAbandonedTempleStarterActive(playerBiome, aiBiome, Boolean(fieldShift));
+
   return (
     <>
-      <DayNightLighting3D
-        starter={playerBiome === 'STONE' && aiBiome === 'STONE'}
-        dayFactorRef={dayFactorRef}
-        fxQuality={fxQuality}
-        compactGpu={compactGpu}
-        cycleProgress={cycleProgress}
-      />
-      {transparentBackdrop && (
-        isChristmasStarterActive(playerBiome, aiBiome, Boolean(fieldShift)) ? (
-          <>
-            {!compactGpu && (
-              <Environment resolution={64} frames={1}>
-                <Lightformer
-                  form="rect"
-                  intensity={timeOfDay === 'DAY' ? 0.85 : 0.65}
-                  color={timeOfDay === 'DAY' ? '#cce8ff' : '#4a7cc9'}
-                  position={[0, 12, -4]}
-                  rotation={[Math.PI / 2, 0, 0]}
-                  scale={[24, 14, 1]}
-                />
-                <Lightformer
-                  form="ring"
-                  intensity={timeOfDay === 'DAY' ? 0.65 : 0.95}
-                  color={timeOfDay === 'DAY' ? '#ffeec4' : '#3ee0a8'}
-                  position={[10, 6, -8]}
-                  scale={8}
-                />
-                <Lightformer
-                  form="rect"
-                  intensity={timeOfDay === 'DAY' ? 0.45 : 1.05}
-                  color="#ffd08a"
-                  position={[-10, 4, 4]}
-                  rotation={[0, Math.PI / 2, 0]}
-                  scale={[10, 6, 1]}
-                />
-              </Environment>
-            )}
-            <ChristmasArena3D
-              dayFactorRef={dayFactorRef}
-              fxQuality={fxQuality}
-            />
-            {fxQuality === 'high' && !compactGpu && (
-              <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
-                <Bloom
-                  mipmapBlur
-                  luminanceThreshold={1.35}
-                  intensity={0.35}
-                  radius={0.55}
-                />
-              </EffectComposer>
-            )}
-          </>
-        ) : (
-          <SunlitTempleDiorama3D
-            dayFactorRef={dayFactorRef}
-            playerBiome={playerBiome}
-            aiBiome={aiBiome}
-            isFieldShifting={Boolean(fieldShift)}
-            fxQuality={fxQuality}
-          />
-        )
+      {!abandonedTempleActive && (
+        <DayNightLighting3D
+          starter={playerBiome === 'STONE' && aiBiome === 'STONE'}
+          dayFactorRef={dayFactorRef}
+          fxQuality={fxQuality}
+          compactGpu={compactGpu}
+          cycleProgress={cycleProgress}
+        />
       )}
-      <ArenaFieldAssembly3D
-        shift={fieldShift}
-        halves={flowHalves}
-        onFinish={onFieldShiftComplete}
-        terrain={(flow) => (
-          <FieldBiomeTerrain3D
-            flow={flow}
-            flowHalves={flowHalves}
-            transparentBackdrop={transparentBackdrop}
-            dioramaSurround={transparentBackdrop}
-            dayFactorRef={dayFactorRef}
-            playerBiome={playerBiome}
-            aiBiome={aiBiome}
+      {abandonedTempleActive ? (
+        <>
+          {!compactGpu && (
+            <Environment resolution={64} frames={1}>
+              <Lightformer
+                form="rect"
+                intensity={timeOfDay === 'DAY' ? 0.9 : 0.45}
+                color={timeOfDay === 'DAY' ? '#ffe4b8' : '#3a5a9c'}
+                position={[-8, 10, -6]}
+                rotation={[Math.PI / 3, 0.3, 0]}
+                scale={[22, 12, 1]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={timeOfDay === 'DAY' ? 0.55 : 0.75}
+                color={timeOfDay === 'DAY' ? '#f6b26b' : '#8ab4f8'}
+                position={[8, 6, -10]}
+                rotation={[0, -0.4, 0]}
+                scale={[16, 8, 1]}
+              />
+            </Environment>
+          )}
+          <AbandonedTempleArena3D
+            timeOfDay={timeOfDay}
             fxQuality={fxQuality}
-            turnsUntilShift={turnsUntilShift}
-            turnNumber={turnNumber}
-            activeManaColors={activeManaColors}
+            compactGpu={compactGpu}
           />
-        )}
-        previousTerrain={fieldShift ? (flow) => <FieldBiomeTerrain3D flow={flow} hideInlay includedHalves={flowHalves}
-          dayFactorRef={dayFactorRef} playerBiome={fieldShift.from.player} aiBiome={fieldShift.from.ai}
-          fxQuality="medium" turnsUntilShift={turnsUntilShift} /> : undefined}
-        props={
-          <ArenaFoliage3D
-            dayFactorRef={dayFactorRef}
-            playerBiome={playerBiome}
-            aiBiome={aiBiome}
-            fxQuality={fxQuality}
+          {fxQuality === 'high' && !compactGpu && (
+            <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
+              <Bloom
+                mipmapBlur
+                luminanceThreshold={0.95}
+                intensity={0.35}
+                radius={0.58}
+              />
+            </EffectComposer>
+          )}
+        </>
+      ) : (
+        <>
+          {transparentBackdrop && (
+            isChristmasStarterActive(playerBiome, aiBiome, Boolean(fieldShift)) ? (
+              <>
+                {!compactGpu && (
+                  <Environment resolution={64} frames={1}>
+                    <Lightformer
+                      form="rect"
+                      intensity={timeOfDay === 'DAY' ? 0.85 : 0.65}
+                      color={timeOfDay === 'DAY' ? '#cce8ff' : '#4a7cc9'}
+                      position={[0, 12, -4]}
+                      rotation={[Math.PI / 2, 0, 0]}
+                      scale={[24, 14, 1]}
+                    />
+                    <Lightformer
+                      form="ring"
+                      intensity={timeOfDay === 'DAY' ? 0.65 : 0.95}
+                      color={timeOfDay === 'DAY' ? '#ffeec4' : '#3ee0a8'}
+                      position={[10, 6, -8]}
+                      scale={8}
+                    />
+                    <Lightformer
+                      form="rect"
+                      intensity={timeOfDay === 'DAY' ? 0.45 : 1.05}
+                      color="#ffd08a"
+                      position={[-10, 4, 4]}
+                      rotation={[0, Math.PI / 2, 0]}
+                      scale={[10, 6, 1]}
+                    />
+                  </Environment>
+                )}
+                <ChristmasArena3D
+                  dayFactorRef={dayFactorRef}
+                  fxQuality={fxQuality}
+                />
+                {fxQuality === 'high' && !compactGpu && (
+                  <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
+                    <Bloom
+                      mipmapBlur
+                      luminanceThreshold={1.35}
+                      intensity={0.35}
+                      radius={0.55}
+                    />
+                  </EffectComposer>
+                )}
+              </>
+            ) : (
+              <SunlitTempleDiorama3D
+                dayFactorRef={dayFactorRef}
+                playerBiome={playerBiome}
+                aiBiome={aiBiome}
+                isFieldShifting={Boolean(fieldShift)}
+                fxQuality={fxQuality}
+              />
+            )
+          )}
+          <ArenaFieldAssembly3D
+            shift={fieldShift}
+            halves={flowHalves}
+            onFinish={onFieldShiftComplete}
+            terrain={(flow) => (
+              <FieldBiomeTerrain3D
+                flow={flow}
+                flowHalves={flowHalves}
+                transparentBackdrop={transparentBackdrop}
+                dioramaSurround={transparentBackdrop}
+                dayFactorRef={dayFactorRef}
+                playerBiome={playerBiome}
+                aiBiome={aiBiome}
+                fxQuality={fxQuality}
+                turnsUntilShift={turnsUntilShift}
+                turnNumber={turnNumber}
+                activeManaColors={activeManaColors}
+              />
+            )}
+            previousTerrain={fieldShift ? (flow) => <FieldBiomeTerrain3D flow={flow} hideInlay includedHalves={flowHalves}
+              dayFactorRef={dayFactorRef} playerBiome={fieldShift.from.player} aiBiome={fieldShift.from.ai}
+              fxQuality="medium" turnsUntilShift={turnsUntilShift} /> : undefined}
+            props={
+              <ArenaFoliage3D
+                dayFactorRef={dayFactorRef}
+                playerBiome={playerBiome}
+                aiBiome={aiBiome}
+                fxQuality={fxQuality}
+              />
+            }
           />
-        }
-      />
+        </>
+      )}
       <ArenaCombatVfx3D fxQuality={fxQuality} />
     </>
   );
@@ -501,7 +552,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
       >
-        {isStarterBackdropActive && (
+        {isStarterBackdropActive && !isAbandonedTempleStarterActive(playerBiome, aiBiome, Boolean(flowing)) && (
           <BiomeStage25D
             biome="STONE"
             timeOfDay={timeOfDay}
@@ -516,7 +567,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           style={{ background: 'transparent' }}
           shadows={fxQuality === 'high' && !compactGpu ? 'percentage' : false}
           dpr={compactGpu ? 0.85 : fxQuality === 'high' ? [1, 2] : [1, 1.25]}
-          camera={{ position: [0, 10.5, 9.2], fov: 36, near: 0.5, far: 80 }}
+          camera={{ position: [0, 10.5, 9.2], fov: 41, near: 0.5, far: 260 }}
           gl={{
             antialias: !compactGpu,
             powerPreference: compactGpu ? 'low-power' : 'high-performance',
@@ -538,6 +589,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               stageRef={stageRef}
               fitToBoard={compactGpu || enable3DCards}
               enable3DCards={enable3DCards}
+              vistaHeadroom={enable3DCards}
               timeOfDay={timeOfDay}
               hideOuterBorder={true}
               onAnchorsChange={onAnchorsChange}
@@ -569,6 +621,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           )}
           <FreezeVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
           <WetVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
+          <BurnVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
         </Canvas>
         {/* Subtle cinematic edge vignette on Desktop High FX (preserves WebGL alpha transparency) */}
         {isStarterBackdropActive && CHRISTMAS_ARENA_THEME && fxQuality === 'high' && !compactGpu && (

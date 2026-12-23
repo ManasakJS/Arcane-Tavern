@@ -223,7 +223,9 @@ interface DevCombatVfxHarness {
       | 'ARMOR_SHIELD'
       | 'STATUS_PROC'
       | 'BLIZZARD_FREEZE'
-      | 'DELUGE_WET',
+      | 'DELUGE_WET'
+      | 'INFERNO_BURN'
+      | 'BURN_COMBUSTION',
     opts?: {
       element?: VfxElement;
       color?: CardColor;
@@ -1146,12 +1148,16 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           break;
         }
         case 'PROJECTILE':
+          // Polished fire spells are owned by BurnVfx3D on High FX (2D fallback remains intact on Low FX/minimal)
+          if (cmd.element === 'fire' && highFx && !reducedMotion && vfxClock.getPreset() !== 'minimal') break;
           spawnProjectile(cmd.from, cmd.to, cmd.element, cmd.durationMs);
           break;
         case 'LIGHTNING_BOLT':
           spawnLightning(cmd.from, cmd.to, cmd.color, cmd.branches);
           break;
         case 'AOE_WAVE':
+          // Polished fire AoE waves are owned by BurnVfx3D Full-Board Firestorm on High FX
+          if (cmd.element === 'fire' && highFx && !reducedMotion && vfxClock.getPreset() !== 'minimal') break;
           spawnAoeWave(cmd.origin, cmd.side, cmd.element);
           break;
         case 'DEATH_SHATTER':
@@ -1173,7 +1179,7 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
           spawnAura(cmd.at, 'shield', resolveStrikePaletteFromElement('frost'));
           break;
         case 'STATUS_PROC':
-          // Single-target freeze and wet are owned by dedicated 4-Stage FreezeVfx3D & WetVfx3D pipelines
+          // Single-target freeze, wet, and burn are owned by dedicated 4-Stage 3D pipelines
           break;
         case 'CLEAR_ALL':
           clearAll();
@@ -1256,6 +1262,15 @@ export const ArenaCombatVfx3D: React.FC<ArenaCombatVfx3DProps> = ({ fxQuality })
             type: 'DELUGE_WET',
             side: opts.side === 'player' ? 'player' : opts.side === 'BOTH' ? 'BOTH' : 'ai',
           });
+          break;
+        case 'INFERNO_BURN':
+          vfxBus.emit({
+            type: 'INFERNO_BURN',
+            side: opts.side === 'player' ? 'player' : opts.side === 'BOTH' ? 'BOTH' : 'ai',
+          });
+          break;
+        case 'BURN_COMBUSTION':
+          vfxBus.emit({ type: 'BURN_COMBUSTION', at: aiSlot });
           break;
       }
     };

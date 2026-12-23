@@ -39,6 +39,46 @@ function resetCamera(camera: PerspectiveCamera) {
   camera.updateProjectionMatrix();
 }
 
+export interface BoardFitRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Computes the target screen rectangle for fitGroundCamera().
+ * When cinematic vista framing is active on desktop viewports (viewport.height >= 540),
+ * anchors the top edge of the board to ~28.5% of viewport height (locking the beloved ~30-32 deg
+ * Concept Art low-angle perspective on 1920x912) while keeping the board bottom untouched.
+ * Using a viewport-floor anchor guarantees ZERO camera jump whenever top HUD condition banners
+ * (e.g. Legendary spell trackers) appear or disappear mid-match!
+ */
+export function resolveBoardFitRect(
+  frameRect: { left: number; top: number; width: number; height: number },
+  viewport: { width: number; height: number },
+  vistaHeadroom: boolean,
+): BoardFitRect {
+  const insetX = Math.min(frameRect.width * 0.017, 16);
+  const insetY = Math.min(frameRect.height * 0.025, 10);
+  const baseTop = frameRect.top + insetY;
+  const baseBottom = frameRect.top + frameRect.height - insetY;
+
+  let effectiveTop = baseTop;
+  if (vistaHeadroom && viewport.height >= 540) {
+    const minBoardHeight = Math.min(baseBottom - baseTop, Math.max(210, viewport.height * 0.34));
+    const cinematicTopFloor = viewport.height * 0.285;
+    effectiveTop = Math.max(baseTop, Math.min(cinematicTopFloor, baseBottom - minBoardHeight));
+  }
+
+  return {
+    left: frameRect.left + insetX,
+    top: effectiveTop,
+    width: frameRect.width - 2 * insetX,
+    height: Math.max(120, baseBottom - effectiveTop),
+  };
+}
+
 export function fitGroundCamera(
   camera: PerspectiveCamera,
   viewport: { width: number; height: number },
@@ -134,6 +174,7 @@ export interface ArenaGroundLayoutProps {
   stageRef?: RefObject<HTMLDivElement>;
   enable3DCards?: boolean;
   fitToBoard?: boolean;
+  vistaHeadroom?: boolean;
   timeOfDay?: 'DAY' | 'NIGHT';
   hideOuterBorder?: boolean;
   onAnchorsChange?: (anchors: ArenaProjectedAnchors | null) => void;
@@ -144,6 +185,7 @@ export function ArenaGroundLayout({
   stageRef,
   enable3DCards = true,
   fitToBoard = enable3DCards,
+  vistaHeadroom = false,
   timeOfDay = 'DAY',
   hideOuterBorder = false,
   onAnchorsChange,
@@ -186,15 +228,9 @@ export function ArenaGroundLayout({
 
       const left = frameBox.left - surface.left;
       const top = frameBox.top - surface.top;
-      const insetX = Math.min(width * 0.017, 16);
-      const insetY = Math.min(height * 0.025, 10);
+      const fitRect = resolveBoardFitRect({ left, top, width, height }, size, vistaHeadroom);
 
-      fitGroundCamera(camera, size, {
-        left: left + insetX,
-        top: top + insetY,
-        width: width - 2 * insetX,
-        height: height - 2 * insetY,
-      });
+      fitGroundCamera(camera, size, fitRect);
 
       const anchors = enable3DCards ? projectArenaAnchors(
         camera,
@@ -222,7 +258,7 @@ export function ArenaGroundLayout({
       resize.disconnect();
       resetCamera(camera);
     };
-  }, [camera, enable3DCards, fitToBoard, frameRef, gl, invalidate, size.height, size.width, stageRef]);
+  }, [camera, enable3DCards, fitToBoard, frameRef, gl, invalidate, size.height, size.width, stageRef, vistaHeadroom]);
 
   const borderColor = timeOfDay === 'NIGHT' ? '#8295bd' : '#d6b06b';
 

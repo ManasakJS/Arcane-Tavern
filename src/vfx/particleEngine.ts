@@ -460,6 +460,34 @@ export class ParticleEngine {
         }
         break;
       }
+      case 'INFERNO_BURN': {
+        if (!this.hybrid3d) {
+          // 2D fallback on Low FX / mobile: sweeping firestorm wave
+          this.spawnAoeWave(
+            { x: this.viewportW * 0.15, y: this.viewportH * (cmd.side === 'player' ? 0.65 : 0.35) },
+            cmd.side === 'BOTH' ? 'ALL_ENEMIES' : cmd.side,
+            'fire',
+            false,
+          );
+        } else if (vfxClock.canEmitFlash()) {
+          this.flashAlpha = 0.14;
+          this.flashColor = '#f97316';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.46;
+        }
+        break;
+      }
+      case 'BURN_COMBUSTION': {
+        if (!this.hybrid3d) {
+          this.spawnImpactBurst(cmd.at, 'fire', 'heavy');
+        } else if (vfxClock.canEmitFlash()) {
+          this.flashAlpha = 0.16;
+          this.flashColor = '#fb923c';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.36;
+        }
+        break;
+      }
       case 'REANIMATE_RISE':
         this.spawnReanimateRise(cmd.at, cmd.element ?? 'shadow');
         break;

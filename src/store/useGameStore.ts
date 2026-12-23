@@ -2520,7 +2520,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     // Polished 4-stage 3D status pipelines (currently 'freeze' & 'wet') own their own launch/impact visuals —
     // suppress overlapping legacy PROJECTILE (and BLUE resource IMPACT_BURST) targeting the same unit in this batch.
-    const POLISHED_STATUS_VFX = new Set<StatusKind>(['freeze', 'wet']);
+    const POLISHED_STATUS_VFX = new Set<StatusKind>(['freeze', 'wet', 'burn']);
     const targetKeyOf = (ref: TargetRef): string =>
       ref.kind === 'HERO' ? `HERO:${ref.playerId}` : `MINION:${ref.instanceId}`;
     const polishedStatusTargetKeys = new Set<string>();
@@ -2580,6 +2580,33 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
       }
       delugeSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
+    }
+
+    // Detect AoE Burn (>= 3 minions burned in one action) -> upgrade to unified 4-Stage Full-Board Inferno Burn!
+    const batchBurnEvents = events.filter(
+      (e): e is Extract<GameEvent, { type: 'STATUS_APPLIED' }> =>
+        e.type === 'STATUS_APPLIED' && e.status === 'burn' && e.target.kind === 'MINION',
+    );
+    const batchBurnEventIds = new Set<string>();
+    const batchBurnTargetIds: string[] = [];
+    let infernoSide: PlayerId | 'BOTH' = 'ai';
+    let infernoEmitted = false;
+    const hasInfernoBurnInBatch = batchBurnEvents.length >= 3;
+    if (hasInfernoBurnInBatch) {
+      let hitsAi = false;
+      let hitsPlayer = false;
+      for (const be of batchBurnEvents) {
+        batchBurnEventIds.add(be.id);
+        if (be.target.kind === 'MINION') {
+          batchBurnTargetIds.push(be.target.instanceId);
+          const m =
+            findMinionOnAnyBoard(beforeState, be.target.instanceId) ??
+            findMinionOnAnyBoard(finalState, be.target.instanceId);
+          if (m?.ownerId === 'ai') hitsAi = true;
+          else if (m?.ownerId === 'player') hitsPlayer = true;
+        }
+      }
+      infernoSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
     }
 
     try {
@@ -3145,13 +3172,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                   x: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 640,
                   y: event.playerId === 'player' ? 560 : 140,
                 };
-              vfxBus.emit({
-                type: 'AOE_WAVE',
-                origin,
-                side: targetSide,
-                element: spellElement,
-                hasAtmosphere,
-              });
+              if (!(hasInfernoBurnInBatch && spellElement === 'fire')) {
+                vfxBus.emit({
+                  type: 'AOE_WAVE',
+                  origin,
+                  side: targetSide,
+                  element: spellElement,
+                  hasAtmosphere,
+                });
+              }
               // R4: Only emit per-minion BUFF_RING here for friendly AoE buffs; hostile AoEs emit IMPACT_BURST on DAMAGE_DEALT (eliminates double AoE impact bursts)
               if (isFriendlyBuffAoe) {
                 for (const boardMinion of prevVisualState.players[targetSide].board) {
@@ -3231,7 +3260,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 }
               }
             }
-            if (event.cardId === 'inferno_hellkite') {
+            if (event.cardId === 'inferno_hellkite' && !hasInfernoBurnInBatch) {
               const origin =
                 sourceCenter ??
                 getBoardSideCenter(event.playerId) ?? {
@@ -3440,6 +3469,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               }
               break;
             }
+            if (event.status === 'burn' && batchBurnEventIds.has(event.id)) {
+              if (!infernoEmitted) {
+                infernoEmitted = true;
+                sfx.play('burn');
+                vfxBus.emit({
+                  type: 'INFERNO_BURN',
+                  side: infernoSide,
+                  targetIds: batchBurnTargetIds,
+                });
+                vfxClock.addBoardTrauma(0.30);
+              }
+              break;
+            }
             sfx.play(
               event.status === 'poison'
                 ? 'poison'
@@ -3483,6 +3525,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 type: 'STATUS_PROC',
                 at: procAt,
                 status: event.status,
+                targetId: event.target.kind === 'MINION' ? event.target.instanceId : undefined,
+                isTick: true,
               });
             }
             if (event.amount > 0) {
@@ -3503,12 +3547,21 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const evoAt = getTargetCenter(event.target);
             if(evoAt&&havenHits.has(event.id))vfxBus.emit({type:'SPELL_SHOWCASE',cues:[{cardId:HEDGEHOG_HAVEN_ID,cinematic:'havenLaceration',kind:'ritual',motif:'vine',at:evoAt,delay:0,seed:150,scale:1,glow:'#c14d52',accent:'#f3b391',core:'#ffe4af'}]});
             if (evoAt) {
-              vfxBus.emit({
-                type: 'IMPACT_BURST',
-                at: evoAt,
-                element: event.toStatus === 'combustion' ? 'fire' : 'shadow',
-                intensity: 'heavy',
-              });
+              if (event.toStatus === 'combustion') {
+                vfxBus.emit({
+                  type: 'BURN_COMBUSTION',
+                  at: evoAt,
+                  targetId: event.target.kind === 'MINION' ? event.target.instanceId : undefined,
+                });
+                vfxClock.addBoardTrauma(0.32);
+              } else {
+                vfxBus.emit({
+                  type: 'IMPACT_BURST',
+                  at: evoAt,
+                  element: 'shadow',
+                  intensity: 'heavy',
+                });
+              }
             }
             // DAMAGE_DEALT drives the single damage number (after armor and modifiers).
             break;

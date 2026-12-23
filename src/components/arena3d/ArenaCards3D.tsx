@@ -47,6 +47,7 @@ import {
 } from './cardTextureCache';
 import { CardFrostShell3D } from './FreezeVfx3D';
 import { CardWetShell3D } from './WetVfx3D';
+import { CardBurnShell3D } from './BurnVfx3D';
 
 export interface ArenaCards3DProps {
   gameState: GameState;
@@ -875,6 +876,10 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
         <CardWetShell3D
           instanceId={minion.instanceId}
           wet={minion.statuses.wet > 0}
+        />
+        <CardBurnShell3D
+          instanceId={minion.instanceId}
+          burnStacks={minion.statuses.burn}
         />
         {auraState && (
           <mesh

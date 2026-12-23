@@ -50,9 +50,11 @@ export type VfxCommand =
   | { type: 'CARD_BURN'; at: Point }
   | { type: 'DRAG_TRAIL'; at: Point; vx: number; vy: number; element: VfxElement }
   | { type: 'ARMOR_SHIELD'; at: Point; amount?: number }
-  | { type: 'STATUS_PROC'; at: Point; status: StatusKind; sourceAt?: Point; targetId?: string }
+  | { type: 'STATUS_PROC'; at: Point; status: StatusKind; sourceAt?: Point; targetId?: string; isTick?: boolean }
   | { type: 'BLIZZARD_FREEZE'; side: PlayerId | 'BOTH'; targetIds?: string[] }
   | { type: 'DELUGE_WET'; side: PlayerId | 'BOTH'; targetIds?: string[] }
+  | { type: 'INFERNO_BURN'; side: PlayerId | 'BOTH'; targetIds?: string[] }
+  | { type: 'BURN_COMBUSTION'; at: Point; targetId?: string }
   | { type: 'REANIMATE_RISE'; at: Point; element?: VfxElement }
   | { type: 'DAY_NIGHT_SHIFT'; to: TimeOfDay }
   | { type: 'LAND_TAP_SHIMMER'; at: Point; color: ManaColor }
