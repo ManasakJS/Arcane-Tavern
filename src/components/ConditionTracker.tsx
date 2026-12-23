@@ -1,11 +1,12 @@
 import {findCardDef} from '@/engine/cardRegistry';
 import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@/engine/types';
 import {useLocale} from '@/i18n/Locale';
+import {FROSTWATER_ID,frostwaterRemaining} from '@/vfx/frostwaterSwords';
 import './ConditionTracker.css';
 
 type Side=PlayerId|'both';
 type Label=readonly [string,string];
-type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn';targetId?:string;failed?:number};
+type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn'|'wave';targetId?:string;failed?:number};
 const other=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
 const sourceEffect=(e:CardEffect)=>e.type==='WHITE_COVENANT'||e.type==='WHITE_CORE_PACT'||e.type==='WHITE_CORE_OATH'||e.type==='WHITE_CORE_ATTACK_SENTENCE'||(e.type==='WHITE_CORE_MODE'&&e.mode==='VIRTUE')||(e.type==='WHITE_CORE_SUPPORT'&&e.mode==='PRIEST_TRIAL');
 /** Card catalog audit: sources that create a persisted White trial, not one-shot choices or Oath payoffs. */
@@ -50,6 +51,7 @@ function pactTracker(state:GameState,side:PlayerId,p:CoreWhitePact,index:number)
 export function getConditionTrackers(state:GameState):Tracker[]{
  if(state.phase!=='PLAYING')return [];
  const rows:Tracker[]=[];
+ for(const r of frostwaterRemaining(state))rows.push({key:'frostwater-'+r.side+'-'+r.source,cardId:FROSTWATER_ID,side:'both',condition:['พายุดาบ 14 ครั้งต่อระลอก','14 swords per wave'],remaining:r.remaining,clock:'both',goal:7,progress:7-r.remaining,unit:'wave'});
  for(const [index,p] of (state.whiteCovenants??[]).entries()){
   const remaining=remainingTurns(state,p.throughTurn,'both');
   if(remaining>0)rows.push({key:'covenant-'+p.caster+'-'+index,cardId:p.cardId,side:'both',condition:['Sin · ห้ามทำดาเมจอีกฝ่าย','Sin · Neither side may damage the other'],remaining,clock:'both',goal:3,progress:Math.max(0,3-remaining),unit:'turn'});
@@ -83,7 +85,7 @@ export function ConditionTracker({state}:{state:GameState}){
   <div className="condition-tracker-scroll" tabIndex={0} aria-label={t('รายการเงื่อนไขที่กำลังทำงาน','Active conditions')}>
    {rows.map(r=>{
     const name=cardName(r.cardId),label=t(...r.condition),target=r.targetId&&targetName(r.targetId);
-    const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit}`:null;
+    const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit==='wave'?t('ระลอก','waves'):r.unit}`:null;
     const deadline=t('เหลือ','Left')+' '+r.remaining+' '+(r.clock==='both'?t('เทิร์นรวม','total turns'):t('เทิร์น','turns')+' · '+sideName(r.clock));
     const failed=r.failed?t('ผิดเงื่อนไข '+r.failed+' ตัว',r.failed+' violations'):null;
     return <article key={r.key} className="condition-tracker-card" data-side={r.side} data-violated={!!failed} aria-label={[sideName(r.side),name,label,progress,deadline,target,failed].filter(Boolean).join(' · ')} title={[name,label,target,progress,deadline,failed].filter(Boolean).join(' · ')}>
