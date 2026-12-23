@@ -1,3 +1,4 @@
+import {MADNESS_ID,madnessDuration,planMadness} from '@/vfx/madnessInfusion';
 import {GARDEN_ID,GARDEN_ENTER_MS,GARDEN_TAP_MS,GARDEN_REDUCED_MS,gardenBankDelta,gardenTapResult,planGardenEntry,planGardenTap,planGardenBank,updateGardenVisualReserve} from '@/vfx/edenGarden';
 import {TOFU_FAREWELL_ID,FAREWELL_MS,FAREWELL_REDUCED_MS,farewellResult} from '@/vfx/tofuFarewell';
 import {EDEN_EDICT_ID,EDICT_MS,EDICT_REDUCED_MS,edictResult} from '@/vfx/edenEdict';
@@ -2135,6 +2136,9 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'MADNESS_INFUSION_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return madnessDuration(event.outcome,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     case 'FROSTWATER_SWORD_STRUCK':
       if(typeof document==='undefined'||document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
       return event.index===0?FROSTWATER_FIRST_MS:FROSTWATER_FLIGHT_MS;
@@ -2511,6 +2515,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     const barrowMarks=barrowResolutionEvents(beforeState,events);
     const groveMarks=groveSummonEvents(beforeState,events);
     const havenHits=havenLacerations(beforeState,events);
+    const madnessSources=new Set(events.flatMap(e=>e.type==='MADNESS_INFUSION_RESOLVED'?[e.instanceId]:[]));
     const frostwaterSources=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'?[e.instanceId]:[]));
     const frostwaterStatusIds=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'&&e.statusEventId?[e.statusEventId]:[]));
     const pillarSources=new Set(events.flatMap(e=>e.type==='INFERNAL_PILLAR_ERUPTED'?[e.instanceId]:[]));
@@ -3028,6 +3033,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
+          case 'MADNESS_INFUSION_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planMadness(event,{
+              hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+              slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),
+              board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.8,760)}:null;},
+            });
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            if(event.outcome==='paid'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+              sfx.play('tap');scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.13);},2600,sessionId);
+            }
+            break;
+          }
           case 'FROSTWATER_SWORD_STRUCK': {
             if(typeof document==='undefined'||document.hidden)break;
             const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -3084,6 +3102,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
             if(event.cardId===ANCIENT_GROVE_ID&&groveMarks.size){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===MADNESS_ID&&madnessSources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID||(event.cardId===INFERNAL_PILLARS_ID&&pillarSources.has(event.instanceId))||(event.cardId===FROSTWATER_ID&&frostwaterSources.has(event.instanceId))){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
 
             if(event.cardId===COSMIC_RESET_ID)break;
