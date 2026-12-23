@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {dispatchAction,getAllCards,getCardDef,getValidTargetsForCard,getEffectiveCreatureStats,getResourceUpgradeModifiers, type GameState,type GameAction} from '..';
-import {createCardPractice} from '../cardPractice';
+import {buildCardScenario} from '../cardPractice';
 import {applyDamage,placeMinionInSlot,resolveEffects,resolveDeaths} from '../effects';
 const mono=(c:ReturnType<typeof getCardDef>)=>c.colors.length===1&&c.colors[0]==='WHITE';
 const core=getAllCards().filter(c=>!c.retired&&c.collectible&&c.colors.includes('WHITE')&&
@@ -10,7 +10,7 @@ const missing=['013','019','035','046','048','050','053','056','059','061'].map(
 const refs=(s:GameState)=>({p:s.players.player,q:s.players.ai,
   a:s.players.player.board[0]!,b:s.players.ai.board[0]!});
 const testCard=(id:string,night=true)=>{
- const c=getCardDef(id),s=createCardPractice(id,13)!;
+ const c=getCardDef(id),s=buildCardScenario(c,13);
  s.timeOfDay=night?'NIGHT':'DAY'; s.dayNightShiftCooldownRounds=0;
  const {p,q,a,b}=refs(s);
  p.hero.hp=20;q.hero.hp=20;s.clock.remainingMs={player:20000,ai:40000};
@@ -49,7 +49,7 @@ describe('White entry effects through the normal play action',()=>{
     case 'dec13-eden-003':expect(p.hand.some(c=>c.cardId==='dec13-eden-002')).toBe(true);break;
     case 'dec13-eden-016':expect(p.board[2]?.cardId==='dec13-eden-016'||p.hand.some(c=>c.cardId==='dec13-eden-016')).toBe(true);break;
     case 'dec13-eden-031':expect([p.hero.hp,q.hero.hp,getEffectiveCreatureStats(o,a).maxHealth,getEffectiveCreatureStats(o,b).maxHealth]).toEqual([20,20,4,4]);break;
-    case 'dec13-eden-035':expect(p.hand.some(c=>c.cardId==='dec13-eden-033')).toBe(true);break;
+    case 'dec13-eden-035':expect([...p.hand,...p.deck].filter(c=>c.cardId==='dec13-eden-033')).toHaveLength([...base.p.hand,...base.p.deck].filter(c=>c.cardId==='dec13-eden-033').length+2);expect(p.hand).toHaveLength(1);break;
     case 'dawn_chorister':expect(p.hero.hp).toBe(21);break;
     case 'radiant_cleric':expect(a.health).toBe(6);expect(getResourceUpgradeModifiers(o,'player','WHITE').bonusAmount).toBe(2);break;
     case 'celestial_sanctuary_field':expect(o.timeOfDay).toBe('DAY');expect(p.hero.hp).toBe(24);break;
@@ -81,14 +81,19 @@ describe('White entry effects through the normal play action',()=>{
     case 'dec11-white-048':expect([a.health,b.health]).toEqual([4,2]);break;
     case 'dec11-white-050':expect([a.maxHealth,b.maxHealth]).toEqual([13,10]);break;
     case 'dec11-white-053':expect(o.timeOfDay).toBe('DAY');break;
-    case 'dec11-white-056':expect(p.resources.WHITE).toBe(12);break;
+    case 'core-white-v2-146':expect(p.hero.maxHp-base.p.hero.maxHp).toBe(6);expect(p.hero.hp).toBe(base.p.hero.hp);break;
+    case 'core-white-v2-116':expect(o.pendingBoardKeepChoice).toMatchObject({outcome:'WHITE_VIRTUE_MODE',playerId:'ai',casterId:'player'});break;
+    case 'core-white-v2-117':expect(a.maxHealth).toBe(base.a.maxHealth+(mono(getCardDef(a.cardId))?2:0));expect(b.maxHealth).toBe(base.b.maxHealth);break;
+    case 'core-white-v2-118':{const prior=base.p.deck.filter(c=>c.cardId==='dec11-white-028').length;if(prior)expect(p.hand.find(c=>c.cardId==='dec11-white-028')?.coloredManaDiscount?.WHITE).toBe(2);else expect(p.deck.filter(c=>c.cardId==='dec11-white-028')).toHaveLength(1);break;}
+    case 'core-white-v2-018':expect(p.hand).toHaveLength(1);break;
+    case 'dec11-white-056':expect(p.resources.WHITE).toBe(base.p.resources.WHITE);expect(p.hand.map(c=>c.cardId)).toEqual(['dec13-eden-033']);break;
     case 'dec11-white-059':expect(p.board.filter(m=>m?.cardId==='dec11-white-058')).toHaveLength(2);break;
     case 'dec11-white-061':expect(p.hand.map(c=>c.instanceId)).toEqual(['white']);break;
     default:throw new Error('Missing assertion: '+c.id);
   }
  });
  it('retains the 049 grounding effect on a wounded Cathedral flyer',()=>{
-  const c=getCardDef('dec11-white-049'),s=createCardPractice(c.id,13)!;
+  const c=getCardDef('dec11-white-049'),s=buildCardScenario(c,13);
   const m=placeMinionInSlot(s,'ai',getCardDef('dec11-white-031'),'wounded flyer',3);
   m.whiteDamageCrestActivated=true;
   expect(getEffectiveCreatureStats(s,m).keywords).toContain('FLYING');
@@ -98,7 +103,7 @@ describe('White entry effects through the normal play action',()=>{
  });
 });
 function castWhite(num:string, setup?:(s:GameState)=>void){
- const cardId='dec11-white-'+num,s=createCardPractice(cardId,17)!;
+ const cardId='dec11-white-'+num,s=buildCardScenario(getCardDef(cardId),17);
  setup?.(s);
  const i=s.players.player.hand[0]!.instanceId;
  const result=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:i,target:getValidTargetsForCard(s,'player',i)[0]});
@@ -146,31 +151,29 @@ describe('Other White effects from cast to outcome',()=>{
   const end=dispatchAction(o,{type:'END_TURN',playerId:'player'}).state;
   expect([refs(end).a,refs(end).b].map(m=>getEffectiveCreatureStats(end,m).attack)).toEqual([7,7]);
  });
- it('covenant ignores spell and status damage but reacts to the first attack even through armor',()=>{
+ it('covenant reacts to spell damage even through armor, rewards the other side once',()=>{
   const {o}=castWhite('043',s=>{s.players.player.hero.hp=s.players.ai.hero.hp=20;s.players.ai.hero.armor=8; s.players.ai.hand=[]});
   const {p,q}=refs(o);const target={kind:'HERO',playerId:'ai'} as const;
   applyDamage(o,'player',undefined,'dec11-white-016',target,2,[]);
-  applyDamage(o,'player',undefined,undefined,target,2,[],{nonCard:true});
-  expect(o.whiteCovenants).toHaveLength(1);
-  applyDamage(o,'player',undefined,undefined,target,2,[],{combatAttack:true});
   expect(o.whiteCovenants).toHaveLength(0);
-  expect([p.hero.hp,q.hero.hp,q.hero.armor,q.hand.length]).toEqual([14,26,2,3]);
+  expect([p.hero.hp,q.hero.hp,q.hero.armor,q.hand.length]).toEqual([8,32,6,0]);
  });
- it('Arel only delivers its heal, draw and 8 Light on death',()=>{
+ it('Arel only delivers its heal, draw and 12 Light on death',()=>{
   const {o}=castWhite('055',s=>{s.players.player.hero.hp=15;});
   const p=o.players.player;const m=p.board.find(b=>b?.cardId==='dec11-white-055')!;
   expect([p.hero.hp,p.hand.length,p.resources.WHITE]).toEqual([15,0,8]);
   const atk=getEffectiveCreatureStats(o,m).attack;
   resolveDeaths(o,[],new Set([m.instanceId]));
   expect([p.hero.hp,p.hand.length]).toEqual([15+atk,4]);
-  expect(p.resources.WHITE).toBeGreaterThanOrEqual(16);
+  expect(p.resources.WHITE).toBeGreaterThanOrEqual(20);
  });
- it('Butterfly grave-only token is not playable and Final Trigger adds six copies to the owner grave',()=>{
+ it('Butterfly token is not collectible; Final Trigger adds four in grave and summons two',()=>{
   const {o}=castWhite('062');
   const p=o.players.player;const m=p.board.find(b=>b?.cardId==='dec11-white-062')!;
-  expect(getCardDef('dec11-white-064')).toMatchObject({graveyardOnly:true,collectible:false});
+  expect(getCardDef('dec11-white-064')).toMatchObject({attack:1,health:1,keywords:['FLYING'],collectible:false});
   resolveDeaths(o,[],new Set([m.instanceId]));
-  expect(p.graveyard.filter(c=>c.cardId==='dec11-white-064')).toHaveLength(6);
+  expect(p.graveyard.filter(c=>c.cardId==='dec11-white-064')).toHaveLength(4);
+  expect(p.board.filter(c=>c?.cardId==='dec11-white-064')).toHaveLength(2);
   expect(o.players.ai.graveyard.filter(c=>c.cardId==='dec11-white-064')).toHaveLength(0);
  });
 });

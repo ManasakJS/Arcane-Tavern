@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {createMatch, dispatchAction, getCardDef, getCollectibleCards, getAllDecks} from '..';
-import {applyDamage, applyStatus, placeMinionInSlot, resolveEffects, healTarget, resolveDeaths, resolveWhiteEndTurn, startTurn} from '../effects';
+import {applyDamage, applyStatus, placeMinionInSlot, resolveEffects, healTarget, resolveDeaths, resolveWhiteEndTurn, settleCoreWhitePacts, startTurn} from '../effects';
 import {getEffectiveCreatureStats} from '../positioning';
 
 const id=(n:number)=>'dec11-white-'+String(n).padStart(3,'0');
@@ -13,7 +13,7 @@ function setup() {
 describe('GLOJO white draft',()=>{
  it('assigns mono-white mana, rarity and collectible status in the white set',()=>{
   expect(getCardDef(id(2))).toMatchObject({cost:1,rarity:'COMMON',attack:1,health:2,manaCost:{colored:{WHITE:1},generic:0}});
-  expect(getCollectibleCards().some(c=>c.id===id(2))).toBe(true);
+  expect(getCollectibleCards().some(c=>c.id===id(2))).toBe(false);expect(getCardDef(id(2)).retired).toBe(true);
  });
  it('only grants the dawn bonus in daylight',()=>{
   const s=setup();const m=placeMinionInSlot(s,'player',getCardDef(id(2)),'dawn',3);
@@ -21,10 +21,10 @@ describe('GLOJO white draft',()=>{
   s.timeOfDay='NIGHT';
   expect(getEffectiveCreatureStats(s,m).attack).toBe(1);
  });
- it('adds four maximum HP permanently with Shield of Light',()=>{
+ it('adds two maximum HP permanently with Shield of Light',()=>{
   const s=setup(); const m=placeMinionInSlot(s,'player',getCardDef(id(2)),'dawn',3); m.health=1;
   resolveEffects(s,'player',getCardDef(id(3)),'shield',{kind:'MINION',instanceId:m.instanceId},[]);
-  expect(m.maxHealth).toBe(6);expect(m.health).toBe(5);
+  expect(m.maxHealth).toBe(4);expect(m.health).toBe(3);
  });
  it('draws no white card if the deck has only multicolor/ineligible cards',()=>{
   const s=setup(); s.players.player.deck=[{cardId:id(7),instanceId:'cost4'}];s.players.player.hand=[];
@@ -70,16 +70,16 @@ describe('interactions on the white draft branch',()=>{
   expect(getEffectiveCreatureStats(s,near).attack).toBe(2);
   expect(getEffectiveCreatureStats(s,far).attack).toBe(1);
  });
- it('protects until the next caster turn ends without bypassing the zero-ATK clause',()=>{
+ it('peaceful owner gains a ward through the following opposing turn',()=>{
   const s=setup();const m=placeMinionInSlot(s,'player',getCardDef(id(2)),'warded',2);
-  const t={kind:'MINION',instanceId:m.instanceId} as const;
-  resolveEffects(s,'player',getCardDef(id(34)),'ward',t,[]);
-  s.turnNumber+=2;
-  expect(getEffectiveCreatureStats(s,m).attack).toBe(0);
-  expect(applyDamage(s,'ai',undefined,undefined,t,1,[])).toBe(0);
-  s.turnNumber++;
+  const target={kind:'MINION',instanceId:m.instanceId} as const;
+  resolveEffects(s,'player',getCardDef(id(34)),'ward',undefined,[]);
+  settleCoreWhitePacts(s,'player',[]);
+  s.turnNumber++;s.activePlayer='ai';
   expect(getEffectiveCreatureStats(s,m).attack).toBe(2);
-  expect(applyDamage(s,'ai',undefined,undefined,t,1,[])).toBe(1);
+  expect(applyDamage(s,'ai',undefined,undefined,target,1,[])).toBe(0);
+  s.turnNumber++;s.activePlayer='player';
+  expect(applyDamage(s,'ai',undefined,undefined,target,1,[])).toBe(1);
  });
 });
 
@@ -107,7 +107,7 @@ describe('confirmed white card rules',()=>{
   resolveEffects(s,'player',getCardDef(id(24)),'altars2',undefined,[]);
   expect(w.health).toBe(5);
  });
- it('heals only at the start of our turns within three total turns',()=>{
+ it('heals at the start of our next three turns, never enemy turns',()=>{
   const s=setup();
   const m=placeMinionInSlot(s,'player',getCardDef(id(25)),'wounded',3);
   m.health=1;
@@ -116,8 +116,8 @@ describe('confirmed white card rules',()=>{
   expect(m.health).toBe(1);
   resolveWhiteEndTurn(s,[]);s.turnNumber++;s.activePlayer='player';startTurn(s,'player',[]);
   expect(s.players.player.board[3]?.health).toBe(4);
-  resolveWhiteEndTurn(s,[]);s.turnNumber+=2;startTurn(s,'player',[]);
-  expect(s.players.player.board[3]?.health).toBe(4);
+  for(let i=0;i<2;i++){resolveWhiteEndTurn(s,[]);s.turnNumber+=2;s.players.player.board[3]!.health=1;startTurn(s,'player',[]);expect(s.players.player.board[3]?.health).toBe(4);}
+  resolveWhiteEndTurn(s,[]);s.turnNumber+=2;s.players.player.board[3]!.health=1;startTurn(s,'player',[]);expect(s.players.player.board[3]?.health).toBe(1);
  });
  it('uses actual effective healing for Dome without stealing HP from the recipient',()=>{
   const s=setup();
@@ -153,15 +153,15 @@ describe('confirmed white card rules',()=>{
   applyDamage(s,'player',undefined,undefined,t,2,[]);
   expect(m.health).toBe(3);
  });
- it('Covenant ignores effect/status damage and breaks after actual attack damage to Armor',()=>{
+ it('Covenant reacts to actual spell damage absorbed by armor and ignores self-damage',()=>{
   const s=setup();s.players.ai.hero.armor=9;
   resolveEffects(s,'player',getCardDef(id(43)),'oath',undefined,[]);
   const t={kind:'HERO',playerId:'ai'} as const;
-  applyDamage(s,'player',undefined,id(16),t,1,[]);
+  applyDamage(s,'ai',undefined,id(16),t,1,[]);
   expect(s.whiteCovenants).toHaveLength(1);
-  applyDamage(s,'player','attacker',id(2),t,3,[],{combatAttack:true});
+  applyDamage(s,'player',undefined,id(16),t,1,[]);
   expect(s.whiteCovenants).toHaveLength(0);
-  expect(s.players.player.hero.hp).toBe(34);
+  expect(s.players.player.hero.hp).toBe(28);
  });
  it('the opponent may choose an empty sanctuary slot but may not choose another side',()=>{
   const s=setup();s.players.player.manaPool.WHITE=20;s.players.player.maxManaPool.WHITE=20;
@@ -172,12 +172,12 @@ describe('confirmed white card rules',()=>{
   const after=dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:['white-slot-5']}).state;
   expect(after.players.ai.whiteZones?.[0]).toMatchObject({slot:5,zone:'BOUNDARY',throughTurn:s.turnNumber+2});
  });
- it('graveyard-only butterflies cannot enter decks and never get power or HP',()=>{
+ it('butterflies remain generated-only and use original ID with 1/1 Flying',()=>{
   const d=getCardDef(id(64)); expect(d.collectible).toBe(false);
-  expect(d.attack).toBeUndefined(); expect(d.health).toBeUndefined(); expect(d.manaCost).toEqual({colored:{},generic:0});
+  expect(d.attack).toBe(1); expect(d.health).toBe(1);expect(d.keywords).toContain('FLYING'); expect(d.manaCost).toEqual({colored:{},generic:0});
   const s=setup(),m=placeMinionInSlot(s,'player',getCardDef(id(62)),'moths',3);
   resolveDeaths(s,[],new Set([m.instanceId]));
-  expect(s.players.player.graveyard.filter(c=>c.cardId===d.id)).toHaveLength(6);
+  expect(s.players.player.graveyard.filter(c=>c.cardId===d.id)).toHaveLength(4);expect(s.players.player.board.filter(c=>c?.cardId===d.id)).toHaveLength(2);
   expect(getAllDecks().some(deck=>deck.cardIds.includes(d.id))).toBe(false);
  });
 });

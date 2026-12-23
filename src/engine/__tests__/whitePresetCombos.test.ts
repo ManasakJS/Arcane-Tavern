@@ -24,8 +24,8 @@ describe('White preset identity', () => {
 
   it('locks in key combo packages and legacy IDs', () => {
     const combos: Record<string,string[]> = {
-      white_deck: ['dec11-white-002','dec11-white-011','dec11-white-012'],
-      variant_white_bellkeep: ['dec11-white-021','dec11-white-022','dec11-white-023','dec11-white-039'],
+      white_deck: ['dec11-white-056','dec11-white-011','dec11-white-012'],
+      variant_white_bellkeep: ['dec11-white-024','dec11-white-038','dec11-white-025','dec11-white-039'],
       variant_white_cleanse: ['dec11-white-062','dec11-white-063','dec11-white-019'],
       variant_white_tofu: ['dec11-white-056','dec11-white-057','dec11-white-060'],
       variant_white_glass_dome: ['dec11-white-044','dec11-white-010'],

@@ -1,6 +1,6 @@
 import {gbrRedCommandLethal,gbrRedAfterDamage} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
-import {healTarget,gainNaturalW7Faith,redirectW7Damage} from './effects';
+import {healTarget,gainNaturalW7Faith,redirectW7Damage,settleWhiteCovenants,recordCoreWhiteEnemyHeroDamage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
 import {bankEdenHealing} from './whiteEden';
@@ -285,11 +285,14 @@ function dealStatusDamage(
   });
   const prevented=minion&&res.hpDamage>0?emberPactPrevents(draft,minion):0;
   if(prevented&&minion){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=1;}
-  if(ref.kind==='HERO')recordManorBloodLoss(draft,owner,Math.min(Math.max(0,previousHp),res.hpDamage),events);
+  if(ref.kind==='HERO'){recordManorBloodLoss(draft,owner,Math.min(Math.max(0,previousHp),res.hpDamage),events);recordCoreWhiteEnemyHeroDamage(draft,source,owner,res.hpDamage,events);}
   if (minion) {
     awakenWhiteDamageCrest(draft,minion,res.hpDamage);
   }
-  if (source !== owner) draft.stats.damageDealt[source] += res.hpDamage;
+  if (source !== owner) {
+    draft.stats.damageDealt[source] += res.hpDamage;
+    if(res.hpDamage+res.armorAbsorbed>0)settleWhiteCovenants(draft,source,events);
+  }
   events.push({
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
     target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
@@ -318,6 +321,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
   const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
   const result = applyHealingWithLaceration(player.hero,heroHealingForTurn(draft,source,amount));
   storeWhiteHealing(draft,result.healedAmount);
+  player.coreWhiteFriendlyHeal=(player.coreWhiteFriendlyHeal??0)+result.healedAmount;
   bankEdenHealing(draft,source,sourceCardId,result.healedAmount);
   if (result.healedAmount > 0) {
     events.push({
@@ -502,6 +506,7 @@ export function resolveEndOfTurnPoison(
       piercing: true,
     });
     recordManorBloodLoss(draft,playerId,Math.min(Math.max(0,previousHp),res.hpDamage),events);
+    if(res.hpDamage>0){settleWhiteCovenants(draft,opponentId,events);recordCoreWhiteEnemyHeroDamage(draft,opponentId,playerId,res.hpDamage,events);}
     player.hero.statuses.poison = Math.max(0, player.hero.statuses.poison - 1);
     events.push({
       id: nextEventId(draft),

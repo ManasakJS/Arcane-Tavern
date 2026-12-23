@@ -307,7 +307,9 @@ export function getEffectiveCreatureStats(
 
   const turnReduction = minion.turnAttackReduction?.turnNumber === state.turnNumber
     ? minion.turnAttackReduction.amount : 0;
-  const combatReduction = state.combat?.attackReductions?.[minion.instanceId] ?? 0;
+  const asraelBlocking=state.combat?.attackingPlayer===minion.ownerId?false:getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).some(m=>m.cardId==='core-white-v2-152'&&state.combat?.blockers[m.instanceId]?.includes(minion.instanceId));
+  const asraelReduction=asraelBlocking?({COMMON:1,RARE:2,EPIC:3,LEGENDARY:4}[cardDef?.rarity??'COMMON']):0;
+  const combatReduction = (state.combat?.attackReductions?.[minion.instanceId] ?? 0)+asraelReduction;
 
   const timedReduction = minion.timedAttackReductions?.reduce(
     (sum, reduction) => reduction.throughTurn >= state.turnNumber ? sum + reduction.amount : sum,
@@ -333,7 +335,7 @@ export function getEffectiveCreatureStats(
   const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   return {
-    attack: (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
+    attack: (minion.coreWhiteZeroThroughTurn??-1)>=state.turnNumber || (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
       : weakened > 0 && effectiveAttack > 0 ? Math.max(1, Math.floor(effectiveAttack / 2)) : effectiveAttack,
     health: minion.health + healthBonus,
     maxHealth: Math.max(1, minion.maxHealth + healthBonus),

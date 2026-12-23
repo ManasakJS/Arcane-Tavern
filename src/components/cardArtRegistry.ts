@@ -38,6 +38,7 @@ export function getCardIllustrationUrl(
   options?: { fitted?: boolean },
 ): string | undefined {
   if (!cardId) return undefined;
+  if(cardId==='core-white-v2-spirit-form')return getCardIllustrationUrl('core-white-v2-134',options);
   if (cardId === 'dec11-blue-069') return getCardIllustrationUrl('dec11-blue-056', options);
   if (cardId.startsWith('glo-echo-')) return getCardIllustrationUrl(cardId.slice('glo-echo-'.length), options);
   if (options?.fitted) {

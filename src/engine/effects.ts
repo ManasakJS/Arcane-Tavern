@@ -1,3 +1,4 @@
+import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice,type WhiteCorePrivateChoice,type WhiteCoreModeChoice} from './whiteCoreChoices';
 import {resolveGreenV2,monoGreenCreaturePool} from './greenV2';
 import {isAnimalCard} from './predator';
 import {resolveGbrBlue, GBR_XINGLING,applyGbrFreezeField} from './gbrBlue';
@@ -122,6 +123,9 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.coreWhitePacts&&{coreWhitePacts:player.coreWhitePacts.map(p=>({...p,targetIds:p.targetIds&&[...p.targetIds],violatedIds:p.violatedIds&&[...p.violatedIds]}))}),
+    ...(player.coreWhiteLastHeroDamage&&{coreWhiteLastHeroDamage:{...player.coreWhiteLastHeroDamage,ids:[...player.coreWhiteLastHeroDamage.ids]}}),
+    ...(player.coreWhiteLastAttackers&&{coreWhiteLastAttackers:{...player.coreWhiteLastAttackers,ids:[...player.coreWhiteLastAttackers.ids]}}),
     ...(player.gbrRedRaySlots&&{gbrRedRaySlots:{...player.gbrRedRaySlots}}),
     ...(player.gbrRedMarkedSlots&&{gbrRedMarkedSlots:[...player.gbrRedMarkedSlots]}),
     ...(player.blackMadnessInfusions&&{blackMadnessInfusions:player.blackMadnessInfusions.map(x=>({...x}))}),
@@ -159,6 +163,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
       minion: {
         ...p.minion,
         ...(p.minion.w7Oath&&{w7Oath:{...p.minion.w7Oath}}),
+        ...(p.minion.coreWhiteOath&&{coreWhiteOath:{...p.minion.coreWhiteOath}}),
         ...(p.minion.w7Burden&&{w7Burden:{...p.minion.w7Burden}}),
         keywords: [...p.minion.keywords],
         tempKeywords: [...p.minion.tempKeywords],
@@ -178,6 +183,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
         ? {
             ...m,
             ...(m.w7Oath&&{w7Oath:{...m.w7Oath}}),
+            ...(m.coreWhiteOath&&{coreWhiteOath:{...m.coreWhiteOath}}),
             ...(m.w7Burden&&{w7Burden:{...m.w7Burden}}),
             keywords: [...m.keywords],
             tempKeywords: [...m.tempKeywords],
@@ -480,6 +486,7 @@ export function spendPlayerMana(
   }
 
   emitManaUpdated(draft, playerId, events);
+  if(prevPool.WHITE>0&&result.manaPool.WHITE===0)breakCoreWhitePacts(draft,playerId,"MANA",events);
   return result.totalSpent;
 }
 
@@ -562,6 +569,7 @@ export function spendSupplementalResource(draft:GameState,playerId:PlayerId,colo
   player.resources[color]-=amount;
   events.push({id:allocEventId(draft),type:'RESOURCE_USED',playerId,color,costPaid:amount,
     remaining:player.resources[color],usesThisTurn:player.resourceUsesThisTurn[color]});
+  if(color==="WHITE"&&amount>0)breakCoreWhitePacts(draft,playerId,"LIGHT",events);
 }
 
 export function getGraveResourceAmount(printedCost: number): number {
@@ -628,6 +636,7 @@ export function addCardToGraveyard(
     ...(graveyardOwnerId !== ownerId && {graveyardOriginalOwnerId:ownerId}),
     ...(card.createdToken && {createdToken:true}),
     ...(card.coloredManaDiscount && {coloredManaDiscount: {...card.coloredManaDiscount}}),
+    ...(card.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:card.coreWhiteGenericCost}),
     ...(card.fixedManaPip && {fixedManaPip:card.fixedManaPip}),
   });
   events.push({
@@ -653,6 +662,7 @@ export function drawCards(
   count: number,
   events: GameEvent[],
   firstIndex: number | 'BOTTOM' = 0,
+  drawOrigin?:'NORMAL'|'RESOURCE',
 ): CardInstance[] {
   const player = draft.players[playerId];
   const addedToHand: CardInstance[] = [];
@@ -678,7 +688,7 @@ export function drawCards(
       continue;
     }
 
-    const treasure = !fromBottom&&arguments.length===4?floorIndex(draft,playerId,1):-1;
+    const treasure = !fromBottom&&(arguments.length===4||drawOrigin==='RESOURCE')?floorIndex(draft,playerId,1):-1;
     const drawn = fromBottom ? player.deck.pop()! : player.deck.splice(treasure>=0?treasure:nextIndex, 1)[0]!;
     nextIndex = 0;
     if(edenBlocksCard(draft,playerId,drawn.cardId)){recordPermanentExile(draft,playerId,drawn);continue;}
@@ -713,6 +723,9 @@ export function drawCards(
     if(drawn.cardId==='dec12-black-078')i--;
   }
 
+  if(!drawOrigin&&addedToHand.length>0)for(const pact of [...(player.coreWhitePacts??[])])if((pact.kind==='NO_EXTRA_DRAW'&&pact.throughTurn===draft.turnNumber)||(pact.kind==='VIRTUE_DRAW'&&playerId===draft.activePlayer&&pact.throughTurn>=draft.turnNumber)){
+    finishCoreWhitePact(draft,playerId,pact,false,events);
+  }
   return addedToHand;
 }
 
@@ -786,6 +799,180 @@ export function grantW7Faith(draft:GameState,side:PlayerId,amount:number,events:
   const prev=p.w7.faith;
   p.w7=addW7Faith(p.w7,amount);
   if(p.w7.faith>prev)triggerW7Seraph(draft,side,events);
+}
+/** The main White set has its own oath state; retired W7 card IDs are never used. */
+export function startCoreWhiteOath(draft:GameState,m:MinionInstance,kind:import('./types').CoreWhiteOathKind,groupId?:string){
+  if(m.coreWhiteOath||m.diveState)return false;
+  m.coreWhiteOath={kind,startedTurn:draft.turnNumber,remaining:3,...(groupId&&{groupId})};
+  return true;
+}
+function coreWhiteGrowHeroMax(draft:GameState,side:PlayerId,amount:number,events:GameEvent[]){
+  const hero=draft.players[side].hero;if(amount<=0)return;
+  hero.maxHp+=amount;
+  events.push({id:allocEventId(draft),type:'HERO_HP_RESET',playerId:side,hp:hero.hp,maxHp:hero.maxHp});
+}
+function coreWhiteAllies(draft:GameState,side:PlayerId){
+  return getBoardMinions(draft.players[side]).filter(m=>!m.diveState&&getEffectiveCreatureStats(draft,m).health>0);
+}
+function coreWhiteOathReaction(draft:GameState,m:MinionInstance,sources:MinionInstance[],success:boolean,events:GameEvent[]){
+  for(const a of sources){
+    if(a.cardId==='core-white-v2-146'){
+      const delta=success?1:-1;buffCreature(draft,m,delta,delta,false,undefined,events);
+    }else if(a.cardId==='dec11-white-055'){
+      if(success)a.coreWhiteOathHealing=(a.coreWhiteOathHealing??0)+1;
+      else buffCreature(draft,a,-2,-1,false,undefined,events);
+    }else if(a.cardId==='core-white-v2-115'){
+      if(!success){applyDamage(draft,m.ownerId,a.instanceId,a.cardId,{kind:'MINION',instanceId:a.instanceId},2,events,{nonCard:true});continue;}
+      if(a.coreWhiteCommanderTurn!==draft.turnNumber){a.coreWhiteCommanderTurn=draft.turnNumber;a.coreWhiteCommanderUsed=0;}
+      if((a.coreWhiteCommanderUsed??0)>=2)continue;
+      const candidates=coreWhiteAllies(draft,m.ownerId).filter(t=>t.instanceId!==a.instanceId);
+      if(candidates.length){a.coreWhiteCommanderUsed=(a.coreWhiteCommanderUsed??0)+1;queueW7Choice(draft,m.ownerId,a.cardId,a.instanceId,candidates.map(t=>t.instanceId),1,'W7_BUFF',{casterMustMaximize:true});}
+    }
+  }
+}
+function breakCoreWhiteOath(draft:GameState,m:MinionInstance,events:GameEvent[]){
+  const oath=m.coreWhiteOath;if(!oath)return;
+  delete m.coreWhiteOath;
+  const sources=coreWhiteAllies(draft,m.ownerId);
+  if(oath.kind==='FLAG'||oath.kind==='SPEAR')buffCreature(draft,m,-3,-3,false,undefined,events);
+  else if(oath.kind==='JUSTICE')for(const ally of sources)buffCreature(draft,ally,-3,0,false,undefined,events);
+  else if(oath.kind==='AURELIA'){buffCreature(draft,m,-6,-6,false,undefined,events);emberLoseHP(draft,m.ownerId,6,events);}
+  else if(oath.kind==='ARMY')applyDamage(draft,m.ownerId,m.instanceId,'core-white-v2-126',{kind:'MINION',instanceId:m.instanceId},2,events,{nonCard:true});
+  coreWhiteOathReaction(draft,m,sources,false,events);
+}
+export function declareCoreWhiteAttack(draft:GameState,side:PlayerId,attackers:string[],events:GameEvent[]){
+  let broke=false;
+  for(const m of getBoardMinions(draft.players[side]))if(attackers.includes(m.instanceId)&&(m.coreWhiteNoAttackThroughTurn??-1)>=draft.turnNumber){m.coreWhiteJudgmentAttackTurn=draft.turnNumber;delete m.coreWhiteNoAttackThroughTurn;}
+  for(const id of attackers)if(declareCoreWhiteWatchedAction(draft,side,id,events))broke=true;
+  if(attackers.length)for(const p of [...(draft.players[side].coreWhitePacts??[])]){
+    if(p.kind==='CHURCH_OATH'&&p.throughTurn===draft.turnNumber&&attackers.some(id=>p.targetIds?.includes(id)))finishCoreWhitePact(draft,side,p,false,events);
+    if((p.kind==='PEACEFUL_NEXT'||p.kind==='PEACE_WARD')&&p.throughTurn===draft.turnNumber)
+      finishCoreWhitePact(draft,side,p,false,events);
+    if(p.kind==='NO_COMBAT'&&p.throughTurn===draft.turnNumber+2){
+      finishCoreWhitePact(draft,side,p,false,events);broke=true;
+    }
+  }
+  for(const m of getBoardMinions(draft.players[side]))if(m.coreWhiteOath&&attackers.includes(m.instanceId)){breakCoreWhiteOath(draft,m,events);broke=true;}
+  return broke;
+}
+export function settleCoreWhiteOaths(draft:GameState,side:PlayerId,events:GameEvent[]){
+  const p=draft.players[side],groups=new Map<string,MinionInstance[]>();
+  for(const phased of p.phasedOut)delete phased.minion.coreWhiteOath;
+  for(const m of getBoardMinions(p)){
+    const oath=m.coreWhiteOath;
+    if(!oath||oath.startedTurn>=draft.turnNumber||oath.lastCountedTurn===draft.turnNumber)continue;
+    if(!coreWhiteAllies(draft,side).some(a=>a.instanceId===m.instanceId)){delete m.coreWhiteOath;continue;}
+    oath.lastCountedTurn=draft.turnNumber;
+    oath.remaining--;if(oath.remaining>0)continue;
+    delete m.coreWhiteOath;
+    const sources=coreWhiteAllies(draft,side);
+    if(oath.kind==='FLAG'&&!m.keywords.includes('FLYING'))m.keywords.push('FLYING');
+    if(oath.kind==='SPEAR'&&!m.keywords.includes('UNTIRING'))m.keywords.push('UNTIRING');
+    if(oath.kind==='JUSTICE')for(const foe of coreWhiteAllies(draft,getOpponentId(side)))buffCreature(draft,foe,-3,0,false,undefined,events);
+    if(oath.kind==='AURELIA'){buffCreature(draft,m,3,3,false,undefined,events);coreWhiteGrowHeroMax(draft,side,6,events);}
+    if(oath.kind==='ARMY'){buffCreature(draft,m,3,3,false,undefined,events);if(oath.groupId){groups.set(oath.groupId,[...(groups.get(oath.groupId)??[]),m]);}}
+    coreWhiteOathReaction(draft,m,sources,true,events);
+  }
+  for(const group of groups.values())if(group.length===3)for(const m of group){
+    if(!m.keywords.includes('VIGILANCE'))m.keywords.push('VIGILANCE');
+    const def=getCardDef('core-white-v2-126');resolveEffects(draft,side,def,'white-army',{kind:'MINION',instanceId:m.instanceId},events,0,WHITE_STATUS_CLEANSE.map(status=>({type:'REMOVE_CREATURE_STATUS',status,amount:'ALL'})));
+  }
+}
+
+function finishCoreWhitePact(draft:GameState,side:PlayerId,pact:import('./types').CoreWhitePact,success:boolean,events:GameEvent[]){
+  const p=draft.players[side];
+  p.coreWhitePacts=p.coreWhitePacts?.filter(x=>x!==pact)??[];
+  if(!success){
+    if(pact.kind==='LIGHT')applyDamage(draft,side,pact.sourceId,pact.cardId,{kind:'HERO',playerId:side},4,events,{piercing:true,nonCard:true});
+    if(pact.kind==='PEACE_WARD'){
+      const targets=coreWhiteAllies(draft,side).sort((a,b)=>getEffectiveCreatureStats(draft,b).attack-getEffectiveCreatureStats(draft,a).attack||a.slotIndex-b.slotIndex).slice(0,3);
+      for(const m of targets)m.coreWhiteZeroThroughTurn=draft.turnNumber+1;
+    }
+    if(pact.kind==='CHURCH_OATH')for(const m of coreWhiteAllies(draft,side))buffCreature(draft,m,-1,0,false,undefined,events);
+    if(pact.kind==='NO_EXTRA_DRAW'){
+      if(p.hand.length){const i=randomWhiteIndex(draft,p.hand.length),[card]=p.hand.splice(i,1);addCardToGraveyard(draft,side,card,events);}
+      applyDamage(draft,getOpponentId(side),pact.sourceId,pact.cardId,{kind:'HERO',playerId:side},3,events);
+    }
+    if(pact.kind==='NO_COMBAT')for(const m of coreWhiteAllies(draft,side))applyDamage(draft,side,pact.sourceId,pact.cardId,{kind:'MINION',instanceId:m.instanceId},4,events);
+    return;
+  }
+  if(pact.kind==='LIGHT')gainResource(draft,side,'WHITE',4,pact.cardId,events);
+  else if(pact.kind==='BUFF_ENEMY'){
+    const eligible=p.hand.filter(c=>findCardDef(c.cardId)?.type==='CREATURE'&&!findCardDef(c.cardId)?.cannotGainStats);
+    const shuffled=shuffleWithRng(eligible,draft.rngState);draft.rngState=shuffled.nextState;
+    for(const c of shuffled.items.slice(0,3))c.handAttackBonus=(c.handAttackBonus??0)+3;
+  }else if(['VIRTUE_HEAL','VIRTUE_DRAW','VIRTUE_DAMAGE'].includes(pact.kind)){
+    const m=pact.targetId?findMinionOnBoard(draft,pact.targetId)?.minion:undefined;
+    if(m&&m.ownerId===side&&m.health>0&&!m.diveState){buffCreature(draft,m,4,4,false,undefined,events);if(!m.keywords.includes('VIGILANCE'))m.keywords.push('VIGILANCE');}
+  }else if(pact.kind==='NO_ENEMY_HERO_HP'){
+    draft.w7QueuedChoices=[...(draft.w7QueuedChoices??[]),{casterId:side,playerId:side,casterCardId:pact.cardId,sourceInstanceId:pact.sourceId,outcome:'WHITE_REWARD',limit:1,casterMustMaximize:true}];
+  }else if(pact.kind==='CHURCH_OATH'){
+    const candidates=coreWhiteAllies(draft,side),lowest=Math.min(Infinity,...candidates.map(m=>getEffectiveCreatureStats(draft,m).attack));
+    const tied=candidates.filter(m=>getEffectiveCreatureStats(draft,m).attack===lowest);
+    if(tied.length){const m=tied[randomWhiteIndex(draft,tied.length)];buffCreature(draft,m,1,0,false,undefined,events);healTarget(draft,side,pact.cardId,{kind:'MINION',instanceId:m.instanceId},2,events);}
+  }else if(pact.kind==='NO_EXTRA_DRAW'){
+    const max=Math.max(...MANA_COLOR_ORDER.map(c=>p.manaPool[c])),colors=MANA_COLOR_ORDER.filter(c=>p.manaPool[c]===max);
+    const color=colors[randomWhiteIndex(draft,colors.length)];
+    const candidates=getRandomCollectibleCards().filter(c=>c.color===color&&c.cost<=4&&(c.rarity==='COMMON'||c.rarity==='RARE'));
+    const shuffled=shuffleWithRng(candidates,draft.rngState);draft.rngState=shuffled.nextState;
+    for(const c of shuffled.items.slice(0,2))p.hand.push({cardId:c.id,instanceId:allocInstanceId(draft)});
+  }else if(pact.kind==='WATCH_HIGH'){
+    healTarget(draft,getOpponentId(side),pact.cardId,{kind:'HERO',playerId:side},2,events);
+  }else if(pact.kind==='PEACE_WARD'){
+    p.coreWhiteWardThroughTurn=draft.turnNumber+1;
+  }else if(pact.kind==='NO_COMBAT'){
+    for(const m of coreWhiteAllies(draft,getOpponentId(side)))applyDamage(draft,side,pact.sourceId,pact.cardId,{kind:'MINION',instanceId:m.instanceId},4,events);
+  }else if(pact.kind==='PEACEFUL_NEXT'){
+    const candidates=coreWhiteAllies(draft,side);
+    if(candidates.length){const i=randomWhiteIndex(draft,candidates.length);buffCreature(draft,candidates[i],2,2,false,undefined,events);}
+    else drawCards(draft,side,2,events);
+  }else{
+    p.maxManaPool.WHITE=Math.min(manaCapFor(p,'WHITE'),p.maxManaPool.WHITE+1);
+    emitManaUpdated(draft,side,events);
+  }
+}
+export function breakCoreWhitePacts(draft:GameState,side:PlayerId,kind:'LIGHT'|'MANA',events:GameEvent[]){
+  if(draft.activePlayer!==side)return;
+  for(const pact of [...(draft.players[side].coreWhitePacts??[])])
+    if(pact.kind===kind&&draft.turnNumber<=pact.throughTurn)finishCoreWhitePact(draft,side,pact,false,events);
+}
+function recordCoreWhiteEnemyHeal(draft:GameState,side:PlayerId,amount:number,events:GameEvent[]){
+  if(amount<=0)return;
+  for(const pact of [...(draft.players[side].coreWhitePacts??[])])
+    if((pact.kind==='HEAL_ENEMY'||pact.kind==='VIRTUE_HEAL')&&draft.turnNumber<=pact.throughTurn){
+      pact.progress+=amount;
+      if(pact.progress>=(pact.kind==='VIRTUE_HEAL'?12:3))finishCoreWhitePact(draft,side,pact,true,events);
+    }
+}
+export function settleCoreWhitePacts(draft:GameState,side:PlayerId,events:GameEvent[]){
+  for(const p of Object.values(draft.players))for(const pact of [...(p.coreWhitePacts??[])])if((pact.kind==='NO_ENEMY_HERO_HP'||pact.kind==='VIRTUE_HEAL')&&pact.throughTurn<=draft.turnNumber)finishCoreWhitePact(draft,p.id,pact,pact.kind==='NO_ENEMY_HERO_HP',events);
+  for(const pact of [...(draft.players[side].coreWhitePacts??[])])
+    if(pact.kind!=='NO_COMBAT'&&pact.kind!=='NO_ENEMY_HERO_HP'&&pact.kind!=='VIRTUE_HEAL'&&draft.turnNumber>=pact.throughTurn)
+      finishCoreWhitePact(draft,side,pact,pact.kind!=='HEAL_ENEMY'&&pact.kind!=='BUFF_ENEMY'&&(pact.kind!=='WATCH_HIGH'||!pact.violatedIds?.length),events);
+}
+export function recordCoreWhiteEnemyHeroDamage(draft:GameState,side:PlayerId,receiver:PlayerId,amount:number,events:GameEvent[]){
+  if(side===receiver||amount<=0)return;
+  for(const p of [...(draft.players[side].coreWhitePacts??[])])if((p.kind==='NO_ENEMY_HERO_HP'||p.kind==='VIRTUE_DAMAGE')&&p.throughTurn>=draft.turnNumber)finishCoreWhitePact(draft,side,p,false,events);
+}
+export function declareCoreWhiteWatchedAction(draft:GameState,side:PlayerId,id:string,events:GameEvent[]){
+  let violated=false;
+  for(const p of draft.players[side].coreWhitePacts??[])if(p.kind==='WATCH_HIGH'&&p.throughTurn===draft.turnNumber&&p.targetIds?.includes(id)&&!p.violatedIds?.includes(id)){
+    (p.violatedIds??=[]).push(id);violated=true;
+    applyDamage(draft,getOpponentId(side),p.sourceId,p.cardId,{kind:'MINION',instanceId:id},4,events);
+  }
+  return violated;
+}
+export function settleCoreWhiteAttackSentence(draft:GameState,side:PlayerId,events:GameEvent[]){
+  for(const m of getBoardMinions(draft.players[side]))if(m.coreWhiteJudgmentAttackTurn===draft.turnNumber){
+    delete m.coreWhiteJudgmentAttackTurn;setCreatureTapped(draft,side,m,true,events);
+    if(m.tapped)m.skipUntapOwnerTurns=(m.skipUntapOwnerTurns??0)+1;
+  }
+}
+export function declareCoreWhiteBlock(draft:GameState,side:PlayerId,blockers:string[],events:GameEvent[]){
+  let broke=false;
+  if(blockers.length)for(const p of [...(draft.players[side].coreWhitePacts??[])])
+    if(p.kind==='NO_COMBAT'&&p.throughTurn===draft.turnNumber+1){finishCoreWhitePact(draft,side,p,false,events);broke=true;}
+  return broke;
 }
 export function startW7Oath(draft:GameState,m:MinionInstance,kind:W7OathKind,reward:W7Oath['reward'],groupId?:string) {
   if(m.w7Oath || m.diveState)return false;
@@ -866,10 +1053,137 @@ export function w7ReturnCreature(draft:GameState,side:PlayerId,instanceId:string
  if(summoned?.type==='MINION_SUMMONED')summoned.health=1;
  setCreatureTapped(draft,side,m,true,events);
 }
+function whiteCorePrivateCandidates(draft:GameState,side:PlayerId,mode:WhiteCorePrivateChoice):CardInstance[]{
+  const p=draft.players[side];
+  switch(mode){
+    case 'WHITE_TUTOR':return p.deck.filter(c=>{const d=findCardDef(c.cardId);return d?.type==='CREATURE'&&(d.manaCost.colored.WHITE??0)>0&&d.cost<=3&&!d.retired;});
+    case 'WHITE_REPLACE':return p.hand;
+    case 'WHITE_TOP_THREE':return p.deck.slice(0,3);
+    case 'WHITE_SPIRIT':return chooseFreeBoardSlot(p)===undefined?[]:p.graveyard.filter(c=>{const d=findCardDef(c.cardId);return (c.graveyardOriginalOwnerId??side)===side&&d?.type==='CREATURE'&&!d.retired&&!c.soulHarvestSpent;});
+    case 'WHITE_GRAVE_RETURN':return p.graveyard.filter(c=>{const d=findCardDef(c.cardId);return (c.graveyardOriginalOwnerId??side)===side&&d?.type==='CREATURE'&&(d.rarity==='COMMON'||d.rarity==='RARE')&&!d.retired;});
+    case 'WHITE_REWARD':{const shuffled=shuffleWithRng(p.deck,draft.rngState);draft.rngState=shuffled.nextState;return shuffled.items.slice(0,3);}
+    default:return [];
+  }
+}
+function offerWhiteCorePrivate(draft:GameState,side:PlayerId,sourceCard:string,sourceId:string,mode:WhiteCorePrivateChoice,provided?:CardInstance[]){
+  if(draft.pendingBoardKeepChoice||draft.pendingDrawHandChoice){
+    if(mode==='WHITE_REWARD')draft.w7QueuedChoices=[...(draft.w7QueuedChoices??[]),{casterId:side,playerId:side,casterCardId:sourceCard,sourceInstanceId:sourceId,outcome:mode,limit:1,casterMustMaximize:true}];
+    return;
+  }
+  const cards=provided??whiteCorePrivateCandidates(draft,side,mode);if(!cards.length)return;
+  draft.pendingBoardKeepChoice={casterId:side,playerId:side,casterCardId:sourceCard,sourceInstanceId:sourceId,outcome:mode,limit:1,casterMustMaximize:true,privateCards:cards.map(c=>({...c}))};
+  draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;syncActiveClockPlayer(draft);
+}
+type WhiteOffer=NonNullable<import('./types').PendingBoardKeepChoice['whiteOffer']>;
+function whiteOfferPending(draft:GameState,caster:PlayerId,side:PlayerId,sourceId:string,mode:WhiteCorePrivateChoice|WhiteCoreModeChoice,offer:WhiteOffer,options:string[],cards?:CardInstance[]){
+  draft.pendingBoardKeepChoice={casterId:caster,playerId:side,casterCardId:'core-white-v2-129',sourceInstanceId:sourceId,outcome:mode,limit:1,casterMustMaximize:true,opponentMustMaximize:true,whiteOffer:{...offer},...(cards?{privateCards:cards.map(c=>({...c}))}:{eligibleInstanceIds:options})};
+  draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;syncActiveClockPlayer(draft);
+}
+function whiteOfferTransfer(draft:GameState,from:PlayerId,card:CardInstance){
+  const p=draft.players[from],q=draft.players[getOpponentId(from)];const d=findCardDef(card.cardId);
+  if(!d||d.rarity==='LEGENDARY'||!p.hand.includes(card))return;
+  const cost=withInstanceManaCost(d,card,draft,from).cost;
+  p.hand=p.hand.filter(c=>c.instanceId!==card.instanceId);
+  delete card.fixedManaPip;delete card.coloredManaDiscount;card.coreWhiteGenericCost=cost;q.hand.push(card);
+  p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;q.hiddenZoneEpoch=(q.hiddenZoneEpoch??0)+1;
+}
+function advanceWhiteOffer(draft:GameState,caster:PlayerId,sourceId:string,offer:WhiteOffer,events:GameEvent[]){
+  const stage=offer.stage??0;if(stage>=2)return;
+  const side=stage===0?caster:getOpponentId(caster);
+  if(offer.firstAccept&&offer.secondAccept){
+    const drawn=drawCards(draft,side,3,events).filter(c=>draft.players[side].hand.includes(c));
+    if(offer.kind===1&&drawn.length>1){whiteOfferPending(draft,caster,side,sourceId,'WHITE_OFFER_KEEP',offer,[],drawn);return;}
+    if(offer.kind===2){const eligible=drawn.filter(c=>findCardDef(c.cardId)?.rarity!=='LEGENDARY');if(eligible.length){whiteOfferPending(draft,caster,side,sourceId,'WHITE_OFFER_GIVE',offer,[],eligible);return;}}
+    advanceWhiteOffer(draft,caster,sourceId,{...offer,stage:stage+1},events);
+  }else{
+    const accepts=side===caster?offer.secondAccept:offer.firstAccept;
+    drawCards(draft,side,accepts?2:1,events);
+    whiteOfferPending(draft,caster,side,sourceId,'WHITE_OFFER_COLOR',offer,MANA_COLOR_ORDER.map(c=>'white-color-'+c));
+  }
+}
+export function settleWhiteCoreMode(draft:GameState,side:PlayerId,selected:string,events:GameEvent[]){
+  const pending=draft.pendingBoardKeepChoice;if(!pending||!isWhiteCoreModeChoice(pending.outcome)||pending.playerId!==side)return;
+  delete draft.pendingBoardKeepChoice;
+  if(pending.outcome==='WHITE_VIRTUE_MODE'){
+    const owner=pending.casterId,p=draft.players[owner],target=findMinionOnBoard(draft,pending.sourceInstanceId)?.minion;
+    if(target?.ownerId===owner){
+      const kind=selected==='white-virtue-heal'?'VIRTUE_HEAL':selected==='white-virtue-draw'?'VIRTUE_DRAW':'VIRTUE_DAMAGE';
+      p.coreWhitePacts=[...(p.coreWhitePacts??[]),{kind,sourceId:pending.sourceInstanceId,cardId:'core-white-v2-116',targetId:target.instanceId,throughTurn:draft.turnNumber+(kind==='VIRTUE_HEAL'?5:2),progress:0}];
+    }
+  }else{
+    const offer=pending.whiteOffer!;const caster=pending.casterId,source=pending.sourceInstanceId;
+    if(pending.outcome==='WHITE_OFFER_REPLY'){
+      const accepts=selected==='white-accept';
+      if(offer.firstAccept===undefined){
+        whiteOfferPending(draft,caster,caster,source,'WHITE_OFFER_REPLY',{...offer,firstAccept:accepts},accepts?['white-accept','white-reject']:['white-reject','white-accept']);return;
+      }
+      const next={...offer,secondAccept:accepts,stage:0};
+      if(next.firstAccept&&next.secondAccept&&next.kind===3){
+        const sides=[caster,getOpponentId(caster)];
+        for(const s of sides)drawCards(draft,s,4,events);
+        const given=sides.map(s=>{const p=draft.players[s],pool=p.hand.filter(c=>findCardDef(c.cardId)?.rarity!=='LEGENDARY');return pool.length?pool[randomWhiteIndex(draft,pool.length)]:undefined;});
+        sides.forEach((s,i)=>{const c=given[i];if(c)whiteOfferTransfer(draft,s,c);});
+      }else advanceWhiteOffer(draft,caster,source,next,events);
+    }else{
+      const color=selected.slice('white-color-'.length) as ManaColor;
+      if(MANA_COLOR_ORDER.includes(color)){
+        const accepts=side===caster?offer.secondAccept:offer.firstAccept;
+        for(const c of draft.players[side].hand){const d=findCardDef(c.cardId);if(d&&(withInstanceManaCost(d,c,draft,side).manaCost.colored[color]??0)>0)c.coloredManaDiscount={...c.coloredManaDiscount,[color]:(c.coloredManaDiscount?.[color]??0)+(accepts?1:2)};}
+      }
+      advanceWhiteOffer(draft,caster,source,{...offer,stage:(offer.stage??0)+1},events);
+    }
+  }
+  syncActiveClockPlayer(draft);emitClockUpdated(draft,events);
+}
+export function settleWhiteCorePrivate(draft:GameState,side:PlayerId,selectedId:string|undefined,events:GameEvent[]){
+  const pending=draft.pendingBoardKeepChoice;
+  if(!pending||!isWhiteCorePrivateChoice(pending.outcome)||pending.playerId!==side)return;
+  delete draft.pendingBoardKeepChoice;
+  const p=draft.players[side],mode=pending.outcome;
+  if(mode==='WHITE_OFFER_KEEP'||mode==='WHITE_OFFER_DISCARD'||mode==='WHITE_OFFER_GIVE'){
+    const offer=pending.whiteOffer!,caster=pending.casterId,source=pending.sourceInstanceId;
+    const candidates=(pending.privateCards??[]).map(card=>p.hand.find(c=>c.instanceId===card.instanceId)).filter((c):c is CardInstance=>!!c);
+    const selected=candidates.find(c=>c.instanceId===selectedId);
+    if(mode==='WHITE_OFFER_KEEP'&&selected){
+      const remaining=candidates.filter(c=>c!==selected);
+      if(remaining.length){whiteOfferPending(draft,caster,side,source,'WHITE_OFFER_DISCARD',offer,[],remaining);return;}
+    }
+    if(mode==='WHITE_OFFER_DISCARD'&&selected){
+      p.hand=p.hand.filter(c=>!candidates.includes(c));addCardToGraveyard(draft,side,selected,events);
+      for(const c of candidates)if(c!==selected)p.deck.push(c);
+      p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
+    }
+    if(mode==='WHITE_OFFER_GIVE'&&selected)whiteOfferTransfer(draft,side,selected);
+    advanceWhiteOffer(draft,caster,source,{...offer,stage:(offer.stage??0)+1},events);syncActiveClockPlayer(draft);return;
+  }
+  const source=mode==='WHITE_REPLACE'||mode==='WHITE_GIVE_DRAW'?p.hand:mode==='WHITE_GRAVE_RETURN'||mode==='WHITE_SPIRIT'?p.graveyard:p.deck;
+  const idx=source.findIndex(c=>c.instanceId===selectedId);
+  if(idx>=0){
+    const [card]=source.splice(idx,1);
+    if(mode==='WHITE_SPIRIT'){
+      const d=findCardDef(card.cardId),slot=chooseFreeBoardSlot(p);
+      if(d&&slot!==undefined){
+        const spirit=placeMinionInSlot(draft,side,getCardDef('core-white-v2-spirit-form'),card.instanceId,slot,{isToken:card.createdToken??!d.collectible,bonusHealth:Math.max(0,(d.health??1)-1),coloredManaDiscount:card.coloredManaDiscount,coreWhiteGenericCost:card.coreWhiteGenericCost,fixedManaPip:card.fixedManaPip},events);
+        spirit.coreWhiteSpiritOriginalId=card.cardId;
+      }else source.splice(idx,0,card);
+    }else if(mode==='WHITE_GIVE_DRAW')draft.players[getOpponentId(side)].hand.push(card);
+    else if(mode==='WHITE_GRAVE_RETURN'||mode==='WHITE_REPLACE')p.deck.push(card);
+    else p.hand.push(card);
+    if(mode==='WHITE_TUTOR'||mode==='WHITE_TOP_THREE'||mode==='WHITE_GRAVE_RETURN'||mode==='WHITE_REPLACE'){
+      const shuffled=shuffleWithRng(p.deck,draft.rngState);p.deck=shuffled.items;draft.rngState=shuffled.nextState;
+    }
+    p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
+    if(mode==='WHITE_GIVE_DRAW'){const q=draft.players[getOpponentId(side)];q.hiddenZoneEpoch=(q.hiddenZoneEpoch??0)+1;}
+    if(mode==='WHITE_REPLACE')drawCards(draft,side,1,events);
+    if(mode==='WHITE_GRAVE_RETURN'||mode==='WHITE_SPIRIT')events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:side,count:p.graveyard.length,removedCardIds:[card.cardId]});
+  }
+  promoteW7Choice(draft);syncActiveClockPlayer(draft);emitClockUpdated(draft,events);
+}
 export function promoteW7Choice(draft:GameState){
  if(draft.phase!=='PLAYING'||draft.pendingBoardKeepChoice||draft.pendingDrawHandChoice)return;
  while(draft.w7QueuedChoices?.length){
    const [choice,...rest]=draft.w7QueuedChoices;draft.w7QueuedChoices=rest;
+   if(choice.outcome==='WHITE_REWARD'){offerWhiteCorePrivate(draft,choice.playerId,choice.casterCardId!,choice.sourceInstanceId,choice.outcome);if(draft.pendingBoardKeepChoice)break;continue;}
    const ids=choice.outcome==='W7_RETURN'?w7GraveChoices(draft,choice.playerId,choice.graveCost??0).map(c=>c.instanceId):
      getBoardMinions(draft.players[choice.outcome==='MANOR_MARK_THREE'?getOpponentId(choice.playerId):choice.playerId]).filter(m=>!m.diveState&&m.health>0).map(m=>m.instanceId);
    choice.eligibleInstanceIds=choice.eligibleInstanceIds?.filter(id=>ids.includes(id))??[];
@@ -995,6 +1309,7 @@ export function healTarget(
     const hero = receiver.hero;
     const res = applyHealingWithLaceration(hero,heroHealingForTurn(draft,target.playerId,effectiveAmount));
     storeWhiteHealing(draft,res.healedAmount);
+    if(target.playerId===sourcePlayerId&&res.healedAmount>0){const p=draft.players[sourcePlayerId];p.coreWhiteFriendlyHeal=(p.coreWhiteFriendlyHeal??0)+res.healedAmount;}
     bankEdenHealing(draft,sourcePlayerId,sourceCardId,res.healedAmount);
     if (res.healedAmount > 0) {
       events.push({
@@ -1007,6 +1322,7 @@ export function healTarget(
         newHp: res.newHp,
       });
       if(target.playerId===sourcePlayerId)gainNaturalW7Faith(draft,sourcePlayerId,'HEAL',true,events);
+      else recordCoreWhiteEnemyHeal(draft,sourcePlayerId,res.healedAmount,events);
     }
     return;
   }
@@ -1022,6 +1338,7 @@ export function healTarget(
   }
   const res = applyHealingWithLaceration(found.minion, effectiveAmount);
   storeWhiteHealing(draft,res.healedAmount);
+  if(found.ownerId===sourcePlayerId&&res.healedAmount>0){const p=draft.players[sourcePlayerId];p.coreWhiteFriendlyHeal=(p.coreWhiteFriendlyHeal??0)+res.healedAmount;}
   bankEdenHealing(draft,sourcePlayerId,sourceCardId,res.healedAmount);
   if (res.healedAmount > 0) {
     events.push({
@@ -1085,6 +1402,11 @@ function drainBloodMarks(
   consumeBloodMarks(draft,owner,source.minion.cardId,target,statuses,hpDamage,events);
 }
 
+function recordCoreWhiteDamage(draft:GameState,side:PlayerId,cardId:string|undefined,nonCard:boolean|undefined,amount:number){
+  const def=cardId&&findCardDef(cardId);
+  if(!def||nonCard||amount<=0||def.type==='FIELD')return;
+  const p=draft.players[side];p.coreWhiteCardDamage=(p.coreWhiteCardDamage??0)+amount;
+}
 export function applyDamage(
   draft: GameState,
   sourcePlayerId: PlayerId,
@@ -1106,6 +1428,8 @@ export function applyDamage(
     const hpBefore=hero.hp;
     const res = applyDamageWithArmorAndLaceration(hero, amount, opts);
     recordManorBloodLoss(draft,target.playerId,Math.min(Math.max(0,hpBefore),res.hpDamage),events);
+    recordCoreWhiteDamage(draft,sourcePlayerId,sourceCardId,opts?.nonCard,Math.min(Math.max(0,hpBefore),res.hpDamage));
+    recordCoreWhiteEnemyHeroDamage(draft,sourcePlayerId,target.playerId,res.hpDamage,events);
     if (target.playerId !== sourcePlayerId) {
       draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
     }
@@ -1124,13 +1448,17 @@ export function applyDamage(
     });
     if(target.playerId!==sourcePlayerId&&res.hpDamage+res.armorAbsorbed>0&&sourceInstanceId){
       const source=findMinionOnBoard(draft,sourceInstanceId)?.minion;
+      if(source?.ownerId===sourcePlayerId){
+        const p=draft.players[sourcePlayerId];if(p.coreWhiteLastHeroDamage?.turn!==draft.turnNumber)p.coreWhiteLastHeroDamage={turn:draft.turnNumber,ids:[]};
+        if(!p.coreWhiteLastHeroDamage.ids.includes(sourceInstanceId))p.coreWhiteLastHeroDamage.ids.push(sourceInstanceId);
+      }
       if(source?.ownerId===sourcePlayerId)for(const c of getBoardMinions(draft.players[target.playerId]))
         if(c.cardId==='w7-white-022'&&!c.diveState&&c.health>0&&c.w7ConfessorTurn!==draft.turnNumber){
           c.w7ConfessorTurn=draft.turnNumber;markW7Sin(source,1);
         }
     }
     noteW7CreatureDamage(draft,sourceInstanceId,res.hpDamage+res.armorAbsorbed,events);
-    if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
+    if (target.playerId!==sourcePlayerId && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
     if (target.playerId === sourcePlayerId && sourceCardId && findCardDef(sourceCardId) &&
         !opts?.nonCard && !opts?.combatAttack && res.hpDamage > 0) {
       for (const doctor of getBoardMinions(draft.players[sourcePlayerId])) {
@@ -1162,12 +1490,14 @@ export function applyDamage(
   if (amount <= 0) return 0;
   const canTrackRaid = sourceCardId && hasMidasRaid(draft,sourcePlayerId) &&
     found.ownerId !== sourcePlayerId && getEffectiveCreatureStats(draft,found.minion).health>0;
+  const hpBefore=getEffectiveCreatureStats(draft,found.minion).health;
   const res = applyDamageWithArmorAndLaceration(found.minion, amount, {...opts, halve: isQueenDamageReduced(found.minion)});
   const prevented=res.hpDamage>0?emberPactPrevents(draft,found.minion):0;
   if(prevented){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=getEffectiveCreatureStats(draft,found.minion).health;}
   if (canTrackRaid && res.hpDamage>0 && getEffectiveCreatureStats(draft,found.minion).health<=0) {
     markMidasRaidKill(draft,sourcePlayerId,sourceCardId,found.minion);
   }
+  recordCoreWhiteDamage(draft,sourcePlayerId,sourceCardId,opts?.nonCard,Math.min(Math.max(0,hpBefore),res.hpDamage));
   awakenWhiteDamageCrest(draft,found.minion,res.hpDamage);
   if (found.ownerId !== sourcePlayerId) {
     draft.stats.damageDealt[sourcePlayerId] += res.hpDamage;
@@ -1194,7 +1524,7 @@ export function applyDamage(
     }
   }
   noteW7CreatureDamage(draft,sourceInstanceId,res.hpDamage+res.armorAbsorbed,events);
-  if (opts?.combatAttack && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
+  if (found.ownerId!==sourcePlayerId && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
   if(opts?.combatAttack&&res.hpDamage>0){
     if(found.minion.health>0)found.minion.survivedCombatHpDamage=true;
     if(found.ownerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,found.minion.statuses,res.hpDamage,events);
@@ -1463,11 +1793,12 @@ export function bounceCreature(
 
   owner.hand.push({
     instanceId: minion.instanceId,
-    cardId: boardCardIdInOtherZone(minion.cardId),
+    cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),
     ...(minion.createdToken && {createdToken:true}),
     ...(minion.activatedUseCount !== undefined && {activatedUseCount:minion.activatedUseCount}),
     ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),
     ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
+    ...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),
     ...(minion.fixedManaPip && {fixedManaPip:minion.fixedManaPip}),
     ...(minion.diveBonusUsed&&{diveBonusUsed:true as const}),
   });
@@ -1489,8 +1820,8 @@ export function bounceCreature(
 }
 
 export function recordExiledBoardCard(draft:GameState,minion:MinionInstance):void {
-  recordPermanentExile(draft,minion.ownerId,{cardId:boardCardIdInOtherZone(minion.cardId),instanceId:minion.instanceId,
-    coloredManaDiscount:minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent});
+  recordPermanentExile(draft,minion.ownerId,{cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),instanceId:minion.instanceId,
+    coloredManaDiscount:minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent});
 }
 
 export function exileCreature(draft: GameState, instanceId: string, events: GameEvent[]): void {
@@ -1509,10 +1840,10 @@ export function moveCreatureToOwnGraveyard(draft:GameState,minion:MinionInstance
     exileCreature(draft, minion.instanceId, events);
     return;
   }
-  const {ownerId,instanceId,cardId,coloredManaDiscount,fixedManaPip,activatedUseCount}=minion;
+  const {ownerId,instanceId,cardId,coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount}=minion;
   draft.players[ownerId].board[minion.slotIndex]=null;
   removeCreatureFromCombatTracking(draft,instanceId);
-  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(cardId),coloredManaDiscount,fixedManaPip,activatedUseCount},events,false);
+  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??cardId),coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount},events,false);
   events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId,cardId,destination:'GRAVEYARD'});
 }
 
@@ -1565,6 +1896,8 @@ export function buffCreature(
     healthDelta = Math.min(0, healthDelta);
     if (attackDelta === 0 && healthDelta === 0 && !grantKeywords?.length) return;
   }
+  const trackAttack=Object.values(draft.players).some(p=>p.coreWhitePacts?.some(x=>x.kind==="BUFF_ENEMY"&&x.targetId===minion.instanceId));
+  const previousAttack=trackAttack?getEffectiveCreatureStats(draft,minion).attack:0;
   minion.attack = Math.max(0, minion.attack + attackDelta);
   minion.health += healthDelta;
   minion.maxHealth = Math.max(1, minion.maxHealth + healthDelta);
@@ -1597,6 +1930,14 @@ export function buffCreature(
     grantedKeywords: grantedKeywords.length > 0 ? grantedKeywords : undefined,
     temporary: temporary || undefined,
   });
+  if(trackAttack){
+    const increase=Math.max(0,getEffectiveCreatureStats(draft,minion).attack-previousAttack);
+    if(increase>0)for(const p of Object.values(draft.players))for(const pact of [...(p.coreWhitePacts??[])])
+      if(pact.kind==='BUFF_ENEMY'&&pact.targetId===minion.instanceId&&draft.turnNumber<=pact.throughTurn){
+        pact.progress+=increase;
+        if(pact.progress>=3)finishCoreWhitePact(draft,p.id,pact,true,events);
+      }
+  }
 }
 
 /**
@@ -1657,6 +1998,7 @@ export function placeMinionInSlot(
     startingHealthPenalty?: number;
     coloredManaDiscount?: CardInstance['coloredManaDiscount'];
     fixedManaPip?: CardInstance['fixedManaPip'];
+    coreWhiteGenericCost?:number;
     isToken?: boolean;
     tokenSource?: CardDefinition;
     royalRite?:'army'|'command'|'return';
@@ -1697,6 +2039,7 @@ export function placeMinionInSlot(
     ...(isToken&&{createdToken:true}),
     cardId: cardDef.id,
     ...(opts?.coloredManaDiscount && {coloredManaDiscount: {...opts.coloredManaDiscount}}),
+    ...(opts?.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:opts.coreWhiteGenericCost}),
     ...(opts?.fixedManaPip && {fixedManaPip:opts.fixedManaPip}),
     ownerId,
     slotIndex,
@@ -1726,6 +2069,7 @@ export function placeMinionInSlot(
   applyGbrFreezeField(draft,minion);
   if (minion.keywords.includes('TITAN')) minion.titanLockedSlot = chooseTitanLockSlot(player, slotIndex);
   player.board[slotIndex] = minion;
+  if(cardDef.whiteCoreOath)startCoreWhiteOath(draft,minion,cardDef.whiteCoreOath);
   minion.summoningSickness = cardDef.id==='dec13-ember-007'||!hasKeyword(minion, 'HASTE', draft);
 
   if (events) {
@@ -1752,6 +2096,10 @@ export function placeMinionInSlot(
       cardDef.selfBurnOnEnter.stacks, events ?? [], undefined, cardDef.selfBurnOnEnter.permanent);
   }
 
+  if(cardDef.colors.length===1&&cardDef.colors[0]==='WHITE'){
+    for(const council of getBoardMinions(player))if(council.instanceId!==minion.instanceId&&council.cardId==='core-white-v2-117'&&!council.diveState&&council.health>0)
+      buffCreature(draft,minion,0,2,false,undefined,events??[]);
+  }
   applySearingCenter(draft, minion, events ?? []);
   grantFirstFlankEntry(draft,minion,events ?? []);
   gbrRedEntry(draft,minion,events ?? []);
@@ -2469,6 +2817,147 @@ export function resolveEffects(
         }
         break;
       }
+      case 'WHITE_CORE_PACT': {
+        if(effect.kind==='NO_ENEMY_HERO_HP'){
+          healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:opponentId},4,events);
+          player.coreWhitePacts=[...(player.coreWhitePacts??[]),{kind:effect.kind,sourceId:sourceInstanceId,cardId:cardDef.id,throughTurn:draft.turnNumber+1,progress:0}];
+          break;
+        }
+        if(effect.kind==='CHURCH_OATH'){
+          const possible=coreWhiteAllies(draft,sourcePlayerId),highest=Math.max(-1,...possible.map(m=>getEffectiveCreatureStats(draft,m).attack));
+          player.coreWhitePacts=[...(player.coreWhitePacts??[]),{kind:effect.kind,sourceId:sourceInstanceId,cardId:cardDef.id,throughTurn:draft.turnNumber,progress:0,targetIds:possible.filter(m=>getEffectiveCreatureStats(draft,m).attack===highest).map(m=>m.instanceId)}];
+          break;
+        }
+        if(effect.kind==='NO_EXTRA_DRAW'){
+          for(const side of [sourcePlayerId,opponentId]){
+            const p=draft.players[side];p.coreWhitePacts=[...(p.coreWhitePacts??[]),{kind:effect.kind,sourceId:sourceInstanceId,cardId:cardDef.id,throughTurn:draft.turnNumber+(side===sourcePlayerId?2:1),progress:0}];
+          }
+          break;
+        }
+        if(effect.kind==='WATCH_HIGH'){
+          enemy.coreWhitePacts=[...(enemy.coreWhitePacts??[]),{kind:effect.kind,sourceId:sourceInstanceId,cardId:cardDef.id,throughTurn:draft.turnNumber+1,progress:0}];
+          break;
+        }
+        if(effect.kind==='PEACE_WARD'){
+          for(const side of [sourcePlayerId,opponentId]){
+            const p=draft.players[side];p.coreWhitePacts=[...(p.coreWhitePacts??[]),{kind:effect.kind,sourceId:sourceInstanceId,cardId:cardDef.id,throughTurn:draft.turnNumber+(side===sourcePlayerId?0:1),progress:0}];
+          }
+          break;
+        }
+        if(effect.kind==='PEACEFUL_NEXT')healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:opponentId},6,events);
+        if(effect.kind==='BUFF_ENEMY'&&target?.kind!=='MINION')break;
+        player.coreWhitePacts=[...(player.coreWhitePacts??[]),{kind:effect.kind,sourceId:sourceInstanceId,cardId:cardDef.id,throughTurn:draft.turnNumber+(['LIGHT','PEACEFUL_NEXT','NO_COMBAT'].includes(effect.kind)?2:4),progress:0,...(target?.kind==='MINION'&&{targetId:target.instanceId})}];
+        break;
+      }
+      case 'WHITE_CORE_MODE': {
+        if(effect.mode==='VIRTUE'){
+          draft.pendingBoardKeepChoice={casterId:sourcePlayerId,playerId:opponentId,casterCardId:cardDef.id,sourceInstanceId,outcome:'WHITE_VIRTUE_MODE',limit:1,opponentMustMaximize:true,eligibleInstanceIds:['white-virtue-heal','white-virtue-draw','white-virtue-damage']};
+          draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;syncActiveClockPlayer(draft);
+        }else{
+          const kind=1+randomWhiteIndex(draft,3);whiteOfferPending(draft,sourcePlayerId,opponentId,sourceInstanceId,'WHITE_OFFER_REPLY',{kind},['white-accept','white-reject']);
+        }
+        break;
+      }
+      case 'WHITE_CORE_PRIVATE': {
+        const provided=effect.mode==='WHITE_GIVE_DRAW'?drawCards(draft,sourcePlayerId,3,events):undefined;
+        offerWhiteCorePrivate(draft,sourcePlayerId,cardDef.id,sourceInstanceId,effect.mode,provided?.filter(c=>player.hand.includes(c)));
+        break;
+      }
+      case 'WHITE_CORE_ATTACK_SENTENCE': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(m?.ownerId===opponentId)m.coreWhiteNoAttackThroughTurn=draft.turnNumber+1;
+        break;
+      }
+      case 'WHITE_CORE_RETRIBUTION': {
+        if(effect.mode==='AT_MOST_HIGHEST'){
+          const foe=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+          if(foe?.ownerId===opponentId&&coreWhiteAllies(draft,sourcePlayerId).some(m=>getEffectiveCreatureStats(draft,m).attack>=getEffectiveCreatureStats(draft,foe).attack))destroyMarked.add(foe.instanceId);
+        }else if(effect.mode==='HERO_DAMAGE'){
+          const foe=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+          const history=enemy.coreWhiteLastHeroDamage;
+          if(foe?.ownerId===opponentId&&history?.turn===draft.turnNumber-1&&history.ids.includes(foe.instanceId)&&findCardDef(foe.cardId)?.rarity!=='LEGENDARY'){
+            if(getEffectiveCreatureStats(draft,foe).attack>=6)drawCards(draft,opponentId,1,events);
+            destroyMarked.add(foe.instanceId);
+          }
+        }else{
+          const history=enemy.coreWhiteLastAttackers;
+          if(history?.turn===draft.turnNumber-1)for(const m of getBoardMinions(enemy))if(history.ids.includes(m.instanceId))destroyMarked.add(m.instanceId);
+        }
+        break;
+      }
+      case 'WHITE_CORE_FINAL_JUDGMENT': {
+        const totals=Object.fromEntries(([sourcePlayerId,opponentId] as const).map(side=>{
+          const p=draft.players[side];return [side,Math.max(0,(p.coreWhiteCardDamage??0)-(p.coreWhiteFriendlyHeal??0))];
+        }));
+        for(const side of [sourcePlayerId,opponentId])for(let i=0;i<totals[side]&&!draft.winner;i++){
+          const candidates=coreWhiteAllies(draft,side);
+          if(!candidates.length)break;
+          const victim=candidates[randomWhiteIndex(draft,candidates.length)];
+          applyDamage(draft,side,sourceInstanceId,cardDef.id,{kind:'MINION',instanceId:victim.instanceId},1,events,{nonCard:true});
+          resolveDeaths(draft,events);
+          checkHeroDeath(draft,events);if(draft.winner)break;
+        }
+        break;
+      }
+      case 'WHITE_CORE_HEAL_DRAW': {
+        drawCards(draft,sourcePlayerId,draft.coreWhiteLastHealTurn===draft.turnNumber?2:1,events);
+        break;
+      }
+      case 'WHITE_CORE_OATH': {
+        const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
+        if(m?.ownerId===sourcePlayerId)startCoreWhiteOath(draft,m,'ARMY',sourceInstanceId);
+        break;
+      }
+      case 'WHITE_CORE_MAX_HP': {
+        coreWhiteGrowHeroMax(draft,sourcePlayerId,effect.amount,events);
+        break;
+      }
+      case 'WHITE_CORE_SUPPORT': {
+        if(effect.mode==='MASS_HEAL'){
+          for(const side of [sourcePlayerId,opponentId]){
+            healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:side},2,events);
+            for(const m of getBoardMinions(draft.players[side]))if(m.health>0)
+              healTarget(draft,sourcePlayerId,cardDef.id,{kind:'MINION',instanceId:m.instanceId},2,events);
+          }
+        }else if(effect.mode==='TEACHINGS'){
+          const roll=shuffleWithRng(['core-white-v2-048','core-white-v2-049','core-white-v2-050','core-white-v2-051'],draft.rngState);
+          draft.rngState=roll.nextState;
+          for(const id of roll.items.slice(0,2))player.deck.push({cardId:id,instanceId:allocInstanceId(draft)});
+          const shuffled=shuffleWithRng(player.deck,draft.rngState);player.deck=shuffled.items;draft.rngState=shuffled.nextState;
+          player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+        }else if(effect.mode==='CHAPTER_HEAL'&&target){
+          const chapter=Number(cardDef.id.slice(-3));
+          const earlier=[48,49,50].filter(n=>n<chapter);
+          const amount=2+earlier.reduce((sum,n)=>sum+(player.graveyard.some(c=>c.cardId==='core-white-v2-'+String(n).padStart(3,'0'))?(n===48?1:3):0),0);
+          healTarget(draft,sourcePlayerId,cardDef.id,target,amount,events);
+        }else if(effect.mode==='PRIEST_TRIAL'){
+          const slot=chooseFreeBoardSlot(player);
+          if(slot!==undefined){
+            const m=placeMinionInSlot(draft,sourcePlayerId,getCardDef('core-white-v2-098'),allocInstanceId(draft),slot,{isToken:true,tokenSource:cardDef},events);
+            m.coreWhitePriestDueTurn=draft.turnNumber+4;
+          }
+        }else if(effect.mode==='COUNCIL'){
+          for(const m of coreWhiteAllies(draft,sourcePlayerId)){
+            const def=findCardDef(m.cardId);
+            if(m.instanceId!==sourceInstanceId&&def?.colors.length===1&&def.colors[0]==='WHITE')buffCreature(draft,m,0,2,false,undefined,events);
+          }
+        }else if(effect.mode==='CATHEDRAL_SEARCH'){
+          const id='dec11-white-028',index=player.deck.findIndex(c=>c.cardId===id);
+          if(index>=0){
+            const c=player.deck.splice(index,1)[0];c.coloredManaDiscount={...c.coloredManaDiscount,WHITE:(c.coloredManaDiscount?.WHITE??0)+2};
+            player.hand.push(c);player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+            events.push({id:allocEventId(draft),type:'CARD_DRAWN',playerId:sourcePlayerId,cardId:id,instanceId:c.instanceId,handCount:player.hand.length,deckRemaining:player.deck.length});
+          }else{
+            player.deck.push({cardId:id,instanceId:allocInstanceId(draft)});
+            const shuffled=shuffleWithRng(player.deck,draft.rngState);player.deck=shuffled.items;draft.rngState=shuffled.nextState;player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+          }
+        }else if(effect.mode==='FIELD_HEAL'){
+          const field=player.field&&findCardDef(player.field.cardId);
+          const amount=field?.colors.length===1&&field.colors[0]==='WHITE'?5:3;
+          for(const m of getBoardMinions(player))if(m.health>0)healTarget(draft,sourcePlayerId,cardDef.id,{kind:'MINION',instanceId:m.instanceId},amount,events);
+        }
+        break;
+      }
       case 'WHITE_TREAT_BURN': {
         const s = target?.kind === 'HERO' ? draft.players[target.playerId].hero.statuses
           : target ? findMinionOnBoard(draft,target.instanceId)?.minion.statuses : undefined;
@@ -2496,7 +2985,7 @@ export function resolveEffects(
       case 'WHITE_SLOT_ZONE': {
         if (selectedSlot === undefined || selectedSlot < 0 || selectedSlot >= MAX_CREATURE_SLOTS) break;
         const side=effect.zone==='DAYLIGHT' && selectedSide ? selectedSide : sourcePlayerId;
-        setWhiteZone(draft,side,selectedSlot,effect.zone,sourcePlayerId,cardDef.id,draft.turnNumber+2);
+        setWhiteZone(draft,side,selectedSlot,effect.zone,sourcePlayerId,cardDef.id,draft.turnNumber+(effect.zone==='HEAL'?6:2));
         if(effect.zone==='BOUNDARY') {
           draft.pendingBoardKeepChoice={playerId:opponentId,casterId:sourcePlayerId,sourceInstanceId,casterCardId:cardDef.id,
             outcome:'WHITE_BOUNDARY_SLOT',limit:1,opponentMustMaximize:true,casterKept:[]};
@@ -2547,11 +3036,13 @@ export function resolveEffects(
         break;
       }
       case 'WHITE_BUTTERFLY_HEAL': {
-        const before=player.graveyard,count=before.filter(c=>c.cardId==='dec11-white-064').length;
-        if(!count) break;
+        const before=player.graveyard,spent=before.filter(c=>c.cardId==='dec11-white-064');
+        if(!spent.length) break;
         player.graveyard=before.filter(c=>c.cardId!=='dec11-white-064');
-        for(let i=0;i<count;i++) {
-          const wounded=getBoardMinions(player).filter(m=>m.health>0 && m.health<m.maxHealth);
+        for(const card of spent)recordPermanentExile(draft,sourcePlayerId,card);
+        events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,count:player.graveyard.length,removedCardIds:spent.map(c=>c.cardId)});
+        for(let i=0;i<spent.length;i++) {
+          const wounded=getBoardMinions(player).filter(m=>!m.diveState && m.health>0 && m.health<m.maxHealth);
           const index=wounded.length?randomWhiteIndex(draft,wounded.length):-1;
           const to:TargetRef=index<0?{kind:'HERO',playerId:sourcePlayerId}:{kind:'MINION',instanceId:wounded[index]!.instanceId};
           healTarget(draft,sourcePlayerId,cardDef.id,to,2,events);
@@ -3049,6 +3540,9 @@ export function resolveEffects(
           if(!choices.length) break;
           const draw=nextInt(draft.rngState,choices.length);draft.rngState=draw.nextState;
           applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,choices[draw.value],effect.type === 'RANDOM_ENEMY_CHARACTER_DAMAGE' ? effect.amount : 1,events);
+          // Each independent hit is a resolution boundary: death summons may
+          // enter the target pool before the next roll, not after the whole volley.
+          resolveDeaths(draft,events);
         }
         break;
       }
@@ -4483,6 +4977,7 @@ export function resolveEffects(
           const stats = getEffectiveCreatureStats(draft, minion);
           const filter = effect.filter;
           return (filter.maxAttack === undefined || stats.attack <= filter.maxAttack)
+            && (!filter.notLegendary || findCardDef(minion.cardId)?.rarity!=='LEGENDARY')
             && (filter.maxCurrentHp === undefined || stats.health <= filter.maxCurrentHp)
             && (filter.minCurrentHp === undefined || stats.health >= filter.minCurrentHp)
             && (filter.status === undefined || minion.statuses[filter.status] >= (filter.minStatusStacks ?? 1))
@@ -4635,6 +5130,10 @@ export function resolveEffects(
       }
 
       case 'TAKE_NAMED_CARDS': {
+        if(effect.fromDeck&&effect.fallbackDrawCount&&!player.deck.some(c=>c.cardId===effect.cardId)){
+          drawCards(draft,sourcePlayerId,effect.fallbackDrawCount,events);
+          break;
+        }
         for (let i = 0; i < effect.count; i++) {
           const index = effect.fromDeck ? player.deck.findIndex(c => c.cardId === effect.cardId) : -1;
           if (effect.fromDeck && index < 0) break;
@@ -4739,7 +5238,7 @@ export function resolveEffects(
         removeCreatureFromCombatTracking(draft, minion.instanceId);
         const bottomed = findCardDef(minion.cardId)?.collectible === true;
         if (bottomed) {
-          owner.deck.push({instanceId: minion.instanceId, cardId: boardCardIdInOtherZone(minion.cardId), ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),...(minion.fixedManaPip&&{fixedManaPip:minion.fixedManaPip})});
+          owner.deck.push({instanceId: minion.instanceId, cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId), ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),...(minion.fixedManaPip&&{fixedManaPip:minion.fixedManaPip})});
           owner.hiddenZoneEpoch = (owner.hiddenZoneEpoch ?? 0) + 1;
         }
         events.push({id: allocEventId(draft), type: 'CREATURE_LEFT_BOARD', ownerId,
@@ -5477,6 +5976,16 @@ function reactToCreatureDeaths(
   }
 }
 
+/** Keep the original order within each priority group; summon triggers win
+ * ties across both seats without changing simultaneous lethal detection. */
+export function finalTriggerPriority(cardId: string): number {
+  const def=findCardDef(cardId);
+  return def?.deathTransformCardId || def?.finalTrigger?.some(effect =>
+    effect.type==='SUMMON_TOKEN' || effect.type==='SUMMON_WITH_OVERFLOW_ATTACK' ||
+    effect.type==='SUMMON_LION_ROSTER' || effect.type==='SUMMON_GREEN_STAMPEDE' ||
+    effect.type==='GRAY_TRAIN_SUMMON') ? 0 : 1;
+}
+
 /**
  * Removes all creatures with effective health <= 0 or marked for lethal destruction
  * from both boards (iterating until aura cascade deaths & Final Triggers stabilize,
@@ -5587,8 +6096,8 @@ export function resolveDeaths(
       if (minion.midasRaidKillSource && hasMidasRaid(draft,opponentId)) {
         gainResource(draft,opponentId,'YELLOW',2,MIDAS_RAID_ID,events);
       }
-      const graveCardId = boardCardIdInOtherZone(minion.cardId);
-      const def = findCardDef(graveCardId);
+      const graveCardId = boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId);
+      const def = findCardDef(minion.coreWhiteSpiritOriginalId?minion.cardId:graveCardId);
       if(waiting){
         (player.returningKings??=[]).push({instanceId:minion.instanceId,slot:slotIndex,souls:minion.souls!-3,token:minion.createdToken});
         events.push({id:allocEventId(draft),type:'FINAL_TRIGGER_FIRED',playerId:ownerId,
@@ -5607,9 +6116,9 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: graveCardId, coloredManaDiscount: minion.coloredManaDiscount,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
+          { instanceId: minion.instanceId, cardId: graveCardId, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
-          (def.collectible || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
+          ((minion.coreWhiteSpiritOriginalId?findCardDef(graveCardId)?.collectible:def.collectible) || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           minion.graveClaimedBy ?? (draft.players[opponentId].graveyardFogActive ? opponentId : ownerId),
         );
         graveDeaths[ownerId] += 1;
@@ -5696,7 +6205,8 @@ export function resolveDeaths(
         resolveEffects(draft,side,getCardDef(SPORE_BLOOM_ID),dead.instanceId,undefined,events,0,
           [{type:'SUMMON_TOKEN',tokenCardId:BLOOD_SAPLING_ID,count:1}]);
       }
-      for (const { ownerId, slotIndex, minion, replacement, attackAtDeath } of deadList) {
+      // Incidental death summons also settle before damage Final Triggers.
+      for (const { ownerId, minion } of deadList) {
         const owner = draft.players[ownerId];
         for (const hook of minion.allyDeathSummons ?? []) {
           const usage = owner.allyDeathSummonUsage ??= {};
@@ -5707,6 +6217,9 @@ export function resolveDeaths(
           usage[hook.sourceId] = {turnNumber:draft.turnNumber,count:previous+1};
           placeMinionInSlot(draft,ownerId,token,allocInstanceId(draft),slot,{isToken:true,tokenSource:hook.sourceCardId ? findCardDef(hook.sourceCardId) : undefined},events);
         }
+      }
+      const triggerOrder=[...deadList].sort((a,b)=>finalTriggerPriority(a.minion.cardId)-finalTriggerPriority(b.minion.cardId));
+      for (const { ownerId, slotIndex, minion, replacement, attackAtDeath } of triggerOrder) {
         const def = findCardDef(minion.cardId);
         if (!minion.natureFinalLife && !suppressFinalTriggers?.has(minion.instanceId) && def && ((def.finalTrigger?.length ?? 0)>0 || minion.grantedFrontDamageFinal)) {
           if (!replacement) events.push({
@@ -5730,7 +6243,7 @@ export function resolveDeaths(
             0,
             def.finalTrigger ?? [],
             slotIndex,
-            attackAtDeath,
+            attackAtDeath+(minion.cardId==='dec11-white-055'?(minion.coreWhiteOathHealing??0):0),
             minion.whiteDomeCharges,
             undefined,
             minion.midasBonusRefund,
@@ -6199,6 +6712,7 @@ export function startTurn(
       if((m.skipUntapOwnerTurns??0)===0){delete m.skipUntapOwnerTurns;setCreatureTapped(draft,m.ownerId,m,false,events);}
     }
   }
+  for(const pact of [...(draft.players[playerId].coreWhitePacts??[])])if(pact.kind==="NO_COMBAT"&&draft.turnNumber>=pact.throughTurn)finishCoreWhitePact(draft,playerId,pact,true,events);
   timeBeforeStart(draft,playerId);
   expireGrayCoins(draft,events);
   for (const owner of Object.values(draft.players)) {
@@ -6215,7 +6729,10 @@ export function startTurn(
     else delete draft.searingCenterAuras;
   }
   for (const side of Object.values(draft.players)) {
+    if((side.coreWhiteWardThroughTurn??Infinity)<draft.turnNumber)delete side.coreWhiteWardThroughTurn;
     for(const m of [...getBoardMinions(side),...side.phasedOut.map(p=>p.minion)]){
+      if((m.coreWhiteZeroThroughTurn??Infinity)<draft.turnNumber)delete m.coreWhiteZeroThroughTurn;
+      if((m.coreWhiteNoAttackThroughTurn??Infinity)<draft.turnNumber)delete m.coreWhiteNoAttackThroughTurn;
       if(m.statuses.prisonFreezeThroughTurn!==undefined&&m.statuses.prisonFreezeThroughTurn<draft.turnNumber){
         delete m.statuses.prisonFreezeThroughTurn;
         if(!isFrozen(m.statuses))events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:playerId,
@@ -6427,6 +6944,24 @@ export function startTurn(
     timeTurnStart(draft,playerId,events);
     emberStartTurn(draft,playerId,events);
     checkHeroDeath(draft,events);if(draft.winner)return;
+    for(const pact of draft.players[playerId].coreWhitePacts??[])if(pact.kind==='WATCH_HIGH'&&pact.throughTurn===draft.turnNumber){
+      const possible=coreWhiteAllies(draft,playerId),highest=Math.max(-1,...possible.map(m=>getEffectiveCreatureStats(draft,m).attack));
+      pact.targetIds=possible.filter(m=>getEffectiveCreatureStats(draft,m).attack===highest).map(m=>m.instanceId);
+      pact.violatedIds=[];
+    }
+    // Priest trials reward only the exact continuously present token, after mana refresh.
+    for(const m of getBoardMinions(draft.players[playerId])){
+      if(m.coreWhitePriestDueTurn===undefined||draft.turnNumber<m.coreWhitePriestDueTurn||m.diveState)continue;
+      delete m.coreWhitePriestDueTurn;
+      const p=draft.players[playerId];p.maxManaPool.WHITE=Math.min(manaCapFor(p,'WHITE'),p.maxManaPool.WHITE+1);
+      p.manaPool.WHITE=Math.min(manaCapFor(p,'WHITE'),p.manaPool.WHITE+1);emitManaUpdated(draft,playerId,events);
+    }
+    const otherSide=getOpponentId(playerId);
+    for(const priest of coreWhiteAllies(draft,otherSide))if(priest.cardId==='core-white-v2-098'){
+      const options:TargetRef[]=[{kind:'HERO',playerId:'player'},{kind:'HERO',playerId:'ai'}];
+      for(const side of ['player','ai'] as const)for(const m of coreWhiteAllies(draft,side))options.push({kind:'MINION',instanceId:m.instanceId});
+      if(options.length)healTarget(draft,otherSide,priest.cardId,options[randomWhiteIndex(draft,options.length)],2,events);
+    }
     // Start triggers only see creatures still present after start-of-turn statuses.
     for (const minion of getBoardMinions(draft.players[playerId])) {
       if (!findMinionOnBoard(draft, minion.instanceId)) continue;
@@ -6471,35 +7006,31 @@ export function startTurn(
   if (draft.phase === 'PLAYING') {
     const adaptive=playerId==='ai'&&draft.aiDifficulty==='nightmare'&&
       draft.pveNpcStage===undefined&&!draft.pveObjective;
-    drawCards(draft, playerId, 1, events,adaptive?nightmareDrawIndex(draft):0);
+    drawCards(draft, playerId, 1, events,adaptive?nightmareDrawIndex(draft):0,'NORMAL');
     checkHeroDeath(draft, events);
     offerGrayPhaseSlotChoice(draft,events);
   }
 }
 
 function applyWhiteDiscount(draft:GameState,owner:PlayerId,amount:number) {
+  const color=MANA_COLOR_ORDER[randomWhiteIndex(draft,MANA_COLOR_ORDER.length)];
   for (const inHand of draft.players[owner].hand) {
     const def=findCardDef(inHand.cardId);
     if(!def)continue;
     const remaining=withInstanceManaCost(def,inHand,draft,owner).manaCost;
-    const colors=(Object.keys(remaining.colored) as ManaColor[]).filter(color=>(remaining.colored[color]??0)>0);
-    if(colors.length) {
-      const c=colors[randomWhiteIndex(draft,colors.length)]!;
-      inHand.coloredManaDiscount={...inHand.coloredManaDiscount,[c]:(inHand.coloredManaDiscount?.[c]??0)+amount};
-    } else if(remaining.generic>0) {
-      inHand.coloredManaDiscount={...inHand.coloredManaDiscount,GENERIC:(inHand.coloredManaDiscount?.GENERIC??0)+amount};
-    }
+    if((remaining.colored[color]??0)>0)
+      inHand.coloredManaDiscount={...inHand.coloredManaDiscount,[color]:(inHand.coloredManaDiscount?.[color]??0)+amount};
   }
 }
-function settleWhiteCovenants(draft:GameState,attacker:PlayerId,events:GameEvent[]) {
+export function settleWhiteCovenants(draft:GameState,attacker:PlayerId,events:GameEvent[]) {
   const active=(draft.whiteCovenants??[]).filter(c=>c.throughTurn>=draft.turnNumber);
   if(!active.length)return;
   draft.whiteCovenants=[];
   const other=getOpponentId(attacker);
   for(const c of active) {
-    applyDamage(draft,other,undefined,c.cardId,{kind:'HERO',playerId:attacker},6,events,{nonCard:true});
-    drawCards(draft,other,3,events);
-    healTarget(draft,other,c.cardId,{kind:'HERO',playerId:other},6,events);
+    applyDamage(draft,other,undefined,c.cardId,{kind:'HERO',playerId:attacker},12,events,{nonCard:true});
+    healTarget(draft,other,c.cardId,{kind:'HERO',playerId:other},12,events);
+    applyWhiteDiscount(draft,other,2);
   }
 }
 export function resolveDarkChainsEndTurn(draft:GameState,owner:PlayerId,events:GameEvent[]):void {
@@ -6529,5 +7060,6 @@ export function resolveWhiteEndTurn(draft:GameState,events:GameEvent[]) {
   for(const c of due) for(const owner of ['player','ai'] as const) {
     healTarget(draft,owner,c.cardId,{kind:'HERO',playerId:owner},12,events);
     applyWhiteDiscount(draft,owner,2);
+    drawCards(draft,owner,2,events);
   }
 }

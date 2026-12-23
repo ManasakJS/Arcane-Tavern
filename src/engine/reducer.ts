@@ -1,7 +1,8 @@
+import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice} from './whiteCoreChoices';
 import {blueReserve, GBR_TOWER} from './gbrBlue';
 import {gbrRedId,gbrRedPlayed,gbrRedDiscard,gbrRedSync,isGbrRedHandChoice,settleGbrRedHandChoice} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
-import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
+import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,settleCoreWhiteOaths,settleCoreWhitePacts,breakCoreWhitePacts,declareCoreWhiteWatchedAction,settleWhiteCorePrivate,settleWhiteCoreMode,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice,blackV2SpiritAttackers,blackV2SoulCards} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
@@ -80,6 +81,7 @@ import {
   placeMinionInSlot,
   phaseCreature,
   resolveDeaths,
+  finalTriggerPriority,
   resolveEffects,
   resolveHydraGraveDamage,
   returnPhasedCreatures,
@@ -922,7 +924,7 @@ function handlePlayCard(
         : cardDef.id===EVANGELINE && draft.timeOfDay==='DAY' ? getCardDef(EVANGELINE_DAY) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip, soulHarvestSpent:playedCard.soulHarvestSpent },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip,coreWhiteGenericCost:playedCard.coreWhiteGenericCost, soulHarvestSpent:playedCard.soulHarvestSpent },
       events,
     );
 
@@ -1200,6 +1202,10 @@ function handleActivateAbility(
     tapAfterActivation=ability.tapSelf && used>=canopyFieldLimit(draftField,ability.fieldUsesPerTurn);
   }
   if (tapAfterActivation) {
+    if (draftMinion&&declareCoreWhiteWatchedAction(draft,action.playerId,draftMinion.instanceId,events)){
+      resolveDeaths(draft,events);checkHeroDeath(draft,events);
+      if(draft.phase==='GAME_OVER'||!findMinionOnBoard(draft,draftMinion.instanceId))return {state:draft,events};
+    }
     if (draftMinion) {
       setCreatureTapped(draft, action.playerId, draftMinion, true, events);
     } else if (draftField) {
@@ -1286,6 +1292,7 @@ function handleUseGraveyardResource(
     target: effectiveTarget,
   });
 
+  if(action.color==='WHITE'&&check.effectiveCost>0)breakCoreWhitePacts(draft,action.playerId,'LIGHT',events);
   switch (action.color) {
     case 'YELLOW': {
       gainArmor(
@@ -1364,7 +1371,7 @@ function handleUseGraveyardResource(
     }
     case 'BLACK': {
       if(player.manorBloodContract){if(effectiveTarget)applyStatus(draft,action.playerId,effectiveTarget,'bloodMark',1,events);break;}
-      drawCards(draft, action.playerId, 1, events);
+      drawCards(draft, action.playerId, 1, events,0,"RESOURCE");
       applyDamage(
         draft,
         action.playerId,
@@ -1607,6 +1614,8 @@ export function endTurnOnTimeout(state: GameState, playerId: PlayerId) {
 /** Cleanup occurred before an excess-hand choice; resume without running it twice. */
 function finishTurnTransition(draft: GameState, endingPlayer: PlayerId, events: GameEvent[]): void {
   settleW7Oaths(draft,endingPlayer,events);
+  settleCoreWhiteOaths(draft,endingPlayer,events);
+  settleCoreWhitePacts(draft,endingPlayer,events);
   const player = draft.players[endingPlayer];
   if (player.w7) gainNaturalW7Faith(draft,endingPlayer,'PEACEFUL_END',player.w7.attackedTurn !== draft.turnNumber,events);
   for (const seat of Object.values(draft.players)) {
@@ -1673,7 +1682,8 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   const mode=state.pendingBoardKeepChoice;
   if(mode?.playerId===playerId) {
-    if(isBatchTwentyTwoHand(mode.outcome)||isGbrRedHandChoice(mode.outcome))return (mode.privateCards??[]).map(c=>c.instanceId);
+    if(isWhiteCoreModeChoice(mode.outcome))return [...(mode.eligibleInstanceIds??[])];
+    if(isWhiteCorePrivateChoice(mode.outcome)||isBatchTwentyTwoHand(mode.outcome)||isGbrRedHandChoice(mode.outcome))return (mode.privateCards??[]).map(c=>c.instanceId);
     if(mode.outcome==='LEECH_BREED_MODE'||mode.outcome==='PANSA_MODE')return [...(mode.eligibleInstanceIds??[])];
     if(mode.outcome==='SCOUT_MODE')return [...scoutModes];
     if(mode.outcome==='SCOUT_RESULT')return [];
@@ -1729,6 +1739,8 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(isWhiteCoreModeChoice(pending.outcome)){settleWhiteCoreMode(draft,action.playerId,choices[0]??'',events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
+  if(isWhiteCorePrivateChoice(pending.outcome)){settleWhiteCorePrivate(draft,action.playerId,choices[0],events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
   if(isGbrRedHandChoice(pending.outcome)){settleGbrRedHandChoice(draft,action.playerId,choices,events);resolveDeaths(draft,events);checkHeroDeath(draft,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(pending.outcome==='W7_BUFF'||pending.outcome==='W7_RETURN'){
     delete draft.pendingBoardKeepChoice;
@@ -2117,7 +2129,8 @@ function handleResolveBoardKeepChoice(
         if (replacement) placeMinionInSlot(draft, pending.casterId, replacement, allocInstanceId(draft), minion.slotIndex, undefined, events);
       }
       const marked = new Set<string>();
-      for (const { minion } of selected) {
+      const triggerOrder=[...selected].sort((a,b)=>finalTriggerPriority(a.minion.cardId)-finalTriggerPriority(b.minion.cardId));
+      for (const { minion } of triggerOrder) {
         const def = findCardDef(minion.cardId);
         if (!def || (!def.finalTrigger?.length && !def.deathTransformCardId && !minion.grantedFrontDamageFinal)) continue;
         events.push({ id: allocEventId(draft), type: 'FINAL_TRIGGER_FIRED',
@@ -2534,7 +2547,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   }
   const out=dispatchCoreAction(state,action);
   if(out.state!==state)promoteW7Choice(out.state);
-  if(out.state!==state)for(const seat of Object.values(out.state.players))for(const phased of seat.phasedOut)delete phased.minion.w7Oath;
+  if(out.state!==state)for(const seat of Object.values(out.state.players))for(const phased of seat.phasedOut){delete phased.minion.w7Oath;delete phased.minion.coreWhiteOath;delete phased.minion.coreWhitePriestDueTurn;}
   if(out.state!==state&&out.state.phase==='PLAYING'){
     if(out.events.some(e=>e.type==='TIME_OF_DAY_CHANGED'&&e.to==='NIGHT'))settleNightHounds(out.state,out.events);
     offerAbyssalStrike(out.state);
