@@ -120,6 +120,7 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
+import { FATE_SUN_ID,FATE_SUN_MS,FATE_SUN_REDUCED_MS,FATE_SUN_LAND_MS,planFateSun,fateFaceLabel,fateGuessResults } from '@/vfx/fateOfSun';
 import { SUN_DICE_ID, SUN_DICE_MS, SUN_DICE_REDUCED_MS, SUN_DICE_LAND_MS, planSunDiceRoll, sunDiceOutcome } from '@/vfx/sunDice';
 import { DOOM_EXILE_VISUAL_MS, DOOM_SPELL_ID } from '@/vfx/doomBlackHole';
 import { PURPLE_BLACK_HOLE_EXILE_VISUAL_MS } from '@/vfx/purpleBlackHole';
@@ -789,6 +790,7 @@ function getLogPreviewCardId(event: GameEvent, before: GameState | null, after: 
     findMinionOnAnyBoard(after, instanceId)?.cardId;
   let id: string | undefined;
   switch (event.type) {
+    case 'FATE_SUN_RESOLVED':
     case 'SUN_DICE_ROLLED':
     case 'CARD_PLAYED':
     case 'FIELD_PLAYED':
@@ -892,6 +894,16 @@ function buildLogLanguage(
   for (const event of events) {
     const entryCount = entries.length;
     switch (event.type) {
+      case 'FATE_SUN_RESOLVED': {
+        const guesses=fateGuessResults(event).map(g=>{
+          const who=actorLabel(g.side,isOnline,en),target=actorLabel(g.target,isOnline,en);
+          return en?`${who}: ${fateFaceLabel(g.guess,true)} (${g.correct?'correct':'wrong'}), 9 damage to ${target}'s creatures`
+            :`${who}ทาย${fateFaceLabel(g.guess)} (${g.correct?'ถูก':'ผิด'}) ทำ 9 ดาเมจแก่ครีเชอร์ฝั่ง${target}`;
+        }).join(' • ');
+        entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,kind:'system',
+          text:(en?`Fate of the Sun: ${fateFaceLabel(event.result,true)} — `:`โชคชะตาของดวงตะวันออก${fateFaceLabel(event.result)} — `)+guesses});
+        break;
+      }
       case 'SUN_DICE_ROLLED':
         entries.push({id:`log_${event.id}`,turn:currentTurn,playerId:event.playerId,kind:'system',
           text:en?`Sun Dice rolled ${event.face} — ${sunDiceOutcome(event.face,true)}`:`ลูกเต๋าดวงอาทิตย์ออก ${event.face} — ${sunDiceOutcome(event.face)}`});
@@ -2094,6 +2106,9 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'FATE_SUN_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?FATE_SUN_REDUCED_MS:FATE_SUN_MS;
     case 'SUN_DICE_ROLLED':
       if(typeof document==='undefined'||document.hidden)return 0;
       return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?SUN_DICE_REDUCED_MS:SUN_DICE_MS;
@@ -2830,6 +2845,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
           }
+          case 'FATE_SUN_RESOLVED': {
+            const own=getBoardSideCenter(event.playerId),opponent=getBoardSideCenter(event.playerId==='player'?'ai':'player');
+            const a=getSlotCenter(event.playerId,0,'CREATURE'),b=getSlotCenter(event.playerId,6,'CREATURE');
+            const width=a&&b&&Math.abs(a.x-b.x)>24?Math.abs(a.x-b.x)*7/6:Math.min(window.innerWidth*.86,820);
+            const center={x:window.innerWidth/2,y:window.innerHeight/2};
+            vfxBus.emit({type:'SPELL_SHOWCASE',cues:[planFateSun(event,own??center,opponent??center,width)]});
+            if(typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+              sfx.play('tap');
+              scheduleTimeout(()=>sfx.play('tap'),470,sessionId);
+              scheduleTimeout(()=>sfx.play('tap'),820,sessionId);
+              scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.28);},FATE_SUN_LAND_MS,sessionId);
+            }
+            break;
+          }
           case 'SUN_DICE_ROLLED': {
             const own=getBoardSideCenter(event.playerId);
             const opponent=getBoardSideCenter(event.playerId==='player'?'ai':'player');
@@ -2847,7 +2876,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
-            if(event.cardId===SUN_DICE_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
 
             if(event.cardId===COSMIC_RESET_ID)break;
             if(event.cardId===STARS_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}

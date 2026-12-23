@@ -201,7 +201,7 @@ export function VfxCanvas() {
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sunDice')continue;
+            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
@@ -504,7 +504,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' ? Math.min(1600, rawLifetime) : rawLifetime;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':

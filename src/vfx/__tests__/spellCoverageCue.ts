@@ -1,3 +1,4 @@
+import { FATE_SUN_ID } from '../fateOfSun';
 import { SUN_DICE_ID } from '../sunDice';
 import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
 import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
@@ -7,6 +8,8 @@ import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '.
 
 /** Coverage includes spells that emit their visuals on resolution rather than initiation. */
 export function coverageCues(card: CardDefinition, cast: Extract<GameEvent, { type: 'SPELL_CAST' }>, anchors: SpellAnchors) {
+  if(card.id===FATE_SUN_ID)return planSpellShowcase(card,cast,anchors,[cast,
+    {type:'FATE_SUN_RESOLVED',id:cast.id+'-roll',playerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,result:'heads',guesses:{player:'heads',ai:'tails'}}]);
   if(card.id===SUN_DICE_ID)return planSpellShowcase(card,cast,anchors,[cast,
     {type:'SUN_DICE_ROLLED',id:cast.id+'-roll',playerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,face:4}]);
   if (card.id === GRAY_CLAW_ID) {

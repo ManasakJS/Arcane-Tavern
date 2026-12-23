@@ -141,6 +141,12 @@ export function applyGbrRedModeChoice(s:GameState,owner:PlayerId,id:string,mode:
  if(n===134){
   if(pending?.damage===undefined){offer(s,foe(owner),id,source,['gbr-heads','gbr-tails'],e,{damage:mode==='gbr-heads'?0:1,casterId:owner});return;}
   const guess=mode==='gbr-heads'?0:1,roll=randomInt(s,2);
+  // Both guesses are private until locked. Emit the real shared flip once, before any damage.
+  const faces=['heads','tails'] as const;
+  const guesses:Record<PlayerId,'heads'|'tails'>={player:'heads',ai:'heads'};
+  guesses[owner]=faces[pending.damage===0?0:1];guesses[foe(owner)]=faces[guess];
+  e.push({id:allocEventId(s),type:'FATE_SUN_RESOLVED',playerId:owner,cardId:id,instanceId:source,result:faces[roll as 0|1],guesses});
+
   for(const [side,g] of [[owner,pending.damage],[foe(owner),guess]] as const){
    for(const m of live(s,g===roll?foe(side):side))hit(s,side,source,id,r(m),9,e);
   }
