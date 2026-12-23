@@ -434,6 +434,8 @@ export type GameEvent =
       newMaxHealth: number;
       grantedKeywords?: Keyword[];
       temporary?: boolean;
+      /** Actual penalty source, only emitted for Solar Wall combat declarations. */
+      solarWall?: {canceled:boolean};
     }
   | {
       id: string;

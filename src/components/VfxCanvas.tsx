@@ -54,6 +54,7 @@ import {
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
+import {SOLAR_WALL_ID,warmSolarWall} from '@/vfx/solarWall';
 import {FATE_SUN_ID,warmFateCoinArt} from '@/vfx/fateOfSun';
 import type { SpellCue } from '@/vfx/spellShowcase';
 import type { Point } from '@/vfx/types';
@@ -161,6 +162,7 @@ export function VfxCanvas() {
     const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
       const hand = state.gameState?.players.player.hand;
       if(!document.hidden&&hand?.some(card=>card.cardId===FATE_SUN_ID))warmFateCoinArt();
+      if(!document.hidden&&hand?.some(card=>card.cardId===SOLAR_WALL_ID))warmSolarWall();
       if (document.hidden || reduceMotion?.matches || !hand) return;
       const high=narrativeWantsHD();
       if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
@@ -192,6 +194,7 @@ export function VfxCanvas() {
         const cues = cmd.cues.filter(cue => reduceMotion?.matches || cue.cardId!==ICE_STORM_ID).slice(0,8);
         if (!cues.length) return; // The full Ice Storm cue is owned by AtmosphereFx.
         if(cues.some(cue=>cue.cinematic==='fateSun'))warmFateCoinArt();
+        if(cues.some(cue=>cue.cinematic==='solarWall'))warmSolarWall();
         const now = performance.now();
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
@@ -204,7 +207,7 @@ export function VfxCanvas() {
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun')continue;
+            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
@@ -507,7 +510,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' ? Math.min(1600, rawLifetime) : rawLifetime;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':

@@ -13,6 +13,7 @@ import { ARCANE_CODEX_ID, type CodexHandMark } from './arcaneCodex';
 import { ARCANE_SPHERE_ID, type SphereHit } from './arcaneSphere';
 import { HYDRA_ONSLAUGHT_ID, type HydraStrike } from './hydraOnslaught';
 import { HYDRA_FEAST_ID } from './hydraFeast';
+import { SOLAR_WALL_ID,planSolarWall,type SolarWallPenalty } from './solarWall';
 import { FATE_SUN_ID,planFateSun,type FateCoinOutcome } from './fateOfSun';
 import { SUN_DICE_ID, planSunDiceRoll, type DieFace } from './sunDice';
 import { DOOM_SPELL_ID } from './doomBlackHole';
@@ -109,7 +110,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'fateSun' | 'sunDice' | 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; fateCoin?: FateCoinOutcome; sunDiceFace?: DieFace; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
+  signature?: SpellSignature; cinematic?: 'solarWall' | 'solarWallHit' | 'fateSun' | 'sunDice' | 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; solarWallPenalty?: SolarWallPenalty; fateCoin?: FateCoinOutcome; sunDiceFace?: DieFace; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
@@ -197,7 +198,7 @@ function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellA
     const ref=cast.target??cast.targets![0],at=anchors.target(ref);
     if(at)return [cue('bolt',at,'impact',0,{from:{x:at.x+127,y:at.y-267},cinematic:'legendaryMeteor',impact:'hit'})];
   }
-  if(red&&[131,133].includes(row))return [own,foe].flatMap((at,i)=>at?[cue(row===133?'shield':'wave',at,row===133?'ward':'bind',i*95,{width:'width' in at?Number(at.width):220})]:[]);
+  if(red&&row===131)return [own,foe].flatMap((at,i)=>at?[cue('wave',at,'bind',i*95,{width:'width' in at?Number(at.width):220})]:[]);
   if(red&&[103,106,107,108].includes(row))return own?[cue('ritual',own,'countdown',0,{motif:'fire',width:180})]:[];
   if(red&&[82,83,84,134,135].includes(row))return own?[cue('ritual',own,'invoke',0,{motif:row<100?'steel':'fire',width:152})]:[];
   const events:GameEvent[]=[];const start=batch.findIndex(e=>e.id===cast.id);
@@ -225,6 +226,10 @@ function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellA
 }
 
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[] = []): SpellCue[] {
+  if(card.id===SOLAR_WALL_ID){
+    const own=anchors.board(cast.playerId), enemy=anchors.board(otherSide(cast.playerId));
+    return planSolarWall(own??anchors.hero(cast.playerId),enemy??anchors.hero(otherSide(cast.playerId)),Math.max(own?.width??0,enemy?.width??0,280));
+  }
   if(card.id===FATE_SUN_ID){
     const result=batch.find((e):e is Extract<GameEvent,{type:'FATE_SUN_RESOLVED'}>=>e.type==='FATE_SUN_RESOLVED'&&e.instanceId===cast.instanceId&&e.playerId===cast.playerId);
     if(!result)return [];
