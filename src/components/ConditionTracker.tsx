@@ -2,6 +2,7 @@ import {findCardDef} from '@/engine/cardRegistry';
 import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@/engine/types';
 import {useLocale} from '@/i18n/Locale';
 import {FROSTWATER_ID,frostwaterRemaining} from '@/vfx/frostwaterSwords';
+import {HEDGEHOG_HAVEN} from '@/engine/greenV2';
 import './ConditionTracker.css';
 
 type Side=PlayerId|'both';
@@ -57,6 +58,7 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   if(remaining>0)rows.push({key:'covenant-'+p.caster+'-'+index,cardId:p.cardId,side:'both',condition:['Sin · ห้ามทำดาเมจอีกฝ่าย','Sin · Neither side may damage the other'],remaining,clock:'both',goal:3,progress:Math.max(0,3-remaining),unit:'turn'});
  }
  for(const side of ['player','ai'] as const){
+  if(state.players[side].hedgehogHavenThroughTurn===state.turnNumber)rows.push({key:'hedgehog-haven-'+side,cardId:HEDGEHOG_HAVEN,side,condition:['ศัตรู -1 ATK ต่อ Bleeding; Laceration -6 ATK เพิ่ม','Enemies -1 ATK per Bleeding; Laceration adds -6 ATK'],remaining:1,clock:'both'});
   for(const [index,p] of (state.players[side].coreWhitePacts??[]).entries()){
    if(p.throughTurn>=state.turnNumber)rows.push(pactTracker(state,side,p,index));
   }

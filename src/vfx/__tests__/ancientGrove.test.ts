@@ -35,4 +35,23 @@ describe('Ancient Grove actual summons',()=>{
   for(const reduced of [true,false])for(const time of [0,200,600,1200,1800,2450,2900])drawAncientGrove(ctx,{x:w/2,y:h/2},w*.8,{side:'player',kind:'exile',cost:48,ordinal:4,slot:3,origin:{x:w*.9,y:h*.85},destination:{x:w/2,y:h*.68}},time,w<560,reduced);
   expect(labels.some(x=>x.includes('48'))).toBe(true);
  });
+ it.each(['free','resource','life','exile'] as const)('animates living roots, portal and payment paths for %s; keeps reduced motion lightweight',kind=>{
+  function calls(reduced:boolean){
+   const paths:Record<string,number>={};const labels:string[]=[];
+   const ctx=new Proxy({}, {get:(_,key)=>{
+    if(key==='canvas')return {width:960,height:540};if(key==='globalAlpha')return 1;if(key==='createRadialGradient')return ()=>({addColorStop(){}});
+    return (...a:unknown[])=>{const k=String(key);paths[k]=(paths[k]??0)+1;if(a.some(v=>typeof v==='number'&&!Number.isFinite(v)))throw Error('nonfinite');if(k==='fillText')labels.push(String(a[0]));};
+   }}) as CanvasRenderingContext2D;
+   const mark={side:'player' as const,kind,cost:kind==='free'?0:12,ordinal:kind==='free'?1:2,slot:3,origin:{x:820,y:460},destination:{x:480,y:400}};
+   for(const elapsed of reduced?[150,300,450]:[400,950,1650,2100,2650,2780])drawAncientGrove(ctx,{x:480,y:260},680,mark,elapsed,false,reduced);
+   return {paths,labels};
+  }
+  const full=calls(false),quiet=calls(true);
+  expect(full.paths.lineTo).toBeGreaterThan(100);
+  expect(full.paths.quadraticCurveTo).toBeGreaterThan(30);
+  expect(quiet.paths.lineTo??0).toBe(0);
+  expect(quiet.paths.quadraticCurveTo??0).toBe(0);
+  expect(full.labels.some(v=>v.includes('GIANT PANSA'))).toBe(true);expect(quiet.labels.some(v=>v.includes('GIANT PANSA'))).toBe(true);
+ });
+
 });
