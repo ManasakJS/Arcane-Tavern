@@ -195,6 +195,38 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
       if(side==='player'&&card.id==='dec11-white-063') m.health=Math.max(1,m.maxHealth-3);
     }
   }
+  // Show the effect with real eligible targets; a practice match must not make
+  // a working card look inert simply because its printed prerequisite is absent.
+  const enemy=state.players.ai;
+  if(cardId==='glo-grn-026'){
+    for(const m of player.board)if(m){m.summoningSickness=false;m.tapped=false;m.health=m.maxHealth=4;}
+  }
+  if(cardId==='glo-ctl-grn-09'||cardId==='dec13-green-022'||cardId==='dec11-blue-011'){
+    const m=enemy.board[0];if(m){if(!m.keywords.includes('FLYING'))m.keywords.push('FLYING');m.health=m.maxHealth=5;}
+  }
+  if(cardId==='glo-ctl-grn-04')for(const m of enemy.board)if(m)m.tapped=true;
+  if(cardId==='glo-grn-028'){
+    player.board[0]=null;
+    placeMinionInSlot(state,'player',getCardDef('glo-grn-020'),practiceCard('glo-grn-020').instanceId,0);
+  }
+  if(cardId==='ccr-green-041'&&player.board[0]){
+    const m=player.board[0];m.maxHealth=5;m.health=2;m.survivedCombatHpDamage=true;
+  }
+  if(cardId==='ccr-green-082')player.graveyard.push(practiceCard('glo-grn-005'));
+  if(cardId==='gbr-v2-blue-070')player.deck.unshift(practiceCard('dec11-blue-047'));
+  if(cardId==='dec11-blue-066'){
+    enemy.hero.statuses.burn=2;
+    for(const m of [...player.board,...enemy.board])if(m)m.statuses.burn=2;
+    player.hero.statuses.burn=2;
+  }
+  if(cardId==='dec11-blue-027'){
+    for(const m of player.board)if(m){m.statuses.wet=1;m.statuses.wetTurns=[2];}
+    player.hand.push(practiceCard('ccr-blue-046'));
+  }
+  if(cardId==='ccr-blue-112'){
+    if(player.board[0])player.board[0].health=player.board[0].maxHealth=3;
+    if(enemy.board[0])enemy.board[0].health=enemy.board[0].maxHealth=7;
+  }
   if(cardId==='ccr-black-040')player.graveyard.push(practiceCard('dawn_squire'));
   if(cardId==='dec13-ember-022'||cardId==='ccr-yellow-026'){
     state.turnStep='COMBAT_TRICKS';
