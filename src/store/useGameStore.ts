@@ -127,6 +127,7 @@ import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/a
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
+import {BARROW_MS,BARROW_REDUCED_MS,barrowResolutionEvents,planAnimalBarrow} from '@/vfx/animalBarrow';
 import {WILD_GATHERING_ID,WILD_GATHERING_MS,WILD_GATHERING_REDUCED_MS} from '@/vfx/wildGathering';
 import {NATURAL_SELECTION_ID,NATURAL_SELECTION_MS,NATURAL_SELECTION_REDUCED_MS,selectionResults} from '@/vfx/naturalSelection';
 import {FROSTWATER_ID,FROSTWATER_FIRST_MS,FROSTWATER_FLIGHT_MS,planFrostwaterStrike} from '@/vfx/frostwaterSwords';
@@ -2489,6 +2490,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     let visualState = get().displayState ?? beforeState;
     let starIndex=0;
+    const barrowMarks=barrowResolutionEvents(beforeState,events);
     const frostwaterSources=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'?[e.instanceId]:[]));
     const frostwaterStatusIds=new Set(events.flatMap(e=>e.type==='FROSTWATER_SWORD_STRUCK'&&e.statusEventId?[e.statusEventId]:[]));
     const pillarSources=new Set(events.flatMap(e=>e.type==='INFERNAL_PILLAR_ERUPTED'?[e.instanceId]:[]));
@@ -2568,7 +2570,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       for (const event of events) {
         if (sessionId !== activeSessionId) return;
 
-        let starFlight=false;
+        let starFlight=false,barrowDuration=0;
+        const barrow=barrowMarks.get(event.id);
+        if(barrow&&typeof document!=='undefined'&&!document.hidden){
+          const cue=planAnimalBarrow(barrow,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),graveyard:getGraveyardCenter,
+            board:side=>{const a=getSlotCenter(side,0,'CREATURE'),b=getSlotCenter(side,6,'CREATURE');if(a&&b)return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:Math.abs(a.x-b.x)*7/6};const p=getBoardSideCenter(side);return p?{...p,width:410}:null;},
+            draw:side=>{const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;}});
+          if(cue){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});const reduced=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);barrowDuration=reduced?BARROW_REDUCED_MS:BARROW_MS;if(!reduced){sfx.play('tap');scheduleTimeout(()=>sfx.play('draw'),2040,sessionId);}}
+        }
         if(event.type==='SPELL_CAST'&&event.cardId===STARS_ID)starIndex=0;
         if(event.type==='DAMAGE_DEALT'&&event.sourceCardId===STARS_ID&&!instantAnimationsMode&&
             typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
@@ -3581,7 +3590,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         const skipDelay=frostwaterStatusIds.has(event.id)||event.type==='GAME_OVER'&&get().pveActiveNpcId ||
           isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1] || ledgerArmor.get(event.id)===true;
-        const duration = skipDelay ? 0 : starFlight ? 45 : getEventDurationMs(event);
+        const duration = barrowDuration || (skipDelay ? 0 : starFlight ? 45 : getEventDurationMs(event));
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;
