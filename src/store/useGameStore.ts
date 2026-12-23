@@ -1,3 +1,4 @@
+import {GARDEN_ID,GARDEN_ENTER_MS,GARDEN_TAP_MS,GARDEN_REDUCED_MS,gardenBankDelta,gardenTapResult,planGardenEntry,planGardenTap,planGardenBank,updateGardenVisualReserve} from '@/vfx/edenGarden';
 import {TOFU_FAREWELL_ID,FAREWELL_MS,FAREWELL_REDUCED_MS,farewellResult} from '@/vfx/tofuFarewell';
 import {EDEN_EDICT_ID,EDICT_MS,EDICT_REDUCED_MS,edictResult} from '@/vfx/edenEdict';
 import {CATHEDRAL_JUDGMENT_ID,JUDGMENT_INTRO_MS,JUDGMENT_REDUCED_MS,judgmentLedger,isJudgmentHit,planJudgmentShot} from '@/vfx/cathedralJudgment';
@@ -1919,6 +1920,7 @@ function applyVisualEventToDisplayState(
       break;
     }
     case 'HEALING_DONE': {
+      updateGardenVisualReserve(next,event);
       if (event.target.kind === 'HERO') {
         next.players[event.target.playerId].hero.hp = event.newHp;
       } else {
@@ -2167,8 +2169,10 @@ function getEventDurationMs(event: GameEvent): number {
     case 'MINION_SUMMONED':
       return 200;
     case 'FIELD_PLAYED':
+      if(event.cardId===GARDEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?GARDEN_REDUCED_MS:GARDEN_ENTER_MS;}
       return 240;
     case 'ABILITY_ACTIVATED':
+      if(event.cardId===GARDEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?GARDEN_REDUCED_MS:GARDEN_TAP_MS;}
       return 200;
     case 'FINAL_TRIGGER_FIRED':
       return 240;
@@ -2851,6 +2855,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'FIELD_PLAYED': {
             sfx.play('field_play');
+            if(event.cardId===GARDEN_ID){
+              const cue=planGardenEntry(event,{board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});
+              if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+            }
             if(event.cardId===HYDRA_GOD_SANCTUARY){
               const cues=planGreenSpell(event,{
                 hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
@@ -2864,6 +2872,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'ABILITY_ACTIVATED': {
+            if(event.cardId===GARDEN_ID&&event.sourceKind==='FIELD'){
+              sfx.play('tap');const result=gardenTapResult(prevVisualState,finalState,event,events);
+              const cue=result&&planGardenTap(event,{board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),gardenHand:marks=>marks.flatMap(mark=>{const at=codexHandCardPoint(mark.instanceId);return at?[{at,amount:mark.amount}]:[];})},result);
+              if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+            }
             if(event.cardId===TIME_DRAGON){sfx.play('tap');break;}
             const abCard = findCardDef(event.cardId);
             sfx.play('play_spell', abCard?.color);
@@ -3371,6 +3384,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           case 'HEALING_DONE': {
             sfx.play('heal');
             const healAt = getTargetCenter(event.target);
+            const charge=gardenBankDelta(prevVisualState,event);
+            const gardenCue=charge&&planGardenBank(charge,healAt,getFieldCenter(charge.fieldId)??getSlotCenter(charge.side,0,'FIELD'));
+            if(gardenCue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[gardenCue]});
             if (healAt) {
               if(event.sourceCardId===FOREST_RECLAIM_ID) vfxBus.emit({type:'BUFF_RING',at:healAt,element:'nature'});
               vfxBus.emit({
