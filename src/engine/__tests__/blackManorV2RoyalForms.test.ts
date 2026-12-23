@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {getCardDef} from '../cardRegistry';
+import {getCardDef,getCollectibleCards} from '../cardRegistry';
 import {createCardPractice} from '../cardPractice';
 import {placeMinionInSlot,applyDamage,resolveDeaths} from '../effects';
 import {syncEvangelineForms} from '../purpleEvangeline';
@@ -40,6 +40,23 @@ describe('Manor V2 royal forms',()=>{
   expect(reward.name).toContain('คฤหาสน์แวมไพร์');expect(reward.cost%2).toBe(even?0:1);expect(reward.cost).toBeGreaterThan(0);
   expect(canActivateAbility(q,'player','FIELD','field',other).valid).toBe(false);
   const servant=a.board.find(Boolean)!;servant.health=0;resolveDeaths(q,[]);expect(a.manorEvangelineCostDelta).toBe(even?2:1);
+ });
+ it.each(['manor-valerian','manor-evangeline'] as const)('Manor %s never generates Legendary cards, even with no royal present',ability=>{
+  const parity=ability==='manor-valerian'?0:1;
+  const candidates=getCollectibleCards().filter(c=>c.name.includes('คฤหาสน์แวมไพร์')&&c.cost>0&&c.cost<=40&&!c.manaCost.hasX&&c.cost%2===parity&&c.rarity!=='LEGENDARY');
+  const expected=new Set(candidates.map(c=>c.id)),seen=new Set<string>();
+  for(let seed=1;seed<=160;seed++){
+   const s=createCardPractice('ccr-black-042',seed)!;const p=s.players.player;
+   p.board.fill(null);p.hand=[];p.deck=[];p.graveyard=[];p.hero.hp=20;
+   p.field={cardId:'dec12-black-051',instanceId:'field',ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
+   const q=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'FIELD',instanceId:'field',abilityId:ability}).state;
+   const hand=q.players.player.hand;
+   expect(hand, 'seed '+seed).toHaveLength(1);
+   expect(getCardDef(hand[0]!.cardId).rarity,'seed '+seed+' rolled '+hand[0]!.cardId).not.toBe('LEGENDARY');
+   expect(expected.has(hand[0]!.cardId)).toBe(true);
+   seen.add(hand[0]!.cardId);
+  }
+  expect(seen.size).toBeGreaterThan(2);
  });
  it('Evangeline blood servant marks only real HP damage, including enemy hero',()=>{
   const s=createCardPractice('ccr-black-042',3)!;s.players.ai.board.fill(null);s.players.player.board.fill(null);

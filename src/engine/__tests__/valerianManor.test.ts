@@ -47,7 +47,7 @@ describe('Vampire Manor and Valerian',()=>{
     expect(computeNextAiAction(s,aiDifficulty)).not.toMatchObject({type:'ACTIVATE_ABILITY',abilityId:'manor-valerian'});
   });
   it('still generates exactly one other eligible Manor card across seeded activations',()=>{
-    const eligible=new Set(getCollectibleCards().filter(c=>c.id!==valerian&&c.id!==manor&&c.cost>0&&c.cost<=40&&c.cost%2===0&&c.type!=='FIELD'&&c.name.includes('คฤหาสน์แวมไพร์')).map(c=>c.id));
+    const eligible=new Set(getCollectibleCards().filter(c=>c.rarity!=='LEGENDARY'&&c.id!==manor&&c.cost>0&&c.cost<=40&&c.cost%2===0&&c.type!=='FIELD'&&c.name.includes('คฤหาสน์แวมไพร์')).map(c=>c.id));
     const outcomes=new Set<string>();
     for(let i=1;i<=96;i++){
       const hand=activate(i).state.players.player.hand;

@@ -2399,8 +2399,8 @@
     ],
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "เลือกหนึ่งครั้งต่อเทิร์น: สละ HP 4 เรียกข้ารับใช้เลือดของวาเลเรียน 2 ตัว สุ่มการ์ดชื่อคฤหาสน์แวมไพร์ค่าร่ายเลขคู่ หรือสละ HP 4 เรียกข้ารับใช้ของเอวานเจลีน 2 ตัว สุ่มการ์ดชื่อคฤหาสน์แวมไพร์ค่าร่ายเลขคี่ ไม่รวม 0/X/Token/เกิน 40",
-    "descriptionEn": "Choose once per turn: Pay 4 HP, summon two Valerian Blood Servants and generate one random even-cost Vampire Manor card; or pay 4 HP, summon two Evangeline Blood Servants and generate one random odd-cost Vampire Manor card. Excludes 0, X, tokens and costs over 40.",
+    "description": "เลือกหนึ่งครั้งต่อเทิร์น: สละ HP 4 เรียกข้ารับใช้เลือดของวาเลเรียน 2 ตัว สุ่มการ์ดชื่อคฤหาสน์แวมไพร์ค่าร่ายเลขคู่ หรือสละ HP 4 เรียกข้ารับใช้ของเอวานเจลีน 2 ตัว สุ่มการ์ดชื่อคฤหาสน์แวมไพร์ค่าร่ายเลขคี่ ไม่รวม Legendary, Token, ค่าร่าย 0/X หรือเกิน 40",
+    "descriptionEn": "Choose once per turn: Pay 4 HP, summon two Valerian Blood Servants and generate one random even-cost Vampire Manor card; or pay 4 HP, summon two Evangeline Blood Servants and generate one random odd-cost Vampire Manor card. Excludes Legendary cards, tokens, 0, X and costs over 40.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -2415,7 +2415,7 @@
     "activatedAbility": {
       "id": "manor-valerian",
       "name": "รับใช้วาเลเรียน",
-      "description": "สละ HP 4 เรียกข้ารับใช้ 2 ตัว รับการ์ดค่าร่ายเลขคู่",
+      "description": "สละ HP 4 เรียกข้ารับใช้ 2 ตัว สุ่มการ์ดค่าร่ายเลขคู่ (ไม่รวม Legendary)",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2440,7 +2440,7 @@
     "secondaryActivatedAbility": {
       "id": "manor-evangeline",
       "name": "รับใช้เอวานเจลีน",
-      "description": "สละ HP 4 เรียกข้ารับใช้ 2 ตัว รับการ์ดค่าร่ายเลขคี่",
+      "description": "สละ HP 4 เรียกข้ารับใช้ 2 ตัว สุ่มการ์ดค่าร่ายเลขคี่ (ไม่รวม Legendary)",
       "cost": {
         "colored": {},
         "generic": 0
