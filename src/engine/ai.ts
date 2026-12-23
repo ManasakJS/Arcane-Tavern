@@ -2601,7 +2601,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
 
       // GBR mixed modes are not Sin-gated judgments. Never choose an
       // unavailable Field-destruction payment or buff a hero.
-      const redMode = chosen.def.id===gbrRedId(104) || chosen.def.id===gbrRedId(109)
+      const redMode = chosen.def.id===gbrRedId(104)
         ? (state.players.ai.field ? 'red-destroy-field' : 'red-basic')
         : chosen.def.id===gbrRedId(27) || chosen.def.id===gbrRedId(62)
           ? target?.kind==='MINION' && state.players.ai.board.some(m=>m?.instanceId===target.instanceId) ? 'red-buff' : 'red-damage'

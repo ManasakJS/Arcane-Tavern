@@ -65,10 +65,18 @@ function discard(s:GameState,owner:PlayerId,cards:CardInstance[],e:GameEvent[]){
  p.hand=p.hand.filter(c=>!ids.has(c.instanceId));p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
  for(const c of cards){addCardToGraveyard(s,owner,c,e,!!findCardDef(c.cardId)?.collectible);gbrRedDiscard(s,owner,c,e);}
 }
-function destroyField(s:GameState,owner:PlayerId,e:GameEvent[]){
+function destroyField(s:GameState,owner:PlayerId,e:GameEvent[],nonLegendaryOnly=false){
  const p=s.players[owner],f=p.field;if(!f)return false;const d=getCardDef(f.cardId);
+ if(nonLegendaryOnly&&d.rarity==='LEGENDARY')return false;
  leaveFrostAcademy(s,owner,f,e);p.field=null;emberFieldLeaves(s,owner,f,e);
  addCardToGraveyard(s,owner,{instanceId:f.instanceId,cardId:f.cardId},e,d.collectible);return true;
+}
+/** Stored Burn is not the hero's ordinary Burn status. Reaching 10 removes the
+ * field before its Final Trigger, preventing any reentrant redirect or double explosion. */
+export function gbrRedStoreSolarBurn(s:GameState,owner:PlayerId,amount:number,e:GameEvent[]){
+ const f=s.players[owner].field;if(f?.cardId!==gbrRedId(136)||amount<=0)return;
+ f.gbrRedStoredBurn=Math.min(10,(f.gbrRedStoredBurn??0)+amount);
+ if(f.gbrRedStoredBurn>=10)destroyField(s,owner,e);
 }
 function removeBurn(s:GameState,owner:PlayerId,t:TargetRef,e:GameEvent[]):number{
  const m=t.kind==='MINION'?findMinionOnBoard(s,t.instanceId)?.minion:undefined;
@@ -183,7 +191,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 104:if(phase==='DESTROY_FIELD'&&target&&destroyField(s,owner,e))h(target,12);return;
  case 106:case 107:if(phase==='BASE')after(s,owner,n,source,3,`GBR_${n}_TICK`);else if(n===106)allCreatures(15);else repeatRandom(15,3,true);return;
  case 108:offer(s,owner,c.id,source,Array.from({length:7},(_,i)=>`gbr-turn-${i+1}`),e);return;
- case 109:if(phase==='DESTROY_FIELD'){if(destroyField(s,owner,e))allCreatures(10);}else allCreatures(5);return;
+ case 109:allCreatures(destroyField(s,owner,e,true)?10:5);return;
  case 110:if(p.field||enemy.field){for(const k of drawCards(s,owner,6,e)){k.gbrRedExpiryTurn=s.turnNumber+6;k.gbrRedExpiryDamage=3;}}return;
  case 113:{const chosen=sample(s,seats.flatMap(side=>s.players[side].graveyard.map(k=>({side,k}))),12);for(const side of seats)retireGrave(s,side,chosen.filter(x=>x.side===side).map(x=>x.k),e);return;}
  case 114:for(const side of seats)s.players[side].gbrRedClosingFlames=0;return;
@@ -204,8 +212,8 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
   else if(k===3){for(const side of seats)if(s.clock.remainingMs[side]>=180000)s.clock.remainingMs[side]-=180000;emitClockUpdated(s,e);}
   else if(k===4)allCreatures(4);else if(k===5)for(const m of both(s))boost(s,m,5,0,e);else for(const side of seats)h(hero(side),6);return;}
  case 136:if(phase==='BASE'){maxMana(s,owner,-10,e);return;}if(phase==='DEATH'){allCreatures(20);h(hero(owner),20);return;}
-  if(p.field&&(p.field.gbrRedStoredBurn??0)<=7){p.field.gbrRedStoredBurn=(p.field.gbrRedStoredBurn??0)+3;
-   const m=pick(s,live(s,owner).filter(m=>isMonoRed(findCardDef(m.cardId))));boost(s,m,4,4,e);boost(s,m,0,0,e,true,['HASTE','TRAMPLE']);}return;
+  if(p.field?.cardId===gbrRedId(136)){
+   const m=pick(s,live(s,owner).filter(m=>isMonoRed(findCardDef(m.cardId))));if(!m)return;boost(s,m,4,4,e);boost(s,m,0,0,e,true,['HASTE','TRAMPLE']);gbrRedStoreSolarBurn(s,owner,3,e);}return;
  }
  throw new Error('Unknown GBR Red effect '+action);
 }

@@ -27,7 +27,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "- ครีเชอร์ตัวนี้ติด Burn ไม่ได้",
+    "description": "ไม่ติด Burn",
     "descriptionEn": "Immune to Burn.",
     "attack": 3,
     "health": 1,
@@ -69,7 +69,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : สละ HP ฮีโร่ 2\nAfterburn : +2/+1",
+    "description": "ETB: สละ HP ฮีโร่เรา 2\nAfterburn: ได้ +2/+1 ถาวร",
     "descriptionEn": "ETB: Sacrifice 2 hero HP. Afterburn: +2/+1 permanently.",
     "attack": 2,
     "health": 1
@@ -104,7 +104,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Fingal Trigger : สร้างความเสียหาย 1 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามแบบสุ่ม 1 ตัว",
+    "description": "Final Trigger: สุ่มทำ 1 ดาเมจแก่ศัตรู 1 ตัว",
     "descriptionEn": "Final Trigger: Deal 1 damage to one random enemy creature.",
     "attack": 2,
     "health": 1,
@@ -144,7 +144,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Overheat 5 : +1/+1",
+    "description": "Overheat (5): ได้ +1/+1 ถาวร",
     "descriptionEn": "Overheat 5: +1/+1 permanently.",
     "attack": 3,
     "health": 1,
@@ -214,7 +214,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Aura : สุนัขสงครามเถ้าถ่าน บนสนามตัวอื่น +1/+0",
+    "description": "Aura: สุนัขสงครามเถ้าถ่านตัวอื่นฝ่ายเราได้ +1/+0",
     "descriptionEn": "Aura: Other friendly Ash Warhounds gain +1/+0.",
     "attack": 1,
     "health": 1,
@@ -260,7 +260,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : รับหมัดเพลิง 1 ใบ",
+    "description": "ETB: รับหมัดเพลิง 1 ใบขึ้นมือ",
     "descriptionEn": "ETB: Add a Fire Fist to hand.",
     "attack": 2,
     "health": 1
@@ -336,7 +336,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : ลดทรัพยากรแดง 2 หน่วย +2/+1",
+    "description": "ETB: จ่ายทรัพยากรแดง 2 เพื่อรับ +2/+1",
     "descriptionEn": "ETB: Spend 2 Flame; gain +2/+1.",
     "attack": 2,
     "health": 1
@@ -376,7 +376,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : สร้างความเสียหาย 2 หน่วยแก่เป้าหมายใดก็ได้",
+    "description": "ETB: ทำ 2 ดาเมจแก่เป้าหมายใดก็ได้",
     "descriptionEn": "ETB: Deal 2 damage to any target.",
     "attack": 1,
     "health": 1
@@ -479,7 +479,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "หาการ์ดใบนี้มีพลังโจมตีเกิน 8 หน่วย มันได้รับ +0/+2 ถาวร (ทำงานเพียงครั้งเดียว)",
+    "description": "เมื่อ ATK ตัวนี้มากกว่า 8 ได้ +0/+2 ถาวร (ครั้งเดียว)",
     "descriptionEn": "Once, when this creature’s attack exceeds 8, it gains +0/+2 permanently.",
     "attack": 6,
     "health": 2
@@ -519,7 +519,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : ทำลายเกราะฮีโร่ฝ่ายตรงข้าม 3 หน่วย",
+    "description": "ETB: ลดเกราะฮีโร่ศัตรูสูงสุด 3",
     "descriptionEn": "ETB: Remove up to 3 enemy hero armor.",
     "attack": 2,
     "health": 1
@@ -552,7 +552,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สร้างความเสียหาย 1 หรือมอบ +1/+0 ให้ครีเชอร์ 1 ตัว จนจบเทิร์น",
+    "description": "เลือกทำ 1 ดาเมจ หรือมอบ +1/+0 แก่ครีเชอร์ 1 ตัวจนจบเทิร์น",
     "descriptionEn": "Choose: Deal 1 damage, or give a creature +1/+0 this turn.",
     "w7CastModes": [
       {
@@ -621,7 +621,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ครีเชอร์ฝ่ายเรา 1 ตัว ได้รับความเสียหาย 1 และ +2/+0 จนจบเทิร์น",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวรับ 1 ดาเมจ และได้ +2/+0 จนจบเทิร์น",
     "descriptionEn": "One friendly creature takes 1 damage and gains +2/+0 this turn."
   },
   {
@@ -663,7 +663,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สละ HP ฮีโร่ 3 หน่วย ครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +2/+0 จนจบเทิร์น",
+    "description": "สละ HP ฮีโร่เรา 3 ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+0 จนจบเทิร์น",
     "descriptionEn": "Sacrifice 3 hero HP. One friendly creature gains +2/+0 this turn."
   },
   {
@@ -700,7 +700,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "จ่ายทรัพยากรแดง 2 หน่วย ครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +2/+1 จนจบเทิร์น",
+    "description": "จ่ายทรัพยากรแดง 2 ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+1 จนจบเทิร์น",
     "descriptionEn": "Spend 2 Flame. One friendly creature gains +2/+1 this turn.",
     "graveResourceCost": {
       "color": "RED",
@@ -740,7 +740,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์หรือฮีโร่ 1 ตัว สร้างความเสียหาย 3 หน่วย",
+    "description": "ทำ 3 ดาเมจแก่ครีเชอร์หรือฮีโร่ 1 ตัว",
     "descriptionEn": "Deal 3 damage to any creature or hero."
   },
   {
@@ -780,7 +780,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์ 1 ตัว และฮีโร่ฝ่ายตรงข้าม สร้างความเสียหาย 2 หน่วย",
+    "description": "ทำ 2 ดาเมจแก่ครีเชอร์ 1 ตัวและฮีโร่ศัตรู",
     "descriptionEn": "Deal 2 damage to a creature and the enemy hero."
   },
   {
@@ -816,7 +816,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ฮีโร่เราติด Brun 3 Stack รับ Max Mana แดง +1 หน่วย",
+    "description": "ฮีโร่เราติด Burn 3 และเพิ่ม Max Mana แดง 1",
     "descriptionEn": "Apply 3 Burn to your hero. Increase maximum Red mana by 1."
   },
   {
@@ -859,7 +859,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ทำงานเมื่อเริ่มเทิร์นของเรา (มีผลนาน 3 เทิร์น) \nสละ HP ฮีโร่ 4 หน่วย รับ Mana แดง 1 หน่วย จนจบเทิร์นนั้น",
+    "description": "เริ่มเทิร์นเรา 3 ครั้งถัดไป: สละ HP ฮีโร่ 4 เพื่อรับ Mana แดงชั่วคราว 1",
     "descriptionEn": "At each of your next 3 turn starts, sacrifice 4 hero HP for 1 temporary Red mana."
   },
   {
@@ -895,7 +895,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "จั่วการ์ด 3 ใบ 1 ใน 3 ใบนั้นจะถูกนำออกจากเกมส์ภายใน 3 เทิร์นหากไม่ได้เล่นใบนั้น",
+    "description": "จั่ว 3 ใบ สุ่มทำเครื่องหมาย 1 ใบ หากไม่เล่นภายใน 3 เทิร์น ใบนั้นออกจากเกม",
     "descriptionEn": "Draw 3 cards. Exile a random one of those cards after 3 turns if not played."
   },
   {
@@ -936,7 +936,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สละ HP ฮีโร่ 6 หน่วย จั่วการ์ด 2 ใบ.",
+    "description": "สละ HP ฮีโร่เรา 6 แล้วจั่ว 2 ใบ",
     "descriptionEn": "Sacrifice 6 hero HP. Draw 2 cards."
   },
   {
@@ -972,7 +972,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "จั่วการ์ด 3 ใบ เลือกการ์ดใน 3 ใบนั้น นำมันออกจากเกมส์ 2 ใบ",
+    "description": "จั่ว 3 ใบ เลือก 2 ใบจากที่จั่วออกจากเกม",
     "descriptionEn": "Draw 3 cards and exile 2 of those cards of your choice."
   },
   {
@@ -1014,7 +1014,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สละ HP ฮีโร่ 8 หน่วย ฮีโร่รับเกราะ 4 หน่วย",
+    "description": "สละ HP ฮีโร่เรา 8 รับเกราะ 4",
     "descriptionEn": "Sacrifice 8 hero HP. Gain 4 hero armor."
   },
   {
@@ -1051,7 +1051,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เรียก สุนัขสงครามเถ้าถ่าน 3 ตัว ลงมาบนสนามฝ่ายเรา",
+    "description": "เรียกสุนัขสงครามเถ้าถ่าน 3 ตัว",
     "descriptionEn": "Summon 3 Ash Warhounds."
   },
   {
@@ -1088,7 +1088,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เรียก อสูรเขี้ยวเพลิง 3 ตัว ลงมาบนสนามฝ่ายเรา",
+    "description": "เรียกอสูรเขี้ยวเพลิง 3 ตัว",
     "descriptionEn": "Summon 3 Firefang Demons."
   },
   {
@@ -1126,7 +1126,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เรียก นักสู้หมัดเพลิง 3 ตัวลงมาบนสนามฝ่ายเรา",
+    "description": "เรียกนักสู้หมัดเพลิง 3 ตัว (เปิด ETB)",
     "descriptionEn": "Summon 3 Firefist Brawlers and resolve their ETB."
   },
   {
@@ -1168,7 +1168,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เอา Wet และ Freeze ออกจากครีเชอร์ฝ่ายเรา 1 ตัว",
+    "description": "ล้าง Wet และ Freeze จากครีเชอร์ฝ่ายเรา 1 ตัว",
     "descriptionEn": "Remove Wet and Freeze from one friendly creature."
   },
   {
@@ -1211,7 +1211,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ทำงานเมื่อเริ่มเทิร์นของเรา (มีผลนาน 6 เทิร์น) \nมีโอกาส 60% ที่จะโดนความเสียหายทะลุเกราะ 4 หน่วย และเรียก อสูรเตาหลอม ลงมาบนสนาม 1 ตัว\nและ 40% ไม่มีอะไรเกิดขึ้นเมื่อเริ่มเทิร์นเลย",
+    "description": "เริ่มเทิร์นเรา 6 ครั้งถัดไป: โอกาส 60% ฮีโร่รับ 4 ดาเมจทะลุเกราะและเรียกอสูรเตาหลอม 1 ตัว (40% ไม่เกิดอะไร)",
     "descriptionEn": "At each of your next 6 turn starts, 60% chance to take 4 piercing hero damage and summon a Furnace Fiend."
   },
   {
@@ -1250,7 +1250,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Wall\nETB : ทิ้งการ์ดบนมือ 1 ใบ",
+    "description": "Wall\nETB: ทิ้งการ์ดจากมือ 1 ใบ",
     "descriptionEn": "Wall. ETB: Discard 1 card.",
     "attack": 4,
     "health": 5
@@ -1291,7 +1291,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Haste\nETB : ทิ้งการ์ดบนมือ 1 ใบ",
+    "description": "Haste\nETB: ทิ้งการ์ดจากมือ 1 ใบ",
     "descriptionEn": "Haste. ETB: Discard 1 card.",
     "attack": 4,
     "health": 1
@@ -1332,7 +1332,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Haste\nETB : ฮีโร่เรารับความเสียหาย 3 หน่วย",
+    "description": "Haste\nETB: ฮีโร่เรารับ 3 ดาเมจ",
     "descriptionEn": "Haste. ETB: Your hero takes 3 damage.",
     "attack": 4,
     "health": 1
@@ -1372,7 +1372,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Molten Armor (1)\nETB : ทำลายเกราะฮีโร่ทั้งสองฝ่าย 3 หน่วย",
+    "description": "Molten Armor (1)\nETB: ลดเกราะฮีโร่ทั้งสองฝ่ายสูงสุด 3",
     "descriptionEn": "Molten Armor 1. ETB: Remove up to 3 armor from both heroes.",
     "attack": 3,
     "health": 1,
@@ -1408,7 +1408,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Haste\nOverheat 8 : การ์ดนี้ได้รับ +2/+0 จนจบเทิร์น",
+    "description": "Haste\nOverheat (8): ได้ +2/+0 จนจบเทิร์น",
     "descriptionEn": "Haste. Overheat 8: +2/+0 this turn.",
     "attack": 4,
     "health": 1,
@@ -1442,7 +1442,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Afterburn : สร้างความเสียหาย 1 แต้มให้ครีเชอร์ทั้งหมดทั้งสองฝั่ง ยกเว้นการ์ดใบนี้",
+    "description": "Afterburn: ครีเชอร์ทั้งสองฝ่ายรับ 1 ดาเมจ ยกเว้นตัวนี้",
     "descriptionEn": "Afterburn: Deal 1 damage to all other creatures.",
     "attack": 3,
     "health": 1
@@ -1482,7 +1482,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : สุ่มโจมตีครีเชอร์จากทั้งสองฝั่ง 1 ตัว",
+    "description": "ETB: โจมตีครีเชอร์ตัวอื่นแบบสุ่ม 1 ตัวจากทั้งสองฝ่าย",
     "descriptionEn": "ETB: Attack one random other creature on either side.",
     "attack": 6,
     "health": 1
@@ -1523,7 +1523,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : รับลูกเตะเพลิง 1 ใบ",
+    "description": "ETB: รับลูกเตะเพลิง 1 ใบขึ้นมือ",
     "descriptionEn": "ETB: Add one Flame Kick to hand.",
     "attack": 5,
     "health": 1
@@ -1556,7 +1556,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Molten Armor (1)\nAfterburn : ครีเชอร์นี้ได้รับ +3/+0 จนจบเทิร์นและ Haste",
+    "description": "Molten Armor (1)\nAfterburn: +3/+0 และ Haste จนจบเทิร์น",
     "descriptionEn": "Molten Armor 1. Afterburn: +3/+0 and Haste this turn.",
     "attack": 6,
     "health": 1,
@@ -1590,7 +1590,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Center : +2/+3 ถาวร",
+    "description": "Center: ได้ +2/+3 ถาวร (ครั้งเดียว)",
     "descriptionEn": "Center: Gain +2/+3 permanently once.",
     "attack": 6,
     "health": 1
@@ -1625,7 +1625,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Molten Armor (1)\nFinal Trigger : สุ่มมอบ +5/+0 ให้ครีเชอร์ฝั่งใดฝั่งหนึ่ง 1 ตัว",
+    "description": "Molten Armor (1)\nFinal Trigger: สุ่มครีเชอร์ฝั่งใดก็ได้ 1 ตัว ได้ +5/+0 ถาวร",
     "descriptionEn": "Molten Armor 1. Final Trigger: Give one random creature on either side +5/+0 permanently.",
     "attack": 7,
     "health": 1,
@@ -1672,7 +1672,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : ทำลายการ์ด Field บนสนามฝั่งเรา รับ +4/+4 หากไม่มีข้ามผลนี้",
+    "description": "ETB: ทำลาย Field ฝ่ายเราแล้วได้ +4/+4 (ถ้าไม่มี Field ข้าม)",
     "descriptionEn": "ETB: If you control a Field, destroy it and gain +4/+4.",
     "attack": 6,
     "health": 1
@@ -1705,7 +1705,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สร้างความเสียหาย 2 หรือมอบ +2/+0 ให้ครีเชอร์ 1 ตัว จนจบเทิร์น",
+    "description": "เลือกทำ 2 ดาเมจ หรือมอบ +2/+0 แก่ครีเชอร์ 1 ตัวจนจบเทิร์น",
     "descriptionEn": "Choose: Deal 2 damage, or give a creature +2/+0 this turn.",
     "w7CastModes": [
       {
@@ -1769,7 +1769,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ทิ้งการ์ด 2 ใบ มอบ +4/+0 ให้ครีเชอร์ฝ่ายเราถาวร 1 ตัว",
+    "description": "ทิ้งการ์ด 2 ใบ ครีเชอร์ฝ่ายเรา 1 ตัวได้ +4/+0 ถาวร",
     "descriptionEn": "Discard 2 cards. Give one friendly creature +4/+0 permanently."
   },
   {
@@ -1805,7 +1805,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์หรือฮีโร่ 1 ตัว สร้างความเสียหาย 5 แต้ม",
+    "description": "ทำ 5 ดาเมจแก่ครีเชอร์หรือฮีโร่ 1 ตัว",
     "descriptionEn": "Deal 5 damage to any hero or creature."
   },
   {
@@ -1841,7 +1841,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์ 1 ตัว สร้างความเสียหาย 5 แต้ม",
+    "description": "ทำ 5 ดาเมจแก่ครีเชอร์ 1 ตัว",
     "descriptionEn": "Deal 5 damage to any creature."
   },
   {
@@ -1878,7 +1878,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์ 1 ตัว มอบ Burn 2 Stack ให้มัน",
+    "description": "มอบ Burn 2 ให้ครีเชอร์ 1 ตัว",
     "descriptionEn": "Give a creature 2 Burn."
   },
   {
@@ -1914,7 +1914,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สร้างความเสียหาย 5 หน่วย ให้กับครีเชอร์ ในช่อง Center ทั้งสองฝั่ง",
+    "description": "ทำ 5 ดาเมจแก่ครีเชอร์ที่ Center ทั้งสองฝ่าย",
     "descriptionEn": "Deal 5 damage to center creatures on both sides."
   },
   {
@@ -1950,7 +1950,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สร้างความเสียหาย 2 หน่วย ให้กับครีเชอร์ฝ่ายตรงข้ามทั้งหมด\nOverheat (2) : เพิ่มความเสียหายอีก 1 หน่วย\nSoul Harvest (12) : สร้างความเสียหาย 2 หน่วย ให้กับครีเชอร์ฝ่ายตรงข้ามทั้งหมด",
+    "description": "ทำ 2 ดาเมจแก่ศัตรูทุกตัว\nOverheat (2): เปลี่ยนเป็น 3 ดาเมจ\nSoul Harvest (12): ทำ 2 ดาเมจแก่ศัตรูทุกตัว",
     "descriptionEn": "Deal 2 damage to every enemy creature. Overheat 2: deal 3 instead. Soul Harvest 12: deal 2 to every enemy creature.",
     "emberOverheat": 2,
     "soulHarvestThreshold": 12,
@@ -1994,7 +1994,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สุ่มสร้างความเสียหาย 2 หน่วย สุ่ม 6 ครั้งลงบนฮีโร่และครีเชอร์ทั้งสองฝั่ง\nOverheat (6) : ความสามารถข้างต้น สุ่มเพิ่มอีก 4 ครั้ง",
+    "description": "สุ่มครีเชอร์หรือฮีโร่ทั้งสองฝ่าย 6 ครั้ง ทำ 2 ดาเมจต่อครั้ง\nOverheat (6): เพิ่ม 4 ครั้ง",
     "descriptionEn": "Deal 2 damage to a random hero or creature 6 times. Overheat 6: 4 additional strikes.",
     "emberOverheat": 6
   },
@@ -2031,7 +2031,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "นำการ์ดค่าร่ายแดงล้วนออกจากสุสาน 4 ใบ รับทรัพยากรแดง 4 หน่วย\nOverheat (จ่ายพลังชีวิตเท่านั้น 4 หน่วย) : นำการ์ดจากสุสานออกเท่าเดิมไม่เปลี่ยนแปลง รับทรัพยากรแดงเพิ่ม 2 หน่วย",
+    "description": "นำการ์ดแดงล้วนจากสุสานเราออกจากเกม 4 ใบ รับทรัพยากรแดง 4\nOverheat (จ่าย HP เท่านั้น 4): รับทรัพยากรแดงเพิ่ม 2",
     "descriptionEn": "Exile 4 mono-Red cards from your graveyard; gain 4 Flame. Overheat 4 (HP only): gain 2 extra Flame.",
     "emberOverheat": 4
   },
@@ -2069,7 +2069,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "รับการ์ดระเบิดเตาหลอม 1 ใบขึ้นมือ",
+    "description": "รับระเบิดเตาหลอม 1 ใบขึ้นมือ",
     "descriptionEn": "Add one Furnace Explosion to hand."
   },
   {
@@ -2105,7 +2105,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "นำการ์ดที่มีคีย์เวิร์ค Molten Armor 4 ใบจากสุสานออกจากเกมส์ จั่วการ์ด 3 ใบ",
+    "description": "นำการ์ด Molten Armor จากสุสานเราออกจากเกม 4 ใบ จั่ว 3 ใบ",
     "descriptionEn": "Exile 4 Molten Armor cards from your graveyard. Draw 3."
   },
   {
@@ -2140,7 +2140,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สุ่มนำการ์ด Field  จากเด็คขึ้นมือ 1 ใบ",
+    "description": "สุ่มจั่ว Field 1 ใบจากเด็ค",
     "descriptionEn": "Randomly draw one Field from your deck."
   },
   {
@@ -2176,7 +2176,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ทำลายเกราะฮีโร่ฝ่ายเรา 8 หน่วย เรียก ยักษ์ใหญ่หลังเตาหลอม 2 ตัวลงบนสนาม",
+    "description": "ใช้เกราะฮีโร่เรา 8 เรียกยักษ์ใหญ่หลังเตาหลอม 2 ตัว",
     "descriptionEn": "Remove 8 armor from your hero. Summon 2 Furnace-Born Giants."
   },
   {
@@ -2212,7 +2212,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Combat Tricks : สุ่มครีเชอร์อีกฝ่ายที่สั่ง Block ครีเชอร์สีแดงฝั่งเรา สุ่มสูงสุด 2 ตัว ลด -4/-0 จนจบเทิร์นนี้",
+    "description": "Combat Tricks: สุ่มศัตรูที่ Block ครีเชอร์แดงฝ่ายเรา สูงสุด 2 ตัว ได้ -4/-0 จนจบเทิร์น",
     "descriptionEn": "Combat Tricks: Up to 2 random enemy creatures blocking Red allies lose 4 attack this turn.",
     "castWindow": "COMBAT_TRICKS"
   },
@@ -2249,7 +2249,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Combat Tricks : ครีเชอร์อีกฝ่ายที่มีคีย์เวิร์ค Wall สุ่มสูงสุด 2 ตัว -2/-2 จนจบเทิร์นนี้",
+    "description": "Combat Tricks: สุ่มศัตรูที่มี Wall สูงสุด 2 ตัว ได้ -2/-2 จนจบเทิร์น",
     "descriptionEn": "Combat Tricks: Up to 2 random enemy Walls get -2/-2 this turn.",
     "castWindow": "COMBAT_TRICKS"
   },
@@ -2286,7 +2286,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เอาคีย์เวิร์ค First Strike ออกจากครีเชอร์อีกฝ่ายทุกตัว (ไม่มีผลต่อระดับ Legendary)",
+    "description": "ลบ First Strike ถาวรจากศัตรูทุกตัวที่ไม่ใช่ Legendary",
     "descriptionEn": "Permanently remove First Strike from all non-Legendary enemy creatures."
   },
   {
@@ -2322,7 +2322,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "มอบ Burn 3 Stack ให้ครีเชอร์ฝ่ายเรา 1 ตัว หากมันตายเพราะผล Burn ของการ์ดใบนี้ มอบ -2/-0 ให้ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่ง",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวติด Burn 3 หากตายจาก Burn นี้ ครีเชอร์ทั้งสองฝ่ายได้ -2/-0",
     "descriptionEn": "Give one friendly creature 3 Burn. If that Burn kills it, all creatures get -2/+0."
   },
   {
@@ -2358,7 +2358,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือก 1 อย่างเพื่อรับรางวัลที่แตกต่างกัน โดยมี อัตราความสำเร็จแตกต่างกัน\n1. ไม่เสี่ยง : รับทรัพยากรแดง 1 หน่วย\n2.ปรับแรงดันอีก 25% : สามารถเลือกปรับแรงดันได้ต่อ. ตัวเลือกนี้เลือกได้สูงสุด (4 ครั้ง)\n3.หยุดแรงดันที่ 25%  : มีโอกาส 75% รับทรัพยากรแดง 1 จั่วการ์ด 1 ใบ และ มีโอกาส 25% ที่จะระเบิดไม่ได้รับอะไร\n4.หยุดแรงดันที่ 50% : มีโอกาส 50% รับทรัพยากรแดง 2 จั่วการ์ด 1 เรียก อสูรเตาหลอม 1 ตัว และ มีโอกาส 50%  ที่จะระเบิดฮีโร่รับความเสียหาย 5 แต้ม\n5.หยุดแรงดันที่ 75% : มีโอกาส 25% รับทรัพยากรแดง 3 จั่วการ์ด 2 เรียก อสูรเตาหลอม 2 ตัว และ มีโอกาส 75% ที่จะระเบิดฮีโร่รับความเสียหาย 10 แต้ม และสุ่มทิ้งการ์ดบนมือเรา 2 ใบด้วย\n6.หยุดแรงดันที่ 100% : มีโอกาส 1% รับทรัพยากรแดง 8 จั่วการ์ด 3 เรียก ยักษ์ใหญ่หลังเตาหลอม 2 ตัว และมีโอกาส 99% ที่จะระเบิดฮีโร่รับความเสียหาย 15 แต้ม และสุ่มทิ้งการ์ดบนมือเรา 3 ใบด้วย",
+    "description": "เลือกเพิ่มแรงดันทีละ 25% (สูงสุด 100%) แล้วหยุดรับผลตามระดับ:\n0%: ทรัพยากรแดง 1 แน่นอน\n25% (สำเร็จ 75%): ทรัพยากรแดง 1 / จั่ว 1; ล้มเหลวไม่ได้อะไร\n50% (50%): ทรัพยากรแดง 2 / จั่ว 1 / เรียกอสูรเตาหลอม 1; ล้มเหลวฮีโร่รับ 5 ดาเมจ\n75% (25%): ทรัพยากรแดง 3 / จั่ว 2 / อสูร 2; ล้มเหลว 10 ดาเมจและสุ่มทิ้ง 2 ใบ\n100% (1%): ทรัพยากรแดง 8 / จั่ว 3 / ยักษ์ใหญ่หลังเตาหลอม 2; ล้มเหลว 15 ดาเมจและสุ่มทิ้ง 3 ใบ",
     "descriptionEn": "Set furnace pressure from 0 to 100%. Stop for risk/reward: 0% gain 1 Flame; 25% 75% chance gain 1 Flame and draw 1; 50% 50% gain 2 Flame, draw 1, summon 1 Furnace Fiend; 75% 25% gain 3 Flame, draw 2, summon 2 Fiends; 100% 1% gain 8 Flame, draw 3, summon 2 Giants. Failures cause respectively 0/5/10/15 hero damage and discard 0/0/2/3 random cards."
   },
   {
@@ -2394,7 +2394,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือก 1 อย่างเพื่อรับรางวัลที่แตกต่างกัน โดยมี อัตราความสำเร็จแตกต่างกัน\n1. ไม่เสี่ยง : จั่วการ์ด 1 ใบ\n2.ปรับแรงดันอีก 25% : สามารถเลือกปรับแรงดันได้ต่อ. ตัวเลือกนี้เลือกได้สูงสุด (4 ครั้ง)\n3.หยุดแรงดันที่ 25%  : มีโอกาส 75% จั่วการ์ด 1 ใบ รับ Mana แดง 1 หน่วย เทิร์นหน้า และ มีโอกาส 25% ที่จะระเบิดไม่ได้รับอะไร\n4.หยุดแรงดันที่ 50% : มีโอกาส 50% จั่วการ์ด 2 ใบ รับ Mana แดง 1 หน่วย  เรียก นักสู้สังเวียนเตาหลอม 1 ตัว หน่วยเทิร์นหน้า และ มีโอกาส 50%  ที่จะระเบิดฮีโร่รับความเสียหาย 5 แต้ม\n5.หยุดแรงดันที่ 75% : มีโอกาส 25% จั่วการ์ด 3 ใบ รับ Mana แดง 2 หน่วย เรียก นักสู้สังเวียนเตาหลอม 2 ตัว และ มีโอกาส 75% ที่จะระเบิดฮีโร่รับความเสียหาย 10 แต้ม และทำลาย Max Mana แดง 2 หน่วย\n6.หยุดแรงดันที่ 100% : มีโอกาส 1% จั่วการ์ด 4 ใบ รับ Mana แดง 3หน่วย  เรียก ผู้นำสงครามแห่งเตาหลอมแดง 2 ตัว และมีโอกาส 99% ที่จะระเบิดฮีโร่รับความเสียหาย 15 แต้ม และทำลาย Max Mana แดง 3 หน่วย",
+    "description": "เลือกเพิ่มแรงดันทีละ 25% แล้วหยุดรับผล (Mana ที่ได้ใช้เทิร์นหน้า):\n0%: จั่ว 1 แน่นอน\n25% (สำเร็จ 75%): จั่ว 1 / Mana แดง 1; ล้มเหลวไม่ได้อะไร\n50% (50%): จั่ว 2 / Mana 1 / นักสู้สังเวียนเตาหลอม 1; ล้มเหลว 5 ดาเมจฮีโร่\n75% (25%): จั่ว 3 / Mana 2 / นักสู้ 2; ล้มเหลว 10 ดาเมจ เสีย Max Mana แดง 2\n100% (1%): จั่ว 4 / Mana 3 / ผู้นำสงครามแห่งเตาหลอมแดง 2; ล้มเหลว 15 ดาเมจ เสีย Max Mana แดง 3",
     "descriptionEn": "Set furnace pressure from 0 to 100%. At 0% draw 1. Success rates 75/50/25/1%: draw 1/2/3/4, gain 1/1/2/3 Red mana next turn, summon 0/1/2 Pit Fighters or 2 Warlords. Failure: 0/5/10/15 hero damage; the last two also destroy 2/3 max Red mana."
   },
   {
@@ -2430,7 +2430,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือก 1 อย่างเพื่อรับรางวัลที่แตกต่างกัน โดยมี อัตราความสำเร็จแตกต่างกัน\n1. ไม่เสี่ยง : รับ Mana แดง 1 หน่วยเทิร์นหน้า\n2.ปรับแรงดัน 25% : สามารถเลือกปรับแรงดันได้ต่อ. ตัวเลือกนี้เลือกได้สูงสุด (4 ครั้ง)\n3.หยุดแรงดันที่ 25%  : มีโอกาส 75% รับ Mana แดง 1 หน่วยเทิร์นหน้า  รับทรัพยากรแดง 1 หน่วย และ มีโอกาส 25% ที่จะระเบิดไม่ได้รับอะไร\n4.หยุดแรงดันที่ 50% : มีโอกาส 50% รับ Mana แดง 2 หน่วยเทิร์นหน้า  รับทรัพยากรแดง 1 หน่วย เรียก อสูรสงครามนรก 1 ตัว และ มีโอกาส 50%  ที่จะระเบิดฮีโร่รับความเสียหาย 5 แต้ม\n5.หยุดแรงดันที่ 75% : มีโอกาส 25% รับ Mana แดง 3 หน่วยเทิร์นหน้า  รับทรัพยากรแดง 2 หน่วย เรียก อสูรสงครามนรก 2 ตัว และ มีโอกาส 75% ที่จะระเบิดฮีโร่รับความเสียหาย 10 แต้ม และทำลายทรัพยากรทุกสีเรา 2 หน่วย\n6.หยุดแรงดันที่ 100% : มีโอกาส 1% รับ Mana แดง 4 หน่วยเทิร์นหน้า  รับทรัพยากรแดง 3 หน่วย เรียก ยักษ์ทะลวงนรก 2 ตัว และมีโอกาส 99% ที่จะระเบิดฮีโร่รับความเสียหาย 15 แต้ม และทำลายทรัพยากรทุกสีเรา 3 หน่วย",
+    "description": "เลือกเพิ่มแรงดันทีละ 25% แล้วหยุดรับผล (Mana ที่ได้ใช้เทิร์นหน้า):\n0%: Mana แดง 1 แน่นอน\n25% (สำเร็จ 75%): Mana 1 / ทรัพยากรแดง 1; ล้มเหลวไม่ได้อะไร\n50% (50%): Mana 2 / ทรัพยากรแดง 1 / อสูรสงครามนรก 1; ล้มเหลว 5 ดาเมจฮีโร่\n75% (25%): Mana 3 / ทรัพยากรแดง 2 / อสูร 2; ล้มเหลว 10 ดาเมจ เสียทรัพยากรทุกสีสีละ 2\n100% (1%): Mana 4 / ทรัพยากรแดง 3 / ยักษ์ทะลวงนรก 2; ล้มเหลว 15 ดาเมจ เสียทรัพยากรทุกสีสีละ 3",
     "descriptionEn": "Set furnace pressure from 0 to 100%. At 0%, gain 1 Red mana next turn. Success rates 75/50/25/1%: gain 1/2/3/4 Red mana next turn, 1/1/2/3 Flame, summon 0/1/2 Infernal Warfiends or 2 Hellbreaching Giants. Failure: 0/5/10/15 hero damage; last two also remove 2/3 of each resource."
   },
   {
@@ -2461,7 +2461,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เทิร์นสองครั้ง จ่ายทรัพยากรแดง 4 หน่วย สุ่มรับผลด้านล่าง 1 อย่าง (หากเลือกความสามารถใหนไปแล้วก็จะโดน Lock ไว้. รีเฟซในเทิร์นถัดไป)\n1.มอบ Brun 1 Stack ให้ครีเชอร์ช่อง 1, 4, 7 / ฮีโร่เรารับความเสียหาย 1 หน่วย สุ่มจำนวน 0-3 ครั้ง\n2. มอบ Brun 1 Stack ให้ครีเชอร์ช่อง 1, 2, 6, 7 / ฮีโร่เรารับความเสียหาย 1 หน่วย สุ่มจำนวน 1-4 ครั้ง\n3. มอบ Brun 1 Stack ให้ครีเชอร์ช่อง 3, 4, 5 / ฮีโร่เรารับความเสียหาย 1 หน่วย สุ่มจำนวน 0-3 ครั้ง",
+    "description": "จ่ายทรัพยากรแดง 4 (2 ครั้ง/เทิร์น): สุ่มผลที่ยังไม่เกิดในเทิร์นนี้ ให้ครีเชอร์ทั้งสองฝ่ายในช่องที่ระบุติด Burn 1 และฮีโร่เรารับ 1 ดาเมจตามจำนวนครั้งแบบสุ่ม:\n• ช่อง 1,4,7: 0–3 ครั้ง\n• ช่อง 1,2,6,7: 1–4 ครั้ง\n• ช่อง 3,4,5: 0–3 ครั้ง",
     "descriptionEn": "Twice per turn: spend 4 Flame. Randomly select a previously unused pattern (slots 1,4,7; 1,2,6,7; 3,4,5), give each creature there 1 Burn, and deal 1 damage to your hero a random 0–3/1–4/0–3 times. Refresh next turn.",
     "activatedAbility": {
       "id": "gbr-v2-red-085-ability",
@@ -2518,7 +2518,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เมื่อทิ้งหรือร่าย สร้างความเสียหาย 3 แต้ม ให้ฮีโร่เรา รับ Mana แดง 1 หน่วยเทิร์นนี้",
+    "description": "เมื่อร่ายหรือทิ้ง: ฮีโร่เรารับ 3 ดาเมจ และรับ Mana แดงชั่วคราว 1 ในเทิร์นนี้",
     "descriptionEn": "When discarded or cast: Your hero takes 3 damage; gain 1 temporary Red mana.",
     "noDefaultTokenCombatWear": true
   },
@@ -2550,7 +2550,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เทิร์นละครั้ง Tap : รับการชุดเกราะหลอมลาวา 1 ใบ ขึ้นมือ",
+    "description": "Tap (1 ครั้ง/เทิร์น): รับชุดเกราะหลอมลาวา 1 ใบขึ้นมือ",
     "descriptionEn": "Once per turn, Tap: Gain 1 Lava-Forged Armor.",
     "attack": 8,
     "health": 1,
@@ -2608,7 +2608,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Aura : ความเสียหายจากการใช้ทรัพยากรแดง ทำดาเมจ ทำความเสียหายเพิ่มอีก 1 หน่วย สำหรับครีเชอร์ศัตรูเท่านั้น\nETB : อัพเกรดการใช้ทรัพยากรแดง จนจบเกมนี้ สามารถ ใช้ทรัพยากรแดง 1 หน่วย สร้างความเสียหาย 1 หน่วย เพิ่มเติมได้อีก 1 ครั้งในเกมนี้ (ปกติทำได้ 2 ครั้ง เพิ่มจำนวน 1 ครั้ง แต่เล็งฮีโร่อีกฝ่ายได้ 1 ครั้งเหมือนเดิมไม่เปลี่ยนแปลง)",
+    "description": "ETB: เพิ่มจำนวนใช้ทรัพยากรแดงสร้างดาเมจเป็น 3 ครั้ง/เทิร์นตลอดเกม (เล็งฮีโร่ศัตรูได้ 1 ครั้งเหมือนเดิม)\nAura: ดาเมจจากทรัพยากรแดงใส่ครีเชอร์ศัตรูเพิ่ม 1",
     "descriptionEn": "Aura: Flame resource deals 1 extra damage to enemy creatures. ETB: Permanently increase Flame uses to 3 per turn; enemy hero still at most once.",
     "attack": 4,
     "health": 3
@@ -2643,7 +2643,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Molten Armor 3 / Armor Pierce\nAfterburn : มอบ Burn 1 หน่วยให้ครีเชอร์ฝ่ายตรงข้ามทั้งหมด  ",
+    "description": "Molten Armor (3) / Armor Pierce\nAfterburn: ศัตรูทุกตัวติด Burn 1",
     "descriptionEn": "Molten Armor 3. Armor Pierce. Afterburn: Give all enemy creatures 1 Burn.",
     "attack": 9,
     "health": 1,
@@ -2677,7 +2677,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Inferno : ได้รับคีย์เวิร์ค Hate ถาวรทันทีที่ Trigger ผล \"Inferno\" นี้\nAfterburn : เมื่อเริ่มเทิร์น หากฝั่งตรงข้ามยังมี Burn อยู่บนตัว ทำการลบ Burn และสร้างความเสียหาย 3 หน่วยทันที (โดยไม่สนใจกติกาว่า Burn จะทำความเสียหายไปแล้วเท่าไหร่)",
+    "description": "Inferno: ได้ Haste ถาวร\nAfterburn: เริ่มเทิร์น หากเป้าหมายฝ่ายศัตรูติด Burn ให้ลบ Burn และทำ 3 ดาเมจทันที ไม่สนดาเมจสะสมเดิม",
     "descriptionEn": "Inferno: Permanently gain Haste. Afterburn: Remove enemy Burn and deal 3 damage to each affected target.",
     "attack": 10,
     "health": 1
@@ -2717,7 +2717,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : ลบ Brun บนครีเชอร์และฮีโร่ทั้งสองฝั่ง การ์ดนี้รับ +1+1 ต่อ Burn 1 Stack ที่ถูกลบออก\nการ์ดใบนี้อยู่บนสนามได้ครั้งละ 1 ใบเท่านั้น ",
+    "description": "ETB: ล้าง Burn ทั้งหมดจากครีเชอร์และฮีโร่ทั้งสองฝ่าย ได้ +1/+1 ต่อ Stack ที่ลบ\nมีตัวนี้ได้เพียง 1 ตัวบนสนามฝ่ายเรา",
     "descriptionEn": "ETB: Remove all Burn from both sides. Gain +1/+1 for every stack removed. Only one copy on your field.",
     "attack": 5,
     "health": 5
@@ -2752,7 +2752,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Wall\nAura : ทุกครั้งที่การ์ดนี้ได้รับความเสียหาย ต่อ 1 ครั้ง สร้างความเสียหาย 2 หน่วย สุ่มให้ครีเชอร์ศัตรูบนสนามหรือฮีโร่ฝ่ายตรงข้าม",
+    "description": "Wall\nเมื่อรับดาเมจ: สุ่มครีเชอร์หรือฮีโร่ศัตรูรับ 2 ดาเมจ",
     "descriptionEn": "Wall. Whenever this creature takes damage, deal 2 damage to a random enemy character.",
     "attack": 5,
     "health": 6
@@ -2792,7 +2792,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ความสามารถขึ้นอยู่เงื่อนไขข้างล่าง\nCenter : Haste / Armor Pierce \nFlank : Reach / Wall / รับ +0/+4 ถาวร\nETB : เลือกทำลายการ์ด Field บนสนามเราหรือไม่ก็ได้ : หากเลือกทำลาย มอบ +8/+8\nการ์ดนี้จะถูกทำลายภายใน 3 เทิร์น (นับเฉพาะฝั่งเรา) หากไม่มีการ์ด Field อยู่บนสนามฝั่งเรา",
+    "description": "Center: Haste / Armor Pierce\nFlank: Reach / Wall และ +0/+4 ถาวร (ครั้งเดียว)\nETB: เลือกทำลาย Field ฝ่ายเราเพื่อรับ +8/+8\nทำลายตัวนี้หากไม่มี Field ฝ่ายเราครบ 3 เทิร์นเรา",
     "descriptionEn": "Center: Haste and Armor Pierce. Flank: Reach, Wall and permanent +0/+4 once. ETB: You may destroy your Field for +8/+8. Destroy this creature after 3 owner turns without a Field.",
     "attack": 12,
     "health": 1
@@ -2835,7 +2835,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ฮีโร่เรารับความเสียหาย 3 หน่วย มอบ +0/+3 ให้ครีเชอร์ฝ่ายเรา ถาวร\nOverheat (4) :ฮีโร่เรารับความเสียหายเพิ่มอีก 3 หน่วย มอบ +0/+3 ให้ครีเชอร์ฝ่ายเรา จนจบเทิร์น",
+    "description": "ฮีโร่เรารับ 3 ดาเมจ ครีเชอร์ฝ่ายเรา 1 ตัวได้ +0/+3 ถาวร\nOverheat (4): ฮีโร่รับ 3 ดาเมจเพิ่ม และตัวนั้นได้ +0/+3 จนจบเทิร์น",
     "descriptionEn": "Your hero takes 3 damage. Give one friendly creature +0/+3 permanently. Overheat 4: take 3 more hero damage and give it +0/+3 this turn.",
     "emberOverheat": 4,
     "noDefaultTokenCombatWear": true
@@ -2874,7 +2874,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว +5/+1 จนจบเทิร์นนี้\nOverheat 12 : ความสามารถข้างต้น มอบ Haste ถาวรให้ด้วย",
+    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ +5/+1 จนจบเทิร์น\nOverheat (12): ได้ Haste ถาวรเพิ่ม",
     "descriptionEn": "Give a friendly creature +5/+1 this turn. Overheat 12: also grant Haste permanently.",
     "emberOverheat": 12
   },
@@ -2911,7 +2911,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือก 1 ช่องบนสนามฝั่งไหนก็ได้ เมื่อเริ่มเทิร์นเจ้าของช่องที่เลือก ครีเชอร์ในช่องนั้นรับความเสียหาย 3 หน่วย ผลของความสามารถสิ้นสุดลงเมื่อช่องนั้นว่างเปล่า",
+    "description": "เลือกช่องที่มีครีเชอร์ฝั่งใดก็ได้ เมื่อเริ่มเทิร์นเจ้าของช่อง ตัวที่อยู่ในช่องนั้นรับ 3 ดาเมจ ผลจบเมื่อช่องว่าง",
     "descriptionEn": "Choose an occupied board slot on either side. Deal 3 damage to its creature at every owner turn start until the slot becomes empty."
   },
   {
@@ -2942,8 +2942,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ใช้งานได้เมื่อมี Field อยู่บนสนาม เลือก 1 อย่าง \n1.เลือกครีเชอร์ 1 ตัวสร้างความเสียหาย 6 หน่วย\n2.ทำลายการ์ด Field บนสนามฝั่งเรา : แล้วเลือกครีเชอร์ 1 ตัวสร้างความเสียหาย 12 หน่วย",
-    "descriptionEn": "Requires a friendly Field. Choose: Deal 6 damage to a creature, or destroy your Field and deal 12 damage instead.",
+    "description": "ต้องมี Field บนสนามฝั่งใดก็ได้ เลือก:\n• ทำ 6 ดาเมจแก่ครีเชอร์ 1 ตัว\n• ทำลาย Field ฝ่ายเรา แล้วทำ 12 ดาเมจแทน",
+    "descriptionEn": "Requires a Field on either side. Deal 6 damage to a creature, or destroy your own Field and deal 12 instead.",
     "w7CastModes": [
       {
         "id": "red-basic",
@@ -3010,7 +3010,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกฮีโร่หรือครีเชอร์ฝั่งใดก็ได้ สร้างความเสียหาย 4 หน่วย และมอบ Burn 2 Stack ด้วย",
+    "description": "ทำ 4 ดาเมจและมอบ Burn 2 แก่ครีเชอร์หรือฮีโร่ฝั่งใดก็ได้",
     "descriptionEn": "Deal 4 damage and apply 2 Burn to any hero or creature."
   },
   {
@@ -3046,7 +3046,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "อีก 3 เทิร์น (นับเฉพาะเทิร์นเรา) เมื่อครบกำหนด เรียกอุกบาตลงมาสร้างความเสียหาย 15 หน่วยให้ครีเชอร์บนสนามทั้งสองฝั่ง",
+    "description": "ผ่านไป 3 เทิร์นเรา: ครีเชอร์ทั้งสองฝ่ายรับ 15 ดาเมจ",
     "descriptionEn": "After 3 owner turns, deal 15 damage to all creatures on both sides."
   },
   {
@@ -3082,7 +3082,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "อีก 3 เทิร์น (นับเฉพาะเทิร์นเรา) เมื่อครบกำหนด สะเก็ดอุกบาต สุ่มครีเชอร์บนสนาม 1 ตัว สร้างความเสียหาย 3 หน่วย ทำซ้ำ 15 ครั้ง",
+    "description": "ผ่านไป 3 เทิร์นเรา: สุ่มครีเชอร์ทั้งสองฝ่าย 15 ครั้ง ทำ 3 ดาเมจต่อครั้ง",
     "descriptionEn": "After 3 owner turns, deal 3 damage to a random creature on either side 15 times."
   },
   {
@@ -3118,7 +3118,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือก X เทิร์น (นับเฉพาะเทิร์นเรา) เมื่อครบกำหนด สร้างความเสียหาย 3 หน่วย ต่อจำนวนเทิร์นที่เราเลือก (สูงสุด 7 เทิร์น) ให้กับครีเชอร์บนสนามทั้งสองฝั่ง",
+    "description": "เลือก 1–7 เทิร์นเรา เมื่อครบกำหนด ครีเชอร์ทั้งสองฝ่ายรับ 3 ดาเมจต่อเทิร์นที่เลือก",
     "descriptionEn": "Choose 1–7 owner turns. When reached, deal 3 damage per chosen turn to all creatures."
   },
   {
@@ -3142,41 +3142,20 @@
     "collectible": true,
     "keywords": [],
     "targetRequirement": "NONE",
-    "effects": [],
+    "effects": [
+      {
+        "type": "RED_EMBER",
+        "action": "GBR_109_BASE"
+      }
+    ],
     "art": {
       "theme": "fire",
       "emblem": "flame",
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สร้างความเสียหาย 5 หน่วยให้ครีเชอร์บนสนามทั้งสองฝั่ง \nคุณอาจทำลายการ์ด Field ฝั่งเรา 1 ใบ ถ้าทำ เปลี่ยนความเสียหายเป็น 10 หน่วย",
-    "descriptionEn": "Deal 5 damage to all creatures. You may destroy your Field to deal 10 instead.",
-    "w7CastModes": [
-      {
-        "id": "red-basic",
-        "labelTh": "สร้างความเสียหาย 5",
-        "labelEn": "Deal 5 damage",
-        "effects": [
-          {
-            "type": "RED_EMBER",
-            "action": "GBR_109_BASE"
-          }
-        ],
-        "minSinBefore": 0
-      },
-      {
-        "id": "red-destroy-field",
-        "labelTh": "ทำลาย Field แล้วสร้าง 10",
-        "labelEn": "Destroy Field and deal 10",
-        "effects": [
-          {
-            "type": "RED_EMBER",
-            "action": "GBR_109_DESTROY_FIELD"
-          }
-        ],
-        "minSinBefore": 0
-      }
-    ]
+    "description": "ทำลาย Field ฝ่ายเรา 1 ใบ (ยกเว้น Legendary) แล้วสร้าง 10 ดาเมจแก่ครีเชอร์ทั้งสองฝ่าย\nหากไม่มี Field ที่ทำลายได้ สร้าง 5 ดาเมจแทน",
+    "descriptionEn": "Destroy your non-Legendary Field, then deal 10 damage to all creatures. If no eligible Field exists, deal 5 instead."
   },
   {
     "id": "gbr-v2-red-110",
@@ -3211,8 +3190,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ใช้งานได้เมื่อมี Field อยู่บนสนาม จั่วการ์ด 6 ใบ การ์ด 6 ใบนั้นมีเวลาเล่นเพียง 3 เทิร์น (นับเฉพาะเทิร์นเรา) หากไม่เล่นให้ทำลายการ์ดเหล่านั้นและเรารับความเสียหาย 3 หน่วยต่อแต่ละใบที่ถูกทำลายด้วยวิธีนี้",
-    "descriptionEn": "Requires a friendly Field. Draw 6 cards; after 3 owner turns, destroy any unplayed cards of that draw and take 3 hero damage for each."
+    "description": "ต้องมี Field บนสนามฝั่งใดก็ได้ จั่ว 6 ใบ ภายใน 3 เทิร์นเรา ใบที่ยังไม่เล่นถูกทำลาย ฮีโร่เรารับ 3 ดาเมจต่อใบ",
+    "descriptionEn": "Requires a Field on either side. Draw 6 cards. After 3 of your turns, discard all unplayed cards from that draw and take 3 hero damage for each."
   },
   {
     "id": "gbr-v2-red-111",
@@ -3248,7 +3227,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "นับการ์ดครีเชอร์ที่มีคีย์เวิร์ด Haste ในสุสานเราออกจากเกม 7 ใบ จั่วการ์ด 4 ใบ",
+    "description": "นำครีเชอร์ที่มี Haste จากสุสานเราออกจากเกม 7 ใบ จั่ว 4 ใบ",
     "descriptionEn": "Exile 7 Haste creature cards from your graveyard; draw 4."
   },
   {
@@ -3285,7 +3264,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เรียก โกเล็มลาวา จนเต็มสนาม",
+    "description": "เรียกโกเล็มลาวาจนเต็มสนาม",
     "descriptionEn": "Fill your board with Lava Golems."
   },
   {
@@ -3321,7 +3300,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "นำการ์ดจากสุสานทั้งสองฝั่งจำนวน 12 ใบออกจากเกมส์แบบสุ่ม",
+    "description": "สุ่มนำการ์ดจากสุสานทั้งสองฝ่ายออกจากเกมรวม 12 ใบ",
     "descriptionEn": "Exile 12 random cards across both graveyards."
   },
   {
@@ -3357,7 +3336,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "มีผลนาน 4 เทิร์น (นับเทิร์นแยกกันของแต่ละฝั่ง)\nเมื่อเริ่มเทิร์นถัดไปของแต่ละฝั่ง : เรียงตามเทิร์นดังนี้ \nเทิร์นที่ 1.(ช่อง 1 และ 7 : ลงครีเชอร์ช่องดังกล่าวไม่ได้ หากมีครีเชอร์อยู่ สร้างความเสียหาย 3 หน่วย)\nเทิร์นที่ 2.(ช่อง 2 และ 6 : ลงครีเชอร์ช่องดังกล่าวไม่ได้ หากมีครีเชอร์อยู่ สร้างความเสียหาย 3 หน่วย)\nเทิร์นที่ 3.(ช่อง 3 และ 5 : ลงครีเชอร์ช่องดังกล่าวไม่ได้ หากมีครีเชอร์อยู่ สร้างความเสียหาย 3 หน่วย)\nเทิร์นที่ 4.(ช่อง 4 : ลงครีเชอร์ช่องดังกล่าวไม่ได้ หากมีครีเชอร์อยู่ สร้างความเสียหาย 6 หน่วย)",
+    "description": "เริ่มเทิร์นของแต่ละฝ่าย 4 ครั้งถัดไป ล็อกช่องตามลำดับและทำดาเมจแก่ตัวที่อยู่ในช่อง:\n1: ช่อง 1,7 รับ 3 ดาเมจ\n2: ช่อง 2,6 รับ 3 ดาเมจ\n3: ช่อง 3,5 รับ 3 ดาเมจ\n4: ช่อง 4 รับ 6 ดาเมจ",
     "descriptionEn": "For each side’s next 4 turn starts, lock slots 1&7, 2&6, 3&5, then 4; deal 3/3/3/6 damage to occupants respectively."
   },
   {
@@ -3393,7 +3372,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ครีเชอร์ที่ติด Burn จนจบเทิร์นนี้ -2/-0 ต่อจำนวน Burn 1 Stack บนตัวมัน",
+    "description": "ครีเชอร์ที่ติด Burn ทั้งสองฝ่ายได้ -2/-0 ต่อ Stack จนจบเทิร์น",
     "descriptionEn": "All burning creatures lose 2 attack per Burn this turn."
   },
   {
@@ -3429,7 +3408,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สุ่มช่องว่างบนสนามคู่ต่อสู้อัตโนมัติ สูงสุด 2 ช่อง หากลงครีเชอร์ช่องนั้นจะมอบ Burn ไม่จำกัด จนกว่าจะหมดผลนี้ นานสุด 3 เทิร์น (นับเฉพาะเทิร์นอีกฝ่าย/หากไม่มีช่องว่างการ์ดนี้เป็นโมฆะ)",
+    "description": "สุ่มทำเครื่องหมายช่องว่างศัตรูสูงสุด 2 ช่อง นาน 3 เทิร์นศัตรู ครีเชอร์ทุกตัวที่ลงช่องนั้นจะติด Burn (ถ้าไม่มีช่องว่าง ผลเป็นโมฆะ)",
     "descriptionEn": "Mark up to 2 random empty enemy slots for 3 enemy turns. Every new occupant receives Burn."
   },
   {
@@ -3465,7 +3444,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เผาการ์ดบนมือของทั้งสองฝ่ายที่ถือ ณ ปัจจุบัน เท่านั้น. ทั้งสองฝ่ายมีเวลาเล่นเพียง 3 เทิร์นเท่านั้น ครบ 3 เทิร์นทำลายทิ้ง\nหากเล่นครบ 3 ใบ ยกเลิกผลทำลายทิ้ง.",
+    "description": "เผาการ์ดบนมือทั้งสองฝ่ายที่ถืออยู่ตอนนี้ แต่ละฝ่ายต้องเล่นการ์ดที่ถูกเผาครบ 3 ใบภายใน 3 เทิร์นของตนจึงยกเลิกผลได้ มิฉะนั้นการ์ดที่ยังเหลือจะถูกทิ้ง",
     "descriptionEn": "Mark cards currently in both hands. Each player has 3 owner turns to play 3 marked cards; otherwise discard remaining marked cards."
   },
   {
@@ -3496,7 +3475,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เทิร์นละครั้ง\nจ่ายทรัพยากรแดง 6 หน่วย : สุ่มมอบ Burn 1 ให้ครีเชอร์ศัตรูไม่ซ้ำ สูงสุด 3 ตัว\nFinal Trigger : สุ่มมอบ Burn 1 ให้ ครีเชอร์หรือฮีโร่ทั้งสองฝั่ง ซ้ำได้ 12 ครั้ง",
+    "description": "จ่ายทรัพยากรแดง 6 (1 ครั้ง/เทิร์น): สุ่มศัตรูไม่ซ้ำสูงสุด 3 ตัว ติด Burn 1\nFinal Trigger: สุ่มครีเชอร์หรือฮีโร่ทั้งสองฝ่าย 12 ครั้ง มอบ Burn 1 ต่อครั้ง",
     "descriptionEn": "Once per turn, spend 6 Flame to apply 1 Burn to up to 3 different enemy creatures. Final Trigger: Apply 1 Burn to a random character on either side 12 times.",
     "finalTrigger": [
       {
@@ -3557,7 +3536,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Wall\nFinal Trigger : สร้างความเสียหาย 3 หน่วยให้ครีเชอร์ตัวข้างๆ มัน",
+    "description": "Wall\nFinal Trigger: ครีเชอร์ช่องติดกันแต่ละตัวรับ 3 ดาเมจ",
     "descriptionEn": "Wall. Final Trigger: Deal 3 damage to each immediately adjacent creature.",
     "attack": 6,
     "health": 6,
@@ -3601,7 +3580,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Reacj / Wall / Titan\nMolten Armor (1) : ความสามารถ Molten Armor ของการ์ดนี้ไม่สนใจกฏของคีย์เวิร์ค ทำงานทุกครั้งที่สร้างความเสียหายไม่จำกัดครั้ง ไม่จำกัดต่อเทิร์น\nAura : การ์ดใบนี้ไม่รับความเสียหายจากการ์ดที่มีค่าร่ายแดงล้วน และ ทุกครั้งที่การ์ดใบนี้ทำความเสียหายได้ ฮีโร่ฝ่ายเรารับเกราะ ต่อความเสียหายที่ทำได้ (ผล Molten Armor ไม่เกี่ยวข้องกับความสามารถนี้)",
+    "description": "Reach / Wall / Titan\nMolten Armor (1): มอบ Burn ทุกครั้งที่สร้างดาเมจแก่ครีเชอร์ ไม่จำกัดครั้ง\nAura: ไม่รับดาเมจจากการ์ดแดงล้วน ฮีโร่เราได้เกราะเท่าดาเมจ HP ที่การ์ดนี้ทำได้โดยตรง (ไม่นับ Molten Armor)",
     "descriptionEn": "Reach. Wall. Titan. Molten Armor 1 exception: every direct damage dealt applies 1 Burn without turn limit. Immune to damage from mono-Red cards. Your hero gains armor equal to HP damage this creature deals directly.",
     "attack": 1,
     "health": 8,
@@ -3639,7 +3618,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Haste / Trample\nOverheat 18 : สุ่มรับ 2 อย่าง LifeLink / Vigilance / Reach / Untiring\nFinal Trigger : สร้างความเสียหาย 2 หน่วย สุ่มครีเชอร์และฮีโร่ทั้งสองฝั่ง จำนวน 11 ครั้ง",
+    "description": "Haste / Trample\nOverheat (18): สุ่มรับ Lifesteal, Vigilance, Reach หรือ Untiring 2 อย่างไม่ซ้ำ\nFinal Trigger: สุ่มครีเชอร์หรือฮีโร่ทั้งสองฝ่าย 11 ครั้ง ทำ 2 ดาเมจต่อครั้ง",
     "descriptionEn": "Haste. Trample. Overheat 18: Gain two different random keywords among Lifesteal, Vigilance, Reach, Untiring. Final Trigger: Deal 2 damage to a random character 11 times.",
     "attack": 14,
     "health": 4,
@@ -3687,7 +3666,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : สร้างความเสียหาย 2 หน่วย ให้ครีเชอร์ทุกตัวและฮีโร่ทั้งสองฝั่ง หากไม่ตายมอบ Burn 1 Stack\nAfterburn : สร้างความเสียหาย 4 หน่วย ให้ครีเชอร์ทุกตัวและฮีโร่ทั้งสองฝั่ง หากไม่ตายมอบ Burn 2 Stack\nInferno : สร้างความเสียหาย 2 หน่วย ให้ครีเชอร์ทุกตัวและฮีโร่ทั้งสองฝั่ง หากไม่ตายมอบ Burn 1 Stack\nFinal Trigger : สร้างความเสียหาย 4 หน่วย ให้ครีเชอร์ทุกตัวและฮีโร่ทั้งสองฝั่ง หากไม่ตายมอบ Burn 2 Stack",
+    "description": "ผลต่อครีเชอร์และฮีโร่ทั้งสองฝ่าย:\nETB / Inferno (ครั้งแรก): ทำ 2 ดาเมจ แล้วมอบ Burn 1 ให้ตัวที่รอด\nAfterburn / Final Trigger: ทำ 4 ดาเมจ แล้วมอบ Burn 2 ให้ตัวที่รอด",
     "descriptionEn": "ETB and first Inferno: Deal 2 damage to every character, then 1 Burn to survivors. Afterburn and Final Trigger: Deal 4, then 2 Burn to survivors.",
     "attack": 12,
     "health": 12,
@@ -3731,7 +3710,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกครีเชอร์หรือฮีโร่ฝ่ายตรงข้าม สร้างความเสียหาย 12 หน่วย",
+    "description": "ทำ 12 ดาเมจแก่ครีเชอร์หรือฮีโร่ศัตรู 1 ตัว",
     "descriptionEn": "Deal 12 damage to an enemy creature or hero."
   },
   {
@@ -3767,7 +3746,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สลับเป็นกลางวันทันที ผลสิ้นสุดลงเมื่อถึงกลางคืน\nตลอดระยะเวลากลางวันนี้ ครีเชอร์ทั้งสองฝั่งติด Burn ตลอดเวลาลบล้างไม่ได้ และ Stack เรื่อยๆ ได้ไม่จำกัด\nความสามารถ Abyssal และ Deep Dive ได้รับผลกระทบนี้เช่นกัน แม้จะพยายาม \"ดำดิ่ง\"",
+    "description": "เปลี่ยนเป็นกลางวันทันที ครีเชอร์ทั้งสองฝ่ายรวมถึงตัวที่ดำน้ำได้รับ Burn ที่ลบไม่ได้เมื่อเข้าสนามและเริ่มเทิร์นเจ้าของ สะสมได้จนถึงกลางคืน",
     "descriptionEn": "Immediately switch to day. All creatures, including submerged creatures, gain locked Burn on entry and each owner turn until night."
   },
   {
@@ -3798,7 +3777,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกกำหนดว่าจะเริ่มจากฝั่งไหน \nฝั่งที่โดนเลือกก่อน (ลำดับ1) ให้ทำความเสียหาย 12 หน่วตรงช่องกลางของฝั่งนั้น แล้วกระจายความเสียหายออกซ้ายและขวา ลดลงครึ่งหนึ่งไปเรื่อยๆ (12/6/3/1) เมื่อถึงช่อง Flank ของฝั่งนั้น \nให้กระทำต่อของฝั่งที่ไม่โดนเลือก (ลำดับที่ 2) ทำความเสียหาย 12 หน่วยช่อง Flank และลดลงครึ่งหนึ่งไปเรื่อยๆ จนถึงช่องกลาง (12/6/3/1)",
+    "description": "เลือกฝั่งแรก: ทำดาเมจจาก Center ออกไป Flank 12/6/3/1\nอีกฝั่ง: ทำดาเมจจาก Flank เข้า Center 12/6/3/1",
     "descriptionEn": "Select the side to hit first. Deal 12/6/3/1 damage from its center outward; then deal 12/6/3/1 to the other side from its flanks inward.",
     "w7CastModes": [
       {
@@ -3860,8 +3839,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "มีผลทันทีและนาน 3 เทิร์น\nครีเชอร์ที่ โจมตีหรือสั่ง Block จะ -4/-4 (พลังชีวิตลดลงไม่เกิน 1) หากพลังชีวิต 1 หน่วย ให้ถือว่าการโจมตีนั้นเป็นโมฆะ แล้วรีสถานะเป็น Untap",
-    "descriptionEn": "For 3 turns, attackers and blockers get -4/-4 (health floor 1); cancel their attack/block and untap if health is 1."
+    "description": "มีผลทันที 3 เทิร์น รวมเทิร์นนี้\nเมื่อครีเชอร์ฝ่ายใดโจมตีหรือ Block: -4/-4 (HP ต่ำสุด 1) ถ้าเหลือ HP 1 ยกเลิกการโจมตีหรือ Block แล้ว Untap",
+    "descriptionEn": "For 3 turns including this turn, creatures on either side that attack or block get -4/-4 (HP floor 1). At 1 HP, cancel that attack/block and untap."
   },
   {
     "id": "gbr-v2-red-134",
@@ -3896,7 +3875,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ผู้เล่นทั้งสองฝั่ง ทายเหรียญ และได้รับผลลัพธ์ดั่งกล่าว\nทายถูก : สร้างความเสียหาย 9 หน่วยให้ครีเชอร์ฝั่งตรงข้ามทุกตัว \nทายผิด : สร้างความเสียหาย 9 หน่วยให้ครีเชอร์ฝั่งเราทุกตัว\n",
+    "description": "ทั้งสองฝ่ายทายเหรียญแยกกัน:\nทายถูก: ศัตรูทุกตัวรับ 9 ดาเมจ\nทายผิด: ครีเชอร์ฝั่งตนเองทุกตัวรับ 9 ดาเมจ",
     "descriptionEn": "Both players predict a coin independently. A correct guess deals 9 damage to enemy creatures; a wrong guess deals 9 damage to own creatures."
   },
   {
@@ -3932,7 +3911,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เมื่อใช้การ์ดนี้ สุ่มตัวเลขตั้งแต่ 1–6 แล้วเข้าสู่ผลลัพธ์ตามตัวเลขที่ได้:\nผลลัพธ์/ความสามารถ       \n1. ทำลายการ์ดใบบนสุดของเด็คทั้งสองฝ่าย 1 ใบ หากเป็นการ์ดระดับตำนานให้จั่วและทำลายใบถัดไปจนกว่าจะไม่ใช่ระดับตำนาน\n2. สุ่มเผาการ์ดบนมือ 2 ใบบนผู้เล่นทั้งสองฝั่ง มีเวลาเล่น 2 เทิร์น\n3. ทำลายเวลาการแข่งขันของทั้งสองฝั่ง ฝั่งละ 3 นาที (หากต่ำกว่า 3 นาที ไม่รับกระทบ)\n4. สร้างความเสียหาย 4 แต้มให้ครีเชอร์ทั้งสองฝั่ง\n5. ครีเชอร์ทั้งสองฝั่ง +5/+0 ถาวร\n6. สร้างความเสียหาย 6 หน่วยแก่ฮีโร่ทั้งสองฝ่าย",
+    "description": "ทอยลูกเต๋า ให้ผลกับทั้งสองฝ่าย:\n1: ทำลายใบบนสุดเด็คฝั่งละ 1 ใบ ถ้าเป็น Legendary ให้จั่วขึ้นมือแล้วทำซ้ำ\n2: สุ่มเผาการ์ดบนมือฝั่งละ 2 ใบ มีเวลาเล่น 2 เทิร์น\n3: ลดเวลาแข่งฝั่งละ 3 นาที (ถ้าไม่พอไม่ลด)\n4: ครีเชอร์ทุกตัวรับ 4 ดาเมจ\n5: ครีเชอร์ทุกตัวได้ +5/+0 ถาวร\n6: ฮีโร่ทั้งสองฝ่ายรับ 6 ดาเมจ",
     "descriptionEn": "Roll 1–6: 1—each side draws consecutive top Legendaries then destroys first other top card; 2—mark two random hand cards each for 2 turns; 3—lose 3 match minutes each if possible; 4—4 damage to each creature; 5—all creatures +5/+0 permanently; 6—6 damage to both heroes."
   },
   {
@@ -3968,8 +3947,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB : Max Mana แดง ลดลง 10 หน่วย\nเมื่อเริ่มแต่ละเทิร์น : ครีเชอร์ใบแรกที่เราเล่น ค่าร่ายสีแดงลดลง 4 หน่วย / และลด Stack Burn จากการ์ดนี้ 1 Stack\nAura : ตลอดเวลาที่การ์ดนี้อยู่บนสนาม ฮีโร่เราไม่ติด Burn การ์ดนี้รับ Burn แทน (กักเก็บสูงสุด 10 Stack)\nTap (เพิ่ม 3 Stack ลงบนการ์ดนี้) : สุ่มมอบให้ครีเชอร์แดงฝ่ายเรา 1 ตัวได้ +4/+4 ถาวร พร้อม Haste และ Trample จนจบเทิร์น \nFinal Trigger : สร้างความเสียหาย 20 แต้ม ให้ครีเชอร์ทั้งหมดบนสนามและฮีโร่ ที่ควบคุมการ์ดนี้",
-    "descriptionEn": "ETB: Lose 10 maximum Red mana. Each owner turn, first creature costs 4 less Red mana and the field loses 1 stored Burn. Your hero redirects Burn to this field, max 10. Tap: store 3 Burn to grant one random Red ally +4/+4 permanently and Haste, Trample this turn. Final Trigger: deal 20 damage to all creatures and your hero.",
+    "description": "ETB: Max Mana แดง -10\nต้นเทิร์นเรา: ลด Burn ที่เก็บไว้ 1 และครีเชอร์ใบแรกใช้มานาแดงน้อยลง 4\nAura: รับ Burn แทนฮีโร่เรา เมื่อครบ 10 ให้ทำลาย Field นี้\nTap: สุ่มครีเชอร์แดงฝ่ายเรา +4/+4 ถาวร, Haste และ Trample จนจบเทิร์น แล้วเพิ่ม Burn 3\nFinal Trigger: สร้าง 20 ดาเมจแก่ครีเชอร์ทั้งสองฝ่ายและฮีโร่เรา",
+    "descriptionEn": "ETB: Lose 10 maximum Red mana. Your turn start: remove 1 stored Burn; first creature costs 4 less Red mana. Aura: redirect your hero’s Burn here; destroy this Field at 10. Tap: one random Red ally gains +4/+4 permanently, Haste and Trample this turn, then store 3 Burn. Final Trigger: deal 20 damage to all creatures and your hero.",
     "finalTrigger": [
       {
         "type": "RED_EMBER",
@@ -3979,7 +3958,7 @@
     "activatedAbility": {
       "id": "gbr-v2-red-136-ability",
       "name": "Solar Foundry",
-      "description": "ETB: Lose 10 maximum Red mana. Each owner turn, first creature costs 4 less Red mana and the field loses 1 stored Burn. Your hero redirects Burn to this field, max 10. Tap: store 3 Burn to grant one random Red ally +4/+4 permanently and Haste, Trample this turn. Final Trigger: deal 20 damage to all creatures and your hero.",
+      "description": "Store 3 Burn after granting a random Red ally +4/+4 permanently and Haste, Trample this turn. At 10, this Field explodes.",
       "cost": {
         "colored": {},
         "generic": 0
