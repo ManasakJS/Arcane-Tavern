@@ -223,6 +223,19 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     for(const m of player.board)if(m){m.statuses.wet=1;m.statuses.wetTurns=[2];}
     player.hand.push(practiceCard('ccr-blue-046'));
   }
+  if(card.salvageSpell&&cardId.startsWith('ccr-blue-')){
+    const flank=cardId==='ccr-blue-094';
+    const adjacentSlots=flank?[1]:[2,4];
+    if(flank){player.board[0]=null;if(enemy.board[0])enemy.board[0].summoningSickness=false;}
+    for(const slot of adjacentSlots){
+      const m=placeMinionInSlot(state,'player',getCardDef(cardId==='ccr-blue-126'?'ccr-blue-113':'ccr-blue-114'),practiceCard('ccr-blue-114').instanceId,slot);
+      m.summoningSickness=false;m.tapped=false;
+    }
+    if(!flank&&!enemy.board[3]){
+      const m=placeMinionInSlot(state,'ai',getCardDef('glo-grn-016'),practiceCard('glo-grn-016').instanceId,3);
+      m.summoningSickness=false;m.tapped=false;
+    }
+  }
   if(cardId==='ccr-blue-112'){
     if(player.board[0])player.board[0].health=player.board[0].maxHealth=3;
     if(enemy.board[0])enemy.board[0].health=enemy.board[0].maxHealth=7;
