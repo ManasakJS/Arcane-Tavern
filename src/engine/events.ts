@@ -204,6 +204,12 @@ export type GameEvent =
       maxHp: number;
       clockMs: number;
     }
+  | { id:string; type:'RESTLESS_DEAD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; returned:{slot:number;attack:number;health:number}[]; overflow:number; buffs:{slot:number;attack:number;health:number}[] }
+  | { id:string; type:'BLOOD_ARMY_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; hpPaid:number; refund:number; summons:{slot:number;attack:number;health:number}[] }
+  | { id:string; type:'SKELETON_SWORD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; target:TargetRef; exiled:number; damage:number; armor:number }
+  | { id:string; type:'VAMPIRE_MANOR_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; choice:'valerian'|'evangeline'; hpPaid:number; summonSlots:number[]; rewardCount:number }
+  | { id:string; type:'NECROPOLIS_ZONE_TRANSFER'; playerId:PlayerId; cardId:string; instanceId:string; mode:'mill'|'draw'|'recycle'; count:number }
+  | { id:string; type:'SKELETON_ARMY_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; summons:{slot:number}[]; buffs:{slot:number;attack:number;health:number}[] }
   | { id:string; type:'MADNESS_INFUSION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; stage:number; hpPaid:number; outcome:'paid'|'empty'|'ended'; buffs:{slot:number;amount:number}[] }
   | { id:string; type:'FROSTWATER_SWORD_STRUCK'; playerId:PlayerId; cardId:string; instanceId:string; index:number; target:TargetRef; status:'wet'|'freeze'; statusEventId?:string }
   | { id: string; type: 'INFERNAL_PILLAR_ERUPTED'; playerId: PlayerId; ownerId: PlayerId; cardId: string; instanceId: string; slotIndex: number; index:number; power:number }

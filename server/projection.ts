@@ -401,6 +401,14 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
       return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
     case 'FATE_SUN_RESOLVED':
       return {...event,playerId:mapPid(event.playerId),guesses:seat==='ai'?{player:event.guesses.ai,ai:event.guesses.player}:{...event.guesses}};
+    case 'RESTLESS_DEAD_RESOLVED':
+    case 'BLOOD_ARMY_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId)};
+    case 'SKELETON_SWORD_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),target:mirrorTarget(event.target,seat)!};
+    case 'VAMPIRE_MANOR_RESOLVED':
+    case 'NECROPOLIS_ZONE_TRANSFER':
+    case 'SKELETON_ARMY_RESOLVED':
     case 'MADNESS_INFUSION_RESOLVED':
     case 'SUN_DICE_ROLLED':
     case 'COSMIC_CLOCK_RESET_RESOLVED':

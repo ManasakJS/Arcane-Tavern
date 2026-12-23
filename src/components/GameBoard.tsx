@@ -1,3 +1,4 @@
+import {BloodContractIntro} from './BloodContractIntro';
 import {FreeCargoReturn} from './SalvageControls';
 import {ConditionTracker} from './ConditionTracker';
 import {TimeBellReadout} from './TimeWaveReadouts';
@@ -1510,6 +1511,7 @@ export const GameBoard: React.FC = () => {
       {/* Overlays & Modals (Upright outside 3D plane) */}
       <CombatLinksOverlay />
       {!pveSettled && <VfxCanvas />}
+      {!pveSettled && <BloodContractIntro state={state} practiceCardId={practiceCardId} />}
       {!pveSettled && <CardCutsceneOverlay />}
       {!pveSettled && <CombatEmblem3DOverlay />}
       <OpponentCardReveal />
