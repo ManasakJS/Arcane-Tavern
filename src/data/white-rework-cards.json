@@ -39,7 +39,7 @@
     "id": "dec11-white-003",
     "name": "โล่แห่งแสง",
     "nameEn": "Shield of Light",
-    "type": "INSTANT",
+    "type": "SORCERY",
     "cost": 1,
     "manaCost": {
       "colored": {
@@ -52,7 +52,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "ครีเชอร์ฝ่ายเรา 1 ตัว +0/+4 ถาวร",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +0/+2 ถาวร",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -65,10 +65,11 @@
       {
         "type": "BUFF_MINION",
         "attack": 0,
-        "health": 4
+        "health": 2
       }
     ],
-    "targetRequirement": "FRIENDLY_MINION"
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Give a friendly creature +0/+2 permanently."
   },
   {
     "id": "dec11-white-004",
@@ -192,7 +193,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "ฟื้น HP 12 หน่วยให้ ครีเชอร์ หรือ ฮีโร่เรา 1 ตัว",
+    "description": "เลือกฮีโร่หรือครีเชอร์ฝ่ายเรา 1 เป้าหมาย ฟื้น HP 12 หน่วย",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -207,7 +208,8 @@
         "amount": 12
       }
     ],
-    "targetRequirement": "FRIENDLY"
+    "targetRequirement": "FRIENDLY",
+    "descriptionEn": "Heal a friendly hero or creature for 12."
   },
   {
     "id": "dec11-white-008",
@@ -226,7 +228,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "นำ \"โหลแก้วแห่งแสง\" 2 ใบวางไว้ก้มเด็คของเรา",
+    "description": "สร้าง “โหลแก้วแห่งแสง” 2 ใบ วางไว้ใต้เด็คเรา",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -242,7 +244,8 @@
         "count": 2
       }
     ],
-    "targetRequirement": "NONE"
+    "targetRequirement": "NONE",
+    "descriptionEn": "Create two Glass Jars of Light and place them on the bottom of your deck."
   },
   {
     "id": "dec11-white-009",
@@ -260,8 +263,8 @@
     "colors": [
       "WHITE"
     ],
-    "rarity": "COMMON",
-    "description": "ฟื้น HP 18 หน่วยให้ ครีเชอร์ หรือ ฮีโร่เรา 1 ตัว",
+    "rarity": "EPIC",
+    "description": "เลือกฮีโร่หรือครีเชอร์ฝ่ายเรา 1 เป้าหมาย ฟื้น HP 18 หน่วย",
     "keywords": [],
     "collectible": false,
     "art": {
@@ -276,7 +279,8 @@
         "amount": 18
       }
     ],
-    "targetRequirement": "FRIENDLY"
+    "targetRequirement": "FRIENDLY",
+    "descriptionEn": "Heal one friendly hero or creature for 18."
   },
   {
     "id": "dec11-white-010",
@@ -295,7 +299,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เลือกช่องบนสนามฝั่งเรา 1 ช่อง เป็นเวลา 3 เทิร์นนับรวมทั้งสองฝ่าย เมื่อเริ่มเทิร์นของเรา ฟื้นฟู HP 3 หน่วยให้ครีเชอร์ฝ่ายเราที่อยู่ในช่องนั้น",
+    "description": "เลือกช่องฝั่งเรา 1 ช่อง เมื่อเริ่ม 3 เทิร์นถัดไปของเรา ครีเชอร์ในช่องนั้นฟื้น HP 3 หน่วย",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -314,17 +318,18 @@
     "boardSlotPair": {
       "scope": "FRIENDLY_SINGLE",
       "effects": []
-    }
+    },
+    "descriptionEn": "Choose a friendly slot. At the start of each of your next three turns, heal its occupant for 3."
   },
   {
     "id": "dec11-white-011",
     "name": "เทวทูตผู้คุ้มกัน",
     "nameEn": "Guardian Angel",
     "type": "CREATURE",
-    "cost": 2,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 2
+        "WHITE": 3
       },
       "generic": 0
     },
@@ -333,7 +338,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "Flying / กลางวัน : ได้รับ +1/+0",
+    "description": "Flying\nกลางวัน ได้ +1/+1",
     "keywords": [
       "FLYING"
     ],
@@ -348,11 +353,13 @@
     "targetRequirement": "NONE",
     "dayBonus": {
       "attackBonus": 1,
-      "description": "กลางวัน: +1/+0"
+      "healthBonus": 1,
+      "description": "กลางวัน: +1/+1"
     },
-    "attack": 1,
-    "health": 2,
-    "baseArmor": 0
+    "attack": 2,
+    "health": 1,
+    "baseArmor": 0,
+    "descriptionEn": "Flying. During daytime, +1/+1."
   },
   {
     "id": "dec11-white-012",
@@ -371,7 +378,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "Flying / กลางคืน : ครีเชอร์ข้างซ้าย ขวาครีเชอร์ตัวนี้ เปิดใช้ความสามารถกลางวันของมัน",
+    "description": "Flying\nออร่า • ตอนกลางคืน ครีเชอร์ที่อยู่ติดซ้ายและขวาของตัวนี้ใช้ความสามารถกลางวันได้ด้วย",
     "keywords": [
       "FLYING"
     ],
@@ -387,11 +394,12 @@
     "whiteLightAdjacentAtNight": true,
     "attack": 0,
     "health": 3,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Flying. Aura: Adjacent friendly creatures benefit from daytime abilities at night."
   },
   {
     "id": "dec11-white-013",
-    "name": "นักบวชผู้ศัทธาในแสงสว่าง",
+    "name": "นักบวชผู้ศรัทธาในแสงสว่าง",
     "nameEn": "Priest of Luminous Faith",
     "type": "CREATURE",
     "cost": 4,
@@ -406,7 +414,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ETB : รับทรัพยากรสีขาว (แสง) 1 หน่วย และอัพเกรด ทรัพยากรสีขาว (แสง) ให้ฟื้น HP เพิ่มขึ้น 1 หน่วย",
+    "description": "เมื่อลงสนาม รับแสง 1 หน่วย และเพิ่ม HP ที่ฟื้นจากการใช้แสงอีก 1 หน่วยต่อครั้ง",
     "keywords": [
       "ETB"
     ],
@@ -431,7 +439,8 @@
     "targetRequirement": "NONE",
     "attack": 2,
     "health": 3,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Gain 1 Light and permanently increase healing from spending Light by 1."
   },
   {
     "id": "dec11-white-014",
@@ -566,7 +575,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ Reach ถาวร",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ Reach ถาวร",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -581,7 +590,8 @@
         "keyword": "REACH"
       }
     ],
-    "targetRequirement": "FRIENDLY_MINION"
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Permanently grant Reach to a friendly creature."
   },
   {
     "id": "dec11-white-018",
@@ -638,10 +648,9 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "Flying • ETB: ลบ Burn และ Poison ให้ครีเชอร์ฝ่ายเรา 1 ตัว อย่างละไม่เกิน 1 สแต็ก",
+    "description": "Flying\nTap และจ่ายมานาขาว 2 หน่วย — เลือกฮีโร่หรือครีเชอร์ฝ่ายเรา 1 เป้าหมาย ล้าง Bleeding, Poison และ Spore ทั้งหมด แล้วฟื้น HP 2 หน่วย",
     "keywords": [
-      "FLYING",
-      "ETB"
+      "FLYING"
     ],
     "collectible": true,
     "art": {
@@ -650,22 +659,49 @@
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
     },
-    "effects": [
-      {
-        "type": "REMOVE_CREATURE_STATUS",
-        "status": "burn",
-        "amount": 1
-      },
-      {
-        "type": "REMOVE_CREATURE_STATUS",
-        "status": "poison",
-        "amount": 1
-      }
-    ],
-    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [],
+    "targetRequirement": "NONE",
     "attack": 2,
     "health": 3,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "white-v2-twilight-cleanse",
+      "name": "ชำระแผลสิ้นพิษ",
+      "description": "Tap และจ่ายขาว 2: ล้าง Bleeding, Poison, Spore และฟื้น HP 2",
+      "cost": {
+        "colored": {
+          "WHITE": 2
+        },
+        "generic": 0
+      },
+      "tapSelf": true,
+      "targetRequirement": "FRIENDLY",
+      "effects": [
+        {
+          "type": "REMOVE_CREATURE_STATUS",
+          "status": "bleeding",
+          "amount": "ALL",
+          "allowHero": true
+        },
+        {
+          "type": "REMOVE_CREATURE_STATUS",
+          "status": "poison",
+          "amount": "ALL",
+          "allowHero": true
+        },
+        {
+          "type": "REMOVE_CREATURE_STATUS",
+          "status": "spore",
+          "amount": "ALL",
+          "allowHero": true
+        },
+        {
+          "type": "HEAL_TARGET",
+          "amount": 2
+        }
+      ]
+    },
+    "descriptionEn": "Flying. Tap and pay 2 White: Remove all Bleeding, Poison and Spore from one friendly hero or creature, then heal it for 2."
   },
   {
     "id": "dec11-white-020",
@@ -684,7 +720,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ครีเชอร์ฝ่ายเรา 1 ตัวได้ Flying จนจบเทิร์นนี้",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ Flying จนจบเทิร์น",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -703,18 +739,17 @@
         ]
       }
     ],
-    "targetRequirement": "FRIENDLY_MINION"
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Give a friendly creature Flying until the end of the turn."
   },
   {
     "id": "dec11-white-021",
     "name": "ผู้พิทักษ์แท่นกลางแห่งแสง",
     "nameEn": "Guardian of the Central Altar",
     "type": "CREATURE",
-    "cost": 5,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "WHITE": 5
-      },
+      "colored": {},
       "generic": 0
     },
     "color": "WHITE",
@@ -722,9 +757,11 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เมื่ออยู่ช่องกลาง ครีเจอร์ซ้าย และ ขวาของครีเชอร์ตัวนี้ +0/+3 เมื่ออยู่เทิร์นฝ่ายตรงข้าม",
-    "keywords": [],
-    "collectible": true,
+    "description": "Wall\nออร่า • ระหว่างเทิร์นคู่แข่ง หากตัวนี้อยู่ช่องกลาง ครีเชอร์ที่อยู่ติดซ้ายและขวาได้ +0/+3",
+    "keywords": [
+      "WALL"
+    ],
+    "collectible": false,
     "art": {
       "theme": "holy",
       "emblem": "radiance",
@@ -736,18 +773,17 @@
     "whiteGuardianAura": "CENTER",
     "attack": 4,
     "health": 5,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Wall. During the opponent turn, while in its assigned altar slot, adjacent allies gain the printed guardian bonus."
   },
   {
     "id": "dec11-white-022",
     "name": "ผู้พิทักษ์แท่นซ้ายแห่งแสง",
     "nameEn": "Guardian of the Left Altar",
     "type": "CREATURE",
-    "cost": 5,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "WHITE": 5
-      },
+      "colored": {},
       "generic": 0
     },
     "color": "WHITE",
@@ -755,9 +791,11 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เมื่ออยู่ช่องริมซ้าย ครีเจอร์ขวาของครีเชอร์ตัวนี้ +1/+2 เมื่ออยู่เทิร์นฝ่ายตรงข้าม",
-    "keywords": [],
-    "collectible": true,
+    "description": "Wall\nออร่า • ระหว่างเทิร์นคู่แข่ง หากตัวนี้อยู่ริมซ้าย ครีเชอร์ที่อยู่ติดทางขวาได้ +1/+2",
+    "keywords": [
+      "WALL"
+    ],
+    "collectible": false,
     "art": {
       "theme": "holy",
       "emblem": "radiance",
@@ -769,18 +807,17 @@
     "whiteGuardianAura": "LEFT",
     "attack": 4,
     "health": 5,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Wall. During the opponent turn, while in its assigned altar slot, adjacent allies gain the printed guardian bonus."
   },
   {
     "id": "dec11-white-023",
     "name": "ผู้พิทักษ์แท่นขวาแห่งแสง",
     "nameEn": "Guardian of the Right Altar",
     "type": "CREATURE",
-    "cost": 5,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "WHITE": 5
-      },
+      "colored": {},
       "generic": 0
     },
     "color": "WHITE",
@@ -788,9 +825,11 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เมื่ออยู่ช่องริมขวา ครีเจอร์ซ้ายของครีเชอร์ตัวนี้ +1/+2 เมื่ออยู่เทิร์นฝ่ายตรงข้าม",
-    "keywords": [],
-    "collectible": true,
+    "description": "Wall\nออร่า • ระหว่างเทิร์นคู่แข่ง หากตัวนี้อยู่ริมขวา ครีเชอร์ที่อยู่ติดทางซ้ายได้ +1/+2",
+    "keywords": [
+      "WALL"
+    ],
+    "collectible": false,
     "art": {
       "theme": "holy",
       "emblem": "radiance",
@@ -802,7 +841,8 @@
     "whiteGuardianAura": "RIGHT",
     "attack": 4,
     "health": 5,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Wall. During the opponent turn, while in its assigned altar slot, adjacent allies gain the printed guardian bonus."
   },
   {
     "id": "dec11-white-024",
@@ -820,8 +860,8 @@
     "colors": [
       "WHITE"
     ],
-    "rarity": "EPIC",
-    "description": "เรียก ผู้พิทักษ์แท่นกลางแห่งแสง ลงช่อง กลาง \nเรียก ผู้พิทักษ์แท่นซ้ายแห่งแสง ลงช่องซ้าย\nเรียก ผู้พิทักษ์แท่นขวาแห่งแสง ลงช่อง ขวา\nเมื่อทั้งสามตัวอยู่บนสนาม ให้ฟื้นฟู่ HP 5 หน่วย ให้ครีเชอร์ฝ่ายเราทั้งหมด (แต่ถ้าครีเชอร์ลงบนสนามไม่ได้ ความสามารถนี้จะไม่ทำงาน)",
+    "rarity": "RARE",
+    "description": "เรียกผู้พิทักษ์แท่นแห่งแสง 3 ตัวลงช่องริมซ้าย กลาง และริมขวาฝั่งเรา ตามชื่อของแต่ละตัว ข้ามช่องที่ไม่ว่าง\nถ้าเรียกได้ครบทั้ง 3 ตัว ครีเชอร์ฝ่ายเราทุกตัวฟื้น HP 5 หน่วย",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -835,7 +875,8 @@
         "type": "WHITE_ALTARS"
       }
     ],
-    "targetRequirement": "NONE"
+    "targetRequirement": "NONE",
+    "descriptionEn": "Summon the three corresponding Altar Guardians to left, center and right flank; skip occupied slots. If all three are summoned, heal all friendly creatures for 5."
   },
   {
     "id": "dec11-white-025",
@@ -854,7 +895,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "Wall / Untiring",
+    "description": "Wall • Untiring",
     "keywords": [
       "WALL",
       "UNTIRING"
@@ -870,7 +911,8 @@
     "targetRequirement": "NONE",
     "attack": 2,
     "health": 5,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Wall • Untiring."
   },
   {
     "id": "dec11-white-026",
@@ -924,7 +966,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เลือกช่อง 1 ช่อง. มันจะส่องสว่างในช่วงเวลากลางคืน ครีเจอร์ที่มีคีย์เวิร์ด กลางวัน จะสามารถเปิดใช้งานได้ในช่องนั้น เป็นเวลา 3 เทิร์น",
+    "description": "เลือก 1 ช่องจากสนามฝ่ายใดก็ได้ เป็นเวลา 3 เทิร์น ครีเชอร์ในช่องนั้นใช้ความสามารถกลางวันได้แม้เป็นกลางคืน",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -943,7 +985,8 @@
     "boardSlotPair": {
       "scope": "ANY_SINGLE",
       "effects": []
-    }
+    },
+    "descriptionEn": "Choose a slot on either side. For three turns its occupant can use daytime abilities at night."
   },
   {
     "id": "dec11-white-028",
@@ -962,7 +1005,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ETB : อัพเกรด ทรัพยากรสีขาว (แสง) ให้ฟื้น HP เพิ่มขึ้น 2 หน่วย\nใช้ทรัพยากรสีขาว (แสง) 4 หน่วย เพื่อเพิ่ม Max HP ให้ฮีโร่เรา 3 หน่วย",
+    "description": "เมื่อลงสนาม เพิ่ม HP ที่ฟื้นจากการใช้แสงอีก 2 หน่วยต่อครั้ง\nTap และจ่ายแสง 4 หน่วย — เพิ่ม HP สูงสุดของฮีโร่เรา 3 หน่วย",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -990,7 +1033,7 @@
       "description": "ขยายพลังชีวิตสูงสุด",
       "effects": [
         {
-          "type": "INCREASE_MAX_HP",
+          "type": "WHITE_CORE_MAX_HP",
           "amount": 3
         }
       ],
@@ -999,7 +1042,8 @@
         "amount": 4
       }
     },
-    "fieldBiome": "SANCTUARY"
+    "fieldBiome": "SANCTUARY",
+    "descriptionEn": "ETB: Increase Light healing by 2. Tap and pay 4 Light: Increase your hero max HP by 3."
   },
   {
     "id": "dec11-white-029",
@@ -1018,7 +1062,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เลือกครีเจอร์ที่มีค่าร่ายสีขาวบนสนามเรา 1 ตัว กลับไปไว้ด้านล่างสุดของเด็ค พร้อมฟื้นฟู่ HP ให้ฮีโร่เรา ตามค่าร่ายของมัน\nไม่สามารถส่งครีเชอร์ระดับตำนานได้",
+    "description": "เลือกครีเชอร์ฝ่ายเราที่ใช้มานาขาว 1 ตัว ยกเว้น Legendary ส่งไว้ใต้เด็คเรา แล้วฟื้น HP ให้ฮีโร่เราเท่าค่าร่ายของตัวนั้น",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1037,7 +1081,8 @@
       "requiredManaColor": "WHITE",
       "nonToken": true,
       "notLegendary": true
-    }
+    },
+    "descriptionEn": "Put a non-Legendary friendly creature using White mana on the bottom of your deck; heal your hero for its printed cost."
   },
   {
     "id": "dec11-white-030",
@@ -1092,7 +1137,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เมื่อการ์ดนี้เลือดไม่เต็ม ได้รับ Flying ทันทีถาวร",
+    "description": "Endure — ได้รับ Flying ถาวร",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1106,7 +1151,8 @@
     "whiteDamageCrest": "FLYING",
     "attack": 4,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Endure: Permanently gain Flying."
   },
   {
     "id": "dec11-white-032",
@@ -1125,7 +1171,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "เมื่อการ์ดนี้เลือดไม่เต็ม ไม่ถึงตาย ได้รับ Wall ทันทีถาวร",
+    "description": "Endure — ได้รับ Wall ถาวร",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1139,7 +1185,8 @@
     "whiteDamageCrest": "WALL",
     "attack": 4,
     "health": 5,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Endure: Permanently gain Wall."
   },
   {
     "id": "dec11-white-033",
@@ -1158,7 +1205,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "Reach : เมื่อการ์ดนี้เลือดไม่เต็ม สูญเสีย Reach และได้รับ Flying ทันทีถาวร",
+    "description": "Reach\nEndure — เสีย Reach แล้วได้รับ Flying ถาวร",
     "keywords": [
       "REACH"
     ],
@@ -1174,7 +1221,8 @@
     "whiteDamageCrest": "REACH_TO_FLYING",
     "attack": 3,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Reach. Endure: Permanently lose Reach and gain Flying."
   },
   {
     "id": "dec11-white-034",
@@ -1193,7 +1241,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ครีเจอร์ฝ่ายเรา 1 ตัว ไม่รับความเสียหายจนถึงเทิร์นถัดไปของเรา แต่ ATK ของมันจะเหลือ 0 จนจบเทิร์นถัดไปของเรา",
+    "description": "Sin — เราห้ามโจมตีในเทิร์นนี้ คู่แข่งห้ามโจมตีในเทิร์นถัดไปของเขา ตรวจแยกแต่ละฝ่าย\nJudgment — ครีเชอร์ฝ่ายที่ฝ่าฝืน 3 ตัวที่มี ATK สูงสุดมี ATK เป็น 0 จนถึงต้นเทิร์นถัดไปของฝ่ายนั้น\nFaith — ครีเชอร์ทุกตัวของฝ่ายที่งดโจมตีไม่รับความเสียหายตลอดเทิร์นถัดไปของอีกฝ่าย",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1204,10 +1252,12 @@
     },
     "effects": [
       {
-        "type": "WHITE_OATH_WARD"
+        "type": "WHITE_CORE_PACT",
+        "kind": "PEACE_WARD"
       }
     ],
-    "targetRequirement": "FRIENDLY_MINION"
+    "targetRequirement": "NONE",
+    "descriptionEn": "Sin – Do not attack this turn; the opponent must not attack on their next turn. Judgment – Their three highest-ATK creatures have ATK 0 until their next turn. Faith – All creatures of the peaceful player take no damage during the other side’s next turn."
   },
   {
     "id": "dec11-white-035",
@@ -1226,7 +1276,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ETB: ฟื้นฟู HP ให้ครีเชอร์ฝ่ายเรา 1 ตัวจนเต็ม และล้างสถานะผิดปกติทั้งหมดของตัวนั้น",
+    "description": "เมื่อลงสนาม เลือกครีเชอร์ฝ่ายเรา 1 ตัว ฟื้น HP จนเต็มและล้างสถานะผิดปกติทั้งหมด",
     "keywords": [
       "ETB"
     ],
@@ -1245,7 +1295,8 @@
     "targetRequirement": "FRIENDLY_MINION",
     "attack": 6,
     "health": 7,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Fully heal one friendly creature and clear its negative statuses."
   },
   {
     "id": "dec11-white-036",
@@ -1264,7 +1315,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "เมื่อมีครีเชอร์บนสนามเราเลือดไม่เต็ม ครีเชอร์ตัวนี้ได้รับ Flying จนกว่าจะมีครีเชอร์เลือดเต็มบนสนาม ยกเว้นการ์ดใบนี้",
+    "description": "Oath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ได้รับ Flying ถาวร\nBroken Oath — ลด ATK และ HP ของตัวนี้อย่างละ 3 ถาวร",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1275,10 +1326,11 @@
     },
     "effects": [],
     "targetRequirement": "NONE",
-    "whiteFlyIfAllyInjured": true,
     "attack": 5,
     "health": 6,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "whiteCoreOath": "FLAG",
+    "descriptionEn": "Oath: This creature must not attack for your next three full turns. Fulfilled: Gain permanent Flying. Broken: Permanently lose 3 ATK and HP."
   },
   {
     "id": "dec11-white-037",
@@ -1335,7 +1387,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "Wall / Reach การนี้ไม่สามารถรับพลังโจมตี",
+    "description": "Wall • Reach\nตัวนี้เพิ่ม ATK ไม่ได้",
     "keywords": [
       "WALL",
       "REACH"
@@ -1352,7 +1404,8 @@
     "whiteCannotGainAttack": true,
     "attack": 0,
     "health": 8,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Wall • Reach. Cannot gain ATK."
   },
   {
     "id": "dec11-white-039",
@@ -1404,7 +1457,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "Flying • Untiring \nกลางคืน : ศูนย์เสีย Flying",
+    "description": "Flying • Untiring\nกลางคืน เสีย Flying",
     "keywords": [
       "FLYING",
       "UNTIRING"
@@ -1421,7 +1474,8 @@
     "whiteGroundedAtNight": true,
     "attack": 3,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Flying • Untiring. Loses Flying at night."
   },
   {
     "id": "dec11-white-041",
@@ -1511,7 +1565,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "ทำสัญญาแห่งแสงเป็นเวลา 3 เทิร์นนับรวมทั้งสองฝ่าย ฝ่ายแรกที่สร้างความเสียหายจากการโจมตีได้รับความเสียหาย 6 แต้ม อีกฝ่ายจั่ว 3 ใบและฟื้นฟู HP 6 หน่วย\nหากไม่มีฝ่ายใดผิดสัญญา เมื่อหมดระยะเวลา ทั้งสองฝ่ายฟื้นฟู HP 12 หน่วยและลดค่าร่ายการ์ดบนมือ 2 หน่วยต่อใบ (การ์ดหลายสีสุ่มลดเพียงสีเดียว)",
+    "description": "Sin — ทั้งสองฝ่ายห้ามทำความเสียหายแก่ฮีโร่หรือครีเชอร์ของอีกฝ่ายเป็นเวลา 3 เทิร์น ไม่นับความเสียหายที่ทำใส่ฝ่ายตัวเอง\nJudgment — ฮีโร่ฝ่ายที่ฝ่าฝืนรับความเสียหาย 12 หน่วย อีกฝ่ายรับ Faith ทันที แล้วจบผล\nFaith — ฮีโร่ฟื้น HP 12 หน่วย สุ่มมานา 1 สี ลดค่าร่ายสีนั้นบนมือ 2 หน่วยจนกว่าจะเล่น\nหากครบกำหนดโดยไม่มีใครฝ่าฝืน ทั้งคู่รับ Faith และจั่วฝ่ายละ 2 ใบ",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1525,7 +1579,8 @@
         "type": "WHITE_COVENANT"
       }
     ],
-    "targetRequirement": "NONE"
+    "targetRequirement": "NONE",
+    "descriptionEn": "Sin: Neither side may damage the other side for three turns. Judgment: The violator hero takes 12 damage; the other side receives Faith and the effect ends. Faith: Heal the hero 12 and randomly reduce one mana color by 2 for cards currently held. If both observe the covenant, both receive Faith and draw 2."
   },
   {
     "id": "dec11-white-044",
@@ -1600,7 +1655,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "Flying \nTap : เลือกครีเชอร์ศัตรู 1 ตัว -4/-0 จนจบเทิร์นนี้\nกลางคืน : ศูนย์เสีย Flying",
+    "description": "Flying • กลางคืน เสีย Flying\nEndure — ยกเลิกข้อเสียกลางคืนของตัวนี้ถาวร\nOath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ลด ATK ครีเชอร์ศัตรูทุกตัวลง 3 ถาวร\nBroken Oath — ลด ATK ครีเชอร์ฝ่ายเราทุกตัวลง 3 ถาวร",
     "keywords": [
       "FLYING"
     ],
@@ -1614,27 +1669,12 @@
     "effects": [],
     "targetRequirement": "NONE",
     "whiteGroundedAtNight": true,
-    "activatedAbility": {
-      "id": "dec11-white-045-tap",
-      "name": "ตุลาการแห่งแสง",
-      "cost": {
-        "colored": {},
-        "generic": 0
-      },
-      "tapSelf": true,
-      "targetRequirement": "ENEMY_MINION",
-      "description": "ตุลาการแห่งแสง",
-      "effects": [
-        {
-          "type": "REDUCE_ATTACK",
-          "amount": 4,
-          "duration": "TURN"
-        }
-      ]
-    },
     "attack": 3,
     "health": 6,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "whiteCoreOath": "JUSTICE",
+    "whiteDamageCrest": "NIGHT_FLYING",
+    "descriptionEn": "Flying. Loses Flying at night. Endure removes that penalty permanently. Oath: Do not attack for your next three turns. Fulfilled: All enemy creatures permanently lose 3 ATK. Broken: All friendly creatures permanently lose 3 ATK."
   },
   {
     "id": "dec11-white-046",
@@ -1703,7 +1743,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "Untiring\nTap : ครีเชอร์ศัตรู 1 ตัว -2/-0 จนจบเทิร์นนี้",
+    "description": "Untiring\nเทิร์นละครั้ง เลือกครีเชอร์ศัตรู 1 ตัว ลด ATK ลง 3 จนจบเทิร์นถัดไปของคู่แข่ง",
     "keywords": [
       "UNTIRING"
     ],
@@ -1719,24 +1759,25 @@
     "activatedAbility": {
       "id": "dec11-white-047-tap",
       "name": "ระฆังลดพลัง",
+      "description": "เทิร์นละครั้ง ลด ATK ศัตรู 3 จนจบเทิร์นถัดไปของคู่แข่ง",
       "cost": {
         "colored": {},
         "generic": 0
       },
-      "tapSelf": true,
+      "oncePerTurn": true,
       "targetRequirement": "ENEMY_MINION",
-      "description": "ระฆังลดพลัง",
       "effects": [
         {
           "type": "REDUCE_ATTACK",
-          "amount": 2,
-          "duration": "TURN"
+          "amount": 3,
+          "duration": "UNTIL_CASTER_START"
         }
       ]
     },
     "attack": 3,
     "health": 3,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Untiring. Once per turn: Reduce one enemy creature’s ATK by 3 through the end of the opponent’s next turn."
   },
   {
     "id": "dec11-white-048",
@@ -1755,7 +1796,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "Flying  / Vigilance • ETB: สร้างความเสียหายให้ครีเชอร์ทุกตัวบนสนามทั้งสองฝั่ง 2 หน่วย. และ ครีเชอร์ฝั่งเราที่ไม่ตายให้ฟื้นฟู 2 หน่วย",
+    "description": "Flying • Vigilance\nเมื่อลงสนาม ทำความเสียหาย 2 หน่วยแก่ครีเชอร์ทุกตัวทั้งสองฝ่าย จากนั้นครีเชอร์ฝ่ายเราที่รอดฟื้น HP ตัวละ 2 หน่วย",
     "keywords": [
       "FLYING",
       "VIGILANCE",
@@ -1777,7 +1818,8 @@
     "targetRequirement": "NONE",
     "attack": 2,
     "health": 5,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Flying • Vigilance. ETB: Deal 2 damage to all creatures on both sides, then heal surviving friendly creatures for 2."
   },
   {
     "id": "dec11-white-049",
@@ -1829,7 +1871,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "Flying • ETB : ครีเชอร์ฝ่ายเรา 1 ตัว ได้รับ +0/+3 ถาวร",
+    "description": "Flying\nเมื่อลงสนาม เลือกครีเชอร์ฝ่ายเรา 1 ตัว ให้ +0/+3 ถาวร",
     "keywords": [
       "FLYING",
       "ETB"
@@ -1851,7 +1893,8 @@
     "targetRequirement": "FRIENDLY_MINION",
     "attack": 2,
     "health": 4,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Flying. ETB: Give one friendly creature +0/+3 permanently."
   },
   {
     "id": "dec11-white-051",
@@ -2024,10 +2067,10 @@
     "name": "อาเรล ผู้พิทักษ์คำปฏิญาณ",
     "nameEn": "Arel, Guardian of the Oath",
     "type": "CREATURE",
-    "cost": 8,
+    "cost": 10,
     "manaCost": {
       "colored": {
-        "WHITE": 8
+        "WHITE": 10
       },
       "generic": 0
     },
@@ -2036,7 +2079,7 @@
       "WHITE"
     ],
     "rarity": "LEGENDARY",
-    "description": "Flying \nFinnal Trigger : ฟื้นฟูพลังชีวิตให้ฮีโร่เราตามพลังโจมตีของครีเชอร์ตัวนี้. จั่วการ์ด 4 ใบ รับทรัพยากรแสง 8 หน่วย",
+    "description": "Flying\nเมื่อครีเชอร์ฝ่ายเรารักษา Oath สำเร็จ อาเรลสะสมพลังรักษา 1 หน่วย หากผิด Oath อาเรลเสีย ATK 2 และ HP 1 ถาวร\nเมื่อตาย ฟื้น HP ฮีโร่เราเท่ากับ ATK สุดท้ายของอาเรลบวกพลังที่สะสม จากนั้นจั่ว 4 ใบ และรับแสง 12 หน่วย",
     "keywords": [
       "FLYING",
       "FINAL_TRIGGER"
@@ -2061,22 +2104,23 @@
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "WHITE",
-        "amount": 8
+        "amount": 12
       }
     ],
-    "attack": 6,
-    "health": 4,
-    "baseArmor": 0
+    "attack": 7,
+    "health": 5,
+    "baseArmor": 0,
+    "descriptionEn": "Flying. Each friendly Oath fulfilled adds one healing charge; each Broken Oath permanently reduces ATK by 2 and HP by 1. Final Trigger: Heal your hero for final ATK plus stored charges; draw four and gain 12 Light."
   },
   {
     "id": "dec11-white-056",
     "name": "เด็กส่งจดหมายแห่งสวรรค์",
     "nameEn": "Heavenly Courier",
     "type": "CREATURE",
-    "cost": 2,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 2
+        "WHITE": 3
       },
       "generic": 0
     },
@@ -2085,7 +2129,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "ETB : รับทรัพยากรสีขาว (แสง) 4 หน่วย",
+    "description": "เมื่อลงสนาม รับ “จดหมายจากสวรรค์” 1 ใบขึ้นมือ",
     "keywords": [
       "ETB"
     ],
@@ -2098,15 +2142,15 @@
     },
     "effects": [
       {
-        "type": "GAIN_GRAVEYARD_RESOURCE",
-        "color": "WHITE",
-        "amount": 4
+        "type": "ADD_GENERATED_CARD_TO_HAND",
+        "cardId": "dec13-eden-033"
       }
     ],
     "targetRequirement": "NONE",
     "attack": 1,
-    "health": 3,
-    "baseArmor": 0
+    "health": 2,
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Add one Heaven Letter to your hand."
   },
   {
     "id": "dec11-white-057",
@@ -2156,9 +2200,9 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "-",
+    "description": "ไม่มีความสามารถพิเศษ",
     "keywords": [],
-    "collectible": true,
+    "collectible": false,
     "art": {
       "theme": "holy",
       "emblem": "radiance",
@@ -2169,7 +2213,8 @@
     "targetRequirement": "NONE",
     "attack": 1,
     "health": 1,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "No special ability."
   },
   {
     "id": "dec11-white-059",
@@ -2267,7 +2312,7 @@
   },
   {
     "id": "dec11-white-061",
-    "name": "ผู้รับใช่สวรรค์",
+    "name": "ผู้รับใช้สวรรค์",
     "nameEn": "Servant of Heaven",
     "type": "CREATURE",
     "cost": 2,
@@ -2282,7 +2327,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "ETB : จั่วการ์ดค่าร่ายสีขาว ที่ไม่เกิน 2 หน่วย 1 ใบในมือ (ความสามารถนี้ไม่จั่วการ์ดสองสี)",
+    "description": "เมื่อลงสนาม จั่วการ์ดขาวล้วนที่มีค่าร่ายไม่เกิน 2 จากเด็คเรา 1 ใบ",
     "keywords": [
       "ETB"
     ],
@@ -2302,7 +2347,8 @@
     "targetRequirement": "NONE",
     "attack": 1,
     "health": 2,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "ETB: Draw one mono-White card costing 2 or less from your deck."
   },
   {
     "id": "dec11-white-062",
@@ -2321,7 +2367,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "Final Trigger : เมื่อตายให้สร้างโทเคนผีเสื้อแสง 6 ใบในสุสาน",
+    "description": "เมื่อตาย สร้าง “ผีเสื้อแสง” 4 ใบในสุสานเรา และเรียก “ผีเสื้อแสง” อีก 2 ตัวลงฝั่งเรา",
     "keywords": [
       "FINAL_TRIGGER"
     ],
@@ -2338,12 +2384,18 @@
       {
         "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
         "cardId": "dec11-white-064",
-        "count": 6
+        "count": 4
+      },
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec11-white-064",
+        "count": 2
       }
     ],
     "attack": 0,
     "health": 6,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Final Trigger: Add four Light Butterflies to your graveyard and summon two Light Butterflies."
   },
   {
     "id": "dec11-white-063",
@@ -2362,7 +2414,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "นำผีเสื้อแสงทั้งหมดออกจากเกมส์ ฟื้นฟูพลังชีวิตให้การ์ดทั้งหมดแบบสุ่มฝ่ายเรา ต่อจำนวนผีเสื้อแสงที่นำออกจากเกมด้วยวิธีนี้ตัวละ 2 หน่วย เลือกครีเชอร์เป็นเป้าหมายก่อน หากครีเชอร์ฝ่ายเราพลังชีวิตเต็มให้เล็งฮีโร่เราต่อ",
+    "description": "นำ “ผีเสื้อแสง” ทุกใบในสุสานเราออกจากเกม แต่ละใบสุ่มฟื้น HP 2 หน่วยให้ครีเชอร์ฝ่ายเราที่บาดเจ็บ 1 ตัว หากไม่มี ให้ฟื้นฮีโร่เราแทน",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -2376,7 +2428,8 @@
         "type": "WHITE_BUTTERFLY_HEAL"
       }
     ],
-    "targetRequirement": "NONE"
+    "targetRequirement": "NONE",
+    "descriptionEn": "Exile all Light Butterflies from your graveyard. Per butterfly, heal one random wounded friendly creature for 2; if none, heal your hero."
   },
   {
     "id": "dec11-white-064",
@@ -2393,17 +2446,22 @@
       "generic": 0
     },
     "rarity": "COMMON",
-    "keywords": [],
+    "keywords": [
+      "FLYING"
+    ],
     "effects": [],
     "targetRequirement": "NONE",
     "collectible": false,
-    "description": "โทเคนที่ใช้ในสุสานเท่านั้น",
+    "description": "Token • Flying",
     "art": {
       "theme": "holy",
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
     },
-    "graveyardOnly": true
+    "attack": 1,
+    "health": 1,
+    "baseArmor": 0,
+    "descriptionEn": "Token • Flying"
   }
 ]

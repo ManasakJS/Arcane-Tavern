@@ -9,7 +9,7 @@ const original=useGameStore.getState();
 afterEach(()=>act(()=>useGameStore.setState(original,true)));
 it('offers only legitimate grave cards, supports declining and submits exact instance ID',()=>{
  const s=buildCardScenario(getCardDef('w7-white-010'),71)!;s.players.player.board.fill(null);
- s.players.player.graveyard=[{cardId:'dec11-white-002',instanceId:'chosen'},{cardId:'dec11-white-031',instanceId:'other'},{cardId:'dec11-white-051',instanceId:'too-expensive'},{cardId:'w7-white-001',instanceId:'retired'}];
+ s.players.player.graveyard=[{cardId:'dec11-white-057',instanceId:'chosen'},{cardId:'dec11-white-031',instanceId:'other'},{cardId:'dec11-white-051',instanceId:'too-expensive'},{cardId:'w7-white-001',instanceId:'retired'}];
  s.pendingBoardKeepChoice={outcome:'W7_RETURN',playerId:'player',casterId:'player',sourceInstanceId:'source',casterCardId:'w7-white-010',limit:1,graveCost:4,eligibleInstanceIds:['chosen','other','too-expensive','retired']};
  const resolve=vi.fn();act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
  render(<LocaleProvider><BoardKeepChoiceModal state={s}/></LocaleProvider>);

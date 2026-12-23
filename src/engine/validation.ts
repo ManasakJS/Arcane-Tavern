@@ -225,6 +225,9 @@ function checkCreatureTargetFilter(
     if (filter.requiredRarity && def?.rarity !== filter.requiredRarity) return 'ระดับการ์ดไม่ตรงเงื่อนไข';
   }
   const stats = getEffectiveCreatureStats(state, minion);
+  if(filter.damagedEnemyHeroLastTurn){const h=state.players[minion.ownerId].coreWhiteLastHeroDamage;if(h?.turn!==state.turnNumber-1||!h.ids.includes(minion.instanceId))return "ต้องเป็นครีเชอร์ที่ทำความเสียหายแก่ฮีโร่เราในเทิร์นที่แล้ว";}
+  if(filter.lowestAttackOnSide&&getBoardMinions(state.players[minion.ownerId]).some(m=>!m.diveState&&m.health>0&&getEffectiveCreatureStats(state,m).attack<stats.attack))return "ต้องเลือกครีเชอร์ ATK ต่ำสุด";
+  if(filter.atMostOpposingHighestAttack&&!getBoardMinions(state.players[getOpponentId(minion.ownerId)]).some(m=>!m.diveState&&m.health>0&&getEffectiveCreatureStats(state,m).attack>=stats.attack))return "ATK เกินครีเชอร์ที่สูงที่สุดของเรา";
   if (filter.maxCurrentHp !== undefined && stats.health > filter.maxCurrentHp) {
     return `เป้าหมายต้องมี HP ปัจจุบันไม่เกิน ${filter.maxCurrentHp}`;
   }
@@ -328,6 +331,7 @@ export function getTargetRejectionReason(
   }
   if(cardDef?.id==='w7-white-037'&&!['w7-white-033','w7-white-035','w7-white-038','w7-white-040'].includes(minion.cardId))return 'Choose a creature with Chime';
   if(cardDef?.id==='w7-white-029'&&(minion.w7Sin??0)<2)return 'Requires at least two Sin';
+  if(cardDef?.id==='core-white-v2-126'&&minion.coreWhiteOath)return 'ครีเชอร์กำลังรักษาคำปฏิญาณอยู่';
   if ((cardDef?.id==='w7-white-016' ||cardDef?.id==='w7-white-019') && minion.w7Oath) return 'ครีเชอร์กำลังรักษาคำปฏิญาณอยู่';
   if (cardDef?.id === 'w7-white-001' && state.players[playerId].hero.hp < state.players[playerId].hero.maxHp)
     return 'ฟื้นฟูฮีโร่ก่อนเมื่อพลังชีวิตยังไม่เต็ม';

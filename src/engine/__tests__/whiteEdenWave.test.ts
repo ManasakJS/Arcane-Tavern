@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {getAllCards, getCardDef} from '../cardRegistry';
-import {createCardPractice} from '../cardPractice';
+import {createCardPractice,buildCardScenario} from '../cardPractice';
 import {dispatchAction} from '../reducer';
 import {canPlayCard,getMultiCreatureSelections,getValidTargetsForCard} from '../validation';
 import {getEffectiveCreatureStats} from '../positioning';
@@ -59,14 +59,16 @@ describe('White Eden card catalog and confirmed mechanics',()=>{
     expect(s.players.ai.deck.map(c=>c.cardId)).toEqual(Array(2).fill(ID(37)));
     expect(new Set(Object.values(s.players).flatMap(p=>p.deck.map(c=>c.instanceId))).size).toBe(6);
   });
-  it('delivers letters on true ETB and Final Trigger only',()=>{
-    const s=setup();const p=s.players.player;p.board.fill(null);p.hand=[];
+  it('shuffles two letters and draws once on true ETB and Final Trigger only',()=>{
+    const s=setup();const p=s.players.player;p.board.fill(null);p.hand=[];p.deck=[];
     const m=placeMinionInSlot(s,'player',getCardDef(ID(40)),'mail',0);
     expect(p.hand).toHaveLength(0);m.health=0;
     resolveDeaths(s,[]);
     expect(p.hand.map(c=>c.cardId)).toEqual([ID(37)]);
+    expect(p.deck.map(c=>c.cardId)).toEqual([ID(37)]);
     resolve(s,ID(39));
     expect(p.hand.map(c=>c.cardId)).toEqual([ID(37),ID(37)]);
+    expect(p.deck.map(c=>c.cardId)).toEqual([ID(37),ID(37)]);
   });
   it('counts only Flying Tofu in its owner’s graveyard for a dog and caps the printed scale',()=>{
     const s=setup();const p=s.players.player;p.board.fill(null);
@@ -224,7 +226,7 @@ describe('White Eden real action paths',()=>{
 
 const allNew=getAllCards().filter(c=>c.id.startsWith('dec13-eden-'));
 it.each(allNew.map(c=>[c.id,c] as const))('%s accepts its actual pip, target and action type',(_id,c)=>{
-  const s=createCardPractice(c.id,751)!;
+  const s=buildCardScenario(c,751);
   const p=s.players.player,ownHand=p.hand[0]!;
   if(c.cost>0){
     p.manaPool.WHITE=p.maxManaPool.WHITE=c.cost-1;

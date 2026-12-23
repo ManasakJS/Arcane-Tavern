@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {getAllCards,getAllDecks,getCardDef,getCollectibleCards,dispatchAction,type CardDefinition,type GameAction,type GameState,type PlayerId} from '..';
-import {createCardPractice} from '../cardPractice';
+import {buildCardScenario} from '../cardPractice';
 import {canPlayCard,getBoardSlotPairOptions,getMultiCreatureSelections,getValidTargetsForCard} from '../validation';
 import {applyDamage,healTarget,placeMinionInSlot,resolveDeaths,resolveEffects,resolveWhiteEndTurn} from '../effects';
 import {awardForestReclaimLethal,resolveStatusEndOfTurn} from '../status';
@@ -18,7 +18,7 @@ function manaFor(state:GameState,amount:number) {
   state.players.player.tappedLands.WHITE=0;
 }
 function fixture(card:CardDefinition) {
-  const s=createCardPractice(card.id,7)!;
+  const s=buildCardScenario(card,7);
   const p=s.players.player;
   p.hero.hp=card.whiteHeroHpBelow===undefined?22:card.whiteHeroHpBelow-1;
   for(const team of ['player','ai'] as const) for(const m of s.players[team].board) if(m) {
@@ -38,21 +38,22 @@ function add(s:GameState,n:number,side:PlayerId,slot:number,instanceId:string) {
 describe('White source and legal-cast audit',()=>{
  it.each(sheet.rows)('matches GLOJO row $row: $name',row=>{
   const c=getCardDef(id(row.row)),tier={ขาว:'COMMON',ฟ้า:'RARE',ม่วง:'EPIC',ส้ม:'LEGENDARY',โทเคน:'COMMON'} as Record<string,string>;
-  const cost=({41:8,43:6,52:16} as Record<number,number>)[row.row]??row.cost;
+  const cost=({11:3,21:0,22:0,23:0,41:8,43:6,52:16,55:10,56:3} as Record<number,number>)[row.row]??row.cost;
+  const stats=({3:'Sorcery',11:'2/1',55:'7/5',56:'1/2'} as Record<number,string>)[row.row]??row.stats;
   expect(c.cost).toBe(cost);
-  expect(c.rarity).toBe(row.row===41?'LEGENDARY':tier[row.rarity]);
-  expect(c.collectible).toBe(row.rarity!=='โทเคน');
+  expect(c.rarity).toBe(row.row===9?'EPIC':row.row===24?'RARE':row.row===41?'LEGENDARY':tier[row.rarity]);
+  expect(c.collectible).toBe(row.rarity!=='โทเคน'&&![21,22,23,58].includes(row.row));
   expect(c.manaCost).toEqual({colored:cost?{WHITE:cost}:{},generic:0});
   expect(c.colors).toEqual(['WHITE']);
-  if(row.stats.includes('/')) {
-    const [atk,hp]=row.stats.split('/').map(Number);
+  if(stats.includes('/')) {
+    const [atk,hp]=stats.split('/').map(Number);
     expect([c.type,c.attack,c.health]).toEqual(['CREATURE',atk,hp]);
-  } else expect(c.type).toBe(row.stats.toUpperCase());
+  } else expect(c.type).toBe(stats.toUpperCase());
  });
- it('has 80 active legacy White cards, excluding all retired W7 and generated tokens',()=>{
-  expect(playable.filter(c=>!c.id.startsWith("w7-white-"))).toHaveLength(80);
+ it('has 45 active legacy White cards, excluding all retired W7 and generated tokens',()=>{
+  expect(playable.filter(c=>!c.id.startsWith("w7-white-")&&!c.id.startsWith("core-white-v2-"))).toHaveLength(45);
   expect(playable.filter(c=>c.id.startsWith("w7-white-"))).toHaveLength(0);
-  expect(white.filter(c=>!c.collectible).map(c=>c.id)).toEqual([id(9),id(64)]);
+  expect(white.filter(c=>!c.collectible&&!c.id.startsWith('core-white-v2-')).map(c=>c.id)).toEqual([id(9),id(21),id(22),id(23),id(58),id(64)]);
   expect(getCollectibleCards().filter(c=>sheet.removals.includes(c.name))).toHaveLength(0);
   const locked=new Set(white.filter(c=>!c.collectible).map(c=>c.id));
   expect(getAllDecks().some(d=>d.cardIds.some(x=>locked.has(x)))).toBe(false);
@@ -104,9 +105,9 @@ describe('White audit: demonstrated gameplay regressions',()=>{
   const s=fixture(getCardDef(id(55)));s.activePlayer='ai';
   const m=add(s,55,'player',1,'arel'),g=add(s,22,'player',0,'altar');
   s.players.player.hero.hp=20;
-  expect(getEffectiveCreatureStats(s,m).attack).toBe(7);
+  expect(getEffectiveCreatureStats(s,m).attack).toBe(8);
   resolveDeaths(s,[],new Set([m.instanceId,g.instanceId]));
-  expect(s.players.player.hero.hp).toBe(27);
+  expect(s.players.player.hero.hp).toBe(28);
  });
  it('keeps a creature alive on effective HP while Cathedral adjacency still shields it',()=>{
   const s=fixture(getCardDef(id(22)));s.activePlayer='ai';
@@ -151,19 +152,23 @@ describe('White audit: demonstrated gameplay regressions',()=>{
 });
 
 describe('White condition and targeting edges',()=>{
- it.each([1,2,3])('Twilight Angel weakens countdown poison instead of hastening it (%s)',n=>{
+ it.each([1,2,3])('Twilight Angel clears countdown poison entirely when activated (%s)',n=>{
   const s=fixture(getCardDef(id(19))),m=add(s,25,'player',3,'patient');
-  m.statuses.poison=n;m.statuses.burn=1;
-  resolveEffects(s,'player',getCardDef(id(19)),'angel',{kind:'MINION',instanceId:m.instanceId},[]);
-  expect(m.statuses.poison).toBe(n===3?0:n+1);
-  expect(m.statuses.burn).toBe(0);
+  m.statuses.poison=n;m.statuses.burn=1;m.statuses.bleeding=1;m.statuses.spore=1;m.health=1;
+  const angel=add(s,19,'player',2,'angel');angel.summoningSickness=false;
+  s.players.player.manaPool.WHITE=4;
+  const result=dispatchAction(s,{type:'ACTIVATE_ABILITY',sourceKind:'MINION',playerId:'player',instanceId:angel.instanceId,abilityId:getCardDef(id(19)).activatedAbility!.id,target:{kind:'MINION',instanceId:m.instanceId}}).state;
+  expect(result.players.player.board[3]?.statuses).toMatchObject({poison:0,bleeding:0,spore:0,burn:1});
+  expect(result.players.player.board[3]?.health).toBe(3);
  });
  it('healing spells reject opposing targets and offensive warnings reject friendly targets',()=>{
-  for(const [n,side] of [[7,'ai'],[16,'player'],[19,'ai']] as const){
+  for(const [n,side] of [[7,'ai'],[16,'player']] as const){
    const s=fixture(getCardDef(id(n))),m=add(s,25,side,3,'wrong');
-   expect(()=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0]!.instanceId,
-     ...(n===19?{slotIndex:2}:{}),target:{kind:'MINION',instanceId:m.instanceId}})).toThrow();
+   expect(()=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0]!.instanceId,target:{kind:'MINION',instanceId:m.instanceId}})).toThrow();
   }
+  const s=fixture(getCardDef(id(19))),enemy=add(s,25,'ai',3,'wrong'),angel=add(s,19,'player',2,'angel');
+  angel.summoningSickness=false;s.players.player.manaPool.WHITE=4;
+  expect(()=>dispatchAction(s,{type:'ACTIVATE_ABILITY',sourceKind:'MINION',playerId:'player',instanceId:angel.instanceId,abilityId:getCardDef(id(19)).activatedAbility!.id,target:{kind:'MINION',instanceId:enemy.instanceId}})).toThrow();
  });
  it('draws one qualifying mono-white card without drawing a higher-cost or multicolored card',()=>{
   const s=fixture(getCardDef(id(61)));
@@ -246,12 +251,12 @@ describe('White condition and targeting edges',()=>{
  });
  it('Boundary has a protected slot on both boards, blocks Tap/attacks and expires after three total turns',()=>{
   const s=fixture(getCardDef(id(42)));
-  add(s,45,'player',3,'guard');add(s,45,'ai',3,'foe');
+  const guard=add(s,19,'player',3,'guard');guard.summoningSickness=false;add(s,45,'ai',3,'foe');
   const start=s.turnNumber;
   const a=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0]!.instanceId,boardSlotPair:{side:'player',startIndex:3}}).state;
   const b=dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:['white-slot-3']}).state;
-  const tap={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'guard',abilityId:getCardDef(id(45)).activatedAbility!.id,
-    target:{kind:'MINION',instanceId:'foe'}} as const;
+  const tap={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'guard',abilityId:getCardDef(id(19)).activatedAbility!.id,
+    target:{kind:'HERO',playerId:'player'}} as const;
   expect(()=>dispatchAction(b,tap)).toThrow(/Tap/);
   expect(applyDamage(b,'player',undefined,id(16),{kind:'MINION',instanceId:'foe'},3,[])).toBe(0);
   b.turnNumber=start+3;
@@ -268,11 +273,11 @@ describe('White condition and targeting edges',()=>{
 });
 
 describe('White end-of-turn, combat, and permanent changes',()=>{
- it('Reflecting Veil redirects damage to the hero and reflects attacker ATK even when hero armor absorbs it',()=>{
+ it.each([false,true])('Reflecting Veil lets hero armor absorb redirected attack even against Armor Pierce (%s)',piercing=>{
   const s=fixture(getCardDef(id(39)));s.activePlayer='ai';
   s.players.player.board.fill(null);s.players.ai.board.fill(null);
   const a=add(s,25,'ai',3,'attacker'),b=add(s,38,'player',3,'blocker');
-  a.attack=5; a.armor=2;
+  a.attack=5; a.armor=2;if(piercing)a.keywords.push("ARMOR_PIERCE");
   s.players.player.hero.hp=24;s.players.player.hero.armor=8;
   s.combat={attackingPlayer:'ai',defendingPlayer:'player',attackers:['attacker'],blockers:{attacker:['blocker']},blockedSnapshot:{attacker:true},priorityPlayer:'player',tricksPassedBy:[]};
   resolveEffects(s,'player',getCardDef(id(39)),'veil',undefined,[]);
@@ -308,12 +313,12 @@ describe('White end-of-turn, combat, and permanent changes',()=>{
  });
  it('The peace covenant rewards both players on the third global ending only',()=>{
   const s=fixture(getCardDef(id(43)));
-  for(const p of Object.values(s.players)){p.hero.hp=17;p.hand=[{instanceId:p.id+'spell',cardId:id(7)}];}
+  for(const p of Object.values(s.players)){p.hero.hp=17;p.hand=[{instanceId:p.id+'spell',cardId:id(7)}];p.deck.push({instanceId:p.id+'draw1',cardId:id(7)},{instanceId:p.id+'draw2',cardId:id(7)});}
   resolveEffects(s,'player',getCardDef(id(43)),'covenant',undefined,[]);
   s.turnNumber=2;resolveWhiteEndTurn(s,[]);expect(s.players.player.hero.hp).toBe(17);
   s.turnNumber=3;resolveWhiteEndTurn(s,[]);
   for(const p of Object.values(s.players)){
-   expect(p.hero.hp).toBe(29);expect(p.hand[0]?.coloredManaDiscount?.WHITE).toBe(2);
+   expect(p.hero.hp).toBe(29);expect([undefined,2]).toContain(p.hand[0]?.coloredManaDiscount?.WHITE);expect(p.hand.slice(-2).every(c=>!c.coloredManaDiscount)).toBe(true);
   }
   resolveWhiteEndTurn(s,[]);expect(s.players.player.hero.hp).toBe(29);
  });

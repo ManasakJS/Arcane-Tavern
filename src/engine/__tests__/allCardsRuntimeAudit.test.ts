@@ -289,6 +289,8 @@ function buildRichAuditState(card: CardDefinition): GameState {
     p.board[0]=null;placeMinionInSlot(s,'player',getCardDef('w7-white-035'),'audit-chime',0);
   }
   if(card.id==='w7-white-030')for(const m of getBoardMinions(ai))m.w7Sin=3;
+  if(card.id==='core-white-v2-127')ai.coreWhiteLastHeroDamage={turn:s.turnNumber-1,ids:getBoardMinions(ai).map(m=>m.instanceId)};
+  if(card.id==='core-white-v2-128')ai.coreWhiteLastAttackers={turn:s.turnNumber-1,ids:getBoardMinions(ai).map(m=>m.instanceId)};
   prepareManorV2Practice(s,card);
   return s;
 }

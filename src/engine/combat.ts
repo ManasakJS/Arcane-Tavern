@@ -1,5 +1,5 @@
 import {gbrRedCombatAllowed} from './redGbr';
-import { gainNaturalW7Faith,declareW7Attack } from './effects';
+import { gainNaturalW7Faith,declareW7Attack,declareCoreWhiteAttack,declareCoreWhiteBlock,settleCoreWhiteAttackSentence } from './effects';
 import {FLYING_FISH} from './batchSeventeen';
 import {surfaceDive} from './salvage';
 import {freezeFromStingray} from './salvage';
@@ -276,10 +276,6 @@ function resolveStrikeStep(
           });
           const reflect=(draft.players[defendingPlayer].whiteReflectionThroughTurn??-1)===draft.turnNumber;
           const recipient:TargetRef=reflect?{kind:'HERO',playerId:defendingPlayer}:blkTarget;
-          if(reflect && !draft.combat!.whiteReflectedIds?.includes(att.instanceId)) {
-            (draft.combat!.whiteReflectedIds??=[]).push(att.instanceId);
-            applyDamage(draft,defendingPlayer,blk.instanceId,'dec11-white-039',{kind:'MINION',instanceId:att.instanceId},power,events,{nonCard:true});
-          }
           const dealt = applyDamage(
             draft,
             attackingPlayer,
@@ -288,8 +284,12 @@ function resolveStrikeStep(
             recipient,
             assigned,
             events,
-            { piercing: pierces, combatAttack:true },
+            { piercing: reflect?false:pierces, combatAttack:true },
           );
+          if(reflect && !draft.combat!.whiteReflectedIds?.includes(att.instanceId)) {
+            (draft.combat!.whiteReflectedIds??=[]).push(att.instanceId);
+            applyDamage(draft,defendingPlayer,blk.instanceId,'dec11-white-039',{kind:'MINION',instanceId:att.instanceId},power,events,{nonCard:true});
+          }
           recordHealing(att,dealt);
           if (dealt > 0) {
             attackerDealtAnyHpDamage = true;
@@ -427,6 +427,7 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
   if (!draft.combat || draft.phase === 'GAME_OVER') return;
 
   const fromStep = draft.turnStep;
+  const spiritBlockers=new Set(Object.values(draft.combat.blockers).flat().filter(id=>findMinionOnBoard(draft,id)?.minion.coreWhiteSpiritOriginalId));
   const dealtIds = new Set<string>();
 
   if (hasAnyFirstStrikeInCombat(draft)) {
@@ -438,8 +439,9 @@ export function resolveCombatDamage(draft: GameState, events: GameEvent[]): void
   }
 
   if (draft.phase === 'PLAYING') {
+    if(draft.combat)settleCoreWhiteAttackSentence(draft,draft.combat.attackingPlayer,events);
     emberEndCombat(draft,events);
-    resolveDeaths(draft,events);
+    resolveDeaths(draft,events,spiritBlockers);
     checkHeroDeath(draft,events);
   }
   if (draft.phase === 'PLAYING') {
@@ -637,7 +639,12 @@ export function handleConfirmAttackers(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
 
-  for(let i=attackerIds.length-1;i>=0;i--){const m=findMinionOnBoard(draft,attackerIds[i]!)?.minion;if(m&&!gbrRedCombatAllowed(draft,m,events))attackerIds.splice(i,1);}
+  draft.players[action.playerId].coreWhiteLastAttackers={turn:draft.turnNumber,ids:[...attackerIds]};
+  if(declareCoreWhiteAttack(draft,action.playerId,attackerIds,events)){
+    resolveDeaths(draft,events);checkHeroDeath(draft,events);
+    if(draft.phase==='GAME_OVER')return {state:draft,events};
+  }
+  for(let i=attackerIds.length-1;i>=0;i--){const m=findMinionOnBoard(draft,attackerIds[i]!)?.minion;if(!m||!gbrRedCombatAllowed(draft,m,events))attackerIds.splice(i,1);}
   const foe=draft.players[action.playerId==='player'?'ai':'player'];
   for(const m of getBoardMinions(draft.players[action.playerId]))if(m.cardId==='dec13-ember-005'){
     m.emberWolfAttack=attackerIds.includes(m.instanceId)&&foe.hero.statuses.burn>0;
@@ -717,6 +724,7 @@ export function handleConfirmAttackers(
   );
 
   if (survivingAttackers.length === 0) {
+    settleCoreWhiteAttackSentence(draft,action.playerId,events);
     draft.combat = null;
     draft.turnStep = 'MAIN_2';
     draft.clock.turnRemainingMs = TURN_GUIDELINE_MS;
@@ -881,6 +889,11 @@ export function handleConfirmBlockers(
     combat.blockers = normalized;
   }
 
+  if(declareCoreWhiteBlock(draft,defendingPlayer,Object.values(combat.blockers).flat(),events)){
+    resolveDeaths(draft,events);checkHeroDeath(draft,events);
+    if(draft.phase==='GAME_OVER')return {state:draft,events};
+    for(const [id,ids] of Object.entries(combat.blockers))combat.blockers[id]=ids.filter(i=>!!findMinionOnBoard(draft,i));
+  }
   const rejected=new Set<string>(),seenConfirmed=new Set<string>();
   for(const ids of Object.values(combat.blockers))for(const id of ids)if(!seenConfirmed.has(id)){seenConfirmed.add(id);const m=findMinionOnBoard(draft,id)?.minion;if(m&&!gbrRedCombatAllowed(draft,m,events))rejected.add(id);}
   for(const [id,ids] of Object.entries(combat.blockers))combat.blockers[id]=ids.filter(i=>!rejected.has(i));

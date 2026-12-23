@@ -1,3 +1,4 @@
+import {findCardDef} from '@/engine/cardRegistry';
 import type { CardDefinition, CardInstance, CombatWear, FieldInstance, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
 import { blackNecropolisCost } from '@/engine/batchNineteen';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
@@ -28,6 +29,12 @@ const item = (id: string, label: string, tone: Tone, help?: [string, string]): S
 export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance): StatusItem[] {
   const result: StatusItem[] = [];
   if ((m.w7Sin ?? 0) > 0) result.push(item('sin', `Sin ${m.w7Sin}/3`, 'rose'));
+  if(m.coreWhiteZeroThroughTurn!==undefined)result.push(item('core-white-zero-atk','Judgment · ATK 0','amber'));
+  if(m.coreWhiteSpiritOriginalId)result.push(item('spirit-form','Spirit · '+(findCardDef(m.coreWhiteSpiritOriginalId)?.name??m.coreWhiteSpiritOriginalId),'sky',['ปิดความสามารถเดิม ตายหลังบล็อกครั้งแรก','Original abilities disabled; dies after first block']));
+  if(m.coreWhiteNoAttackThroughTurn!==undefined)result.push(item('core-no-attack','Sin · No attack','rose'));
+  if(m.coreWhitePriestDueTurn!==undefined)result.push(item('priest-trial','Trial · turn #'+m.coreWhitePriestDueTurn,'amber'));
+  if(m.coreWhiteOath)result.push(item('core-oath',`Oath ${m.coreWhiteOath.remaining}/3`,'amber',['ห้ามตัวนี้โจมตี นับเทิร์นเราที่เหลือ','This creature must not attack; remaining owner turns']));
+  if(m.coreWhiteOathHealing)result.push(item('core-oath-healing',`Oath Heal +${m.coreWhiteOathHealing}`,'amber'));
   if (m.w7Oath) {
     const oath = m.w7Oath;
     const condition = {

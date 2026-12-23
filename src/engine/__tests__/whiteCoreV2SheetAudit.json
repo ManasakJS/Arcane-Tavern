@@ -1,0 +1,956 @@
+[
+  {
+    "row": "W12",
+    "id": "dec11-white-056",
+    "mana": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "1/2"
+  },
+  {
+    "row": "W13",
+    "id": "dec11-white-011",
+    "mana": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "2/1"
+  },
+  {
+    "row": "W14",
+    "id": "dec13-eden-044",
+    "mana": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "2/1"
+  },
+  {
+    "row": "W15",
+    "id": "dec11-white-025",
+    "mana": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "2/5"
+  },
+  {
+    "row": "W16",
+    "id": "dec13-eden-041",
+    "mana": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "3/2"
+  },
+  {
+    "row": "W17",
+    "id": "dec11-white-033",
+    "mana": 3,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "3/4"
+  },
+  {
+    "row": "W18",
+    "id": "core-white-v2-018",
+    "mana": 5,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "3/3"
+  },
+  {
+    "row": "W19",
+    "id": "dec11-white-032",
+    "mana": 5,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "4/5"
+  },
+  {
+    "row": "W20",
+    "id": "dec13-eden-043",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": "3/5"
+  },
+  {
+    "row": "W27",
+    "id": "dec11-white-003",
+    "mana": 1,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W28",
+    "id": "core-white-v2-028",
+    "mana": 1,
+    "type": "INSTANT",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W29",
+    "id": "core-white-v2-029",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W30",
+    "id": "core-white-v2-030",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W31",
+    "id": "core-white-v2-031",
+    "mana": 5,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W32",
+    "id": "core-white-v2-032",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W33",
+    "id": "core-white-v2-033",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W34",
+    "id": "core-white-v2-034",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W35",
+    "id": "core-white-v2-035",
+    "mana": 1,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W36",
+    "id": "core-white-v2-036",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W37",
+    "id": "core-white-v2-037",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W38",
+    "id": "core-white-v2-038",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W39",
+    "id": "core-white-v2-039",
+    "mana": 0,
+    "type": "INSTANT",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W40",
+    "id": "core-white-v2-040",
+    "mana": 0,
+    "type": "INSTANT",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W41",
+    "id": "dec13-eden-032",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W42",
+    "id": "core-white-v2-042",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W43",
+    "id": "core-white-v2-043",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W44",
+    "id": "core-white-v2-044",
+    "mana": 7,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W45",
+    "id": "core-white-v2-045",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W46",
+    "id": "core-white-v2-046",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W47",
+    "id": "core-white-v2-047",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W48",
+    "id": "core-white-v2-048",
+    "mana": 1,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "stats": null
+  },
+  {
+    "row": "W49",
+    "id": "core-white-v2-049",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "stats": null
+  },
+  {
+    "row": "W50",
+    "id": "core-white-v2-050",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "stats": null
+  },
+  {
+    "row": "W51",
+    "id": "core-white-v2-051",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "collectible": false,
+    "stats": null
+  },
+  {
+    "row": "W52",
+    "id": "dec11-white-058",
+    "mana": 0,
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "collectible": false,
+    "stats": "1/1"
+  },
+  {
+    "row": "W59",
+    "id": "dec11-white-012",
+    "mana": 2,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "0/3"
+  },
+  {
+    "row": "W60",
+    "id": "dec11-white-061",
+    "mana": 2,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "1/2"
+  },
+  {
+    "row": "W61",
+    "id": "dec11-white-040",
+    "mana": 4,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "3/4"
+  },
+  {
+    "row": "W62",
+    "id": "dec11-white-019",
+    "mana": 4,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "2/3"
+  },
+  {
+    "row": "W63",
+    "id": "dec13-eden-035",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "3/2"
+  },
+  {
+    "row": "W64",
+    "id": "dec13-eden-036",
+    "mana": 7,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "4/3"
+  },
+  {
+    "row": "W65",
+    "id": "dec11-white-031",
+    "mana": 4,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "4/4"
+  },
+  {
+    "row": "W66",
+    "id": "dec11-white-038",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "0/8"
+  },
+  {
+    "row": "W67",
+    "id": "dec13-eden-042",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "5/2"
+  },
+  {
+    "row": "W68",
+    "id": "dec11-white-047",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "3/3"
+  },
+  {
+    "row": "W69",
+    "id": "dec11-white-036",
+    "mana": 7,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "5/6"
+  },
+  {
+    "row": "W70",
+    "id": "core-white-v2-070",
+    "mana": 8,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": "6/7"
+  },
+  {
+    "row": "W78",
+    "id": "dec11-white-017",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W79",
+    "id": "core-white-v2-079",
+    "mana": 2,
+    "type": "INSTANT",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W80",
+    "id": "core-white-v2-080",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W81",
+    "id": "core-white-v2-081",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W82",
+    "id": "core-white-v2-082",
+    "mana": 5,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W83",
+    "id": "core-white-v2-083",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W84",
+    "id": "dec13-eden-038",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W85",
+    "id": "glo-dr-05",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W86",
+    "id": "core-white-v2-086",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W87",
+    "id": "dec11-white-010",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W88",
+    "id": "dec11-white-007",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W89",
+    "id": "dec11-white-029",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W90",
+    "id": "core-white-v2-090",
+    "mana": 5,
+    "type": "FIELD",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W91",
+    "id": "core-white-v2-091",
+    "mana": 5,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W92",
+    "id": "dec11-white-024",
+    "mana": 15,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W93",
+    "id": "core-white-v2-093",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W94",
+    "id": "dec11-white-027",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W95",
+    "id": "core-white-v2-095",
+    "mana": 5,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W96",
+    "id": "core-white-v2-096",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W97",
+    "id": "core-white-v2-097",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W98",
+    "id": "core-white-v2-098",
+    "mana": 0,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": false,
+    "stats": "0/6"
+  },
+  {
+    "row": "W99",
+    "id": "dec11-white-021",
+    "mana": 0,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": false,
+    "stats": "4/5"
+  },
+  {
+    "row": "W100",
+    "id": "dec11-white-023",
+    "mana": 0,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": false,
+    "stats": "4/5"
+  },
+  {
+    "row": "W101",
+    "id": "dec11-white-022",
+    "mana": 0,
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "collectible": false,
+    "stats": "4/5"
+  },
+  {
+    "row": "W109",
+    "id": "dec11-white-013",
+    "mana": 4,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "2/3"
+  },
+  {
+    "row": "W110",
+    "id": "dec11-white-050",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "2/4"
+  },
+  {
+    "row": "W111",
+    "id": "dec11-white-062",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "0/6"
+  },
+  {
+    "row": "W112",
+    "id": "dec11-white-048",
+    "mana": 7,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "2/5"
+  },
+  {
+    "row": "W113",
+    "id": "dec11-white-035",
+    "mana": 8,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "6/7"
+  },
+  {
+    "row": "W114",
+    "id": "dec11-white-045",
+    "mana": 10,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "3/6"
+  },
+  {
+    "row": "W115",
+    "id": "core-white-v2-115",
+    "mana": 10,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "4/6"
+  },
+  {
+    "row": "W116",
+    "id": "core-white-v2-116",
+    "mana": 5,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "2/3"
+  },
+  {
+    "row": "W117",
+    "id": "core-white-v2-117",
+    "mana": 8,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "3/5"
+  },
+  {
+    "row": "W118",
+    "id": "core-white-v2-118",
+    "mana": 6,
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": "3/4"
+  },
+  {
+    "row": "W125",
+    "id": "dec11-white-020",
+    "mana": 3,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W126",
+    "id": "core-white-v2-126",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W127",
+    "id": "core-white-v2-127",
+    "mana": 5,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W128",
+    "id": "core-white-v2-128",
+    "mana": 7,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W129",
+    "id": "core-white-v2-129",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W130",
+    "id": "dec11-white-063",
+    "mana": 6,
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W131",
+    "id": "dec11-white-008",
+    "mana": 8,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W132",
+    "id": "dec11-white-043",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W133",
+    "id": "dec11-white-028",
+    "mana": 5,
+    "type": "FIELD",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W134",
+    "id": "core-white-v2-134",
+    "mana": 8,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W135",
+    "id": "dec11-white-039",
+    "mana": 8,
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W136",
+    "id": "dec11-white-034",
+    "mana": 4,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W137",
+    "id": "core-white-v2-137",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W138",
+    "id": "core-white-v2-138",
+    "mana": 6,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W139",
+    "id": "dec11-white-009",
+    "mana": 2,
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "collectible": false,
+    "stats": null
+  },
+  {
+    "row": "W146",
+    "id": "core-white-v2-146",
+    "mana": 12,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "6/6"
+  },
+  {
+    "row": "W147",
+    "id": "dec11-white-055",
+    "mana": 10,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "7/5"
+  },
+  {
+    "row": "W148",
+    "id": "dec11-white-044",
+    "mana": 12,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "0/16"
+  },
+  {
+    "row": "W149",
+    "id": "dec11-white-051",
+    "mana": 12,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "6/6"
+  },
+  {
+    "row": "W150",
+    "id": "dec13-eden-031",
+    "mana": 24,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "12/12"
+  },
+  {
+    "row": "W151",
+    "id": "dec11-white-053",
+    "mana": 24,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "12/12"
+  },
+  {
+    "row": "W152",
+    "id": "core-white-v2-152",
+    "mana": 18,
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": "10/8"
+  },
+  {
+    "row": "W157",
+    "id": "core-white-v2-157",
+    "mana": 18,
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W158",
+    "id": "dec11-white-052",
+    "mana": 16,
+    "type": "SORCERY",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": null
+  },
+  {
+    "row": "W159",
+    "id": "dec13-eden-039",
+    "mana": 12,
+    "type": "FIELD",
+    "rarity": "LEGENDARY",
+    "collectible": true,
+    "stats": null
+  }
+]

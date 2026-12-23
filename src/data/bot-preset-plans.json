@@ -18,10 +18,10 @@
       "heal"
     ],
     "keyCards": [
-      "celestial_sanctuary_field",
+      "core-white-v2-090",
       "glo-dr-05"
     ],
-    "roster": "bc394cf8"
+    "roster": "bc9c79b9"
   },
   "blue_deck": {
     "styles": [
@@ -93,12 +93,12 @@
       "wide"
     ],
     "keyCards": [
-      "ex-white-015",
+      "dec11-white-040",
       "glo-yel-021",
       "glo-yel-027",
       "glo-ctl-yel-01"
     ],
-    "roster": "7258437e"
+    "roster": "5d178eaf"
   },
   "pair_yellow_blue": {
     "styles": [
@@ -172,7 +172,7 @@
       "dec11-blue-015",
       "ccr-blue-098"
     ],
-    "roster": "912af9a1"
+    "roster": "9cab0fd6"
   },
   "pair_white_black": {
     "styles": [
@@ -181,11 +181,11 @@
     ],
     "keyCards": [
       "dec12-black-022",
-      "dec11-white-018",
+      "core-white-v2-080",
       "dec12-black-010",
-      "ex-multi-026"
+      "core-white-v2-127"
     ],
-    "roster": "8aa1b99e"
+    "roster": "72bbbaca"
   },
   "pair_white_red": {
     "styles": [
@@ -199,7 +199,7 @@
       "gbr-v2-red-054",
       "gbr-v2-red-034"
     ],
-    "roster": "eaee2034"
+    "roster": "4f01ffdc"
   },
   "gw_sunfang": {
     "styles": [
@@ -209,10 +209,10 @@
     "keyCards": [
       "glo-grn-028",
       "timber_wolf_alpha",
-      "dec11-white-018",
+      "core-white-v2-080",
       "glo-grn-029"
     ],
-    "roster": "e9c73eb1"
+    "roster": "dcdff9b4"
   },
   "pair_white_gray": {
     "styles": [
@@ -222,10 +222,10 @@
     "keyCards": [
       "time_investment",
       "dec12-gray-008",
-      "ex-white-015",
+      "dec11-white-040",
       "ex-gray-027"
     ],
-    "roster": "6a9c7d64"
+    "roster": "9d38ffa7"
   },
   "ub_abyss": {
     "styles": [
@@ -367,10 +367,10 @@
     ],
     "keyCards": [
       "ex-neutral-025",
-      "radiant_aegis_x",
-      "blessing_of_vitality"
+      "core-white-v2-079",
+      "glo-dr-05"
     ],
-    "roster": "e3658a51"
+    "roster": "fe992976"
   },
   "variant_red_kiln_siege": {
     "styles": [
@@ -422,12 +422,12 @@
     ],
     "keyCards": [
       "ccr-black-018",
-      "ex-multi-026",
+      "core-white-v2-080",
       "dec11-white-007",
       "dec12-black-017",
       "dec12-black-038"
     ],
-    "roster": "bcd1756e"
+    "roster": "d0f80915"
   },
   "variant_blue_codex": {
     "styles": [
@@ -545,11 +545,11 @@
     ],
     "keyCards": [
       "dec11-white-019",
-      "dec11-white-006",
-      "dec11-white-030",
-      "dec11-white-028"
+      "core-white-v2-039",
+      "dec11-white-028",
+      "dec11-white-012"
     ],
-    "roster": "0c47e708"
+    "roster": "88e0e717"
   },
   "variant_black_pestilence": {
     "styles": [
@@ -603,7 +603,7 @@
       "dec11-white-025",
       "glo-grn-029"
     ],
-    "roster": "e33f926a"
+    "roster": "b8b7991f"
   },
   "variant_yellow_white_walls": {
     "styles": [
@@ -612,11 +612,11 @@
     ],
     "keyCards": [
       "glo-ctl-yel-05",
-      "ex-white-006",
+      "dec11-white-033",
       "dec11-white-039",
       "glo-ctl-yel-01"
     ],
-    "roster": "5c1c41ba"
+    "roster": "3a3a208e"
   },
   "variant_blue_gray_snowball": {
     "styles": [
@@ -639,10 +639,10 @@
     "keyCards": [
       "glo-dr-05",
       "dec11-white-013",
-      "ex-white-023",
+      "core-white-v2-117",
       "dec11-white-060"
     ],
-    "roster": "aa13f2f1"
+    "roster": "3af61ad6"
   },
   "variant_white_glass_dome": {
     "styles": [
@@ -650,12 +650,12 @@
       "guard"
     ],
     "keyCards": [
-      "celestial_sanctuary_field",
-      "blessing_of_vitality",
-      "radiant_aegis_x",
-      "ex-white-001"
+      "core-white-v2-090",
+      "glo-dr-05",
+      "core-white-v2-079",
+      "dec11-white-025"
     ],
-    "roster": "b8f8d923"
+    "roster": "ccc5eef8"
   },
   "variant_white_scarred_wings": {
     "styles": [
@@ -663,12 +663,12 @@
       "guard"
     ],
     "keyCards": [
-      "ex-white-023",
+      "core-white-v2-117",
       "ex-neutral-031",
-      "ex-white-015",
+      "dec11-white-040",
       "dec11-white-045"
     ],
-    "roster": "6dbe1cbe"
+    "roster": "d429ed36"
   },
   "variant_white_light_vault": {
     "styles": [
@@ -679,7 +679,7 @@
       "dec11-white-028",
       "glo-dr-05"
     ],
-    "roster": "09ed65a7"
+    "roster": "5a2de3ae"
   },
   "variant_white_reprise_courier": {
     "styles": [
@@ -690,7 +690,7 @@
       "dec11-white-028",
       "glo-dr-05"
     ],
-    "roster": "e13c101d"
+    "roster": "5f20e4c5"
   },
   "variant_white_forge_afterlight": {
     "styles": [
@@ -701,11 +701,11 @@
     ],
     "keyCards": [
       "gbr-v2-red-085",
-      "dec11-white-018",
+      "core-white-v2-080",
       "gbr-v2-red-091",
-      "dec11-white-058"
+      "dec11-white-025"
     ],
-    "roster": "9bfcf2a6"
+    "roster": "14ec3958"
   },
   "variant_black_manor": {
     "styles": [
@@ -839,11 +839,11 @@
     "keyCards": [
       "dec11-white-059",
       "dec13-eden-038",
-      "dec11-white-058",
+      "dec11-white-025",
       "dec13-eden-035",
       "dec13-eden-036"
     ],
-    "roster": "83a9eb87"
+    "roster": "1bb2c1ba"
   },
   "variant_blue_fusion": {
     "styles": [
@@ -941,11 +941,11 @@
       "dec13-eden-036",
       "dec11-white-062",
       "dec11-white-063",
-      "ex-multi-026",
+      "core-white-v2-080",
       "dec12-black-017",
       "dec12-black-010"
     ],
-    "roster": "91ea0841"
+    "roster": "893f9303"
   },
   "variant_black_green_wake": {
     "styles": [
@@ -1014,11 +1014,11 @@
     "keyCards": [
       "time_investment",
       "dec12-gray-009",
-      "sky_griffin",
+      "dec11-white-011",
       "dec13-eden-044",
-      "ex-white-005",
+      "dec11-white-012",
       "time_extension_edict"
     ],
-    "roster": "ee3b3361"
+    "roster": "77b3f852"
   }
 }

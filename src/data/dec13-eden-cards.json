@@ -1108,7 +1108,7 @@
     },
     "type": "SORCERY",
     "rarity": "COMMON",
-    "description": "สับการ์ด จดหมายจากสวรรค์ ลงเด็คทั้งสองฝ่าย. ฝ่ายเราได้ 4 ใบ ฝ่ายตรงข้ามได้ 2 ใบ",
+    "description": "สับ “จดหมายจากสวรรค์” เข้าเด็คเรา 4 ใบ และเข้าเด็คคู่แข่ง 2 ใบ",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [
@@ -1123,7 +1123,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "descriptionEn": "Shuffle four Heaven Letters into your deck and two into your opponent’s deck."
   },
   {
     "id": "dec13-eden-033",
@@ -1203,24 +1204,29 @@
     "colors": [
       "WHITE"
     ],
-    "cost": 4,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "WHITE": 4
+        "WHITE": 6
       },
       "generic": 0
     },
     "type": "CREATURE",
     "rarity": "RARE",
-    "description": "ETB : รับการ์ด จดหมายจากสวรรค์ 1 ใบขึ้นมือ",
+    "description": "เมื่อลงสนาม สับ “จดหมายจากสวรรค์” 2 ใบเข้าเด็คเรา แล้วจั่ว 1 ใบ",
     "keywords": [
       "ETB"
     ],
     "targetRequirement": "NONE",
     "effects": [
       {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec13-eden-033"
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "dec13-eden-033",
+        "count": 2
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
       }
     ],
     "collectible": true,
@@ -1231,26 +1237,27 @@
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
     },
     "attack": 3,
-    "health": 2
+    "health": 2,
+    "descriptionEn": "ETB: Shuffle two Heaven Letters into your deck, then draw one card."
   },
   {
     "id": "dec13-eden-036",
-    "name": "บุรษส่งจดหมายจากสวรรค์",
+    "name": "บุรุษส่งจดหมายจากสวรรค์",
     "nameEn": "Heavenly Postman",
     "color": "WHITE",
     "colors": [
       "WHITE"
     ],
-    "cost": 5,
+    "cost": 7,
     "manaCost": {
       "colored": {
-        "WHITE": 5
+        "WHITE": 7
       },
       "generic": 0
     },
     "type": "CREATURE",
     "rarity": "RARE",
-    "description": "Final Trigger :  รับการ์ด จดหมายจากสวรรค์ 1 ใบขึ้นมือ",
+    "description": "เมื่อตาย สับ “จดหมายจากสวรรค์” 2 ใบเข้าเด็คเรา แล้วจั่ว 1 ใบ",
     "keywords": [
       "FINAL_TRIGGER"
     ],
@@ -1267,10 +1274,16 @@
     "health": 3,
     "finalTrigger": [
       {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "dec13-eden-033"
+        "type": "SHUFFLE_GENERATED_INTO_DECK",
+        "cardId": "dec13-eden-033",
+        "count": 2
+      },
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
       }
-    ]
+    ],
+    "descriptionEn": "Final Trigger: Shuffle two Heaven Letters into your deck, then draw one card."
   },
   {
     "id": "dec13-eden-037",
@@ -1319,16 +1332,16 @@
     "colors": [
       "WHITE"
     ],
-    "cost": 2,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 2
+        "WHITE": 3
       },
       "generic": 0
     },
     "type": "SORCERY",
     "rarity": "RARE",
-    "description": "ทำลายครีเชอร์ชื่อ ละอองแสง บนสนามเรา 1 ตัว จั่วการ์ด 3 ใบ",
+    "description": "ทำลาย “ละอองแสง” ฝ่ายเรา 1 ตัว แล้วจั่ว 2 ใบ",
     "keywords": [],
     "targetRequirement": "FRIENDLY_MINION",
     "effects": [
@@ -1337,7 +1350,7 @@
         "bonusEffects": [
           {
             "type": "DRAW_CARDS",
-            "count": 3
+            "count": 2
           }
         ]
       }
@@ -1351,7 +1364,8 @@
     },
     "creatureTargetFilter": {
       "requiredCardId": "dec11-white-058"
-    }
+    },
+    "descriptionEn": "Destroy one friendly Mote of Light, then draw two cards."
   },
   {
     "id": "dec13-eden-039",
@@ -1455,7 +1469,7 @@
     },
     "type": "CREATURE",
     "rarity": "COMMON",
-    "description": "กลางวัน : Flying",
+    "description": "กลางวัน มี Flying",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
@@ -1472,11 +1486,12 @@
       "grantKeywords": [
         "FLYING"
       ]
-    }
+    },
+    "descriptionEn": "Flying during daytime."
   },
   {
     "id": "dec13-eden-042",
-    "name": "ทหารสวรรค์ขององครักษ์ทูตทูตแห่งสวรรค์",
+    "name": "ทหารสวรรค์ขององครักษ์ทูตแห่งสวรรค์",
     "nameEn": "Heavenly Guard Soldier",
     "color": "WHITE",
     "colors": [
@@ -1491,8 +1506,10 @@
     },
     "type": "CREATURE",
     "rarity": "RARE",
-    "description": "กลางวัน : Flying",
-    "keywords": [],
+    "description": "Flying\nกลางคืน เสีย Flying",
+    "keywords": [
+      "FLYING"
+    ],
     "targetRequirement": "NONE",
     "effects": [],
     "collectible": true,
@@ -1504,11 +1521,8 @@
     },
     "attack": 5,
     "health": 2,
-    "dayBonus": {
-      "grantKeywords": [
-        "FLYING"
-      ]
-    }
+    "whiteGroundedAtNight": true,
+    "descriptionEn": "Flying. Loses Flying at night."
   },
   {
     "id": "dec13-eden-043",
@@ -1527,7 +1541,7 @@
     },
     "type": "CREATURE",
     "rarity": "COMMON",
-    "description": "กลางวัน : Flying / Wall",
+    "description": "กลางวัน มี Wall\nกลางคืน มี Flying และ HP ลดลง 2",
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
@@ -1538,14 +1552,22 @@
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
     },
-    "attack": 1,
-    "health": 4,
+    "attack": 3,
+    "health": 5,
     "dayBonus": {
       "grantKeywords": [
-        "FLYING",
         "WALL"
-      ]
-    }
+      ],
+      "description": "กลางวัน: Wall"
+    },
+    "nightBonus": {
+      "grantKeywords": [
+        "FLYING"
+      ],
+      "healthBonus": -2,
+      "description": "กลางคืน: Flying และ −0/−2"
+    },
+    "descriptionEn": "Day: Wall. Night: Flying and −0/−2."
   },
   {
     "id": "dec13-eden-044",
@@ -1564,7 +1586,7 @@
     },
     "type": "CREATURE",
     "rarity": "COMMON",
-    "description": "Flying",
+    "description": "Flying\nกลางวัน ได้ +0/+2",
     "keywords": [
       "FLYING"
     ],
@@ -1578,6 +1600,11 @@
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
     },
     "attack": 2,
-    "health": 1
+    "health": 1,
+    "dayBonus": {
+      "healthBonus": 2,
+      "description": "กลางวัน: +0/+2"
+    },
+    "descriptionEn": "Flying. During daytime, +0/+2."
   }
 ]

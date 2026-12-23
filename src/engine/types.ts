@@ -152,6 +152,9 @@ export interface CreatureTargetFilter {
   maxCurrentHp?: number;
   atMostHalfHp?: true;
   minAttack?: number;
+  lowestAttackOnSide?:true;
+  damagedEnemyHeroLastTurn?:true;
+  atMostOpposingHighestAttack?:true;
   requiredStatus?: StatusKind;
   minStatusStacks?: { status: StatusKind; amount: number };
   blockedAttacker?: true;
@@ -236,6 +239,11 @@ export interface FieldAura {
   description: string;
 }
 
+export type CoreWhiteOathKind = 'FLAG'|'SPEAR'|'JUSTICE'|'AURELIA'|'ARMY';
+export type CoreWhitePactKind = "LIGHT"|"HEAL_ENEMY"|"MANA"|"BUFF_ENEMY"|"PEACEFUL_NEXT"|"PEACE_WARD"|"NO_COMBAT"|"WATCH_HIGH"|"NO_EXTRA_DRAW"|"CHURCH_OATH"|"NO_ENEMY_HERO_HP"|"VIRTUE_HEAL"|"VIRTUE_DRAW"|"VIRTUE_DAMAGE";
+export interface CoreWhitePact {kind:CoreWhitePactKind;sourceId:string;cardId:string;throughTurn:number;progress:number;targetId?:string;targetIds?:string[];violatedIds?:string[];}
+export interface CoreWhiteOath {kind:CoreWhiteOathKind;startedTurn:number;remaining:number;groupId?:string;lastCountedTurn?:number;}
+
 export type CardEffect =
   | { type: 'W7_CLERIC_HEAL' }
   | { type: 'W7_PREVENT_DAMAGE'; amount: number }
@@ -245,6 +253,8 @@ export type CardEffect =
   | {type:'W7_DAWN_BUFF'}
   | {type:'W7_RETURN_ONCE'; maxCost:number}
   | {type:'W7_OATH'; reward:16|19}
+  | {type:'WHITE_CORE_OATH'}
+  | {type:'WHITE_CORE_MAX_HP';amount:number}
   | {type:'W7_SHIELD_OF_PROMISE'}
   | {type:'W7_RING';amount:number}
   | {type:'W7_SIN';amount:number;allEnemies?:boolean;attackingBonus?:boolean}
@@ -261,6 +271,14 @@ export type CardEffect =
   | { type: 'GREAT_TIME_CHAOS' }
   | { type: 'RESTORE_EXILE_TIMELINE' }
   | { type: 'WHITE_TREAT_BURN' }
+  | {type:'WHITE_CORE_PACT';kind:CoreWhitePactKind}
+  | {type:'WHITE_CORE_HEAL_DRAW'}
+  | {type:'WHITE_CORE_ATTACK_SENTENCE'}
+  | {type:'WHITE_CORE_MODE';mode:'VIRTUE'|'OFFER'}
+  | {type:'WHITE_CORE_PRIVATE';mode:import('./whiteCoreChoices').WhiteCorePrivateChoice}
+  | {type:'WHITE_CORE_FINAL_JUDGMENT'}
+  | {type:'WHITE_CORE_RETRIBUTION';mode:'HERO_DAMAGE'|'ATTACKERS'|'AT_MOST_HIGHEST'}
+  | { type: 'WHITE_CORE_SUPPORT'; mode:'MASS_HEAL'|'TEACHINGS'|'CHAPTER_HEAL'|'FIELD_HEAL'|'CATHEDRAL_SEARCH'|'PRIEST_TRIAL'|'COUNCIL' }
   | { type: 'WHITE_UPGRADE_LIGHT'; amount:number }
   | { type: 'WHITE_ALTARS' }
   | { type: 'WHITE_SLOT_ZONE'; zone:'HEAL'|'DAYLIGHT'|'BOUNDARY' }
@@ -482,7 +500,7 @@ export type CardEffect =
   | {
       type: 'AFFECT_FILTERED_CREATURES';
       scope: 'FRIENDLY' | 'ENEMY' | 'BOTH';
-      filter: { maxAttack?: number; maxCurrentHp?: number; minCurrentHp?: number; status?: StatusKind; minStatusStacks?: number; anyStatus?: StatusKind[]; centerOrFlank?: true; flank?: true; center?: true; keyword?: Keyword };
+      filter: { maxAttack?: number; notLegendary?: true; maxCurrentHp?: number; minCurrentHp?: number; status?: StatusKind; minStatusStacks?: number; anyStatus?: StatusKind[]; centerOrFlank?: true; flank?: true; center?: true; keyword?: Keyword };
       action: { kind: 'DAMAGE'; amount: number; flamePerKilled?: number } | { kind: 'STATUS'; status: StatusKind; amount: number } | { kind: 'DESTROY'; resolveTogether?: true } | { kind: 'BOUNCE' };
     }
   | { type: 'AOE_ALL_ENEMIES'; amount: number }
@@ -493,7 +511,7 @@ export type CardEffect =
   | { type: 'GRANT_POISON' }
   | { type: 'RALLY_ALLIES'; health: number }
   | { type: 'SHUFFLE_CREATURE_ECHOES'; count: number }
-  | { type: 'TAKE_NAMED_CARDS'; cardId: string; count: number; fromDeck?: true }
+  | { type: 'TAKE_NAMED_CARDS'; cardId: string; count: number; fromDeck?: true; fallbackDrawCount?: number }
   | { type: 'FLANKS_STRIKE_ADJACENT' }
   | { type: 'SCHEDULE_ECHO_CREATURE' }
   | { type: 'MARK_ALLY_DEATH_SUMMON'; tokenCardId: string; limit: number }
@@ -623,7 +641,7 @@ export interface CreatureDeathReaction {
 export type SelectedCreatureRef = Extract<TargetRef, { kind: 'MINION' }>;
 export type PerCreatureEffect =
   | Extract<CardEffect, { type: 'DAMAGE' | 'HEAL_TARGET' | 'APPLY_STATUS' |
-        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'COMBAT_HEALTH_BUFF' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' | 'W7_OATH' | 'W7_JUDGMENT' }>
+        'REMOVE_CREATURE_STATUS' | 'HEAL_HERO_IF_TARGET_SURVIVES' | 'BUFF_MINION' | 'TEMP_BUFF_MINION' | 'COMBAT_HEALTH_BUFF' | 'UNTAP_MINION' | 'BOUNCE_MINION' | 'DESTROY_MINION' | 'EDEN_COOK_FUEL' | 'PHASE_TARGET_UNTIL_OWNER_TURN' | 'W7_OATH' | 'W7_JUDGMENT' | 'WHITE_CORE_OATH' }>
   | (Extract<CardEffect, { type: 'REDUCE_ATTACK' }> & { target?: never })
   | (Extract<CardEffect, { type: 'GAIN_ARMOR' }> & { target: 'TARGET' });
 
@@ -685,6 +703,7 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  whiteCoreOath?:CoreWhiteOathKind;
   w7OathCast?: {kind:import('./w7Mechanics').W7OathKind;reward:11|12|15|20};
   w7CastModes?: {id:string;labelTh:string;labelEn:string;effects:CardEffect[];minSinBefore:number}[];
   w7MiracleCost?: number;
@@ -722,7 +741,7 @@ export interface CardDefinition {
   midasWallReachCombatBonus?: true;
   midasHalfFlyingDamage?: true;
   noDefaultTokenCombatWear?: true;
-  whiteDamageCrest?: 'FLYING' | 'WALL' | 'REACH_TO_FLYING';
+  whiteDamageCrest?: 'FLYING' | 'WALL' | 'REACH_TO_FLYING' | 'NIGHT_FLYING';
   whiteGraveSelfBuffCap?: number;
   historyExileDiscount?: true;
   historyBlueDiscount?: 'OWN_BLUE_SPENT' | 'CREATURE_FREEZE_APPLICATIONS';
@@ -858,6 +877,7 @@ export interface CardInstance {
   midasTradeChance?: number;
   /** Original owner when Fog redirected this publicly known card to another graveyard. */
   graveyardOriginalOwnerId?: PlayerId;
+  coreWhiteGenericCost?:number;
   fixedManaPip?: ManaColor | 'GENERIC';
   storedBlueMana?: true;
   gbrXinglingMask?:number;
@@ -888,7 +908,8 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome;
+  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome | import('./whiteCoreChoices').WhiteCorePrivateChoice | import('./whiteCoreChoices').WhiteCoreModeChoice;
+  whiteOffer?:{kind:number;firstAccept?:boolean;secondAccept?:boolean;stage?:number};
   w7Untap?: true;
   graveCost?: number;
   corpsecraftAbilityId?: string;
@@ -932,6 +953,15 @@ export interface MinionInstance {
   w7AngelDeathTurn?: number;
   w7AngelJudgmentTurn?: number;
   w7Oath?: import('./w7Mechanics').W7Oath;
+  coreWhiteOath?: CoreWhiteOath;
+  coreWhiteZeroThroughTurn?:number;
+  coreWhitePriestDueTurn?:number;
+  coreWhiteSpiritOriginalId?:string;
+  coreWhiteNoAttackThroughTurn?:number;
+  coreWhiteJudgmentAttackTurn?:number;
+  coreWhiteOathHealing?:number;
+  coreWhiteCommanderTurn?:number;
+  coreWhiteCommanderUsed?:number;
   w7DamageWard?: number;
   w7Burden?: {protectorId:string;remaining:number};
   w7OathReactionTurn?: number;
@@ -999,6 +1029,7 @@ export interface MinionInstance {
   grayTrainDueTurn?:number;
   grayTempoExpiresAtTurn?:number;
   grayPermanentGrounded?:true;
+  coreWhiteGenericCost?:number;
   fixedManaPip?:CardInstance['fixedManaPip'];
   grayClockReactions?:number;
   grayKeywordRemoval?:readonly {throughTurn:number;keyword:Keyword}[];
@@ -1118,6 +1149,12 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  coreWhitePacts?:CoreWhitePact[];
+  coreWhiteLastHeroDamage?:{turn:number;ids:string[]};
+  coreWhiteLastAttackers?:{turn:number;ids:string[]};
+  coreWhiteCardDamage?:number;
+  coreWhiteFriendlyHeal?:number;
+  coreWhiteWardThroughTurn?:number;
   gbrRedFlameUpgrade?:boolean; gbrRedClosingFlames?:number; gbrRedRaySlots?:Record<number,true>; gbrRedMarkedSlots?:number[]; gbrRedMarkedTurns?:number; gbrRedCommandExpires?:number; gbrRedCommandPlayed?:number;
   /** Opt-in public counters for the experimental W7 Campaign set. */
   w7?: import('./w7Mechanics').W7State;
@@ -1300,6 +1337,7 @@ export interface PveObjectiveState {
 }
 
 export interface GameState {
+  coreWhiteLastHealTurn?:number;
   gbrRedSolarOwner?:PlayerId; gbrRedSolarWallUntil?:number;
   purpleDarknessRestore?: { timeOfDay: TimeOfDay; atTurn: number };
   /** Only initialized by the local PvE Episode match constructor. */
