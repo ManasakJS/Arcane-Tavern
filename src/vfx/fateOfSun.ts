@@ -2,12 +2,25 @@ import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
 import type {SpellCue} from './spellShowcase';
+import headsArt from './fate-coin-heads.webp';
+import tailsArt from './fate-coin-tails.webp';
 
 export const FATE_SUN_ID='gbr-v2-red-134';
 export const FATE_SUN_MS=2800;
 export const FATE_SUN_LAND_MS=1420;
 export const FATE_SUN_REDUCED_MS=1400;
 export type CoinFace='heads'|'tails';
+export const fateCoinArt:Record<CoinFace,string>={heads:headsArt,tails:tailsArt};
+const coinImages:Partial<Record<CoinFace,HTMLImageElement>>={};
+/** Warm both faces before the toss without delaying either the result or gameplay. */
+export function warmFateCoinArt(){
+  if(typeof Image==='undefined')return;
+  for(const face of ['heads','tails'] as const){
+    if(coinImages[face])continue;
+    const image=new Image();image.decoding='async';image.src=fateCoinArt[face];coinImages[face]=image;
+  }
+}
+
 export type FateSunResult=Extract<GameEvent,{type:'FATE_SUN_RESOLVED'}>;
 export type FateCoinOutcome={result:CoinFace;guesses:Record<PlayerId,CoinFace>};
 const TAU=Math.PI*2;
@@ -31,6 +44,15 @@ function circle(ctx:CanvasRenderingContext2D,r:number,fill?:string|CanvasGradien
   ctx.beginPath();ctx.arc(0,0,r,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
 }
 function faceCoin(ctx:CanvasRenderingContext2D,r:number,face:CoinFace,t:number,compact:boolean,en:boolean){
+  warmFateCoinArt();
+  const art=coinImages[face];
+  if(art?.complete&&art.naturalWidth){
+    ctx.shadowColor=face==='heads'?'#ff971f':'#b0c4ff';ctx.shadowBlur=compact?r*.04:r*.09;
+    ctx.drawImage(art,-r,-r,r*2,r*2);ctx.shadowBlur=0;
+    // Keep both authored faces intact. The label lives below the portrait.
+    drawFaceLabel(ctx,r,face,en);
+    return;
+  }
   const heads=face==='heads';
   const gold=ctx.createLinearGradient(-r*.88,-r*.96,r*.8,r*.9);
   gold.addColorStop(0,'#fff2b3');gold.addColorStop(.12,'#c17a26');gold.addColorStop(.28,'#6d3013');
@@ -55,29 +77,80 @@ function faceCoin(ctx:CanvasRenderingContext2D,r:number,face:CoinFace,t:number,c
     ctx.fillStyle='#f5bd68';ctx.beginPath();ctx.moveTo(-r*.02,0);ctx.lineTo(0,-r*.027);ctx.lineTo(r*.035,0);ctx.lineTo(0,r*.027);ctx.closePath();ctx.fill();ctx.restore();
   }
   ctx.save();ctx.translate(0,-r*.06);
-  // Heads bears a radiant Sun crown; tails bears the dark eclipse/crescent.
-  const emblem=ctx.createLinearGradient(-r*.37,-r*.42,r*.32,r*.43);
-  emblem.addColorStop(0,'#ffedb8');emblem.addColorStop(.35,'#ffb13e');emblem.addColorStop(1,'#a84a16');
+  // Heraldic relief: solar phoenix with a crown of fire, versus a silver lunar dragon.
+  // All details are vector relief rather than a flat glyph, so the coin remains crisp at any scale.
+  ctx.scale(r,r);
+  const metal=ctx.createLinearGradient(-.50,-.54,.40,.45);
+  const stops=heads?['#fff9cf','#f8c45c','#975019','#ffe3a0','#b45b19','#6b2c11']:
+    ['#f9f9ff','#bacce9','#526589','#e4e9ee','#8e9cb8','#354259'];
+  [0,.18,.36,.47,.72,1].forEach((x,i)=>metal.addColorStop(x,stops[i]));
+  const relief=(path:()=>void)=>{
+    ctx.beginPath();path();ctx.closePath();
+    ctx.shadowColor='#100708';ctx.shadowBlur=.018*r;ctx.shadowOffsetY=.016*r;
+    ctx.fillStyle=metal;ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.strokeStyle=heads?'#ffe9a8':'#e9f1ff';ctx.lineWidth=.007;ctx.stroke();
+  };
+  const engrave=(path:()=>void)=>{
+    ctx.beginPath();path();ctx.strokeStyle=heads?'#744018':'#4a5674';ctx.lineWidth=.012;ctx.stroke();
+    ctx.save();ctx.translate(0,.012);ctx.beginPath();path();ctx.strokeStyle=heads?'#fff0ab':'#dce6f7';ctx.lineWidth=.004;ctx.stroke();ctx.restore();
+  };
+  // Outer celestial compass, scalloped etching, four jeweled anchor points.
+  circle(ctx,.586,undefined,heads?'#e5a24c':'#a5adc6',.008);
+  circle(ctx,.557,undefined,heads?'#ffdc7c66':'#b6d1f066',.006);
+  for(let i=0;i<24;i++){
+    const a=i*TAU/24;ctx.save();ctx.rotate(a);
+    relief(()=>{ctx.moveTo(0,-.60);ctx.lineTo(.014,-.575);ctx.lineTo(0,-.55);ctx.lineTo(-.014,-.575);});
+    ctx.restore();
+  }
   if(heads){
-    ctx.shadowColor='#ff9e35';ctx.shadowBlur=r*.07;
+    // Sunburst behind a heraldic bird. Long flames alternate with engraved short rays.
     for(let i=0;i<12;i++){
-      const a=i/12*TAU;ctx.save();ctx.rotate(a);
-      ctx.fillStyle=emblem;ctx.beginPath();ctx.moveTo(r*.30,-r*.065);ctx.lineTo(r*.53,0);ctx.lineTo(r*.30,r*.065);ctx.closePath();ctx.fill();ctx.restore();
+      const a=i*TAU/12;ctx.save();ctx.rotate(a);
+      relief(()=>{ctx.moveTo(-.042,-.355);ctx.quadraticCurveTo(-.063,-.42,0,-.535);ctx.quadraticCurveTo(.025,-.44,.043,-.355);});
+      ctx.restore();
     }
-    circle(ctx,r*.305,emblem,'#fff1c0',r*.018);
-    circle(ctx,r*.23,undefined,'#97420e',r*.012);ctx.shadowBlur=0;
-    ctx.fillStyle='#7e300c';
-    ctx.beginPath();ctx.moveTo(-r*.135,r*.14);ctx.lineTo(-r*.18,-r*.105);ctx.lineTo(-r*.075,-r*.015);ctx.lineTo(0,-r*.172);ctx.lineTo(r*.075,-r*.015);ctx.lineTo(r*.18,-r*.105);ctx.lineTo(r*.135,r*.14);ctx.closePath();ctx.fill();
+    circle(ctx,.355,'#793815','#ffe6a1',.013);circle(ctx,.322,undefined,'#d9913e',.009);
+    for(const side of [-1,1]){
+      ctx.save();ctx.scale(side,1);
+      // Five layered feathers sweep from a raised shoulder to hooked wing tips.
+      for(let i=0;i<5;i++){
+        const y=-.16+i*.065,x=.44-i*.041;
+        relief(()=>{ctx.moveTo(.055,.105+i*.018);ctx.quadraticCurveTo(.24,y+.025,x,y-.10);ctx.quadraticCurveTo(x-.015,y+.075,x-.10,y+.12);ctx.quadraticCurveTo(.20,.18+i*.012,.055,.105+i*.018);});
+        engrave(()=>{ctx.moveTo(.12,.12+i*.012);ctx.quadraticCurveTo(.27,y+.08,x-.045,y-.01);});
+      }
+      ctx.restore();
+    }
+    // Crowned phoenix head, hooked beak, raised breast, and split tail feathers.
+    relief(()=>{ctx.moveTo(-.04,-.12);ctx.quadraticCurveTo(-.115,-.25,-.035,-.30);ctx.lineTo(-.04,-.40);
+      ctx.lineTo(.015,-.335);ctx.lineTo(.07,-.42);ctx.lineTo(.09,-.30);ctx.quadraticCurveTo(.18,-.30,.19,-.205);
+      ctx.lineTo(.27,-.17);ctx.lineTo(.14,-.14);ctx.quadraticCurveTo(.105,-.035,.075,.04);
+      ctx.quadraticCurveTo(.20,.15,0,.37);ctx.quadraticCurveTo(-.20,.15,-.075,.04);ctx.quadraticCurveTo(-.025,-.015,-.04,-.12);});
+    relief(()=>{ctx.moveTo(-.085,.14);ctx.quadraticCurveTo(-.15,.28,-.18,.36);ctx.lineTo(-.09,.335);ctx.lineTo(0,.45);ctx.lineTo(.09,.335);ctx.lineTo(.18,.36);ctx.quadraticCurveTo(.15,.28,.085,.14);});
+    for(let i=0;i<4;i++)engrave(()=>{const y=.015+i*.045;ctx.moveTo(-.06,y);ctx.quadraticCurveTo(0,y+.06,.06,y);});
+    ctx.fillStyle='#4c1d0a';ctx.beginPath();ctx.arc(.087,-.241,.015,0,TAU);ctx.fill();
+    ctx.fillStyle='#fff4b5';ctx.beginPath();ctx.arc(.091,-.246,.005,0,TAU);ctx.fill();
   }else{
-    const glow=ctx.createRadialGradient(0,0,r*.22,0,0,r*.52);
-    glow.addColorStop(0,'#ffe0ae00');glow.addColorStop(.57,'#ffae4380');glow.addColorStop(.72,'#fff1c2');glow.addColorStop(1,'#ee7a1000');
-    circle(ctx,r*.52,glow);
-    circle(ctx,r*.305,'#140c17','#ffdc83',r*.019);
-    ctx.fillStyle=emblem;ctx.shadowColor='#ffbb5b';ctx.shadowBlur=r*.05;
-    ctx.beginPath();ctx.arc(0,0,r*.34,Math.PI*.33,Math.PI*1.67);
-    ctx.quadraticCurveTo(r*.08,-r*.10,r*.13,r*.08);ctx.quadraticCurveTo(r*.13,r*.21,Math.cos(Math.PI*.33)*r*.34,Math.sin(Math.PI*.33)*r*.34);ctx.closePath();ctx.fill();
-    ctx.shadowBlur=0;
-    for(let i=0;i<5;i++){const a=-.8+i*.34;ctx.fillStyle='#ffdf9d';ctx.beginPath();ctx.arc(Math.cos(a)*r*.47,Math.sin(a)*r*.47,r*.017,0,TAU);ctx.fill();}
+    // Crescent of cold forged silver, ringed by stars; a lunar serpent curls around the inner rim.
+    circle(ctx,.354,'#111929','#adbad6',.009);
+    relief(()=>{ctx.arc(0,0,.48,Math.PI*.29,Math.PI*1.71);ctx.bezierCurveTo(-.12,-.35,-.18,-.11,-.14,.10);ctx.bezierCurveTo(-.105,.30,.025,.38,Math.cos(Math.PI*.29)*.48,Math.sin(Math.PI*.29)*.48);});
+    engrave(()=>{ctx.arc(0,0,.425,Math.PI*.43,Math.PI*1.57);});
+    for(let i=0;i<11;i++){
+      const a=(.59+i*.082)*Math.PI;
+      ctx.save();ctx.rotate(a);
+      engrave(()=>{ctx.moveTo(.365,-.018);ctx.quadraticCurveTo(.41,-.05,.454,.005);});
+      ctx.restore();
+    }
+    // A dragon carved in the open lunar crescent: neck, horn, muzzle and fins.
+    relief(()=>{ctx.moveTo(-.09,.33);ctx.bezierCurveTo(.28,.34,.38,.04,.12,-.09);ctx.quadraticCurveTo(-.035,-.17,.035,-.31);
+      ctx.lineTo(.105,-.405);ctx.lineTo(.12,-.295);ctx.lineTo(.225,-.37);ctx.lineTo(.205,-.25);
+      ctx.quadraticCurveTo(.28,-.24,.29,-.17);ctx.lineTo(.39,-.13);ctx.lineTo(.32,-.068);
+      ctx.lineTo(.22,-.09);ctx.bezierCurveTo(.41,.13,.28,.43,-.09,.33);});
+    for(let i=0;i<5;i++)engrave(()=>{const y=.04+i*.055;ctx.moveTo(.30-i*.018,y);ctx.quadraticCurveTo(.26-i*.03,y+.035,.20-i*.045,y+.018);});
+    ctx.fillStyle='#121a35';ctx.beginPath();ctx.arc(.244,-.181,.016,0,TAU);ctx.fill();
+    ctx.fillStyle='#edfbff';ctx.beginPath();ctx.arc(.248,-.185,.006,0,TAU);ctx.fill();
+    for(const [x,y,z] of [[.08,-.11,.067],[.40,-.24,.045],[.08,.13,.042]]){
+      ctx.save();ctx.translate(x,y);relief(()=>{ctx.moveTo(0,-z);ctx.lineTo(z*.25,-z*.25);ctx.lineTo(z,0);ctx.lineTo(z*.25,z*.25);ctx.lineTo(0,z);ctx.lineTo(-z*.25,z*.25);ctx.lineTo(-z,0);ctx.lineTo(-z*.25,-z*.25);});ctx.restore();
+    }
   }
   // Moving specular reflection stays on the embossed coin surface.
   ctx.restore();ctx.save();ctx.beginPath();ctx.arc(0,0,r*.77,0,TAU);ctx.clip();
@@ -86,8 +159,13 @@ function faceCoin(ctx:CanvasRenderingContext2D,r:number,face:CoinFace,t:number,c
   light.addColorStop(0,'#fff0b300');light.addColorStop(Math.max(0,q-.16),'#fff0b300');
   light.addColorStop(q,'#fff0b335');light.addColorStop(Math.min(1,q+.16),'#fff0b300');light.addColorStop(1,'#fff0b300');
   ctx.fillStyle=light;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore();
-  ctx.fillStyle='#fff1c1';ctx.font=`800 ${r*.19}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(fateFaceLabel(face,en),0,r*.47,r*.88);
+  drawFaceLabel(ctx,r,face,en);
+}
+function drawFaceLabel(ctx:CanvasRenderingContext2D,r:number,face:CoinFace,en:boolean){
+  ctx.beginPath();ctx.roundRect(-r*.28,r*.590,r*.56,r*.215,r*.06);
+  ctx.fillStyle='#190e13ec';ctx.fill();ctx.strokeStyle='#e7bd75';ctx.lineWidth=r*.010;ctx.stroke();
+  ctx.fillStyle='#fff1c1';ctx.font=`800 ${r*.16}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(fateFaceLabel(face,en),0,r*.70,r*.48);
 }
 function panel(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,heading:string,sub:string,correct:boolean){
   const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,correct?'#35482a':'#6d2618');g.addColorStop(.22,'#2b160d');g.addColorStop(1,'#170a08');

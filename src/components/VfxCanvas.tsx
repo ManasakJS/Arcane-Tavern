@@ -54,6 +54,7 @@ import {
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
+import {FATE_SUN_ID,warmFateCoinArt} from '@/vfx/fateOfSun';
 import type { SpellCue } from '@/vfx/spellShowcase';
 import type { Point } from '@/vfx/types';
 import { drawEresaShift, eresaShiftDuration, eresaShifts, prepareEresaShift, type EresaShift } from '@/vfx/eresaShift';
@@ -159,6 +160,7 @@ export function VfxCanvas() {
     const narrativeWantsHD = () => prefersLedgerHD(qualityRef.current, narrativeFxMobile(), Boolean(reduceMotion?.matches));
     const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
       const hand = state.gameState?.players.player.hand;
+      if(!document.hidden&&hand?.some(card=>card.cardId===FATE_SUN_ID))warmFateCoinArt();
       if (document.hidden || reduceMotion?.matches || !hand) return;
       const high=narrativeWantsHD();
       if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
@@ -189,6 +191,7 @@ export function VfxCanvas() {
       if (cmd.type === 'SPELL_SHOWCASE') {
         const cues = cmd.cues.filter(cue => reduceMotion?.matches || cue.cardId!==ICE_STORM_ID).slice(0,8);
         if (!cues.length) return; // The full Ice Storm cue is owned by AtmosphereFx.
+        if(cues.some(cue=>cue.cinematic==='fateSun'))warmFateCoinArt();
         const now = performance.now();
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();

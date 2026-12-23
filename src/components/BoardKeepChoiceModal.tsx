@@ -16,6 +16,7 @@ import {getBoardKeepChoiceBounds, getBoardKeepChoiceCandidates, getCardDef, getE
 import {cardText, useLocale} from '@/i18n/Locale';
 import {useGameStore} from '@/store/useGameStore';
 import {CardView} from './CardView';
+import {fateCoinArt} from '@/vfx/fateOfSun';
 
 export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const {locale,t} = useLocale();
@@ -127,8 +128,8 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
           className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
           onClick={()=>setSelected([EXCALIBUR_WAVE])}>{t('ทำลายศัตรูที่ไม่ใช่ Legendary ทั้งหมด','Destroy all non-Legendary enemies')}</button>}
         {options.map(option=><button type="button" key={option.id} disabled={submitted} aria-pressed={selected[0]===option.id}
-          className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
-          onClick={()=>setSelected([option.id])}>{t(option.th,option.en)}</button>)}
+          className={fateChoice?'w-[calc(50%-0.5rem)] max-w-40 min-h-11 rounded-xl border border-amber-500/70 bg-black/30 p-2 font-bold aria-pressed:bg-amber-900 aria-pressed:ring-2 aria-pressed:ring-amber-200':'block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800'}
+          onClick={()=>setSelected([option.id])}>{fateChoice&&<img src={fateCoinArt[option.id==='gbr-heads'?'heads':'tails']} alt="" width={112} height={112} className="mx-auto mb-2 w-full max-w-28 aspect-square object-contain"/>}{t(option.th,option.en)}</button>)}
         {slots && slotBoard.map((m,i)=><button key={i} type="button" disabled={submitted || !selectable.includes(i) || (citadelEnemySlots&&selected.length>=max&&!selected.includes(slotPrefix+i))} aria-pressed={selected.includes(slotPrefix+i)} onClick={()=>setSelected(ids=>!citadelEnemySlots?[slotPrefix+i]:ids.includes(slotPrefix+i)?ids.filter(id=>id!==slotPrefix+i):[...ids,slotPrefix+i])}
           className="rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800">{i+1} · {m?cardText(locale,getCardDef(m.cardId)).name:t('ว่าง','Empty')}</button>)}
         {scoutMode && scoutModes.map((id,i)=><button key={id} type="button" aria-pressed={selected.includes(id)}
