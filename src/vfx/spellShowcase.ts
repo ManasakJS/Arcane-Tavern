@@ -1,3 +1,4 @@
+import {CATHEDRAL_JUDGMENT_ID,planCathedralJudgment,type JudgmentLedger,type JudgmentMark,type JudgmentShot} from './cathedralJudgment';
 import {WILD_WRATH_ID,planWildWrath,type WildWrathMark,type WildWrathResult} from './wildWrath';
 import {FOREST_WRATH_ID,planForestWrath,type WrathMark,type WrathResult} from './forestWrath';
 import type { CardDefinition, CardEffect, GameEvent, ManaColor, PlayerId, TargetRef } from '@/engine';
@@ -120,7 +121,7 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'wildWrath' | 'forestWrath' | 'hedgehogHaven' | 'havenLaceration' | 'ancientGrove' | 'animalBarrow' | 'wildGathering' | 'naturalSelection' | 'frostwaterStorm' | 'frostwaterSword' | 'hellSun' | 'infernalPillar' | 'solarWall' | 'solarWallHit' | 'fateSun' | 'sunDice' | 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; wildWrathMark?:WildWrathMark; wrathMark?:WrathMark; havenMark?:HavenMark; groveMark?:GroveMark; barrowMark?:BarrowMark; wildGathering?:WildGatheringMark; naturalSelection?:NaturalSelectionMark; frostwaterMark?:FrostwaterMark; hellSunRows?: readonly HellSunRow[]; pillarMark?: PillarMark; solarWallPenalty?: SolarWallPenalty; fateCoin?: FateCoinOutcome; sunDiceFace?: DieFace; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
+  signature?: SpellSignature; cinematic?: 'cathedralJudgment' | 'judgmentShot' | 'wildWrath' | 'forestWrath' | 'hedgehogHaven' | 'havenLaceration' | 'ancientGrove' | 'animalBarrow' | 'wildGathering' | 'naturalSelection' | 'frostwaterStorm' | 'frostwaterSword' | 'hellSun' | 'infernalPillar' | 'solarWall' | 'solarWallHit' | 'fateSun' | 'sunDice' | 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; judgmentMark?:JudgmentMark; judgmentShot?:JudgmentShot; wildWrathMark?:WildWrathMark; wrathMark?:WrathMark; havenMark?:HavenMark; groveMark?:GroveMark; barrowMark?:BarrowMark; wildGathering?:WildGatheringMark; naturalSelection?:NaturalSelectionMark; frostwaterMark?:FrostwaterMark; hellSunRows?: readonly HellSunRow[]; pillarMark?: PillarMark; solarWallPenalty?: SolarWallPenalty; fateCoin?: FateCoinOutcome; sunDiceFace?: DieFace; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
@@ -130,6 +131,7 @@ export type SpellAnchors = {
   graveyard?: (side: PlayerId) => Point | null;
   codexHand?: () => readonly CodexHandMark[];
   naturalSelection?: NaturalSelectionResult;
+  judgmentLedger?: readonly JudgmentLedger[];
   wildWrathResult?: WildWrathResult;
   wrathResult?: WrathResult;
   havenResult?: HavenResult;
@@ -239,6 +241,7 @@ function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellA
 }
 
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[] = []): SpellCue[] {
+  if(card.id===CATHEDRAL_JUDGMENT_ID){const cue=planCathedralJudgment(cast.playerId,anchors,anchors.judgmentLedger??[]);return cue?[cue]:[];}
   if(card.id===WILD_WRATH_ID){const cue=planWildWrath(anchors.wildWrathResult??{side:cast.playerId,buffs:[]},anchors);return cue?[cue]:[];}
   if(card.id===FOREST_WRATH_ID){const cue=planForestWrath(anchors.wrathResult??{side:cast.playerId,hits:[]},anchors);return cue?[cue]:[];}
   if(card.id===HEDGEHOG_HAVEN_ID&&anchors.havenResult){const cue=planHedgehogHaven(anchors.havenResult,anchors);return cue?[cue]:[];}
