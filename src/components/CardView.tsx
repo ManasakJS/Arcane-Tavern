@@ -9,6 +9,7 @@ import { getColorDef } from '@/engine';
 import { ManaCrest } from './ManaCrest';
 import { GlassDomeCharge } from './GlassDomeCharge';
 import { MidasComboTag } from './MidasComboTag';
+import { hasActiveComboBadge } from '@/engine/comboRecipes';
 import React, { useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -431,6 +432,7 @@ export const CardView: React.FC<CardViewProps> = ({
   const displayArmor = armorOverride ?? card.baseArmor ?? 0;
   const cardKeywords = effectiveKeywordsOverride ?? card.keywords;
   const hasCombo = cardKeywords.includes('COMBO');
+  const showComboTag = hasCombo || hasActiveComboBadge(card.id);
   const displayKeywords = cardKeywords.filter(keyword => keyword !== 'COMBO');
   const descText = resolvedDescText;
 
@@ -580,7 +582,7 @@ export const CardView: React.FC<CardViewProps> = ({
               <span>{displayArmor}</span>
             </span>
           )}
-          {hasCombo ? <MidasComboTag /> : isLarge && <span className="rarity-label">{rarity}</span>}
+          {showComboTag ? <MidasComboTag cardId={card.id} /> : isLarge && <span className="rarity-label">{rarity}</span>}
         </div>
 
         {/* Parchment Rules & Lore Box */}

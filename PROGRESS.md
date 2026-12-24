@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-24): Hand Combo Recipe QoL (Single Source of Truth + Interactive Deck/Collection/Match UI)
+
+- Exported `FROST_COMBO_RECIPES` from [frostWave.ts](file:///d:/Arcane-Tavern/src/engine/frostWave.ts#L18-L28) and added pure engine registry [comboRecipes.ts](file:///d:/Arcane-Tavern/src/engine/comboRecipes.ts) (`getCardComboInfo`, `hasActiveComboBadge`, `MIDAS_LETTER_STACK_IDS`) re-exported via [src/engine/index.ts](file:///d:/Arcane-Tavern/src/engine/index.ts#L8) covering all 6 active Water/Frost 2-card combos, Leviathan 4-piece combo, and Midas Letter 1→4 stacking (auto-filtering retired cards, zero changes to card JSON `keywords`).
+- Upgraded [MidasComboTag.tsx](file:///d:/Arcane-Tavern/src/components/MidasComboTag.tsx) (`ComboTag`) & [CardView.tsx](file:///d:/Arcane-Tavern/src/components/CardView.tsx#L434-L435,L584) so every active combo card shows a card-aware localized tooltip naming its actual partner(s) and combined result card (never displaying Midas text on Blue combo cards).
+- Built reusable [ComboRecipePanel.tsx](file:///d:/Arcane-Tavern/src/components/ComboRecipePanel.tsx) (full interactive mode & compact in-match mode) and wired it into [DeckCardDetail.tsx](file:///d:/Arcane-Tavern/src/components/DeckCardDetail.tsx) (with internal click-to-inspect navigation stack + Back button + live Deck Builder copy counts & quick `+ Add` partner button via [DeckBuilderModal.tsx](file:///d:/Arcane-Tavern/src/components/DeckBuilderModal.tsx#L1101-L1135)), [BattlefieldCardPreview.tsx](file:///d:/Arcane-Tavern/src/components/BattlefieldCardPreview.tsx#L47), and [MobileCardSheet.tsx](file:///d:/Arcane-Tavern/src/components/MobileCardSheet.tsx#L356-L362).
+- Added unit & UI tests in [comboRecipes.test.ts](file:///d:/Arcane-Tavern/src/engine/__tests__/comboRecipes.test.ts) and [comboQol.test.tsx](file:///d:/Arcane-Tavern/src/components/__tests__/comboQol.test.tsx) (all 5 suites: **27/27 passed**).
+
+---
+
 ## Web update (2026-12-24): Manor Employment Contract (`manor-v2-052`) Summoned Vampire Attendant ETB Fix
 
 - Enabled `"resolveEntryEffects": true` on `manor-v2-052` (`สัญญาจ้างจากคฤหาสน์แวมไพร์`) in [black-manor-v2-cards.json](file:///d:/Arcane-Tavern/src/data/black-manor-v2-cards.json#L1609-L1614).

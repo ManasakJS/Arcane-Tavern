@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Plus, Swords, X } from '@/components/ArcaneIcons';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, Plus, Swords, X } from '@/components/ArcaneIcons';
 import type { CardDefinition } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { CardView, ManaCostPips } from './CardView';
+import { ComboRecipePanel } from './ComboRecipePanel';
 import './DeckCardDetail.css';
 
 export interface DeckDetailAction {
@@ -14,27 +15,66 @@ export interface DeckDetailAction {
 }
 
 export function DeckCardDetail({
-  card, onClose, deckAction, onPractice,
-}: { card: CardDefinition; onClose: () => void; deckAction?: DeckDetailAction; onPractice?: () => void }) {
+  card,
+  onClose,
+  deckAction,
+  getCardDeckAction,
+  onPractice,
+  onPracticeCard,
+  canPracticeCard,
+}: {
+  card: CardDefinition;
+  onClose: () => void;
+  deckAction?: DeckDetailAction;
+  getCardDeckAction?: (target: CardDefinition) => DeckDetailAction | undefined;
+  onPractice?: () => void;
+  onPracticeCard?: (target: CardDefinition) => void;
+  canPracticeCard?: (target: CardDefinition) => boolean;
+}) {
   const { locale, t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const { name, description } = cardText(locale, card);
-  const activated = card.activatedAbility ? t(card.activatedAbility.description) : undefined;
-  const aura = card.fieldAura ? t(card.fieldAura.description) : undefined;
-  const yellowToken = !card.collectible && card.type === 'CREATURE' && card.colors.includes('YELLOW');
-  const addBlocked = deckAction && (deckAction.total >= deckAction.deckLimit
+  const [navStack, setNavStack] = useState<CardDefinition[]>([]);
+
+  useEffect(() => {
+    setNavStack([]);
+  }, [card.id]);
+
+  const activeCard = navStack.length > 0 ? navStack[navStack.length - 1]! : card;
+  const previousCard = navStack.length > 1
+    ? navStack[navStack.length - 2]!
+    : navStack.length === 1
+      ? card
+      : undefined;
+
+  const activeDeckAction = navStack.length > 0
+    ? (activeCard.collectible ? getCardDeckAction?.(activeCard) : undefined)
+    : (deckAction ?? (activeCard.collectible ? getCardDeckAction?.(activeCard) : undefined));
+
+  const activePracticeHandler = navStack.length > 0
+    ? (onPracticeCard && (canPracticeCard ? canPracticeCard(activeCard) : true)
+      ? () => onPracticeCard(activeCard)
+      : undefined)
+    : (onPractice ?? (onPracticeCard && (canPracticeCard ? canPracticeCard(activeCard) : true)
+      ? () => onPracticeCard(activeCard)
+      : undefined));
+
+  const { name, description } = cardText(locale, activeCard);
+  const activated = activeCard.activatedAbility ? t(activeCard.activatedAbility.description) : undefined;
+  const aura = activeCard.fieldAura ? t(activeCard.fieldAura.description) : undefined;
+  const yellowToken = !activeCard.collectible && activeCard.type === 'CREATURE' && activeCard.colors.includes('YELLOW');
+  const addBlocked = activeDeckAction && (activeDeckAction.total >= activeDeckAction.deckLimit
     ? t('เด็คเต็มแล้ว', 'Deck is full')
-    : deckAction.copies >= deckAction.copyLimit
+    : activeDeckAction.copies >= activeDeckAction.copyLimit
       ? t('ครบจำนวนซ้ำของการ์ดใบนี้แล้ว', 'Copy limit reached')
       : undefined);
   const type = {
     CREATURE: t('ครีเชอร์', 'Creature'), INSTANT: t('เวทฉับพลัน', 'Instant'),
     SORCERY: t('เวทมนตร์', 'Sorcery'), FIELD: t('ฟิลด์', 'Field'), RELIC: t('รีลิก', 'Relic'),
-  }[card.type];
-  const cardSetBadge = card.cardSet === 'STANDARD'
+  }[activeCard.type];
+  const cardSetBadge = activeCard.cardSet === 'STANDARD'
     ? { label: t('มาตรฐาน', 'Standard'), className: 'border-emerald-400/50 bg-emerald-950/70 text-emerald-200' }
-    : card.cardSet === 'CAMPAIGN'
+    : activeCard.cardSet === 'CAMPAIGN'
       ? { label: t('แคมเปญ', 'Campaign'), className: 'border-indigo-400/50 bg-indigo-950/70 text-indigo-200' }
       : undefined;
 
@@ -46,6 +86,19 @@ export function DeckCardDetail({
     heading.current?.focus({ preventScroll: true });
     return () => { if (element.open && typeof element.close === 'function') element.close(); };
   }, []);
+
+  const handleInspectRelated = (target: CardDefinition) => {
+    if (target.id === activeCard.id) return;
+    setNavStack((prev) => [...prev, target]);
+    dialog.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+    heading.current?.focus({ preventScroll: true });
+  };
+
+  const handleBack = () => {
+    setNavStack((prev) => prev.slice(0, -1));
+    dialog.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+    heading.current?.focus({ preventScroll: true });
+  };
 
   return (
     <dialog
@@ -63,8 +116,20 @@ export function DeckCardDetail({
       <article className="min-w-0">
         <header className="deck-card-detail__header flex min-w-0 items-start justify-between gap-3 border-b border-tavern-gold/30">
           <div className="min-w-0">
+            {previousCard && (
+              <button
+                type="button"
+                onClick={handleBack}
+                className="mb-1.5 inline-flex items-center gap-1 rounded-md border border-tavern-gold/40 bg-black/35 px-2 py-0.5 text-xs font-semibold text-amber-200 hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tavern-gold-bright"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="truncate">
+                  {t(`กลับไปที่ ${cardText(locale, previousCard).name}`, `Back to ${cardText(locale, previousCard).name}`)}
+                </span>
+              </button>
+            )}
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="text-xs font-bold text-tavern-gold-bright">{type} · {card.rarity ?? 'Common'}</p>
+              <p className="text-xs font-bold text-tavern-gold-bright">{type} · {activeCard.rarity ?? 'Common'}</p>
               {cardSetBadge && (
                 <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${cardSetBadge.className}`}>
                   {cardSetBadge.label}
@@ -83,7 +148,7 @@ export function DeckCardDetail({
         </header>
         <div className="deck-card-detail__content">
           <div className="deck-card-detail__card" aria-hidden="true">
-            <CardView card={card} size="lg" paintedFrame readOnlyPreview className="deck-card-detail__face" />
+            <CardView card={activeCard} size="lg" paintedFrame readOnlyPreview className="deck-card-detail__face" />
           </div>
           <section aria-labelledby="deck-card-detail-rules" className="deck-card-detail__effects">
             <div className="deck-card-detail__effects-header">
@@ -92,9 +157,9 @@ export function DeckCardDetail({
               </h3>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <span className="font-bold">{t('ค่าร่าย', 'Cost')}</span>
-                <ManaCostPips manaCost={card.manaCost} size="sm" />
-                {card.type === 'CREATURE' && (
-                  <span className="font-semibold tabular-nums">{card.attack} ATK · {card.health} HP</span>
+                <ManaCostPips manaCost={activeCard.manaCost} size="sm" />
+                {activeCard.type === 'CREATURE' && (
+                  <span className="font-semibold tabular-nums">{activeCard.attack} ATK · {activeCard.health} HP</span>
                 )}
               </div>
             </div>
@@ -107,35 +172,40 @@ export function DeckCardDetail({
             {aura && !description.includes(aura) && (
               <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{aura}</p>
             )}
-            {(card.combatWear || yellowToken) && (
+            {(activeCard.combatWear || yellowToken) && (
               <p><strong>{t('สึกหรอ', 'Combat Wear')}: </strong>
-                {card.combatWear
-                  ? `ATK ${card.combatWear.attackDelta} / DEF ${card.combatWear.healthDelta}`
+                {activeCard.combatWear
+                  ? `ATK ${activeCard.combatWear.attackDelta} / DEF ${activeCard.combatWear.healthDelta}`
                   : t('สุ่ม ATK −1 หรือ DEF −1 เมื่อสร้างโทเคน', 'Rolls either ATK −1 or DEF −1 when summoned')}
               </p>
             )}
           </section>
+          <ComboRecipePanel
+            card={activeCard}
+            onInspectCard={handleInspectRelated}
+            getCardDeckAction={getCardDeckAction}
+          />
         </div>
-        {onPractice && (
+        {activePracticeHandler && (
           <footer className="deck-card-detail__actions">
             <p className="text-xs text-tavern-parchment/80">
               {t('มานาพร้อมและมีเป้าทดสอบ ไม่กระทบเด็คจริง', 'Mana and targets are ready. Your decks stay unchanged.')}
             </p>
-            <button type="button" onClick={onPractice}
+            <button type="button" onClick={activePracticeHandler}
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-300/75 bg-amber-300 px-4 py-2 text-sm font-bold text-amber-950 hover:bg-amber-200 focus-visible:ring-2 focus-visible:ring-amber-100">
               <Swords className="h-4 w-4" aria-hidden="true" />
               {t('ลองการ์ด', 'Try card')}
             </button>
           </footer>
         )}
-        {deckAction && (
+        {activeDeckAction && (
           <footer className="deck-card-detail__actions">
             <div className="min-w-0 text-xs text-tavern-parchment/80" aria-live="polite" aria-atomic="true">
-              <p>{t('ใบนี้ในเด็ค', 'Copies in deck')}: <strong>{deckAction.copies}/{deckAction.copyLimit}</strong>
-                {' · '}{t('เด็ค', 'Deck')}: <strong>{deckAction.total}/{deckAction.deckLimit}</strong></p>
+              <p>{t('ใบนี้ในเด็ค', 'Copies in deck')}: <strong>{activeDeckAction.copies}/{activeDeckAction.copyLimit}</strong>
+                {' · '}{t('เด็ค', 'Deck')}: <strong>{activeDeckAction.total}/{activeDeckAction.deckLimit}</strong></p>
               {addBlocked && <p className="mt-0.5 text-tavern-gold-bright">{addBlocked}</p>}
             </div>
-            <button type="button" disabled={Boolean(addBlocked)} onClick={deckAction.onAdd}
+            <button type="button" disabled={Boolean(addBlocked)} onClick={activeDeckAction.onAdd}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-amber-300/75 bg-amber-300 px-4 py-2 text-sm font-bold text-amber-950 shadow-md enabled:hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 disabled:opacity-45">
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('เพิ่มเข้าเด็ค', 'Add to deck')}

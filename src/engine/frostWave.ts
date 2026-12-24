@@ -15,7 +15,7 @@ export const FROST_QINGLING=F(1), FROST_ACADEMY=F(2),FROST_AVATAR_RITUAL=F(16);
 export const FROST_WATER_KNIFE='dec11-blue-046', FROST_ICE_KNIFE=F(21), FROST_WATER_SWORD='dec12-blue-021';
 export const FROST_BLADE_IDS=[FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD] as const;
 const ALL_BLADES=new Set<string>(FROST_BLADE_IDS);
-const COMBOS: readonly [string,string,string][]=[
+export const FROST_COMBO_RECIPES: readonly [string,string,string][]=[
   ['ccr-blue-124','ccr-blue-133','ccr-blue-139'],
   ['ccr-blue-132','ccr-blue-125','ccr-blue-140'],
   ['ccr-blue-033','ccr-blue-034','ccr-blue-059'],
@@ -24,6 +24,7 @@ const COMBOS: readonly [string,string,string][]=[
   ['gbr-v2-blue-100','gbr-v2-blue-101','gbr-v2-blue-102'],
   [F(4),F(5),F(6)],['dec12-blue-018',F(10),F(11)],['dec12-blue-019',F(18),F(19)],['dec12-blue-023',F(22),F(23)],
 ];
+const COMBOS = FROST_COMBO_RECIPES;
 export const FROST_COMBO_PARTS=new Set(COMBOS.flatMap(([a,b])=>[a,b]));
 export type FrostAction='SECRET_MANUAL'|'TRAIN'|'FREE_BLADES'|'STONE_SCHEDULE'|'STONE_START'|'SEARCH_COMBO'|'VOLLEY'|'DUAL_EDGE'|'KNIFE_RAIN_BOTH'|'RAIN'|'AVATARS'|'MASTER_ETB'|'KNIFE'|'SPEED'|'QINGLING'|'ACADEMY';
 export type FrostMode='FREEZE'|'MIXED'|'MIX_FROZEN'|'WATER_DAMAGE';

@@ -4,6 +4,8 @@ import {EdenStatsLock} from './EdenStatsLock';
 import {GardenHealingCharge} from './GardenHealingCharge';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import { MidasComboTag } from './MidasComboTag';
+import { ComboRecipePanel } from './ComboRecipePanel';
+import { hasActiveComboBadge } from '@/engine/comboRecipes';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect, useState } from 'react';
@@ -351,10 +353,13 @@ export const MobileCardSheet: React.FC = () => {
                   <GlassDomeCharge charges={boardMinion.whiteDomeCharges ?? 0} />
                 )}
                 {boardMinion?.edenStatsLocked && <EdenStatsLock />}
-                {cardDef.keywords.includes('COMBO') && <MidasComboTag />}
+                {(cardDef.keywords.includes('COMBO') || hasActiveComboBadge(cardDef.id)) && (
+                  <MidasComboTag cardId={cardDef.id} />
+                )}
                 <p className={`text-tavern-parchment/90 leading-relaxed ${cardDef.keywords.includes('COMBO') || cardDef.id.startsWith('dec13-ember-') ? 'whitespace-pre-line' : ''}`}>
                   {cardText(locale, cardDef).description}
                 </p>
+                <ComboRecipePanel card={cardDef} compact />
               </div>
 
               <CardStatusReadout card={cardDef} minion={boardMinion} hand={handInstance}

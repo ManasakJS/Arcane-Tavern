@@ -5,6 +5,7 @@ export * from './mana';
 export * from './status';
 export * from './positioning';
 export * from './cardRegistry';
+export * from './comboRecipes';
 export * from './validation';
 export * from './effects';
 export * from './combat';

@@ -1107,6 +1107,21 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             };
             startCardPractice(detailCard.id);
           } : undefined}
+          onPracticeCard={collection && practiceAvailable ? (target) => {
+            lastPracticeView = {
+              cardId: target.id, searchQuery, colorFilter, typeFilter, costFilter,
+              rarityFilter, setFilter, page: activePage,
+              scrollTop: galleryScroll.current?.scrollTop ?? 0,
+            };
+            startCardPractice(target.id);
+          } : undefined}
+          getCardDeckAction={collection ? undefined : (target) => target.collectible ? ({
+            onAdd: () => addCard(target),
+            copies: cardCounts.get(target.id) ?? 0,
+            copyLimit: maxCopiesPerCard(target.rarity),
+            total: draftCardIds.length,
+            deckLimit: DECK_SIZE,
+          }) : undefined}
           deckAction={collection ? undefined : {
           onAdd: () => addCard(detailCard),
           copies: cardCounts.get(detailCard.id) ?? 0,
