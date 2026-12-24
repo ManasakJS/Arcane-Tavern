@@ -1307,7 +1307,12 @@ export class RoomManager {
       aiDeck = validateDeckSubmission({ deckId: 'red_deck' });
     }
 
-    const difficulty: AiDifficulty = msg.aiDifficulty === 'normal' ? 'normal' : 'hard';
+    const difficulty: AiDifficulty =
+      msg.aiDifficulty === 'normal'
+        ? 'normal'
+        : msg.aiDifficulty === 'master'
+          ? 'master'
+          : 'hard';
     const turnTimerEnabled = msg.turnTimerEnabled !== false;
     this.startBotSession(
       {

@@ -691,7 +691,7 @@ export const GameBoard: React.FC = () => {
               </div>
             ) : (
               <span className="hidden xl:inline-block text-[11px] px-2 py-0.5 rounded-full bg-stone-900/80 border border-amber-500/30 text-tavern-parchment/80">
-                AI: {state.aiDifficulty === 'nightmare' ? 'Nightmare' : state.aiDifficulty === 'hard' ? 'Hard' : 'Normal'}
+                AI: {state.aiDifficulty === 'nightmare' ? 'Nightmare' : state.aiDifficulty === 'master' ? 'Master' : state.aiDifficulty === 'hard' ? 'Hard' : 'Normal'}
               </span>
             )}
 

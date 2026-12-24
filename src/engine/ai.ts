@@ -8,6 +8,8 @@ import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices'
 import {CITADEL_SLOT_PREFIX,citadelSealSlots} from './citadelOrders';
 import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
 import {chooseNightmare} from './nightmare';
+import {chooseMaster, DEFAULT_MASTER_CONFIG, type MasterSearchConfig} from './masterAi';
+import {masterMulligan, resolveMasterBoardKeepChoice} from './masterChoices';
 import {timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
 import {EDEN_BURNT,edenHandCandidates,edenHandBounds,isEdenHandChoice} from './whiteEden';
@@ -106,6 +108,7 @@ export function computeAiMulligan(
   if(difficulty!=='normal'&&state.phase==='MULLIGAN'){
     const planned=hardOpeningMulligan(state,playerId);
     if(planned)return planned;
+    if(difficulty==='master')return masterMulligan(state,playerId);
   }
   const player = state.players[playerId];
   const opening = player.hand.map(card => ({card, def:getCardDef(card.cardId)}));
@@ -2753,12 +2756,60 @@ export function computeNextAiAction(
   state: GameState,
   difficulty?: AiDifficulty,
   profile?: BotReplayProfile,
+  masterConfig?: Partial<MasterSearchConfig>,
 ): GameAction | null {
   if (state.phase !== 'PLAYING') {
     return null;
   }
 
-  if ((difficulty ?? state.aiDifficulty)==='nightmare') {
+  const requestedDifficulty = difficulty ?? state.aiDifficulty;
+
+  if (requestedDifficulty==='master') {
+    if (state.pendingBoardKeepChoice?.playerId === 'ai') {
+      const smartChoice = resolveMasterBoardKeepChoice(state);
+      if (smartChoice) return smartChoice;
+    }
+    const view:GameState={...state,aiDifficulty:'hard'};
+    if(state.pendingBoardKeepChoice||state.pendingDrawHandChoice||isGrayAfk(state,'ai'))
+      return computeNextAiAction(view,'hard',profile);
+    if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
+      const finish=inspectHardSpellFinish(view);
+      if(finish)return finish;
+    }
+    const config:MasterSearchConfig = masterConfig ? {...DEFAULT_MASTER_CONFIG, ...masterConfig} : DEFAULT_MASTER_CONFIG;
+    let base:GameAction|null;
+    let preRanked:GameAction[]|undefined;
+    if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
+      // Check salvage chest first (matches Hard)
+      for(const chest of state.salvageChests??[]){
+        const candidates=salvageCandidates(state,'ai',chest);
+        if(candidates.length&&(chest.remaining<=4||candidates.length>=2))
+          return {type:'RECOVER_SALVAGE',playerId:'ai',chestId:chest.id,instanceIds:candidates.map(m=>m.instanceId)};
+      }
+      const ranked=rankMainPhaseOptions(view,'hard',config.maxCandidates,false,true);
+      if(ranked.length<=1)return ranked[0]?.action??null;
+      preRanked=ranked.map(x=>x.action);
+      // Include Hard's planVisibleTurn choice as candidate #0 so Master strictly refines it
+      base=planVisibleTurn(view,ranked.slice(0,3),'hard',after=>rankMainPhaseOptions(after,'hard',1,true),selectAttackers,selectBlockers,profile);
+    } else if(state.turnStep==='DECLARE_ATTACKERS'&&state.activePlayer==='ai'){
+      base={type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:selectAttackers(view,'hard')};
+    } else if(state.turnStep==='DECLARE_BLOCKERS'&&state.combat?.defendingPlayer==='ai'){
+      base={type:'CONFIRM_BLOCKERS',playerId:'ai',assignments:selectBlockers(view,'hard')};
+    } else {
+      base=computeNextAiAction(view,'hard',profile);
+    }
+    if(!base)return null;
+    return chooseMaster(
+      view,
+      base,
+      masterFastMove,
+      s=>s===view&&preRanked?preRanked:rankMainPhaseOptions(s,'hard',config.maxCandidates,false,true).map(x=>x.action),
+      selectBlockers,
+      config,
+    );
+  }
+
+  if (requestedDifficulty==='nightmare') {
     // A Hard view prevents recursive search and keeps all other modes unchanged.
     const view:GameState={...state,aiDifficulty:'hard'};
     const base=computeNextAiAction(view,'hard',profile);
@@ -2990,6 +3041,23 @@ export function computeNextAiAction(
 
 /** Inexpensive policy for both seats below the Nightmare search root. */
 function forecastMove(s:GameState):GameAction|null {
+  if(s.pendingBoardKeepChoice||s.pendingDrawHandChoice||isGrayAfk(s,'ai'))
+    return computeNextAiAction(s,'hard');
+  if(s.turnStep==='MAIN_1'||s.turnStep==='MAIN_2')
+    return inspectHardSpellFinish(s)??rankMainPhaseOptions(s,'hard',1,true)[0]?.action??null;
+  if(s.turnStep==='DECLARE_ATTACKERS')
+    return {type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:selectAttackers(s,'hard')};
+  if(s.turnStep==='DECLARE_BLOCKERS')
+    return {type:'CONFIRM_BLOCKERS',playerId:'ai',assignments:selectBlockers(s,'hard')};
+  return computeNextAiAction(s,'hard');
+}
+
+/** Fast, fair rollout policy for both seats inside Master multi-turn search. */
+function masterFastMove(s:GameState):GameAction|null {
+  if(s.pendingBoardKeepChoice?.playerId==='ai'){
+    const smart=resolveMasterBoardKeepChoice(s);
+    if(smart)return smart;
+  }
   if(s.pendingBoardKeepChoice||s.pendingDrawHandChoice||isGrayAfk(s,'ai'))
     return computeNextAiAction(s,'hard');
   if(s.turnStep==='MAIN_1'||s.turnStep==='MAIN_2')
