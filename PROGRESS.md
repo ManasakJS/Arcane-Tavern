@@ -4,6 +4,17 @@
 
 ---
 
+## Web update (2026-12-24): Yellow Legendary VFX (pending release)
+
+- Order: No Retreat (dec12-yellow-035): dedicated articulated silk war banner, curved gold trails to verified permanent +4/+4 targets. Desktop/mobile preview and focused tests verified. No balance or Unity changes.
+- The Unclothed King (dec13-midas-048): animated separate king/cape/crown, actual capped Max Mana gain and next-owner-turn temporary mana, public outcome-only event with PvP mirroring; focused tests passed.
+- Imperial Command (ccr-yellow-128): animated decree/stamp/unrolling, face-down cards travel from deck to hand, actual drawn count and 4/3/2 discount queue from public outcome only.
+- Royal Mobilization (ccr-yellow-126): animated fortress, war horn and marching heralds at actual summoned slots; overflow buffs reported from authoritative outcomes, including full board and locked stats.
+- Excalibur (dec13-midas-037): actual chosen wave/Legendary single slash, pivoted blade motion, pointed trails and real death-only impacts. Final Trigger suppression preserved; no cast-time animation before a choice.
+- All five Yellow Legendary Sorcery/Instant animations prepared. Expanded scope by user request to the two Yellow Legendary Fields. Midas Golden Castle (dec13-midas-013): animated castle gates on entry, ore payment display with actual capped odds and success/failure, miner summons at resolved slots only; focused 79/79. Monument of Heroes (ccr-yellow-129): animated statue and independent laurel, localized Heroism gain/double armor pulse; four resolved options with actual private-safe discounts, buff slots, armor and reward count. Combined focused 132/132. Focused 46/46, Spark production build, server build and compiled startup passed. Cross-card catalogue harness now follows actual resolved outcomes for the five Yellow spells; unrelated legacy Green/arena tests are not modified. Await user release instruction before uploading.
+
+---
+
 ## Web update (2026-12-23): 3D Abandoned Ancient Temple Arena (Procedural PBR + Custom GLSL Sky Dome + Smooth Day/Night Lighting)
 
 - Added feature flag `ABANDONED_TEMPLE_THEME = true` in [abandonedTempleConfig.ts](file:///d:/Arcane-Tavern/src/components/arena3d/abandonedTempleConfig.ts#L1-L22) and flipped `CHRISTMAS_ARENA_THEME = false` in [christmasArenaConfig.ts](file:///d:/Arcane-Tavern/src/components/arena3d/christmasArenaConfig.ts#L6) (preserving Christmas assets/code for seasonal toggle).

@@ -346,6 +346,12 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
+    case 'MONUMENT_VFX':
+    case 'MIDAS_CASTLE_RESOLVED':
+    case 'EXCALIBUR_RESOLVED':
+    case 'ROYAL_MOBILIZATION_RESOLVED':
+    case 'IMPERIAL_COMMAND_RESOLVED':
+    case 'KING_MANA_RESOLVED':
     case 'METEOR_IMPACT':
     case 'SCHEDULED_SPELL_IMPACT':
     case 'FINAL_TRIGGER_FIRED':
