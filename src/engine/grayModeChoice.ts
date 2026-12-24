@@ -119,21 +119,23 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
     if(!choice||field?.instanceId!==source)throw new Error('Invalid Heroism option');
     if(!field)throw new Error('Heroic Monument missing');
     field.heroicPoints=(field.heroicPoints??0)-choice.cost;
-    if(mode==='monument-double') owner.doubleNextHeroArmor=true;
+    if(mode==='monument-double'){owner.doubleNextHeroArmor=true;events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:caster,instanceId:field.instanceId,mode:'arm',points:field.heroicPoints,cost:choice.cost});}
     else if(mode==='monument-discount'){
       const privateCards=monumentDiscountCards(draft,caster).map(c=>({instanceId:c.instanceId,cardId:c.cardId}));
       draft.pendingBoardKeepChoice={playerId:caster,casterId:caster,sourceInstanceId:field.instanceId,
         casterCardId:id,outcome:'HEROIC_DISCOUNT',limit:2,casterMustMaximize:true,privateCards};
     }else if(mode==='monument-buff'){
-      for(const m of getBoardMinions(owner))buffCreature(draft,m,2,2,true,undefined,events);
+      const buffs:{slot:number;attack:number;health:number}[]=[];for(const m of getBoardMinions(owner)){const start=events.length;buffCreature(draft,m,2,2,true,undefined,events);const b=events.slice(start).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===m.instanceId);if(b?.type==='MINION_BUFFED'&&(b.attackDelta||b.healthDelta))buffs.push({slot:m.slotIndex,attack:b.attackDelta,health:b.healthDelta});}
+      events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:caster,instanceId:field.instanceId,mode:'buff',points:field.heroicPoints,cost:choice.cost,buffs});
     }else{
-      gainArmor(draft,caster,{kind:'HERO',playerId:caster},12,events);
+      const beforeArmor=owner.hero.armor,beforeHand=owner.hand.length;gainArmor(draft,caster,{kind:'HERO',playerId:caster},12,events);
       const rarity=nextInt(draft.rngState,100);draft.rngState=rarity.nextState;
       const pool=getRandomCollectibleCards().filter(c=>isMonoYellow(c)&&c.rarity===weightedYellow(rarity.value,true));
       if(pool.length){
         const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;
         owner.hand.push({instanceId:allocInstanceId(draft),cardId:pool[roll.value]!.id});
       }
+      events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:caster,instanceId:field.instanceId,mode:'reward',points:field.heroicPoints,cost:choice.cost,armor:owner.hero.armor-beforeArmor,cardCount:owner.hand.length-beforeHand});
     }
     return;
   }

@@ -1,3 +1,9 @@
+import {EXCALIBUR_ID,planExcalibur} from '../excalibur';
+import {UNCLOTHED_KING_ID,planUnclothedKing} from '../unclothedKing';
+import {ROYAL_MOBILIZATION_ID} from '../royalMobilization';
+import {IMPERIAL_COMMAND_ID} from '../imperialCommand';
+import {NO_RETREAT_ID,noRetreatResult} from '../noRetreat';
+import {projectStateForSeat} from '../../../server/projection';
 import { INFERNAL_PILLARS_ID,planInfernalPillar } from '../infernalPillars';
 import { FATE_SUN_ID } from '../fateOfSun';
 import {prepareManorV2Practice} from '@/engine/manorV2Practice';
@@ -248,7 +254,27 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
         const freshSummon=['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id);
-        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084'].includes(card.id)) ? events : []);
+        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084',ROYAL_MOBILIZATION_ID,IMPERIAL_COMMAND_ID].includes(card.id)) ? events : []);
+        if(card.id===NO_RETREAT_ID){
+          const visualState=mirrored?projectStateForSeat(fixture,'ai'):fixture;
+          const result=noRetreatResult(visualState,cast.playerId,cast.instanceId,events);
+          expect(result).not.toBeNull();
+          out=planSpellShowcase(card,cast,{...anchors,noRetreatResult:result??undefined},events);
+        }
+        if(card.id===UNCLOTHED_KING_ID){
+          expect(out).toEqual([]);
+          const marker=events.find(e=>e.type==='KING_MANA_RESOLVED');
+          if(marker?.type!=='KING_MANA_RESOLVED')throw Error('Missing actual King mana event');
+          const cue=planUnclothedKing(marker,anchors);out=cue?[cue]:[];
+        }
+        if(card.id===EXCALIBUR_ID){
+          expect(out).toEqual([]);
+          const picked=resolveMandatoryChoiceOnTimeout(played.state);
+          const batch=mirrored?projectEventsForSeat(picked.events,'ai'):picked.events;
+          const marker=batch.find(e=>e.type==='EXCALIBUR_RESOLVED');
+          if(marker?.type!=='EXCALIBUR_RESOLVED')throw Error('Missing resolved Excalibur');
+          const cue=planExcalibur(marker,anchors);out=cue?[cue]:[];
+        }
         if(freshSummon){
           const placed=events.flatMap(e=>e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId?[e]:[]);
           expect(out).toHaveLength(1+placed.length);

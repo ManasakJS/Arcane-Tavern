@@ -1798,7 +1798,8 @@ function handleResolveBoardKeepChoice(
   if(pending.outcome==='HEROIC_DISCOUNT'){
     const valid=monumentDiscountCards(draft,action.playerId);
     if(choices.length!==2 || choices.some(id=>!valid.some(c=>c.instanceId===id)))throw new Error('Choose two eligible Yellow cards in hand');
-    for(const c of valid)if(choices.includes(c.instanceId))c.monumentYellowDiscount=2;
+    const discounts:number[]=[];for(const c of valid)if(choices.includes(c.instanceId)){const def=findCardDef(c.cardId)!;const old=withInstanceManaCost(def,c,draft,action.playerId).manaCost.colored.YELLOW??0;c.monumentYellowDiscount=2;const next=withInstanceManaCost(def,c,draft,action.playerId).manaCost.colored.YELLOW??0;discounts.push(Math.max(0,old-next));}
+    events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:action.playerId,instanceId:pending.sourceInstanceId,mode:'discount',points:draft.players[action.playerId].field?.heroicPoints??0,cost:4,discounts});
     delete draft.pendingBoardKeepChoice;syncActiveClockPlayer(draft);
     return {state:draft,events};
   }
@@ -2031,7 +2032,9 @@ function handleResolveBoardKeepChoice(
     events.push({type:'SCHEDULED_SPELL_IMPACT',id:allocEventId(draft),cardId:'dec13-midas-037',playerId:pending.casterId});
     for(const minion of opponents)if(marked.has(minion.instanceId))
       markMidasRaidKill(draft,pending.casterId,'dec13-midas-037',minion);
-    resolveDeaths(draft,events,marked,undefined,marked);
+    const beforeExcaliburDeaths=events.length;resolveDeaths(draft,events,marked,undefined,marked);
+    const destroyed=events.slice(beforeExcaliburDeaths).flatMap(e=>e.type==='MINION_DIED'&&marked.has(e.instanceId)&&e.ownerId!==pending.casterId?[e.slotIndex]:[]);
+    events.push({id:allocEventId(draft),type:'EXCALIBUR_RESOLVED',playerId:pending.casterId,cardId:'dec13-midas-037',mode:chosen===EXCALIBUR_WAVE?'wave':'legendary',destroyed});
     checkHeroDeath(draft,events);
     if (draft.phase === 'PLAYING' && !draft.pendingBoardKeepChoice && !draft.pendingDrawHandChoice &&
         draft.turnStep === 'COMBAT_TRICKS') advanceCombatTricksAfterInstant(draft,pending.casterId,events);
