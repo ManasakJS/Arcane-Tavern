@@ -356,6 +356,8 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
       return {...event,playerId:mapPid(event.playerId),armor:event.armor.map(a=>({...a,side:mapPid(a.side)}))};
     case 'ARMORY_RETURN_RESOLVED':
       return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
+    case 'GRAY_V2_OUTSIDE_FIELD_PHASED':
+    case 'GRAY_V2_BRIDE_WORK_PROGRESS':
     case 'GRAY_V2_OUTSIDE_RETURNED':
     case 'GRAY_V2_MALL_ROLLED':
     case 'GRAY_V2_JACKPOT_RESOLVED':

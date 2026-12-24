@@ -3280,6 +3280,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'GRAY_V2_CONTRACT_RESOLVED':
+          case 'GRAY_V2_OUTSIDE_RETURNED':
+          case 'GRAY_V2_BRIDE_WORK_PROGRESS':
           case 'GRAY_V2_TIMELINE_TRIGGER': {
             const cues=planGrayV2ResolvedCinematic(event,{
               hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
@@ -3287,7 +3289,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               board:side=>{const first=getSlotCenter(side,0,'CREATURE'),last=getSlotCenter(side,6,'CREATURE');
                 if(first&&last&&Math.abs(first.x-last.x)>24)return {x:(first.x+last.x)/2,y:(first.y+last.y)/2,width:Math.abs(first.x-last.x)*7/6};
                 const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.67,580)}:null;},
-              deck:getDeckCenter
+              deck:getDeckCenter,field:getFieldCenter,graveyard:getGraveyardCenter,
+              draw:side=>{const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return r&&r.width>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;}
             },events);
             if(cues.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
             break;

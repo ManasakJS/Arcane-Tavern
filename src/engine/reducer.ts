@@ -1616,7 +1616,7 @@ function handleEndTurn(
   checkHeroDeath(draft, events);
   if ((draft as GameState).phase === 'GAME_OVER') return { state: draft, events };
 
-  finishGrayAfkOwnerTurn(draft, action.playerId);
+  finishGrayAfkOwnerTurn(draft, action.playerId, events);
 
   if (endTurnDiscardCount(draft, action.playerId) > 0) {
     draft.pendingDrawHandChoice = {

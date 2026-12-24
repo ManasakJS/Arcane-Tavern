@@ -2,9 +2,11 @@ import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors, SpellCue } from './spellShowcase';
 import type { Point } from './types';
+import {magicRibbon,magicCurve,magicArrival,temporalVortex,softStep} from './grayMagicMotion';
+import {drawGrayV2Sprite,warmGrayV2Cinematic} from './grayV2Cinematic';
 
 export const TIME_CHAOS_ID='dec12-gray-059';
-export const TIME_CHAOS_MS=1850;
+export const TIME_CHAOS_MS=2700;
 const W=448,H=320,TAU=2*Math.PI;
 export type ChaosMark={at:Point;wave:number;grave:boolean};
 export function warmTimeChaos(){
@@ -48,29 +50,26 @@ export function drawTimeChaos(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:
     ctx.beginPath();ctx.moveTo(x-20,y-18);ctx.lineTo(x-5,y-3);ctx.lineTo(x+9,y-10);
     ctx.lineTo(x+20,y+20);ctx.stroke();
   }
-  const last=Math.max(1,waves-1);
-  for(let wave=0;!reduced&&wave<waves;wave++){
-    const q=(t-.26-wave/last*.42)/.24;
+  const last=Math.max(1,waves-1),r=Math.min(w*.33,h*.46),fade=Math.min(1,t*7,(1-t)*6);
+  warmGrayV2Cinematic();
+  if(!reduced&&waves){
+    ctx.save();ctx.translate(x,y);ctx.globalAlpha=fade*.78;temporalVortex(ctx,r,t,fade,compact,true);
+    drawGrayV2Sprite(ctx,'portal',0,0,r*.85,t*TAU*.65,1,.82);ctx.restore();
+  }
+  for(let wave=0;wave<waves;wave++){
+    const q=reduced?t:(t-.18-wave/last*.52)/.28;
     if(q<=0||q>=1)continue;
-    const r=(15+q*58)*Math.max(.44,1-wave*.091);
-    ctx.globalAlpha=Math.sin(q*Math.PI)*.46;ctx.strokeStyle=wave%2?'#c2a9f7':'#cfdfff';ctx.lineWidth=1.5;
-    for(let j=0;j<3;j++){
-      const a=j*TAU/3+q*.82;ctx.beginPath();ctx.ellipse(x,y,r,r*.71,.22,a,a+.82);ctx.stroke();
-    }
+    magicArrival(ctx,{x,y},r*(.45+q*.35),q,fade,wave%2?'#cca9f4':'#9abfff',compact);
   }
   for(const {at:p,wave,grave} of cue.chaosMarks??[]){
-    const q=reduced?t:(t-.26-wave/last*.42)/.34;
+    const q=reduced?t:(t-.18-wave/last*.52)/.37;
     if(q<=0||q>=1)continue;
-    const a=Math.sin(Math.PI*q),r=(compact?11:17)*(1-.5*q);
-    ctx.globalAlpha=a*.88;ctx.strokeStyle=grave?'#dbbafa':'#d3e8fd';ctx.lineWidth=1.65;
-    ctx.beginPath();ctx.moveTo(p.x-r,p.y);ctx.lineTo(p.x,p.y-r);ctx.lineTo(p.x+r,p.y);ctx.lineTo(p.x,p.y+r);ctx.closePath();ctx.stroke();
+    const a=softStep(q),color=grave?'#c6a0f6':'#b2d6ff';
+    magicArrival(ctx,p,r*.27,q,fade,color,compact);
     if(reduced)continue;
-    for(let j=0;j<(compact?4:8);j++){
-      const k=Math.min(1,Math.max(0,q*1.33-j*.045)),b=4*k*(1-k),offset=(j%2?1:-1)*b*(6+j*2);
-      const px=p.x+(x-p.x)*k+offset,py=p.y+(y-p.y)*k-b*(18+j*4);
-      ctx.globalAlpha=a*(.8-j*.055);ctx.fillStyle=j%3?ctx.strokeStyle:'#f4f8ff';
-      ctx.beginPath();ctx.moveTo(px-2,py);ctx.lineTo(px,py-3.5);ctx.lineTo(px+2,py);ctx.lineTo(px,py+2.5);ctx.fill();
-    }
+    const curve=magicCurve(p,{x,y},(wave%2?1:-1)*r*.62);
+    magicRibbon(ctx,curve,Math.max(0,a-.36),a,r*.038,fade*Math.sin(Math.PI*q),color,compact?14:24);
+    const head=curve(a);drawGrayV2Sprite(ctx,grave?'ticket':'portal',head.x,head.y,r*.16*(1-a*.7),a*TAU*.65,1,Math.sin(Math.PI*q)*fade);
   }
   ctx.restore();
 }
