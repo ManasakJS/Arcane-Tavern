@@ -7,6 +7,13 @@ import {
   type TempleResourceTracker,
   type TempleSharedMaterials,
 } from './types';
+import {
+  createTemplePillar,
+  createTemplePillarMaterials,
+  type TemplePillarMaterials,
+} from './TemplePillar';
+import { createTempleArchway, type ArchwayRuinSide } from './TempleArchway';
+import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
 
 /**
  * Shared 16-flute concave Greek/Roman column shaft geometry generator (with entasis swell
@@ -80,214 +87,46 @@ function buildFlutedColumn(
   z: number,
   height: number,
   radius: number,
-  stoneMat: THREE.MeshStandardMaterial,
+  pillarMats: TemplePillarMaterials,
   brokenTop: boolean,
   seed: number,
   highFx: boolean,
 ): THREE.Group {
-  const grp = new THREE.Group();
+  const grp = createTemplePillar({
+    height,
+    radius,
+    isBroken: brokenTop,
+    seed,
+    highFx,
+    materials: pillarMats,
+    tracker,
+  });
   grp.position.set(x, ARENA_SURFACE_Y - 0.06, z);
-
-  // Stepped 2-tier plinth base
-  const p1 = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(radius * 2.7, 0.16, radius * 2.7)), stoneMat);
-  p1.position.y = 0.08;
-  p1.castShadow = highFx;
-  p1.receiveShadow = highFx;
-  grp.add(p1);
-
-  const p2 = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(radius * 2.38, 0.12, radius * 2.38)), stoneMat);
-  p2.position.y = 0.22;
-  p2.castShadow = highFx;
-  p2.receiveShadow = highFx;
-  grp.add(p2);
-
-  // Molded Attic Base (lower torus -> concave scotia -> upper torus)
-  const atticPts = [
-    new THREE.Vector2(radius * 1.24, 0.0),
-    new THREE.Vector2(radius * 1.28, 0.05),
-    new THREE.Vector2(radius * 1.18, 0.10),
-    new THREE.Vector2(radius * 1.04, 0.16),
-    new THREE.Vector2(radius * 1.14, 0.22),
-    new THREE.Vector2(radius * 1.02, 0.27),
-  ];
-  const attic = new THREE.Mesh(tracker.geo(new THREE.LatheGeometry(atticPts, 24)), stoneMat);
-  attic.position.y = 0.28;
-  attic.castShadow = highFx;
-  attic.receiveShadow = highFx;
-  grp.add(attic);
-
-  // 16-flute shaft
-  const shaftBaseY = 0.55;
-  const shaftH = Math.max(0.48, height - shaftBaseY - (brokenTop ? 0 : 0.34));
-  const shaft = new THREE.Mesh(
-    createFlutedShaftGeometry(tracker, radius, shaftH, brokenTop, seed, highFx),
-    stoneMat,
-  );
-  shaft.position.y = shaftBaseY + shaftH * 0.5;
-  shaft.castShadow = highFx;
-  shaft.receiveShadow = highFx;
-  grp.add(shaft);
-
-  if (!brokenTop) {
-    const capY = shaftBaseY + shaftH;
-    const echPts = [
-      new THREE.Vector2(radius * 0.90, 0.0),
-      new THREE.Vector2(radius * 0.98, 0.04),
-      new THREE.Vector2(radius * 1.16, 0.14),
-      new THREE.Vector2(radius * 1.26, 0.20),
-    ];
-    const echinus = new THREE.Mesh(tracker.geo(new THREE.LatheGeometry(echPts, 24)), stoneMat);
-    echinus.position.y = capY;
-    echinus.castShadow = highFx;
-    grp.add(echinus);
-
-    const scrollGeo = tracker.geo(new THREE.CylinderGeometry(radius * 0.23, radius * 0.23, radius * 2.24, 12));
-    for (const sz of [-1, 1]) {
-      const sc = new THREE.Mesh(scrollGeo, stoneMat);
-      sc.rotation.z = Math.PI / 2;
-      sc.position.set(0, capY + 0.16, sz * radius * 0.90);
-      sc.castShadow = highFx;
-      grp.add(sc);
-    }
-
-    const abacus = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(radius * 2.6, 0.16, radius * 2.6)), stoneMat);
-    abacus.position.y = capY + 0.28;
-    abacus.castShadow = highFx;
-    grp.add(abacus);
-  }
-
   return grp;
 }
 
-function buildCurvedStoneArchway(
+function buildTempleArchwayPlacement(
   tracker: TempleResourceTracker,
   x: number,
   z: number,
-  flipX: number,
-  stoneMat: THREE.MeshStandardMaterial,
+  facingInwardSign: 1 | -1,
+  ruinSide: ArchwayRuinSide,
+  seed: number,
+  pillarMats: TemplePillarMaterials,
+  ivyMats: IvyMaterials,
   highFx: boolean,
 ): THREE.Group {
-  const grp = new THREE.Group();
+  const grp = createTempleArchway({
+    ruinSide,
+    seed,
+    highFx,
+    materials: pillarMats,
+    ivyMaterials: ivyMats,
+    tracker,
+  });
   grp.position.set(x, ARENA_SURFACE_Y - 0.06, z);
-  grp.rotation.y = flipX > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-
-  const halfW = 1.44;
-  const archTopY = 3.52;
-  const openR = 1.02;
-  const springY = 2.0;
-
-  const wallShape = new THREE.Shape();
-  wallShape.moveTo(-halfW, 0);
-  wallShape.lineTo(-openR, 0);
-  wallShape.lineTo(-openR, springY);
-  wallShape.absarc(0, springY, openR, Math.PI, 0, true);
-  wallShape.lineTo(openR, 0);
-  wallShape.lineTo(halfW, 0);
-  wallShape.lineTo(halfW, archTopY);
-  wallShape.lineTo(halfW * 0.42, archTopY);
-  wallShape.lineTo(halfW * 0.36, archTopY + 0.24);
-  wallShape.lineTo(-halfW * 0.28, archTopY + 0.24);
-  wallShape.lineTo(-halfW * 0.34, archTopY - 0.04);
-  wallShape.lineTo(-halfW, archTopY - 0.08);
-  wallShape.closePath();
-
-  const wallGeo = tracker.geo(
-    new THREE.ExtrudeGeometry(wallShape, {
-      depth: 0.46,
-      bevelEnabled: true,
-      bevelThickness: 0.032,
-      bevelSize: 0.028,
-      bevelSegments: 3,
-      curveSegments: 28,
-    }),
-  );
-  wallGeo.translate(0, 0, -0.23);
-  // Scale ExtrudeGeometry world-unit UVs into crisp ashlar masonry stone courses on the arch piers
-  const wUv = wallGeo.attributes.uv;
-  for (let i = 0; i < wUv.count; i += 1) {
-    wUv.setXY(i, wUv.getX(i) * 0.42, wUv.getY(i) * 0.34);
-  }
-  const wall = new THREE.Mesh(wallGeo, stoneMat);
-  wall.castShadow = highFx;
-  wall.receiveShadow = highFx;
-  grp.add(wall);
-
-  // Molded pier bases, weathered horizontal stone-course ashlar bands, corner quoins & impost capitals
-  const baseGeo = tracker.geo(new THREE.BoxGeometry(0.60, 0.24, 0.66));
-  const bandGeo = tracker.geo(new THREE.BoxGeometry(0.50, 0.065, 0.56));
-  const quoinGeo = tracker.geo(new THREE.BoxGeometry(0.47, 0.26, 0.53));
-  const impostGeo = tracker.geo(new THREE.BoxGeometry(0.64, 0.16, 0.70));
-  for (const sx of [-1, 1]) {
-    const px = sx * (openR + (halfW - openR) * 0.5);
-    const b = new THREE.Mesh(baseGeo, stoneMat);
-    b.position.set(px, 0.12, 0);
-    b.castShadow = highFx;
-    b.receiveShadow = highFx;
-    grp.add(b);
-
-    // Subtle stepped ashlar stone course relief & horizontal reveal bands up each pier
-    for (const cy of [0.58, 1.06, 1.54]) {
-      const courseBand = new THREE.Mesh(bandGeo, stoneMat);
-      courseBand.position.set(px, cy, 0);
-      courseBand.receiveShadow = highFx;
-      grp.add(courseBand);
-    }
-    for (const [qy, qOff] of [
-      [0.36, 0.02],
-      [0.82, -0.02],
-      [1.30, 0.02],
-      [1.76, -0.015],
-    ]) {
-      const quoin = new THREE.Mesh(quoinGeo, stoneMat);
-      quoin.position.set(px + sx * qOff, qy, 0);
-      quoin.receiveShadow = highFx;
-      grp.add(quoin);
-    }
-
-    const imp = new THREE.Mesh(impostGeo, stoneMat);
-    imp.position.set(px, springY, 0);
-    imp.castShadow = highFx;
-    grp.add(imp);
-  }
-
-  // Curved protruding archivolt molding + carved Keystone
-  const archivoltShape = new THREE.Shape();
-  archivoltShape.absarc(0, springY, openR + 0.18, 0, Math.PI, false);
-  archivoltShape.absarc(0, springY, openR - 0.02, Math.PI, 0, true);
-  archivoltShape.closePath();
-  const archivoltGeo = tracker.geo(
-    new THREE.ExtrudeGeometry(archivoltShape, {
-      depth: 0.56,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.02,
-      bevelSegments: 2,
-      curveSegments: 28,
-    }),
-  );
-  archivoltGeo.translate(0, 0, -0.28);
-  const archivolt = new THREE.Mesh(archivoltGeo, stoneMat);
-  archivolt.castShadow = highFx;
-  grp.add(archivolt);
-
-  const keyGeo = tracker.geo(new THREE.CylinderGeometry(0.19, 0.12, 0.34, 4));
-  keyGeo.rotateY(Math.PI / 4);
-  const keystone = new THREE.Mesh(keyGeo, stoneMat);
-  keystone.position.set(0, springY + openR + 0.10, 0);
-  keystone.scale.set(1.0, 1.0, 2.0);
-  keystone.castShadow = highFx;
-  grp.add(keystone);
-
-  const cornice = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(halfW * 2 + 0.24, 0.16, 0.70)), stoneMat);
-  cornice.position.set(0, archTopY + 0.04, 0);
-  cornice.castShadow = highFx;
-  grp.add(cornice);
-
-  const upperBlock = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(1.12, 0.26, 0.54)), stoneMat);
-  upperBlock.position.set(0.20, archTopY + 0.24, 0);
-  upperBlock.castShadow = highFx;
-  grp.add(upperBlock);
-
+  // Rotate so local +Z (front face with 3D ivy & sun crests) faces inward toward the center arena
+  grp.rotation.y = facingInwardSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
   return grp;
 }
 
@@ -343,14 +182,18 @@ export function buildClassicalRuins(
   mats: TempleSharedMaterials,
   textures: TempleTextureBundle,
   highFx: boolean,
+  sharedPillarMats?: TemplePillarMaterials,
+  sharedIvyMats?: IvyMaterials,
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = 'TempleClassicalRuins';
   const stoneMat = mats.ruinLimestone;
+  const pillarMats = sharedPillarMats ?? createTemplePillarMaterials(highFx, tracker);
+  const ivyMats = sharedIvyMats ?? createIvyMaterials(tracker);
 
   // 1. Rear-Left Twin-Column Ruined Portal (fluted columns + broken stepped stone lintel)
-  group.add(buildFlutedColumn(tracker, -6.18, -3.72, 3.62, 0.34, stoneMat, false, 1.2, highFx));
-  group.add(buildFlutedColumn(tracker, -4.92, -4.08, 3.52, 0.32, stoneMat, false, 2.4, highFx));
+  group.add(buildFlutedColumn(tracker, -6.18, -3.72, 3.62, 0.34, pillarMats, false, 1.2, highFx));
+  group.add(buildFlutedColumn(tracker, -4.92, -4.08, 3.52, 0.32, pillarMats, false, 2.4, highFx));
 
   const leftLintel = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(2.18, 0.38, 0.74)), stoneMat);
   leftLintel.position.set(-5.55, ARENA_SURFACE_Y + 3.72, -3.90);
@@ -365,8 +208,8 @@ export function buildClassicalRuins(
   group.add(leftCrown);
 
   // 2. Rear-Right Twin-Column Ruined Portal
-  group.add(buildFlutedColumn(tracker, 6.18, -3.72, 3.45, 0.34, stoneMat, false, 3.7, highFx));
-  group.add(buildFlutedColumn(tracker, 4.92, -4.08, 3.35, 0.32, stoneMat, true, 4.9, highFx));
+  group.add(buildFlutedColumn(tracker, 6.18, -3.72, 3.45, 0.34, pillarMats, false, 3.7, highFx));
+  group.add(buildFlutedColumn(tracker, 4.92, -4.08, 3.35, 0.32, pillarMats, true, 4.9, highFx));
 
   const rightLintel = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(1.74, 0.36, 0.70)), stoneMat);
   rightLintel.position.set(5.72, ARENA_SURFACE_Y + 3.55, -3.86);
@@ -375,16 +218,16 @@ export function buildClassicalRuins(
   group.add(rightLintel);
 
   // 3. Snapped fluted column stumps framing the open central cliff overlook
-  group.add(buildFlutedColumn(tracker, -2.42, -4.02, 1.48, 0.27, stoneMat, true, 6.1, highFx));
-  group.add(buildFlutedColumn(tracker, 2.48, -4.02, 0.88, 0.27, stoneMat, true, 7.3, highFx));
+  group.add(buildFlutedColumn(tracker, -2.42, -4.02, 1.48, 0.27, pillarMats, true, 6.1, highFx));
+  group.add(buildFlutedColumn(tracker, 2.48, -4.02, 0.88, 0.27, pillarMats, true, 7.3, highFx));
 
-  // 4. Far Left & Right Sculpted Curved Stone Archways
-  group.add(buildCurvedStoneArchway(tracker, -6.92, -0.25, -1, stoneMat, highFx));
-  group.add(buildCurvedStoneArchway(tracker, 6.92, -0.25, 1, stoneMat, highFx));
+  // 4. Far Left & Right Procedural Ruined Temple Archways (shared pillar & ivy materials, asymmetric ruinSide & seeds)
+  group.add(buildTempleArchwayPlacement(tracker, -6.92, -0.25, 1, 'right', 11.3, pillarMats, ivyMats, highFx));
+  group.add(buildTempleArchwayPlacement(tracker, 6.92, -0.25, -1, 'left', 23.7, pillarMats, ivyMats, highFx));
 
   // 5. Foreground Corner Snapped Fluted Columns
-  group.add(buildFlutedColumn(tracker, -6.82, 3.92, 1.82, 0.42, stoneMat, true, 8.5, highFx));
-  group.add(buildFlutedColumn(tracker, 6.82, 3.92, 1.55, 0.42, stoneMat, true, 9.7, highFx));
+  group.add(buildFlutedColumn(tracker, -6.82, 3.92, 1.82, 0.42, pillarMats, true, 8.5, highFx));
+  group.add(buildFlutedColumn(tracker, 6.82, 3.92, 1.55, 0.42, pillarMats, true, 9.7, highFx));
 
   // 6. Classical Turned Stone Balustrades (center rear gap open & side rails cleanly clear of corner braziers!)
   group.add(buildBalustradeSection(tracker, -3.65, -3.96, 1.65, 0, stoneMat, highFx));

@@ -37,7 +37,7 @@ export const ManaColorPickerStrip: React.FC<ManaColorPickerStripProps> = ({
           exit={{ opacity: 0, y: 8, scale: 0.96 }}
           transition={{ duration: 0.16 }}
           onClick={(e) => e.stopPropagation()}
-          className="phone-mana-strip z-30 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] px-2.5 sm:px-3.5 py-2 rounded-2xl bg-[#0e131ee8] border border-[#c9a36299] shadow-[0_8px_28px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,232,182,0.22)] backdrop-blur-md pointer-events-auto"
+          className="phone-mana-strip z-30 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] px-2.5 sm:px-3.5 py-2 rounded-2xl bg-[#0e131ef5] border border-[#c9a36299] shadow-[0_8px_28px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,232,182,0.22)] pointer-events-auto"
         >
           <div className="flex items-center gap-1.5 pr-2 border-r border-amber-400/30">
             <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />

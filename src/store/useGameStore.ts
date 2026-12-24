@@ -48,7 +48,7 @@ import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } fro
 import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
-import { computeAiActionAsync } from '@/workers/aiWorkerClient';
+import { computeAiActionAsync, terminateAiWorker } from '@/workers/aiWorkerClient';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
 import {
@@ -5241,6 +5241,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             : resolveDeckPrimaryColor(aiDeck, 'BLUE');
       }
 
+      if (settings.aiDifficulty !== 'master' && settings.aiDifficulty !== 'nightmare') {
+        terminateAiWorker();
+      }
       const { state, events } = createMatch({
         playerDeckId: playerDeck.id,
         aiDeckId: aiDeck.id,
@@ -6628,6 +6631,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
       const practice = get().practiceCardId;
+      terminateAiWorker();
       cancelSession();
       set({
         screen: 'LOBBY',

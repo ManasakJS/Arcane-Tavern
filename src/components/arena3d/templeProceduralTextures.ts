@@ -263,56 +263,6 @@ function drawBranchingCrack(
   hCtx.restore();
 }
 
-function paintOrganicMossPatch(
-  dCtx: CanvasRenderingContext2D,
-  rCtx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  rand: () => number,
-  alphaScale: number,
-): void {
-  const puffs = 3 + Math.floor(rand() * 4);
-  for (let i = 0; i < puffs; i += 1) {
-    const px = cx + (rand() - 0.5) * radius * 1.1;
-    const py = cy + (rand() - 0.5) * radius * 1.1;
-    const pr = radius * (0.45 + rand() * 0.65);
-    const warm = rand() < 0.45;
-    const col = warm ? '104, 126, 72' : '78, 102, 59'; // #687E48 / #4E663B
-    const grad = dCtx.createRadialGradient(px, py, 1, px, py, pr);
-    grad.addColorStop(0, `rgba(${col}, ${0.58 * alphaScale})`);
-    grad.addColorStop(0.55, `rgba(${col}, ${0.26 * alphaScale})`);
-    grad.addColorStop(1, `rgba(${col}, 0)`);
-    dCtx.fillStyle = grad;
-    dCtx.beginPath();
-    dCtx.arc(px, py, pr, 0, Math.PI * 2);
-    dCtx.fill();
-
-    // Moss is matte/rough
-    rCtx.fillStyle = `rgba(245, 245, 245, ${0.35 * alphaScale})`;
-    rCtx.beginPath();
-    rCtx.arc(px, py, pr * 0.8, 0, Math.PI * 2);
-    rCtx.fill();
-  }
-}
-
-interface FlagstoneGenConfig {
-  size: number;
-  seed: number;
-  anisotropy: number;
-  repeatX: number;
-  repeatY: number;
-  rowFractions: number[];
-  gapPx: number;
-  jitterPx: number;
-  chipPx: number;
-  mortarHex: string;
-  paletteRgb: Array<[number, number, number]>;
-  mossChance: number;
-  edgeMossBoost: boolean;
-  normalStrength: number;
-}
-
 /**
  * Fast tileable 2D value noise + multi-octave domain-warped FBM for organic Calacatta marble veining.
  */
@@ -1087,182 +1037,6 @@ function createAntiqueBronzePbr(size: number, anisotropy: number): TemplePbrSet 
 }
 
 /**
- * Multi-pass organic weathered limestone/flagstone PBR generator:
- * - Jittered chipped polygon flagstones (zero straight grid lines)
- * - Soft dusty mortar (#6B6257) + organic moss bleeding from crevices (#4E663B / #687E48)
- * - Per-slab warm cream / weathered beige / cool gray shifts + pitted speckles + cracks
- * - Matching Sobel tangent-space NormalMap + RoughnessMap directly from height canvas!
- */
-function createWeatheredFlagstonePbr(cfg: FlagstoneGenConfig): TemplePbrSet {
-  const { size, anisotropy, repeatX, repeatY } = cfg;
-  const scale = size / 1024;
-  const rand = mulberry32(cfg.seed);
-
-  const dCanvas = document.createElement('canvas');
-  const hCanvas = document.createElement('canvas');
-  const rCanvas = document.createElement('canvas');
-  dCanvas.width = hCanvas.width = rCanvas.width = size;
-  dCanvas.height = hCanvas.height = rCanvas.height = size;
-
-  const dCtx = dCanvas.getContext('2d')!;
-  const hCtx = hCanvas.getContext('2d')!;
-  const rCtx = rCanvas.getContext('2d')!;
-
-  // Soft weathered warm-gray mortar base (#6E685F — NEVER harsh dark black!)
-  dCtx.fillStyle = cfg.mortarHex;
-  dCtx.fillRect(0, 0, size, size);
-  // Gentler mortar recess so normalMap doesn't carve harsh black grid trenches
-  hCtx.fillStyle = '#7c7c7c';
-  hCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#e8e8e8';
-  rCtx.fillRect(0, 0, size, size);
-
-  const gap = Math.max(2, cfg.gapPx * scale);
-  const jitter = cfg.jitterPx * scale;
-  const chip = cfg.chipPx * scale;
-
-  let curY = 0;
-  for (let r = 0; r < cfg.rowFractions.length; r += 1) {
-    const rh =
-      r === cfg.rowFractions.length - 1
-        ? size - curY
-        : Math.round(cfg.rowFractions[r] * size);
-    // Stagger each course horizontally so vertical joints never form straight columns
-    const stagger = Math.round(((r * 0.41 + 0.13) % 1) * size * 0.24);
-    let curX = -stagger;
-    let colIdx = 0;
-
-    while (curX < size - 2) {
-      const rw = Math.round((0.105 + rand() * 0.145) * size);
-      const x0 = curX + gap * 0.5;
-      const y0 = curY + gap * 0.5;
-      const w0 = Math.max(12, rw - gap);
-      const h0 = Math.max(12, rh - gap);
-
-      const poly = buildJitteredSlabPolygon(x0, y0, w0, h0, jitter, chip, rand);
-
-      // Pick base hue (warm cream #D9CEBC, weathered beige #BFB4A0, cool gray #9E9A92) + micro drift
-      const base = cfg.paletteRgb[Math.floor(rand() * cfg.paletteRgb.length)];
-      const drift = (rand() - 0.5) * 16;
-      const cr = Math.round(THREE.MathUtils.clamp(base[0] + drift, 105, 240));
-      const cg = Math.round(THREE.MathUtils.clamp(base[1] + drift * 0.95, 100, 234));
-      const cb = Math.round(THREE.MathUtils.clamp(base[2] + drift * 0.9, 92, 222));
-
-      // Paint beveled stone slab face with subtle directional weathering gradient
-      const grad = dCtx.createLinearGradient(x0, y0, x0 + w0, y0 + h0);
-      grad.addColorStop(0, `rgb(${Math.min(246, cr + 9)},${Math.min(240, cg + 8)},${Math.min(228, cb + 7)})`);
-      grad.addColorStop(0.55, `rgb(${cr},${cg},${cb})`);
-      grad.addColorStop(1, `rgb(${Math.max(88, cr - 11)},${Math.max(84, cg - 10)},${Math.max(78, cb - 9)})`);
-
-      tracePolygon(dCtx, poly);
-      dCtx.fillStyle = grad;
-      dCtx.fill();
-
-      // Soft bevel rim highlight/shadow (subtle warm-gray seam — NO dark black grid lines!)
-      dCtx.strokeStyle = 'rgba(110, 104, 95, 0.20)';
-      dCtx.lineWidth = Math.max(1.0, 1.8 * scale);
-      dCtx.stroke();
-
-      // Height map: gentle stone plateau + softly sloped bevel edge
-      const hVal = Math.round(168 + (rand() - 0.5) * 24);
-      tracePolygon(hCtx, poly);
-      hCtx.fillStyle = `rgb(${hVal},${hVal},${hVal})`;
-      hCtx.fill();
-      hCtx.strokeStyle = 'rgb(126, 126, 126)';
-      hCtx.lineWidth = Math.max(1.8, 3.2 * scale);
-      hCtx.stroke();
-
-      // Roughness map: worn smooth centers, rougher chipped edges
-      const rVal = Math.round(196 + (rand() - 0.5) * 30);
-      tracePolygon(rCtx, poly);
-      rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
-      rCtx.fill();
-
-      // Soft cloudy mineral blotch inside slab
-      if (rand() < 0.72) {
-        const bx = x0 + (0.25 + rand() * 0.5) * w0;
-        const by = y0 + (0.25 + rand() * 0.5) * h0;
-        const br = Math.max(w0, h0) * (0.35 + rand() * 0.35);
-        const darkPatch = rand() < 0.55;
-        const bGrad = dCtx.createRadialGradient(bx, by, 2, bx, by, br);
-        bGrad.addColorStop(0, darkPatch ? 'rgba(98, 88, 76, 0.14)' : 'rgba(244, 236, 222, 0.16)');
-        bGrad.addColorStop(1, 'rgba(128, 120, 108, 0)');
-        dCtx.save();
-        tracePolygon(dCtx, poly);
-        dCtx.clip();
-        dCtx.fillStyle = bGrad;
-        dCtx.fillRect(x0, y0, w0, h0);
-        dCtx.restore();
-      }
-
-      // Hairline branching cracks clipped organically within individual slab
-      if (rand() < 0.36) {
-        dCtx.save();
-        hCtx.save();
-        tracePolygon(dCtx, poly);
-        dCtx.clip();
-        tracePolygon(hCtx, poly);
-        hCtx.clip();
-        drawBranchingCrack(
-          dCtx,
-          hCtx,
-          x0 + rand() * w0,
-          y0 + rand() * h0,
-          (34 + rand() * 58) * scale,
-          rand() * Math.PI * 2,
-          rand,
-          scale,
-        );
-        dCtx.restore();
-        hCtx.restore();
-      }
-
-      // Organic moss bleeding out of crevices & concentrated near board perimeter
-      const nearPerimeter =
-        cfg.edgeMossBoost &&
-        (r === 0 || r === cfg.rowFractions.length - 1 || colIdx === 0 || curX + rw >= size - 8);
-      if ((nearPerimeter && rand() < 0.68) || rand() < cfg.mossChance) {
-        const mx = x0 + rand() * w0;
-        const my = rand() < 0.5 ? y0 : y0 + h0;
-        paintOrganicMossPatch(
-          dCtx,
-          rCtx,
-          mx,
-          my,
-          (14 + rand() * 24) * scale,
-          rand,
-          nearPerimeter ? 1.05 : 0.72,
-        );
-      }
-
-      curX += rw;
-      colIdx += 1;
-    }
-    curY += rh;
-  }
-
-  // Multi-frequency limestone micro-grain & pitted surface speckles
-  const speckles = Math.round(11500 * scale * scale);
-  for (let i = 0; i < speckles; i += 1) {
-    const sx = rand() * size;
-    const sy = rand() * size;
-    const ss = (0.85 + rand() * 2.3) * scale;
-    const dark = rand() < 0.54;
-    dCtx.fillStyle = dark ? 'rgba(78, 69, 58, 0.11)' : 'rgba(246, 240, 228, 0.12)';
-    dCtx.fillRect(sx, sy, ss, ss);
-    if (i % 2 === 0) {
-      hCtx.fillStyle = dark ? 'rgba(42, 42, 42, 0.22)' : 'rgba(226, 226, 226, 0.16)';
-      hCtx.fillRect(sx, sy, ss, ss);
-    }
-  }
-
-  return {
-    map: finalizeTexture(dCanvas, true, repeatX, repeatY, anisotropy),
-    normalMap: buildNormalMapFromHeightCanvas(hCanvas, cfg.normalStrength, repeatX, repeatY, anisotropy),
-    roughnessMap: finalizeTexture(rCanvas, false, repeatX, repeatY, anisotropy),
-  };
-}
-
 /**
  * Smooth weathered Greek/Roman travertine limestone texture with subtle horizontal stone
  * masonry courses, porous pitting & rain-weathering streaks for arches, columns & balustrades.
@@ -1513,51 +1287,6 @@ function createTrailingVineTendrilTexture(size = 256): THREE.Texture {
   return tex;
 }
 
-/**
- * Small organic olive-green grass & moss tuft cluster sprite for tucking around debris & seams.
- */
-function createMossTuftTexture(size = 128): THREE.Texture {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const rand = mulberry32(71717);
-  ctx.clearRect(0, 0, size, size);
-
-  const cx = size * 0.5;
-  const baseY = size * 0.92;
-  const shades = ['#4e663b', '#5f7a44', '#6e8b45', '#829c4e'];
-
-  // Soft mossy cushion base
-  const mGrad = ctx.createRadialGradient(cx, baseY - 12, 4, cx, baseY - 10, size * 0.34);
-  mGrad.addColorStop(0, 'rgba(94, 118, 66, 0.92)');
-  mGrad.addColorStop(1, 'rgba(72, 92, 52, 0)');
-  ctx.fillStyle = mGrad;
-  ctx.beginPath();
-  ctx.ellipse(cx, baseY - 10, size * 0.36, size * 0.16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Soft fanned sunlit grass blades
-  for (let i = 0; i < 13; i += 1) {
-    const spread = (i / 12 - 0.5) * 1.5;
-    const h = size * (0.34 + (1 - Math.abs(spread) * 0.45) * 0.36 + rand() * 0.12);
-    const tipX = cx + spread * size * 0.42;
-    const tipY = baseY - h;
-    ctx.strokeStyle = shades[i % shades.length];
-    ctx.lineWidth = Math.max(2, size * 0.032);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx + spread * size * 0.12, baseY);
-    ctx.quadraticCurveTo(cx + spread * size * 0.24, baseY - h * 0.55, tipX, tipY);
-    ctx.stroke();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 function createContactAoTexture(size = 128): THREE.Texture {
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -1570,34 +1299,6 @@ function createContactAoTexture(size = 128): THREE.Texture {
   grad.addColorStop(1, 'rgba(30, 22, 15, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createFlameTongueTexture(size = 128): THREE.Texture {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, size, size);
-
-  const cx = size * 0.5;
-  const grad = ctx.createRadialGradient(cx, size * 0.68, size * 0.04, cx, size * 0.52, size * 0.46);
-  grad.addColorStop(0, 'rgba(255, 252, 224, 1.0)');
-  grad.addColorStop(0.28, 'rgba(255, 198, 72, 0.94)');
-  grad.addColorStop(0.62, 'rgba(255, 92, 18, 0.62)');
-  grad.addColorStop(1, 'rgba(180, 28, 4, 0)');
-
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.moveTo(cx, size * 0.06);
-  ctx.bezierCurveTo(size * 0.72, size * 0.34, size * 0.84, size * 0.66, cx, size * 0.92);
-  ctx.bezierCurveTo(size * 0.16, size * 0.66, size * 0.28, size * 0.34, cx, size * 0.06);
-  ctx.closePath();
-  ctx.fill();
-
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -1729,34 +1430,17 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
 
   const aniso = highFx ? 16 : 4;
   const heroBoardSize = highFx ? 2048 : 1024;
-  const courtyardSize = highFx ? 1024 : 512;
   const colSize = highFx ? 1024 : 512;
 
   // 1. Hero Playable Board: 2048x2048 Honed Calacatta White Marble PBR (UNTOUCHED!)
   const boardLimestone = createArchitecturalBoardPbr(heroBoardSize, aniso);
 
-  // 2. Outer Courtyard: softened weathered flagstones with warm-gray mortar (#6E685F) & delicate relief
-  const courtyardCobble = createWeatheredFlagstonePbr({
-    size: courtyardSize,
-    seed: 82219,
-    anisotropy: highFx ? 8 : 2,
-    repeatX: 1.15,
-    repeatY: 1.15,
-    rowFractions: [0.155, 0.12, 0.17, 0.135, 0.15, 0.125, 0.145],
-    gapPx: 2.5,
-    jitterPx: 3.8,
-    chipPx: 4.5,
-    mortarHex: '#6e685f', // soft weathered warm-gray mortar (zero thick dark-black grid lines!)
-    paletteRgb: [
-      [186, 178, 164], // warm weathered limestone
-      [174, 167, 154], // pale warm-gray stone
-      [162, 157, 148], // soft cool-gray limestone
-      [179, 171, 157], // dusty sandstone
-    ],
-    mossChance: 0.24,
-    edgeMossBoost: false,
-    normalStrength: 1.9,
-  });
+  // 2. Unused legacy textures replaced with 1x1 stubs (TempleCourtyardFloor.ts & TempleBrazier.ts own active maps).
+  const courtyardCobble = {
+    map: createFallbackTexture(210, 197, 174),
+    normalMap: createFallbackTexture(128, 128, 255),
+    roughnessMap: createFallbackTexture(228, 228, 228),
+  };
 
   const travertineColumn = createTravertineColumnPbr(colSize, highFx ? 8 : 2);
   const tarnishedBronze = createAntiqueBronzePbr(highFx ? 512 : 256, aniso);
@@ -1764,11 +1448,11 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
 
   const ivyLeafCluster = createLushIvyClusterTexture(256);
   const ivyTendril = createTrailingVineTendrilTexture(256);
-  const mossTuft = createMossTuftTexture(128);
+  const mossTuft = createFallbackTexture(95, 122, 66, 255);
   const contactAoDisc = createContactAoTexture(128);
-  const flameTongue = createFlameTongueTexture(128);
+  const flameTongue = createFallbackTexture(255, 190, 80, 255);
   const particleDot = createSoftParticleTexture('fire', 64);
-  const smokePuff = createSoftParticleTexture('smoke', 64);
+  const smokePuff = createFallbackTexture(200, 195, 190, 140);
   const autumnLeaf = createSoftParticleTexture('leaf', 64);
 
   return {

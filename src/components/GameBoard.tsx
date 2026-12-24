@@ -573,6 +573,7 @@ export const GameBoard: React.FC = () => {
         playerBiome={fieldScene.player}
         aiBiome={fieldScene.ai}
         fxQuality={settings.fxQuality}
+        vfxPreset={settings.vfxPreset}
         cameraAngle={settings.arenaCameraAngle}
         turnsUntilShift={turnsUntilShift}
         cycleProgress={cycleProgress}

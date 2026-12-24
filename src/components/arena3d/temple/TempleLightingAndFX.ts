@@ -7,12 +7,14 @@ import { mulberry32, type TempleResourceTracker } from './types';
 // & temple_vista_night.jpeg (full moon upper-left)!
 const DAY_FOG_COLOR = new THREE.Color('#D8A98C');
 const NIGHT_FOG_COLOR = new THREE.Color('#101A33');
-const DAY_SUN_COLOR = new THREE.Color('#FFD194');
+const DAY_SUN_COLOR = new THREE.Color('#fff5e4');
 const NIGHT_MOON_COLOR = new THREE.Color('#9BC4FF');
-const DAY_HEMI_SKY = new THREE.Color('#90B8F0');
-const DAY_HEMI_GROUND = new THREE.Color('#57483B');
+const DAY_HEMI_SKY = new THREE.Color('#a3d5ff');
+const DAY_HEMI_GROUND = new THREE.Color('#6e6255');
 const NIGHT_HEMI_SKY = new THREE.Color('#243B6E');
 const NIGHT_HEMI_GROUND = new THREE.Color('#0D111C');
+const DAY_AMBIENT_COLOR = new THREE.Color('#fff7eb');
+const NIGHT_AMBIENT_COLOR = new THREE.Color('#1d2b4f');
 const DAY_DUST_COLOR = new THREE.Color('#ffdca4');
 const NIGHT_FIREFLY_CYAN = new THREE.Color('#6ee7ff');
 const NIGHT_FIREFLY_GOLD = new THREE.Color('#fbbf24');
@@ -48,13 +50,17 @@ export function buildTempleLightingAndFX(
     THREE.MathUtils.lerp(0.018, 0.012, initialDayFactor),
   );
 
-  // 1. Hemisphere Light (cool sky fill vs warm stone ground bounce)
-  const hemiLight = new THREE.HemisphereLight(DAY_HEMI_SKY, DAY_HEMI_GROUND, 1.0);
+  // 1. Hemisphere Light (crisp sky-blue shadow fill vs warm cream ground bounce)
+  const hemiLight = new THREE.HemisphereLight(DAY_HEMI_SKY, DAY_HEMI_GROUND, 0.72);
   group.add(hemiLight);
 
-  // 2. Main Directional Light (shines from upper-left rear matching BOTH sun & full moon in panoramas!)
-  const mainLight = new THREE.DirectionalLight(DAY_SUN_COLOR, 2.6);
-  mainLight.position.set(-13.8, 6.2, -5.8);
+  // 1b. Subtle AmbientLight (0.18 Day) so shadows retain depth without flattening contrast
+  const ambientLight = new THREE.AmbientLight(DAY_AMBIENT_COLOR, 0.18);
+  group.add(ambientLight);
+
+  // 2. Main Directional Light (elevated Y ~8.6 in Day so left archway shadows stay compact & sunlit)
+  const mainLight = new THREE.DirectionalLight(DAY_SUN_COLOR, 3.4);
+  mainLight.position.set(-13.8, 8.6, -5.8);
   mainLight.target.position.set(0, 0, 0);
   if (highFx) {
     mainLight.castShadow = true;
@@ -81,6 +87,7 @@ export function buildTempleLightingAndFX(
 
   // 3. Subtle Diagonal Volumetric Sunbeams (God Rays) streaming through upper-left ruined portal
   const godRayMaterials: THREE.MeshBasicMaterial[] = [];
+  const godRayMeshes: THREE.Mesh[] = [];
   if (highFx) {
     const rayGeo = tracker.geo(new THREE.PlaneGeometry(2.8, 12.2));
     const rayConfigs: Array<[number, number, number, number]> = [
@@ -105,6 +112,7 @@ export function buildTempleLightingAndFX(
       mesh.position.set(rx, ry, rz);
       mesh.rotation.set(0.18, 0.32, rotZ);
       mesh.renderOrder = 14;
+      godRayMeshes.push(mesh);
       group.add(mesh);
     }
   }
@@ -202,6 +210,7 @@ export function buildTempleLightingAndFX(
   group.add(leafPts);
 
   const tmpColor = new THREE.Color();
+  let lastColorDayFactor = -1;
 
   const update = (
     dt: number,
@@ -215,19 +224,21 @@ export function buildTempleLightingAndFX(
     fog.color.lerpColors(NIGHT_FOG_COLOR, DAY_FOG_COLOR, dayFactor);
     fog.density = THREE.MathUtils.lerp(0.018, 0.012, dayFactor);
 
-    // DirectionalLight: upper-left rear matches BOTH Day sunset sun & Night crisp cool silver-blue moonlight (#9BC4FF)
+    // DirectionalLight: elevated Day sun (#fff5e4, intensity 3.4, Y=8.6) <-> crisp Night moon (#9BC4FF)
     mainLight.color.lerpColors(NIGHT_MOON_COLOR, DAY_SUN_COLOR, dayFactor);
-    mainLight.intensity = THREE.MathUtils.lerp(1.42, 2.6, dayFactor);
+    mainLight.intensity = THREE.MathUtils.lerp(1.42, 3.4, dayFactor);
     mainLight.position.set(
       THREE.MathUtils.lerp(-11.8, -13.8, dayFactor),
-      THREE.MathUtils.lerp(8.6, 6.2, dayFactor),
+      THREE.MathUtils.lerp(8.6, 8.6, dayFactor),
       THREE.MathUtils.lerp(-7.2, -5.8, dayFactor),
     );
 
-    // HemisphereLight & Night foreground column moonlight rim fill
+    // HemisphereLight (airy sky-blue shadow tint + warm ground bounce) & low AmbientLight
     hemiLight.color.lerpColors(NIGHT_HEMI_SKY, DAY_HEMI_SKY, dayFactor);
     hemiLight.groundColor.lerpColors(NIGHT_HEMI_GROUND, DAY_HEMI_GROUND, dayFactor);
-    hemiLight.intensity = THREE.MathUtils.lerp(0.50, 1.02, dayFactor);
+    hemiLight.intensity = THREE.MathUtils.lerp(0.50, 0.72, dayFactor);
+    ambientLight.color.lerpColors(NIGHT_AMBIENT_COLOR, DAY_AMBIENT_COLOR, dayFactor);
+    ambientLight.intensity = THREE.MathUtils.lerp(0.14, 0.18, dayFactor);
     nightForeRimLight.intensity = THREE.MathUtils.lerp(0.52, 0.0, dayFactor);
 
     // Central Elemental Runes (emissiveIntensity: 0.7 Day <-> 1.8 Night) & Soft Inner Glow Halos
@@ -245,33 +256,42 @@ export function buildTempleLightingAndFX(
     // Strictly controlled metallic astrolabe gleam (0.02 Day <-> 0.09 Night) — lets real specular catchlights shine without orange blowout
     inlaidGoldMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.09, 0.02, dayFactor);
 
-    // God Rays & Autumn Leaves (Day only — ultra-subtle 0.06 opacity slanting across left pillars)
+    // God Rays & Autumn Leaves (Day only — hide meshes completely at night to skip overdraw & draw calls)
+    const showDayFx = dayFactor > 0.02;
     for (let i = 0; i < godRayMaterials.length; i += 1) {
       const shimmer = 0.85 + 0.15 * Math.sin(elapsedTime * 0.7 + i * 1.3);
       godRayMaterials[i].opacity = dayFactor * 0.06 * shimmer;
+      if (godRayMeshes[i]) godRayMeshes[i].visible = showDayFx;
     }
     leafMat.opacity = dayFactor * 0.78;
+    leafPts.visible = showDayFx;
 
-    // Ambient Dust / Arcane Fireflies motion & color
+    // Ambient Dust / Arcane Fireflies motion (upload color buffer ONLY when dayFactor actually changes!)
+    const updateColors = Math.abs(dayFactor - lastColorDayFactor) > 0.0005;
     for (let i = 0; i < ambientCount; i += 1) {
       const s = ambientSeeds[i];
       ambientPos[i * 3] = ambientBase[i * 3] + Math.sin(elapsedTime * (0.35 + s * 0.3) + s * 20) * 0.55;
       ambientPos[i * 3 + 1] = ambientBase[i * 3 + 1] + Math.sin(elapsedTime * (0.45 + s * 0.4) + s * 14) * 0.35;
       ambientPos[i * 3 + 2] = ambientBase[i * 3 + 2] + Math.cos(elapsedTime * (0.3 + s * 0.25) + s * 17) * 0.45;
 
-      const nightTarget = i % 3 === 0 ? NIGHT_FIREFLY_GOLD : NIGHT_FIREFLY_CYAN;
-      tmpColor.lerpColors(nightTarget, DAY_DUST_COLOR, dayFactor);
-      const boost = THREE.MathUtils.lerp(1.45, 0.92, dayFactor);
-      ambientCol[i * 3] = tmpColor.r * boost;
-      ambientCol[i * 3 + 1] = tmpColor.g * boost;
-      ambientCol[i * 3 + 2] = tmpColor.b * boost;
+      if (updateColors) {
+        const nightTarget = i % 3 === 0 ? NIGHT_FIREFLY_GOLD : NIGHT_FIREFLY_CYAN;
+        tmpColor.lerpColors(nightTarget, DAY_DUST_COLOR, dayFactor);
+        const boost = THREE.MathUtils.lerp(1.45, 0.92, dayFactor);
+        ambientCol[i * 3] = tmpColor.r * boost;
+        ambientCol[i * 3 + 1] = tmpColor.g * boost;
+        ambientCol[i * 3 + 2] = tmpColor.b * boost;
+      }
     }
     ambientPosAttr.needsUpdate = true;
-    ambientColAttr.needsUpdate = true;
+    if (updateColors) {
+      ambientColAttr.needsUpdate = true;
+      lastColorDayFactor = dayFactor;
+    }
     ambientMat.opacity = THREE.MathUtils.lerp(0.84, 0.56, dayFactor);
 
     // Drifting autumn leaves kept along outer ruins & rear cliff (Day only, zero center board clutter)
-    if (dayFactor > 0.02) {
+    if (showDayFx) {
       for (let i = 0; i < leafCount; i += 1) {
         const s = leafSeeds[i];
         let x = leafPos[i * 3] + dt * (0.68 + s * 0.48);

@@ -183,12 +183,8 @@ export function buildDebrisAndFoliage(
   }
   const ivySpots: IvySpot[] = [];
 
-  // Hug closely against arch piers (x=+-6.64) and rear twin columns (x=+-6.06 / +-4.92)
+  // Hug closely against rear twin columns (x=+-6.02 / +-4.92); archways now own dedicated 3D vines in TempleArchway.ts
   const drapeLines: Array<{ x: number; z: number; topY: number; drop: number; count: number; faceY: number }> = [
-    { x: -6.64, z: -1.32, topY: 3.48, drop: 1.95, count: 7, faceY: Math.PI * 0.48 },
-    { x: -6.64, z: 0.88, topY: 3.42, drop: 1.75, count: 6, faceY: Math.PI * 0.52 },
-    { x: 6.64, z: -1.28, topY: 3.46, drop: 1.90, count: 7, faceY: -Math.PI * 0.48 },
-    { x: 6.64, z: 0.88, topY: 3.40, drop: 1.70, count: 6, faceY: -Math.PI * 0.52 },
     { x: -6.02, z: -3.52, topY: 3.68, drop: 2.05, count: 7, faceY: 0.20 },
     { x: -4.92, z: -3.86, topY: 3.52, drop: 1.65, count: 5, faceY: 0.14 },
     { x: 6.02, z: -3.52, topY: 3.50, drop: 1.85, count: 6, faceY: -0.20 },
@@ -211,9 +207,9 @@ export function buildDebrisAndFoliage(
     }
   }
 
-  // Flat creeping corner ivy hugging outer corners & rear cliff seams
+  // Rear cliff corner creeping ivy only (foreground corners & frieze slabs kept clean of spiky grass!)
   const cornerCreep: Array<[number, number]> = [
-    [-5.45, 3.68], [5.45, 3.68], [-5.45, -3.58], [5.45, -3.58],
+    [-5.45, -3.58], [5.45, -3.58],
     [-3.25, -3.76], [3.25, -3.76],
   ];
   for (const [cx, cz] of cornerCreep) {
@@ -260,12 +256,6 @@ export function buildDebrisAndFoliage(
     }),
   );
   const tendrilSpots: Array<[number, number, number, number]> = [
-    [-6.62, 2.96, -1.18, Math.PI * 0.48],
-    [-6.62, 2.86, 0.74, Math.PI * 0.52],
-    [-6.60, 3.10, -0.22, Math.PI * 0.50],
-    [6.62, 2.94, -1.14, -Math.PI * 0.48],
-    [6.62, 2.84, 0.78, -Math.PI * 0.52],
-    [6.60, 3.06, -0.18, -Math.PI * 0.50],
     [-5.82, 3.12, -3.56, 0.22],
     [-5.02, 3.04, -3.76, 0.14],
     [5.82, 3.04, -3.56, -0.22],
@@ -325,59 +315,7 @@ export function buildDebrisAndFoliage(
     group.add(rootMesh);
   }
 
-  // Tuck tiny sunlit green moss clusters right along the creeping roots
-  const rootMossGeo = tracker.geo(new THREE.PlaneGeometry(0.32, 0.32));
-  const rootMossSpots: Array<[number, number]> = [
-    [-5.48, 3.82], [-5.08, 3.68], [-4.62, 3.63], [-5.24, 3.35], [5.32, 3.74],
-  ];
-  for (const [rx, rz] of rootMossSpots) {
-    const rm = new THREE.Mesh(rootMossGeo, ivyMat);
-    rm.rotation.set(-Math.PI / 2, 0, rand() * Math.PI * 2);
-    rm.position.set(rx, ARENA_SURFACE_Y + 0.016, rz);
-    group.add(rm);
-  }
-
-  // 7. Grounding Olive Moss & Grass Tufts tucked tightly around pillar bases, fallen drums, slabs & cliff rim stones
-  const tuftGeo = tracker.geo(new THREE.PlaneGeometry(0.38, 0.24));
-  const tuftMat = tracker.mat(
-    new THREE.MeshStandardMaterial({
-      map: textures.mossTuft,
-      roughness: 0.85,
-      metalness: 0.02,
-      emissive: new THREE.Color('#131b0e'),
-      emissiveIntensity: 0.08,
-      alphaTest: 0.35,
-      side: THREE.DoubleSide,
-    }),
-  );
-  const tuftSpots: Array<[number, number]> = [
-    // Around foreground carved frieze slabs & fallen column drums
-    [-4.35, 4.42], [-4.85, 4.18], [-3.78, 4.30], [-5.88, 3.42], [-6.68, 3.85], [-6.95, 4.25],
-    [4.42, 4.38], [4.95, 4.18], [3.82, 4.28], [6.15, 3.15], [6.68, 3.85], [6.95, 4.25],
-    // Around side arches, braziers & outer cliff masonry rim
-    [-6.65, -1.45], [-6.65, 0.95], [-7.55, -2.15], [-8.05, -0.65], [-8.65, 1.05], [-9.25, 2.75],
-    [6.65, -1.45], [6.65, 0.95], [7.55, -2.15], [8.05, -0.65], [8.65, 1.05], [9.25, 2.75],
-    // Around rear portals, fallen rear drums & balustrades
-    [-5.45, -3.62], [-4.95, -3.95], [-3.65, -3.78], [-2.42, -3.88],
-    [5.45, -3.62], [4.95, -3.95], [3.65, -3.78], [2.48, -3.88],
-  ];
-  const tuftMesh = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftSpots.length * 2);
-  tuftMesh.name = 'TempleMossTuftsInstanced';
-  let ti = 0;
-  for (const [tx, tz] of tuftSpots) {
-    for (let k = 0; k < 2; k += 1) {
-      dummy.position.set(tx + (rand() - 0.5) * 0.32, ARENA_SURFACE_Y + 0.10, tz + (rand() - 0.5) * 0.32);
-      dummy.rotation.set(0, rand() * Math.PI, 0);
-      dummy.scale.setScalar(0.74 + rand() * 0.50);
-      dummy.updateMatrix();
-      tuftMesh.setMatrixAt(ti, dummy.matrix);
-      tuftMesh.setColorAt(ti, IVY_LEAF_SHADES[ti % IVY_LEAF_SHADES.length]);
-      ti += 1;
-    }
-  }
-  tuftMesh.instanceMatrix.needsUpdate = true;
-  if (tuftMesh.instanceColor) tuftMesh.instanceColor.needsUpdate = true;
-  group.add(tuftMesh);
+  // Note: Legacy foreground rootMossSpots & TempleMossTuftsInstanced removed; flat olive moss patches live in TempleCourtyardFloor.ts.
 
   return group;
 }

@@ -193,7 +193,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
       <div
         data-board-side={playerId}
         data-drop-zone={isPlayerSide ? 'player-field' : undefined}
-        className={`tavern-counter flex items-center rounded-xl bg-black/35 border border-amber-500/25 backdrop-blur-sm ${
+        className={`tavern-counter flex items-center rounded-xl bg-black/60 border border-amber-500/25 ${
           isCompactLandscape ? 'gap-1 px-1.5 py-0.5' : 'gap-2 px-2 py-1'
         }`}
         aria-label={containerLabel}
@@ -394,7 +394,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
         {showRichTooltip && !touchFirst && (
           <div
             role="tooltip"
-            className={`pointer-events-none absolute right-0 z-40 w-64 rounded-xl border border-amber-400/45 bg-[#120d16]/95 px-3 py-2.5 text-left text-xs text-[#f3e7cf] shadow-[0_12px_30px_rgba(0,0,0,0.88)] backdrop-blur-md ${
+            className={`pointer-events-none absolute right-0 z-40 w-64 rounded-xl border border-amber-400/45 bg-[#120d16]/98 px-3 py-2.5 text-left text-xs text-[#f3e7cf] shadow-[0_12px_30px_rgba(0,0,0,0.88)] ${
               isPlayerSide ? 'bottom-full mb-2' : 'top-full mt-2'
             }`}
           >
@@ -432,7 +432,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     <div
       data-board-side={playerId}
       data-drop-zone={isPlayerSide ? 'player-field' : undefined}
-      className={`tavern-counter relative flex items-center rounded-xl bg-black/40 border border-amber-500/30 backdrop-blur-sm ${
+      className={`tavern-counter relative flex items-center rounded-xl bg-black/65 border border-amber-500/30 ${
         isCompactLandscape ? 'gap-1 px-1.5 py-0.5' : 'gap-2 px-2 py-1'
       }`}
       aria-label={containerLabel}
@@ -594,7 +594,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
       {showRichTooltip && !touchFirst && (
         <div
           role="tooltip"
-          className={`pointer-events-none absolute left-0 z-40 w-64 rounded-xl border border-amber-400/45 bg-[#120d16]/95 px-3 py-2.5 text-left text-xs text-[#f3e7cf] shadow-[0_12px_30px_rgba(0,0,0,0.88)] backdrop-blur-md ${
+          className={`pointer-events-none absolute left-0 z-40 w-64 rounded-xl border border-amber-400/45 bg-[#120d16]/98 px-3 py-2.5 text-left text-xs text-[#f3e7cf] shadow-[0_12px_30px_rgba(0,0,0,0.88)] ${
             isPlayerSide ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >

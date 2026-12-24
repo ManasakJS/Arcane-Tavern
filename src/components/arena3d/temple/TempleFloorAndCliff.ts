@@ -14,8 +14,9 @@ import {
   PILE_SIZE,
   SLOT_STEP_X,
 } from '../arenaSlotCoords';
-import { TEMPLE_REAR_CLIFF_Z } from '../abandonedTempleConfig';
 import type { TempleTextureBundle } from '../templeProceduralTextures';
+import type { TemplePillarMaterials } from './TemplePillar';
+import { createTempleCourtyardFloor } from './TempleCourtyardFloor';
 import { mulberry32, type TempleResourceTracker, type TempleSharedMaterials } from './types';
 
 const ELEMENTAL_GEMS: ReadonlyArray<{ angle: number; color: string }> = [
@@ -266,6 +267,7 @@ export function buildTempleFloorAndCliff(
   mats: TempleSharedMaterials,
   textures: TempleTextureBundle,
   highFx: boolean,
+  sharedPillarMats?: TemplePillarMaterials,
 ): TempleFloorAndCliffRig {
   const group = new THREE.Group();
   group.name = 'TempleFloorAndCliff';
@@ -285,54 +287,14 @@ export function buildTempleFloorAndCliff(
   boardMesh.receiveShadow = highFx;
   group.add(boardMesh);
 
-  // 2. Organic Stepped Outer Courtyard Terrace:
-  // Extended far toward camera (+Z up to 14.8, width +/-17.5) so bottom cutoff & gray void NEVER appear
-  // on any aspect ratio, with irregular jagged side edges organically anchored into mountain cliff rock!
-  const rearY = -TEMPLE_REAR_CLIFF_Z; // +3.76
-  const yardShape = new THREE.Shape();
-  yardShape.moveTo(-17.5, -14.8);
-  yardShape.lineTo(17.5, -14.8);
-  yardShape.lineTo(16.2, -6.2);
-  yardShape.lineTo(11.4, -3.6);
-  yardShape.lineTo(10.35, -1.7);
-  yardShape.lineTo(9.15, -0.35);
-  yardShape.lineTo(8.55, 0.85);
-  yardShape.lineTo(7.85, 2.25);
-  yardShape.lineTo(7.20, rearY + 0.08);
-  yardShape.lineTo(4.0, rearY + 0.10);
-  yardShape.lineTo(1.85, rearY - 0.04);
-  yardShape.lineTo(-1.85, rearY - 0.04);
-  yardShape.lineTo(-4.0, rearY + 0.10);
-  yardShape.lineTo(-7.20, rearY + 0.08);
-  yardShape.lineTo(-7.85, 2.25);
-  yardShape.lineTo(-8.55, 0.85);
-  yardShape.lineTo(-9.15, -0.35);
-  yardShape.lineTo(-10.35, -1.7);
-  yardShape.lineTo(-11.4, -3.6);
-  yardShape.lineTo(-16.2, -6.2);
-  yardShape.closePath();
-
-  const yardGeo = tracker.geo(
-    new THREE.ExtrudeGeometry(yardShape, {
-      depth: 0.44,
-      bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.06,
-      bevelSegments: 2,
-    }),
-  );
-  // Consistent world-unit UV projection so foreground extension keeps exact architectural stone scale!
-  const yPos = yardGeo.attributes.position;
-  const yUv = yardGeo.attributes.uv;
-  for (let i = 0; i < yPos.count; i += 1) {
-    yUv.setXY(i, (yPos.getX(i) + 12) / 11.2, (yPos.getY(i) + 7) / 11.2);
-  }
-  const yardMesh = new THREE.Mesh(yardGeo, mats.courtyardStone);
-  yardMesh.name = 'OuterCourtyardTerrace';
-  yardMesh.rotation.x = -Math.PI / 2;
-  yardMesh.position.set(0, ARENA_SURFACE_Y - 0.49, 0);
-  yardMesh.receiveShadow = highFx;
-  group.add(yardMesh);
+  // 2. Procedural Running-Bond Ashlar Courtyard Floor (Softened Limestone + Sand Mortar + Coping Gold Inlay + Sparse Tufts)
+  const courtyardFloor = createTempleCourtyardFloor({
+    seed: 307,
+    highFx,
+    pillarMaterials: sharedPillarMats,
+    tracker,
+  });
+  group.add(courtyardFloor);
 
   // 3. Stepped Broken Stone Slabs & Natural Cliff Ledges dropping DOWNWARD into mist
   const rand = mulberry32(55109);
@@ -457,31 +419,6 @@ export function buildTempleFloorAndCliff(
       flagstone.receiveShadow = highFx;
       group.add(flagstone);
     }
-  }
-
-  // Subtle darker moss & weathered seam shading patches on outer courtyard to break tile uniformity
-  const seamPatchGeo = tracker.geo(new THREE.CircleGeometry(0.95, 16));
-  const seamPatchMat = tracker.mat(
-    new THREE.MeshBasicMaterial({
-      color: '#343b2a',
-      transparent: true,
-      opacity: 0.16,
-      depthWrite: false,
-    }),
-  );
-  const seamPatches: Array<[number, number, number]> = [
-    [-6.2, -2.8, 1.35], [6.2, -2.8, 1.35],
-    [-6.6, 1.4, 1.45], [6.6, 1.4, 1.45],
-    [-5.4, 4.1, 1.65], [5.4, 4.1, 1.65],
-    [-7.4, 4.6, 1.55], [7.4, 4.6, 1.55],
-    [-2.8, -3.7, 1.15], [2.8, -3.7, 1.15],
-  ];
-  for (const [px, pz, sc] of seamPatches) {
-    const patch = new THREE.Mesh(seamPatchGeo, seamPatchMat);
-    patch.rotation.x = -Math.PI / 2;
-    patch.scale.set(sc, sc * 0.72, 1);
-    patch.position.set(px, ARENA_SURFACE_Y + 0.002, pz);
-    group.add(patch);
   }
 
   // 4. Hero Sculpted Multi-Step Brushed Gold Perimeter Frame, Inner Inlay Strip & Ornate Filigree

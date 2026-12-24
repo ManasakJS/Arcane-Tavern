@@ -5,6 +5,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { GameState, ManaColor } from '@/engine/types';
+import type { VfxPreset } from '@/vfx/types';
 import { MANA_COLOR_ORDER } from '@/engine/mana';
 import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
@@ -57,9 +58,86 @@ export interface Arena3DCanvasProps {
   fieldShift?: FieldShift | null;
   onFieldShiftComplete?: (id: string) => void;
   fxQuality: ArenaFxQuality;
+  vfxPreset?: VfxPreset;
   cameraAngle?: ArenaCameraAngle;
   turnsUntilShift: number;
   cycleProgress: number;
+}
+
+/**
+ * Cheap deterministic board signature used to trigger on-demand shadow map updates
+ * only when cards/fields/piles actually change on the 3D table.
+ */
+export function computeBoardShadowSignature(gameState?: GameState): string {
+  if (!gameState) return '';
+  const encodeSide = (side: GameState['players']['player']) => {
+    const creatures = side.board
+      .map((c, idx) => (c ? `${idx}:${c.instanceId}:${c.tapped ? 1 : 0}` : ''))
+      .join(',');
+    const fieldId = side.field ? side.field.cardId : '';
+    return `${creatures}|${fieldId}|${side.deck.length}:${side.graveyard.length}`;
+  };
+  return `${encodeSide(gameState.players.player)}#${encodeSide(gameState.players.ai)}`;
+}
+
+interface StaticShadowMapDriverProps {
+  enabled: boolean;
+  timeOfDay: ArenaTimeOfDay;
+  playerBiome: ArenaBiome;
+  aiBiome: ArenaBiome;
+  fieldShiftActive: boolean;
+  boardSignature: string;
+  isDraggingCard: boolean;
+}
+
+/**
+ * Disables continuous 60Hz shadow map re-rendering when the 3D scene is static,
+ * re-baking shadows only during Day/Night sweeps, board animations, or active drags.
+ */
+function StaticShadowMapDriver({
+  enabled,
+  timeOfDay,
+  playerBiome,
+  aiBiome,
+  fieldShiftActive,
+  boardSignature,
+  isDraggingCard,
+}: StaticShadowMapDriverProps) {
+  const gl = useThree((s) => s.gl);
+  const dirtyRemainingRef = useRef<number>(0.8);
+
+  useEffect(() => {
+    if (!enabled) {
+      gl.shadowMap.autoUpdate = true;
+      return;
+    }
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    dirtyRemainingRef.current = Math.max(dirtyRemainingRef.current, 0.8);
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [enabled, gl]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    dirtyRemainingRef.current = Math.max(dirtyRemainingRef.current, 2.0);
+  }, [enabled, timeOfDay, fieldShiftActive]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    dirtyRemainingRef.current = Math.max(dirtyRemainingRef.current, 0.65);
+  }, [enabled, boardSignature, playerBiome, aiBiome, isDraggingCard]);
+
+  useFrame((_, delta) => {
+    if (!enabled) return;
+    if (isDraggingCard || dirtyRemainingRef.current > 0) {
+      dirtyRemainingRef.current = Math.max(0, dirtyRemainingRef.current - Math.min(delta, 0.08));
+      gl.shadowMap.needsUpdate = true;
+    }
+  });
+
+  return null;
 }
 
 function checkWebGLSupport(compactGpu: boolean): boolean {
@@ -197,6 +275,7 @@ interface ArenaSceneContentProps {
   flowHalves?: FieldHalves;
   onFieldShiftComplete?: (id: string) => void;
   fxQuality: ArenaFxQuality;
+  vfxPreset: VfxPreset;
   compactGpu: boolean;
   turnsUntilShift: number;
   turnNumber?: number;
@@ -212,6 +291,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   flowHalves,
   onFieldShiftComplete,
   fxQuality,
+  vfxPreset,
   compactGpu,
   turnsUntilShift,
   turnNumber,
@@ -305,19 +385,19 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
             <Environment resolution={64} frames={1}>
               <Lightformer
                 form="rect"
-                intensity={timeOfDay === 'DAY' ? 0.9 : 0.45}
-                color={timeOfDay === 'DAY' ? '#ffe4b8' : '#3a5a9c'}
-                position={[-8, 10, -6]}
+                intensity={timeOfDay === 'DAY' ? 1.15 : 0.45}
+                color={timeOfDay === 'DAY' ? '#fff5e4' : '#3a5a9c'}
+                position={[-8, 12, -6]}
                 rotation={[Math.PI / 3, 0.3, 0]}
                 scale={[22, 12, 1]}
               />
               <Lightformer
                 form="rect"
-                intensity={timeOfDay === 'DAY' ? 0.55 : 0.75}
-                color={timeOfDay === 'DAY' ? '#f6b26b' : '#8ab4f8'}
-                position={[8, 6, -10]}
-                rotation={[0, -0.4, 0]}
-                scale={[16, 8, 1]}
+                intensity={timeOfDay === 'DAY' ? 0.65 : 0.75}
+                color={timeOfDay === 'DAY' ? '#a3d5ff' : '#8ab4f8'}
+                position={[6, 11, 2]}
+                rotation={[Math.PI / 2, 0, 0]}
+                scale={[20, 14, 1]}
               />
             </Environment>
           )}
@@ -326,13 +406,13 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
             fxQuality={fxQuality}
             compactGpu={compactGpu}
           />
-          {fxQuality === 'high' && !compactGpu && (
+          {fxQuality === 'high' && !compactGpu && vfxPreset === 'cinematic' && (
             <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
               <Bloom
                 mipmapBlur
-                luminanceThreshold={0.95}
-                intensity={0.35}
-                radius={0.58}
+                luminanceThreshold={1.12}
+                intensity={0.32}
+                radius={0.55}
               />
             </EffectComposer>
           )}
@@ -373,7 +453,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
                   dayFactorRef={dayFactorRef}
                   fxQuality={fxQuality}
                 />
-                {fxQuality === 'high' && !compactGpu && (
+                {fxQuality === 'high' && !compactGpu && vfxPreset === 'cinematic' && (
                   <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
                     <Bloom
                       mipmapBlur
@@ -471,12 +551,27 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   fieldShift = null,
   onFieldShiftComplete,
   fxQuality,
+  vfxPreset = 'balanced',
   cameraAngle = 'balanced',
   turnsUntilShift,
   cycleProgress,
 }) => {
   const { isMobile, isTouch } = useViewportMode();
   const compactGpu = isMobile && isTouch;
+  const [tabHidden, setTabHidden] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.hidden,
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []);
+  const isPaused = paused || tabHidden;
+  const boardShadowSignature = useMemo(
+    () => computeBoardShadowSignature(gameState),
+    [gameState],
+  );
   const [webglAvailable, setWebglAvailable] = useState<boolean | null>(
     () => fxQuality === 'low' ? null : checkWebGLSupport(compactGpu),
   );
@@ -564,19 +659,19 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           />
         )}
         <Canvas
-          frameloop={paused || compactGpu ? 'never' : 'always'}
+          frameloop={isPaused || compactGpu ? 'never' : 'always'}
           key="arena-webgl-alpha"
           className="pointer-events-none"
           style={{ background: 'transparent' }}
           shadows={fxQuality === 'high' && !compactGpu ? 'percentage' : false}
-          dpr={compactGpu ? 0.85 : fxQuality === 'high' ? [1, 2] : [1, 1.25]}
+          dpr={compactGpu ? 0.85 : fxQuality === 'high' ? [1, 1.5] : [1, 1.25]}
           camera={{ position: [0, 10.5, 9.2], fov: 41, near: 0.5, far: 260 }}
           gl={{
             antialias: !compactGpu,
             powerPreference: compactGpu ? 'low-power' : 'high-performance',
             alpha: true,
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
+            toneMappingExposure: 1.2,
           }}
           onCreated={({ gl, camera }) => {
             gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -585,7 +680,16 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           }}
         >
           <ArenaContextGuard onLost={handleContextLost} />
-          {compactGpu && !paused && <MobileArenaFrameDriver />}
+          <StaticShadowMapDriver
+            enabled={fxQuality === 'high' && !compactGpu}
+            timeOfDay={timeOfDay}
+            playerBiome={playerBiome}
+            aiBiome={aiBiome}
+            fieldShiftActive={Boolean(flowing)}
+            boardSignature={boardShadowSignature}
+            isDraggingCard={isDraggingCard}
+          />
+          {compactGpu && !isPaused && <MobileArenaFrameDriver />}
           {frameRef && (
             <ArenaGroundLayout
               frameRef={frameRef}
@@ -606,6 +710,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             flowHalves={affectedHalves}
             onFieldShiftComplete={onFieldShiftComplete}
             fxQuality={sceneQuality}
+            vfxPreset={vfxPreset}
             compactGpu={compactGpu}
             turnsUntilShift={turnsUntilShift}
             turnNumber={gameState?.turnNumber ?? 1}

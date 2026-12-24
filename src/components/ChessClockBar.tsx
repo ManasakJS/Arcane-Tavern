@@ -40,7 +40,7 @@ export const ChessClockBar: React.FC<ChessClockBarProps> = ({
 
   return (
     <div
-      className={`tavern-counter flex items-center gap-1.5 sm:gap-2 rounded-xl bg-slate-950/85 border border-amber-500/40 backdrop-blur-md shadow-md select-none ${
+      className={`tavern-counter flex items-center gap-1.5 sm:gap-2 rounded-xl bg-slate-950/92 border border-amber-500/40 shadow-md select-none ${
         compact ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1 text-[11px]'
       }`}
       aria-label={t("นาฬิกาการแข่งขัน (Chess Clock)")}

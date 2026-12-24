@@ -283,7 +283,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
 
         {/* Nameplate, Meta & Horizontal Turn-Phase Pip Bar */}
         <div
-          className={`flex flex-col rounded-xl bg-slate-950/80 backdrop-blur-md border border-amber-300/25 shadow-[0_6px_18px_rgba(0,0,0,0.5)] ${
+          className={`flex flex-col rounded-xl bg-slate-950/90 border border-amber-300/25 shadow-[0_6px_18px_rgba(0,0,0,0.5)] ${
             isCompact ? 'min-w-0 gap-0.5 px-2 py-0.5' : 'min-w-[160px] gap-1 px-2.5 py-1'
           }`}
         >
@@ -411,7 +411,7 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.85, y: 6 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute bottom-full left-0 mb-2 z-50 flex flex-col gap-1 p-1.5 rounded-2xl bg-stone-950/95 border border-amber-400/75 shadow-2xl backdrop-blur-md min-w-[136px]"
+                  className="absolute bottom-full left-0 mb-2 z-50 flex flex-col gap-1 p-1.5 rounded-2xl bg-stone-950/95 border border-amber-400/75 shadow-2xl min-w-[136px]"
                 >
                   {EMOTE_OPTIONS.map((emote) => (
                     <button

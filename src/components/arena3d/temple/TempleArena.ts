@@ -9,6 +9,8 @@ import { buildClassicalRuins } from './ClassicalRuins';
 import { buildBrazierProps, type BrazierPropsRig } from './BrazierProps';
 import { buildDebrisAndFoliage } from './DebrisAndFoliage';
 import { buildTempleLightingAndFX, type TempleLightingAndFxRig } from './TempleLightingAndFX';
+import { createTemplePillarMaterials } from './TemplePillar';
+import { createIvyMaterials } from './IvyVineBuilder';
 import {
   TempleResourceTracker,
   type TempleArenaOptions,
@@ -197,11 +199,36 @@ export class TempleArenaManager {
       inlaidAstrolabeGold,
     };
 
+    // Shared procedural PBR material factories reused identically across Pillars, Archways & Braziers
+    const sharedPillarMats = createTemplePillarMaterials(highFx, this.tracker);
+    const sharedIvyMats = createIvyMaterials(this.tracker);
+
     // Assemble all 6 dedicated modules cleanly in order
     this.vista = buildVistaBackdrop(this.tracker, highFx, 1 - this.currentDayFactor);
-    this.floorAndCliff = buildTempleFloorAndCliff(this.tracker, sharedMats, this.textures, highFx);
-    const ruins = buildClassicalRuins(this.tracker, sharedMats, this.textures, highFx);
-    this.braziers = buildBrazierProps(this.tracker, sharedMats, this.textures, highFx);
+    this.floorAndCliff = buildTempleFloorAndCliff(
+      this.tracker,
+      sharedMats,
+      this.textures,
+      highFx,
+      sharedPillarMats,
+    );
+    const ruins = buildClassicalRuins(
+      this.tracker,
+      sharedMats,
+      this.textures,
+      highFx,
+      sharedPillarMats,
+      sharedIvyMats,
+    );
+    this.braziers = buildBrazierProps(
+      this.tracker,
+      sharedMats,
+      this.textures,
+      highFx,
+      sharedPillarMats,
+      sharedIvyMats,
+      this.mode,
+    );
     const debrisAndFoliage = buildDebrisAndFoliage(this.tracker, sharedMats, this.textures, highFx);
     this.lightingAndFx = buildTempleLightingAndFX(
       this.tracker,

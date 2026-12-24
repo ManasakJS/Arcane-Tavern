@@ -148,7 +148,7 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
   // Pre-allocated color pairs to prevent GC allocations inside useFrame
   const colors = useMemo(
     () => ({
-      sunMain: new THREE.Color(starter ? '#fff0c4' : '#ffd89b'),
+      sunMain: new THREE.Color('#fff5e4'),
       moonMain: new THREE.Color('#7dd3fc'),
       moonIndigo: new THREE.Color('#6366f1'),
       moonBlended: starter
@@ -158,9 +158,9 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
       nightRim: new THREE.Color(starter ? '#8ea8e8' : '#818cf8'),
       dayAmbient: new THREE.Color(starter ? '#f7f0df' : '#ffe7c2'),
       nightAmbient: new THREE.Color(starter ? '#4b5e8a' : '#0b1024'),
-      dayHemiSky: new THREE.Color(starter ? '#fff9e8' : '#ffe4b5'),
+      dayHemiSky: new THREE.Color('#a3d5ff'),
       nightHemiSky: new THREE.Color(starter ? '#7da4dc' : '#3b4cca'),
-      dayHemiGround: new THREE.Color(starter ? '#9e8d70' : '#2a1d14'),
+      dayHemiGround: new THREE.Color('#6e6255'),
       nightHemiGround: new THREE.Color(starter ? '#2e3954' : '#070a18'),
       dayPoint: new THREE.Color(starter ? '#ffe094' : '#ffb85c'),
       nightPoint: new THREE.Color(starter ? '#c7d9f8' : '#38bdf8'),
@@ -261,17 +261,17 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
 
     if (mainLightRef.current) {
       mainLightRef.current.color.lerpColors(colors.moonBlended, colors.sunMain, df);
-      const dayStarterIntensity = CHRISTMAS_ARENA_THEME ? 1.92 : 2.65;
+      const dayStarterIntensity = CHRISTMAS_ARENA_THEME ? 2.15 : 3.25;
       mainLightRef.current.intensity = THREE.MathUtils.lerp(
         starter ? 2.05 : 1.42,
-        starter ? dayStarterIntensity : 2.35,
+        starter ? dayStarterIntensity : 2.95,
         df,
       );
-      // Subtle sun/moon arc across the sky using cycleProgress
+      // Subtle sun/moon arc across the sky using cycleProgress (elevated Day Y for cleaner board shadows)
       const arc = (Math.min(1, Math.max(0, cycleProgress)) - 0.5) * 2.2;
       mainLightRef.current.position.set(
         (starter ? 11 : 9) - arc,
-        (starter ? 14 : 12) - Math.abs(arc) * 0.4,
+        (starter ? 18.5 : 16) - Math.abs(arc) * 0.4,
         (starter ? -7 : 4) + arc * 0.5,
       );
     }
@@ -284,8 +284,8 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
     if (ambientLightRef.current) {
       ambientLightRef.current.color.lerpColors(colors.nightAmbient, colors.dayAmbient, df);
       ambientLightRef.current.intensity = THREE.MathUtils.lerp(
-        starter ? 0.95 : 0.65,
-        starter ? 0.68 : 0.44,
+        starter ? 0.55 : 0.40,
+        0.18,
         df,
       );
     }
@@ -294,8 +294,8 @@ export const DayNightLighting3D: React.FC<DayNightLighting3DProps> = ({
       hemiLightRef.current.color.lerpColors(colors.nightHemiSky, colors.dayHemiSky, df);
       hemiLightRef.current.groundColor.lerpColors(colors.nightHemiGround, colors.dayHemiGround, df);
       hemiLightRef.current.intensity = THREE.MathUtils.lerp(
-        starter ? 0.85 : 0.55,
-        starter ? 0.82 : 0.68,
+        starter ? 0.72 : 0.52,
+        0.72,
         df,
       );
     }

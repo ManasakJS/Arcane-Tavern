@@ -59,6 +59,7 @@ const TEX_W = 512;
 const TEX_H = 660;
 const FRAME_INSET = 18;
 const CORNER_R = 26;
+export const MAX_CARD_FRONT_CACHE_ENTRIES = 64;
 
 interface CachedFrontEntry {
   texture: THREE.CanvasTexture;
@@ -291,8 +292,13 @@ function configureTexture(
   return texture;
 }
 
+export function getCardFrontCacheSize(): number {
+  return frontCache.size;
+}
+
 /**
  * Returns a cached HiDPI CanvasTexture for a card's front face, updating asynchronously once image art finishes loading.
+ * Uses bounded LRU eviction (MAX_CARD_FRONT_CACHE_ENTRIES = 64) to prevent unbounded GPU VRAM growth.
  */
 export function getCardFrontTexture(
   card: CardDefinition,
@@ -301,6 +307,9 @@ export function getCardFrontTexture(
 ): THREE.CanvasTexture | null {
   const existing = frontCache.get(card.id);
   if (existing) {
+    // Refresh LRU recency
+    frontCache.delete(card.id);
+    frontCache.set(card.id, existing);
     if (existing.texture.anisotropy !== Math.max(1, maxAnisotropy)) {
       existing.texture.anisotropy = Math.max(1, maxAnisotropy);
       existing.texture.needsUpdate = true;
@@ -327,12 +336,25 @@ export function getCardFrontTexture(
   };
   frontCache.set(card.id, entry);
 
+  // Evict least-recently-used entries if over cap
+  while (frontCache.size > MAX_CARD_FRONT_CACHE_ENTRIES) {
+    const oldestKey = frontCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const evicted = frontCache.get(oldestKey);
+    frontCache.delete(oldestKey);
+    if (evicted) {
+      evicted.listeners.clear();
+      evicted.texture.dispose();
+    }
+  }
+
   const artUrl = getCardIllustrationUrl(card.id);
   if (artUrl && typeof Image !== 'undefined') {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (!frontCache.has(card.id)) return;
+      // Guard against async load completing after LRU eviction
+      if (frontCache.get(card.id) !== entry) return;
       drawCardFrameAndOverlay(entry.ctx, card, img);
       entry.texture.needsUpdate = true;
       entry.loaded = true;
@@ -340,6 +362,7 @@ export function getCardFrontTexture(
       entry.listeners.clear();
     };
     img.onerror = () => {
+      if (frontCache.get(card.id) !== entry) return;
       entry.loaded = true;
       entry.listeners.clear();
     };

@@ -1024,7 +1024,7 @@ export const BoardMinionToken: React.FC<BoardMinionTokenProps> = ({
                   <div
                     className={`absolute inset-x-0 ${
                       isCompactLandscape ? 'bottom-1.5 px-0.5 py-0' : 'bottom-2.5 px-1 py-0.5'
-                    } bg-black/75 backdrop-blur-[1px] text-center border-t border-tavern-gold/45`}
+                    } bg-black/82 text-center border-t border-tavern-gold/45`}
                   >
                     <span
                       className={`block ${

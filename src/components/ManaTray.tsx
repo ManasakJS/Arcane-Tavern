@@ -38,7 +38,7 @@ export const ManaTray: React.FC<ManaTrayProps> = ({
       data-board-side={playerId}
       data-mana-tray
       data-mana-pick={onPickColor ? 'true' : undefined}
-      className={`tavern-counter flex items-center gap-1.5 rounded-2xl bg-slate-950/85 border border-amber-500/45 shadow-inner backdrop-blur-sm ${
+      className={`tavern-counter flex items-center gap-1.5 rounded-2xl bg-slate-950/92 border border-amber-500/45 shadow-inner ${
         isCompact ? 'px-2 py-0.5' : 'px-2.5 py-1 gap-2'
       }`}
     >
