@@ -2619,6 +2619,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
         ...(chosen.def.emberOverheat&&!chosen.instance.soulHarvestSpent&&worthwhileOverheat(state,chosen.def)?(chosen.def.id!==gbrRedId(73)&&state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
         ...(slotIndex !== undefined ? { slotIndex } : {}),
         ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
+        ...(chosen.def.id==='gray-v2-154'?{xValue:Math.max(1,Math.min(60,Math.floor(state.clock.remainingMs.ai/2000))),timeMode:'HEADS' as const}:{}),
         ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
         ...(chosen.def.id===timeId(10)?{xValue:5}:{}),
         ...(chosen.def.id===timeId(12)?{timeMode:'UNDER' as const}:{}),
@@ -2838,6 +2839,11 @@ export function computeNextAiAction(
       return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',
         instanceIds:[best && value(best)>cascadeValue ? best.instanceId : EXCALIBUR_WAVE]};
     }
+    if(p.outcome==='GRAY_V2_TIMELINE_SETUP')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.eligibleInstanceIds??[]).slice(0,1)};
+    if(p.outcome==='GRAY_V2_SLOT')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[...(p.eligibleInstanceIds??[])].sort((a,b)=>Math.abs(Number(a.slice('gray-v2-slot-'.length))-3)-Math.abs(Number(b.slice('gray-v2-slot-'.length))-3)).slice(0,p.limit)};
+    if(p.outcome==='GRAY_V2_ORDER')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).map(c=>c.instanceId)};
+    if(p.outcome==='GRAY_V2_OWL'||p.outcome==='GRAY_V2_PICK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,1).map(c=>c.instanceId)};
+    if(p.outcome==='GRAY_V2_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if (state.pendingBoardKeepChoice.outcome==='GRAY_MODE_CHOICE') {
       const pending=state.pendingBoardKeepChoice;
       const option=pickGrayMode(state,pending.casterCardId,pending.casterId,'ai');

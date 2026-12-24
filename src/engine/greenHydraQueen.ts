@@ -7,7 +7,7 @@ export const HYDRA_ROYAL_GUARD='dec13-green-017', ONE_HEADED_HYDRA='dec11-grn-hy
 export const isHydraQueenForm=(id:string)=>id===HYDRA_QUEEN_DAY||id===HYDRA_QUEEN_NIGHT;
 export const hasHydraName=(name:string,nameEn:string)=>/ไฮดร้?า/.test(name)||/\bhydra\b/i.test(nameEn);
 /** Inherent sleep belongs to the night form, not the removable Sleep counter. */
-export const creatureSleepStacks=(m:Pick<MinionInstance,'cardId'|'statuses'|'timeDragonAwake'|'timeSleeper'>)=>Math.max(m.cardId===HYDRA_QUEEN_NIGHT||m.cardId==='dec13-time-007'&&!m.timeDragonAwake||m.timeSleeper?1:0,m.statuses.sleep);
+export const creatureSleepStacks=(m:Pick<MinionInstance,'cardId'|'statuses'|'timeDragonAwake'|'timeSleeper'|'grayV2Alarm'>)=>Math.max(m.cardId===HYDRA_QUEEN_NIGHT||m.cardId==='dec13-time-007'&&!m.timeDragonAwake||m.timeSleeper||m.grayV2Alarm?1:0,m.statuses.sleep);
 export function syncHydraQueenForms(state:GameState):boolean {
   const next=state.timeOfDay==='NIGHT'?HYDRA_QUEEN_NIGHT:HYDRA_QUEEN_DAY;
   let changed=false;

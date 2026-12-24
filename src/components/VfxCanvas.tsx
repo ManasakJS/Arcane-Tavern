@@ -1,3 +1,4 @@
+import {warmGrayV2Cinematic} from '@/vfx/grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID,warmColorless} from '@/vfx/colorlessLegendary';
 import{MONUMENT_ID,warmMonument}from '@/vfx/heroicMonument';
 import {MIDAS_CASTLE_ID,warmMidasCastle} from '@/vfx/midasCastle';
@@ -296,6 +297,7 @@ export function VfxCanvas() {
         if(cues.some(cue=>cue.cinematic==='wildGathering'))warmWildGathering();
         if(cues.some(cue=>cue.cinematic==='naturalSelection'))warmNaturalSelection();
         if(cues.some(cue=>cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'))warmFrostwaterSwords();
+        if(cues.some(cue=>cue.cinematic==="grayV2"))warmGrayV2Cinematic();
         const now = performance.now();
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
@@ -307,6 +309,7 @@ export function VfxCanvas() {
             }
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
+            if(cue.cinematic==='grayV2')continue;
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
             if(cue.cinematic==='returnArmory'||cue.cinematic==='friedRice'||cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'||cue.cinematic==='forestWrath'||cue.cinematic==='wildWrath'||cue.cinematic==='cathedralJudgment'||cue.cinematic==='judgmentShot'||cue.cinematic==='edenEdict'||cue.cinematic==='tofuFarewell'||cue.cinematic==='edenGarden'||cue.cinematic==='madnessInfusion'||cue.cinematic==='skeletonArmy'||cue.cinematic==='forgottenNecropolis'||cue.cinematic==='vampireManor'||cue.cinematic==='skeletonSword'||cue.cinematic==='bloodArmy'||cue.cinematic==='restlessDead'||cue.cinematic==='contractPulse'||cue.cinematic==='noRetreat'||cue.cinematic==='unclothedKing'||cue.cinematic==='imperialCommand'||cue.cinematic==='royalMobilization'||cue.cinematic==='excalibur'||cue.cinematic==='midasCastle'||cue.cinematic==='heroicMonument')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}

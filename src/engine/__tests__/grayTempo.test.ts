@@ -64,8 +64,8 @@ describe('Gray tempo additions',()=>{
    expect(state.players.player.board[1]).toMatchObject({cardId:id(48),instanceId:'play-48',attack:9,health:9});
    expect(state.players.player.phasedOut).toHaveLength(0);
  });
- it('resolves a scheduled Gray pip once globally and spends it before regular mana',()=>{
-   const s=fixture(),due=7+nextInt(s.rngState,10).value;
+ it('resolves a scheduled Gray pip once on its owner’s turn and spends it before regular mana',()=>{
+   const s=fixture(),due=6+2*(1+nextInt(s.rngState,10).value);
    const {state}=cast(s,49);
    for(let t=7;t<=due;t++)advance(state,t);
    const p=state.players.player;
@@ -78,6 +78,17 @@ describe('Gray tempo additions',()=>{
    advance(state,due+1);
    expect(state.players.player.scheduledGrayManaTurns??[]).toHaveLength(0);
    expect(state.players.player.grayCoinManaThisTurn).toBeUndefined();
+ });
+ it('Old Pocket Watch costs 2 Gray + 30s and grants 2 Gray only on next owner turn; Accelerate is unchanged',()=>{
+   const s=fixture();s.players.player.hand.push({instanceId:'watch',cardId:'gray-v2-033'});
+   const {state}=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'watch'});
+   const p=state.players.player;
+   expect(state.clock.remainingMs.player).toBe(570_000);expect(p.manaPool.GRAY).toBe(28);
+   expect(p.maxManaPool.GRAY).toBe(30);expect(p.scheduledGrayManaTurns).toEqual([8,8]);
+   advance(state,7);expect(state.players.player.grayCoinManaThisTurn).toBeUndefined();advance(state,8);
+   expect(state.players.player.grayCoinManaThisTurn).toBe(2);expect(state.players.player.manaPool.GRAY).toBe(32);expect(state.players.player.maxManaPool.GRAY).toBe(30);
+   advance(state,9);expect(state.players.player.grayCoinManaThisTurn).toBeUndefined();
+   const original=cast(fixture(),1).state;expect(original.players.player.maxManaPool.GRAY).toBe(32);expect(original.clock.remainingMs.player).toBe(570_000);
  });
  it('never raises current mana beyond its cap nor defers a coin whose appointed turn was missed',()=>{
    const s=fixture();
@@ -100,7 +111,7 @@ describe('Gray tempo additions',()=>{
    expect(result.players.player.board[4]?.fixedManaPip).toBe('GRAY');
    expect(get(55).cost).toBe(0);
  });
- it('spends 15s on legal Flying targets only, permanently removes the keyword and is once each turn',()=>{
+ it('spends 15s on legal Flying targets only, removes the keyword through opponent turn and is once each turn',()=>{
    const s=fixture();
    const police=placeMinionInSlot(s,'player',get(54),'police',4);police.summoningSickness=false;
    const one=placeMinionInSlot(s,'ai',get(22),'f1',0);
@@ -111,18 +122,18 @@ describe('Gray tempo additions',()=>{
    expect(getEffectiveCreatureStats(result.state,result.state.players.ai.board[0]!).keywords).not.toContain('FLYING');
    expect(()=>dispatchAction(result.state,{...action,target:{kind:'MINION',instanceId:two.instanceId}})).toThrow();
    advance(result.state,7);advance(result.state,8);
-   expect(getEffectiveCreatureStats(result.state,result.state.players.ai.board[0]!).keywords).not.toContain('FLYING');
-   expect(()=>dispatchAction(result.state,{...action,target:{kind:'MINION',instanceId:one.instanceId}})).toThrow();
-   expect(dispatchAction(result.state,{...action,target:{kind:'MINION',instanceId:two.instanceId}}).state.clock.remainingMs.player).toBe(570_000);
+   expect(getEffectiveCreatureStats(result.state,result.state.players.ai.board[0]!).keywords).toContain('FLYING');
+   expect(dispatchAction(result.state,{...action,target:{kind:'MINION',instanceId:one.instanceId}}).state.clock.remainingMs.player).toBe(570_000);
  });
- it('generates only non-retired non-Legendary fish to hand cap at a single pip, including the printed zero-cost live fish',()=>{
+ it('generates only non-retired non-Legendary fish to hand cap with up to three colored discount and floor one',()=>{
    const {state}=cast(fixture(),56);
    expect(state.players.player.hand).toHaveLength(END_TURN_HAND_LIMIT);
    for(const c of state.players.player.hand){
      const d=getCardDef(c.cardId),priced=withInstanceManaCost(d,c,state,'player');
      expect(d.name).toContain('ปลา');expect(d.rarity).not.toBe('LEGENDARY');expect(d.retired).not.toBe(true);
-     expect(priced.cost).toBe(1);
-     expect(Object.values(priced.manaCost.colored).reduce((a,b)=>a+b,priced.manaCost.generic)).toBe(1);
+     const colored=Object.values(d.manaCost.colored).reduce((a,b)=>a+b,0);
+     expect(priced.cost).toBe(d.cost===0?1:d.cost-Math.min(3,colored,Math.max(0,d.cost-1)));
+     expect(Object.values(priced.manaCost.colored).reduce((a,b)=>a+b,priced.manaCost.generic)).toBe(priced.cost);
    }
    expect(get(55).cost).toBe(0);
    expect(withInstanceManaCost(get(55),{fixedManaPip:'GRAY'}).manaCost).toEqual({colored:{GRAY:1},generic:0});

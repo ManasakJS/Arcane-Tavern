@@ -8,7 +8,7 @@ import {createMatch,dispatchAction} from '../reducer';
 import type {GameState,PlayerId} from '../types';
 
 const TIMELINE='dec12-gray-033';
-const CREATURE='dec12-gray-002';
+const CREATURE='gray-v2-012';
 function fixture():GameState {
  const s=createMatch({playerDeckId:'gray_deck',aiDeckId:'blue_deck',aiDifficulty:'normal',seed:75}).state;
  Object.assign(s,{phase:'PLAYING',activePlayer:'player',turnNumber:6,turnStep:'MAIN_1'});
@@ -69,6 +69,12 @@ describe('Gray #33 permanent exile history and timeline reset',()=>{
   expect(withInstanceManaCost(getCardDef(TIMELINE),{},state,'player').cost).toBe(37);
   expect(state.players.player.exiledCards??[]).toHaveLength(0);
   expect(s.players.player.exiledCards).toHaveLength(1);
+ });
+ it('keeps a retired historical card in exile rather than reintroducing it',()=>{
+  const s=fixture(),events:GameEvent[]=[];
+  board(s,'player','retired-old',0,'dec12-gray-002');exileCreature(s,'retired-old',events);
+  expect(s.players.player.exiledCards?.some(x=>x.instanceId==='retired-old')??false).toBe(false);
+  const {state}=cast(s);expect(hasInDeckOrHand(state,'player','retired-old')).toBe(false);
  });
  it('fills only available draws, never fatigues; does not trim an already larger hand',()=>{
   const s=fixture();

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RoomManager } from '../roomManager';
 import { createAppServer } from '../index';
-import { getDeckPreset } from '../../src/engine/cardRegistry';
+import { getDeckPreset, getRandomCollectibleCards } from '../../src/engine/cardRegistry';
 import { validateDeckSubmission } from '../deckValidator';
 import type { ServerMessage } from '../protocol';
 
@@ -23,11 +23,67 @@ describe('dedicated ranked PvP', () => {
     } finally { await app.close(); }
   });
 
-  it('permits a Campaign card in a normal valid custom deck but rejects it in Ranked', async () => {
-    const campaignDeck = { deckId: 'campaign-playtest', cardIds: [
-      ...getDeckPreset('yellow_deck').cardIds.slice(1), 'manor-v2-013',
+  it('admits an active collectible Campaign card to a real Ranked match without changing the random pool', async () => {
+    const campaignId = 'manor-v2-013';
+    const campaignDeck = { deckId: 'campaign-ranked', cardIds: [
+      ...getDeckPreset('yellow_deck').cardIds.slice(1), campaignId,
     ] };
-    expect(validateDeckSubmission(campaignDeck).cardIds).toContain('manor-v2-013');
+    expect(validateDeckSubmission(campaignDeck).cardIds).toContain(campaignId);
+    const manager = new RoomManager({
+      rankedOnly: true,
+      seedFn: () => 1,
+      authVerifier: { verifyIdToken: async id => ({uid:id}) },
+    });
+    const connect = (account: string) => {
+      const messages: ServerMessage[] = [];
+      const id=manager.registerConnection({send: raw=>messages.push(JSON.parse(raw))});
+      manager.handleMessage(id,{type:'HELLO',displayName:account,idToken:account});
+      return {id,messages};
+    };
+    try {
+      const a = connect('campaign-account'), b = connect('opposing-account');
+      await vi.waitFor(()=>expect([a,b].every(p=>p.messages.some(m=>m.type==='WELCOME'))).toBe(true));
+      manager.handleMessage(a.id,{type:'QUEUE_JOIN',displayName:'Tester',deck:campaignDeck});
+      await vi.waitFor(()=>expect(a.messages.some(m=>m.type==='QUEUE_STATUS'&&m.inQueue)).toBe(true));
+      manager.handleMessage(b.id,{type:'QUEUE_JOIN',displayName:'Opponent',deck});
+      await vi.waitFor(()=>expect([a,b].every(p=>p.messages.some(m=>m.type==='MATCH_START'))).toBe(true));
+      const started = a.messages.find(m=>m.type==='MATCH_START')!;
+      const player = started.state.players.player;
+      expect([...player.deck,...player.hand].some(c=>c.cardId===campaignId)).toBe(true);
+      expect(a.messages.some(m=>m.type==='ERROR'&&m.code==='INVALID_DECK')).toBe(false);
+      expect(getRandomCollectibleCards().some(c=>c.id===campaignId)).toBe(false);
+    } finally { manager.dispose(); }
+  });
+
+  it.each(['bot', 'pve', 'private'] as const)('keeps active collectible Campaign cards legal in %s matches', mode => {
+    const campaignId = 'manor-v2-013';
+    const campaignDeck = { deckId:'campaign-other-modes', cardIds:[...getDeckPreset('yellow_deck').cardIds.slice(1),campaignId] };
+    const manager = new RoomManager({seedFn:()=>1});
+    const connect = () => {
+      const messages: ServerMessage[] = [];
+      const id=manager.registerConnection({send: raw=>messages.push(JSON.parse(raw))});
+      manager.handleMessage(id,{type:'HELLO',displayName:'Tester'});
+      return {id,messages};
+    };
+    try {
+      const player = connect();
+      if(mode==='bot') manager.handleMessage(player.id,{type:'BOT_MATCH_START',displayName:'Tester',deck:campaignDeck,aiDeckId:'red_deck',aiDifficulty:'normal'});
+      else if(mode==='pve') manager.handleMessage(player.id,{type:'PVE_MATCH_START',displayName:'Tester',deck:campaignDeck,npcId:'white-01'});
+      else {
+        manager.handleMessage(player.id,{type:'ROOM_CREATE',displayName:'Tester',deck:campaignDeck});
+        const created=player.messages.find(m=>m.type==='ROOM_CREATED')!;
+        expect(created).toBeDefined();
+        const opponent=connect();
+        manager.handleMessage(opponent.id,{type:'ROOM_JOIN',displayName:'Opponent',roomCode:created.roomCode,deck});
+      }
+      const started=player.messages.find(m=>m.type==='MATCH_START');
+      expect(started).toBeDefined();
+      const own=started!.state.players.player;
+      expect([...own.deck,...own.hand].some(c=>c.cardId===campaignId)).toBe(true);
+    } finally { manager.dispose(); }
+  });
+
+  it('still rejects retired and generated-only Campaign cards in Ranked', async () => {
     const manager = new RoomManager({
       rankedOnly: true,
       authVerifier: { verifyIdToken: async id => ({uid:id}) },
@@ -35,10 +91,18 @@ describe('dedicated ranked PvP', () => {
     const messages: ServerMessage[] = [];
     const id=manager.registerConnection({send: raw=>messages.push(JSON.parse(raw))});
     try {
-      manager.handleMessage(id,{type:'HELLO',displayName:'Tester',idToken:'campaign-account'});
+      manager.handleMessage(id,{type:'HELLO',displayName:'Tester',idToken:'campaign-invalid-account'});
       await vi.waitFor(()=>expect(messages.some(m=>m.type==='WELCOME')).toBe(true));
-      manager.handleMessage(id,{type:'QUEUE_JOIN',displayName:'Tester',deck:campaignDeck});
-      await vi.waitFor(()=>expect(messages).toContainEqual(expect.objectContaining({code:'INVALID_DECK',message:expect.stringMatching(/Campaign/)})));
+      for (const [cardId,reason] of [
+        ['w7-white-001', /retired/i],
+        ['manor-v2-058', /not collectible/i],
+      ] as const) {
+        const invalidDeck = {deckId:'invalid-campaign',cardIds:[...getDeckPreset('yellow_deck').cardIds.slice(1),cardId]};
+        expect(()=>validateDeckSubmission(invalidDeck)).toThrow(reason);
+        const before = messages.length;
+        manager.handleMessage(id,{type:'QUEUE_JOIN',displayName:'Tester',deck:invalidDeck});
+        await vi.waitFor(()=>expect(messages.slice(before)).toContainEqual(expect.objectContaining({code:'INVALID_DECK',message:expect.stringMatching(reason)})));
+      }
       expect(messages.some(m=>m.type==='QUEUE_STATUS'&&m.inQueue)).toBe(false);
     } finally { manager.dispose(); }
   });

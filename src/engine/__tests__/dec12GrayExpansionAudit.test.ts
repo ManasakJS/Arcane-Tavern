@@ -32,7 +32,8 @@ describe('Gray expansion release contract',()=>{
     expect([...ids].sort()).toEqual(Array.from({length:59},(_,i)=>`dec12-gray-${String(i+1).padStart(3,'0')}`));
     for(const id of ids) {
       const card=getCardDef(id);
-      expect(card.colors,id).toEqual(['GRAY']);
+      expect(card.colors,id).toEqual(id==='dec12-gray-012'?['WHITE']:['GRAY']);
+      if(id==='dec12-gray-012')expect(card.collectible).toBe(false);
       expect(card.manaCost.generic,id).toBe(0);
       expect(card.manaCost.colored.GRAY??0,id).toBe(card.cost);
     }

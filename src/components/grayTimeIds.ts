@@ -9,6 +9,7 @@ export const TIME_BELL='dec13-time-014';
 export const TIME_FLOWER='dec13-time-020';
 export type TimeChoice='HEADS'|'TAILS'|'OVER'|'UNDER';
 export function nextTimeCastPicker(cardId:string, returning:boolean) {
+ if(cardId==='gray-v2-154')return 'WAGER';
  if(cardId===TIME_COIN)return 'COIN';
  if(cardId===TIME_WATCHER)return 'WATCHER';
  if(cardId===TIME_PLEDGE)return 'PLEDGE';

@@ -1,6 +1,6 @@
 import { getRandomCollectibleCards, findCardDef } from './cardRegistry';
 import {
-  allocEventId, allocInstanceId, chooseFreeBoardSlot, exileCreature,
+  allocEventId, allocInstanceId, chooseFreeBoardSlot, exileCreature, emitClockUpdated,
   phaseCreature, putPhasedCreatureBack,
 } from './effects';
 import type { GameEvent } from './events';
@@ -22,36 +22,39 @@ function roll(draft:GameState):number {
 export function advanceGrayPugs(draft:GameState,ownerId:PlayerId,events:GameEvent[]):void {
   if (draft.phase!=='PLAYING' || draft.activePlayer!==ownerId) return;
   const player=draft.players[ownerId];
-  const onBoard=getBoardMinions(player).filter(minion=>minion.cardId===GRAY_PUG_ID);
-  const away=player.phasedOut.filter(entry=>entry.grayPugAway && entry.minion.cardId===GRAY_PUG_ID);
-  const reward=()=>{
-    // This is a separate roll, even when movement succeeds or has no legal slot.
-    if (roll(draft)>=(getBoardMinions(player).some(m=>m.cardId==='dec13-time-004')?0.25:0.05)) return;
-    const pool=getRandomCollectibleCards().filter(def=>def.rarity==='EPIC'&&!def.graveyardOnly);
-    if (!pool.length) return;
-    const def=pool[Math.floor(roll(draft)*pool.length)];
-    // Nothing was drawn from the deck. Online only the authoritative owner's
-    // hand knows the generated card, exactly like other generated rewards.
-    player.hand.push({instanceId:allocInstanceId(draft),cardId:def.id});
-  };
-
+  const rabbit='gray-v2-058',cat='dec13-time-004';
+  const onBoard=getBoardMinions(player).filter(minion=>[GRAY_PUG_ID,rabbit,cat].includes(minion.cardId));
+  const away=player.phasedOut.filter(entry=>entry.grayPugAway && [GRAY_PUG_ID,rabbit,cat].includes(entry.minion.cardId));
   for (const minion of onBoard) {
-    if (roll(draft)<.80) phaseCreature(draft,minion.instanceId,events,{grayPugAway:true});
-    reward();
+    if(minion.cardId===cat){
+      if(roll(draft)>=.5)continue;
+      const take=roll(draft)<.5,returns=roll(draft)<.2;
+      if(take&&player.hand.length){const [hit]=player.hand.splice(Math.floor(roll(draft)*player.hand.length),1);recordPermanentExile(draft,ownerId,hit);player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;}
+      if(returns)phaseCreature(draft,minion.instanceId,events,{grayPugAway:true});
+      else exileCreature(draft,minion.instanceId,events);
+    }else if(roll(draft)<.80)phaseCreature(draft,minion.instanceId,events,{grayPugAway:true});
   }
   for (const entry of away) {
-    if (roll(draft)<.20) {
-      const slot=chooseFreeBoardSlot(player,entry.minion.slotIndex);
-      if (slot!==undefined) {
-        player.phasedOut=player.phasedOut.filter(candidate=>candidate!==entry);
-        putPhasedCreatureBack(draft,ownerId,entry,slot,events);
-      }
-      // A failed placement is neither a death nor loss. Try on a future owner turn.
-    }
-    reward();
+    const m=entry.minion;
+    const returns=m.cardId===cat||roll(draft)<(m.cardId===rabbit?.30:.20);
+    if(!returns)continue;
+    const slot=chooseFreeBoardSlot(player,m.slotIndex);
+    if(slot===undefined)continue;
+    player.phasedOut=player.phasedOut.filter(candidate=>candidate!==entry);
+    putPhasedCreatureBack(draft,ownerId,entry,slot,events);
+    grayPugReturnReward(draft,ownerId,m,events);
   }
+
 }
 
+export function grayPugReturnReward(draft:GameState,ownerId:PlayerId,m:import('./types').MinionInstance,events:GameEvent[]):void {
+ const player=draft.players[ownerId];
+ if(m.cardId===GRAY_PUG_ID&&roll(draft)<(m.grayV2CatScent?.20:.05)){
+   const pool=getRandomCollectibleCards().filter(def=>def.rarity==='EPIC'&&!def.graveyardOnly);
+   if(pool.length){const def=pool[Math.floor(roll(draft)*pool.length)]!;player.hand.push({instanceId:allocInstanceId(draft),cardId:def.id});player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;}
+ }
+ if(m.cardId==='gray-v2-058'){const n=roll(draft);const seconds=n<.70?0:n<.95?30:120;if(seconds){draft.clock.remainingMs[ownerId]+=seconds*1000;emitClockUpdated(draft,events);}}
+}
 type ChaosCandidate = {zone:'BOARD'|'GRAVE';instanceId:string};
 const aliveEligible = (id:string) => {
   const def=findCardDef(id);

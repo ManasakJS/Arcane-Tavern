@@ -124,13 +124,13 @@ describe('server/deckValidator & server/roomManager', () => {
       expect(grayPreset.colors).toEqual(['GRAY']);
 
       const presetCards = getDeckPreset('white_deck').cardIds.filter(
-        (id) => id !== 'glo-yel-011' && id !== 'dec12-gray-011',
+        (id) => id !== 'glo-yel-011' && id !== 'gray-v2-090',
       );
       const validV3Cards = [
         'glo-yel-011',
         'glo-yel-011',
-        'dec12-gray-011',
-        'dec12-gray-011',
+        'gray-v2-090',
+        'gray-v2-090',
         ...presetCards.slice(0, 36),
       ];
 

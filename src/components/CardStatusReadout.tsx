@@ -28,6 +28,13 @@ const item = (id: string, label: string, tone: Tone, help?: [string, string]): S
 /** New, per-creature counters; never use player-level Faith/Ring as creature stacks. */
 export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance, gameState?: GameState): StatusItem[] {
   const result: StatusItem[] = [];
+  if(m.grayV2Alarm)result.push(item("gray-v2-alarm",`Sleep · ${m.grayV2Alarm.turns}T`,"slate",["ตื่นแล้ว +2/+2","Gain +2/+2 on waking"]));
+  const afk=card.grayV2AfkReward;
+  if(afk)result.push(item('gray-v2-afk',`AFK ${m.grayV2AfkUses??0}${afk.maxUses!==undefined?'/'+afk.maxUses:''}`,'slate',['จบเทิร์นโดยไม่เล่นการ์ด ใช้สกิล จ่ายทรัพยากร หรือประกาศโจมตี','End a turn without playing, activating, paying a resource or attacking']));
+  if(card.id==='gray-v2-015')result.push(item('dice-cat',`D6 ${(m.grayV2LuckWins??0)>0?'Spent':'Ready'}`,'slate'));
+  if(card.id==='gray-v2-017')result.push(item('ticket-luck',`Luck ${m.grayV2LuckWins??0}/2 · ${Math.min(100,25+25*(m.grayV2LuckFailures??0))}%`,'slate'));
+  if(m.grayV2CatScent)result.push(item('gray-v2-cat-scent','Cat Scent · Epic 20%','slate',['เมื่อหมาปั๊กกลับลงสนามสำเร็จ','Only when Pug successfully returns']));
+  if(m.grayV2BlanketLayers?.length)result.push(item('gray-v2-blanket',`AFK Blanket ${m.grayV2BlanketLayers.join('+')}`,'slate',['จำนวนครั้งที่เหลือของผ้าห่มแต่ละใบ','Remaining triggers for each blanket']));
   if ((m.w7Sin ?? 0) > 0) result.push(item('sin', `Sin ${m.w7Sin}/3`, 'rose'));
   if(m.coreWhiteZeroThroughTurn!==undefined)result.push(item('core-white-zero-atk','Judgment · ATK 0','amber'));
   if(m.coreWhiteSpiritOriginalId)result.push(item('spirit-form','Spirit · '+(findCardDef(m.coreWhiteSpiritOriginalId)?.name??m.coreWhiteSpiritOriginalId),'sky',['ปิดความสามารถเดิม ตายหลังบล็อกครั้งแรก','Original abilities disabled; dies after first block']));
@@ -137,6 +144,8 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
   if(hand?.gbrRedCommandMark)result.push(item('red-command-mark','Marked for burning','rose'));
   if(hand?.gbrRedExpiryTurn!==undefined)result.push(item('red-expiry',`Expiry turn #${hand.gbrRedExpiryTurn}`,'rose'));
   if (field) {
+    if(field.cardId==="gray-v2-125")result.push(item("gray-mall",`Points ${field.grayV2MallPoints??0}/30`,"amber"));
+    if(field.cardId==="gray-v2-127")result.push(item("gray-bank",`Bank ${field.grayV2BankSeconds??0}/60s`,"slate"));
     if(field.cardId==='gbr-v2-blue-087')result.push(item('tower-reserve',`Reserve ${field.gbrBlueReserve??0}/10`,'sky'));
     if(field.cardId==='gbr-v2-blue-162')result.push(item('school-cost',`Mana ${Math.min(30,2+3*(field.activatedUseCount??0))} · Hand 20`,'sky'));
     if(field.cardId==='gbr-v2-red-136')result.push(item('solar-stored-burn',`Stored Burn ${field.gbrRedStoredBurn??0}/10`,'amber'));

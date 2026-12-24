@@ -25,7 +25,7 @@ import {isMidasRecruit,midasPlayableMana} from './midas';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
 import {isGrayAfk} from './grayClockControl';
 import {GRAY_TEMPO_POLICE_COST_MS} from './grayTempo';
-import {GRAY_CORE} from './grayCore';
+import {GRAY_CORE,grayV2CardTimeCost} from './grayCore';
 import {LEVIATHAN_ID} from './glojoConfirmed';
 import { getWhiteZone } from './whiteTime';
 import { isFrozen } from './types';
@@ -183,6 +183,7 @@ function checkDestroyCaps(
   const targetCost = targetDef?.cost ?? 0;
 
   for (const eff of effects) {
+    if(eff.type==='GRAY_V2'&&(eff.action==='VOID_TICKET'||eff.action==='FUTURE_EXILE')&&targetRarity==='LEGENDARY')return 'ไม่สามารถเลือกครีเชอร์ Legendary ได้';
     if (eff.type !== 'DESTROY_MINION') continue;
     if (eff.maxRarity !== undefined && RARITY_RANK[targetRarity] > RARITY_RANK[eff.maxRarity]) {
       return `ไม่สามารถทำลายการ์ดระดับ ${targetRarity} ได้ (จำกัดสูงสุด ${eff.maxRarity})`;
@@ -340,6 +341,7 @@ export function getTargetRejectionReason(
   }
 
   if (cardDef) {
+    if(cardDef.id==='gray-v2-116'){const last=state.turnNumber-(state.activePlayer===minion.ownerId?2:1);if(last<1||(minion.enteredBoardAtTurn??0)>=last||minion.grayV2CommandTurn===last)return 'เป้าหมายต้องไม่เพิ่งลงสนามและไม่ได้รับคำสั่งเทิร์นล่าสุด';}
     if(cardDef.id==='black-v2-116') {
       const rarity=findCardDef(minion.cardId)?.rarity;
       if(rarity!=='EPIC'&&(state.timeOfDay!=='NIGHT'||rarity!=='RARE'))return 'เลือกครีเชอร์ Epic (กลางคืน Rare ได้ด้วย)';
@@ -689,6 +691,10 @@ export function canPlayCard(
   if(cardDef.id===BLOODY_GRIN_ID&&player.hero.hp<=6)return {valid:false,reason:'ต้องมี HP มากกว่า 6 เพื่อจ่าย',requiresTarget:false};
   if(cardDef.id===emberId(16)&&player.hero.hp<=4)return {valid:false,reason:'ต้องมี HP มากกว่า 4 เพื่อจ่าย',requiresTarget:false};
 
+  if(cardDef.id==='gray-v2-124'&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่างสำหรับเรียกครีเชอร์',requiresTarget:false};
+  if(cardDef.id==='gray-v2-122'&&getFreeBoardSlots(state.players[getOpponentId(playerId)]).length<2)return {valid:false,reason:'ต้องมีช่องว่างฝั่งศัตรูอย่างน้อย 2 ช่อง',requiresTarget:false};
+  if(cardDef.id==='gray-v2-154'&&(state.clock.remainingMs[playerId]<1000||(xValue!==undefined&&xValue!==0&&(xValue<1||xValue>360||xValue*1000>state.clock.remainingMs[playerId]))))return {valid:false,reason:'เดิมพันได้ 1–360 วินาทีและไม่เกินเวลาที่เหลือ',requiresTarget:false};
+  if(cardDef.id==='gray-v2-120'&&player.graveyard.length<4)return {valid:false,reason:'ต้องมีการ์ดในสุสาน 4 ใบ',requiresTarget:false};
   if(cardDef.id===timeId(18)&&player.timeTwoCoinTurn===state.turnNumber)return {valid:false,reason:'ใช้เหรียญสองด้านได้เทิร์นละครั้ง',requiresTarget:false};
   if (cardDef.onlyPlayableAt && state.timeOfDay !== cardDef.onlyPlayableAt) {
     return {valid:false, reason:cardDef.onlyPlayableAt === 'DAY' ? 'ร่ายได้เฉพาะกลางวัน' : 'ร่ายได้เฉพาะกลางคืน', requiresTarget:false};
@@ -704,7 +710,7 @@ export function canPlayCard(
   }
   if(cardDef.id===GRAY_CORE.center && !isBoardSlotAvailable(player,3))
     return {valid:false,reason:'ช่อง Center ต้องว่างและลงครีเชอร์ได้',requiresTarget:false};
-  if(cardDef.id.startsWith('dec12-gray-') && (cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
+  if((cardDef.id.startsWith('dec12-gray-')||cardDef.id.startsWith('gray-v2-')) && grayV2CardTimeCost(state,playerId,cardDef.selfClockCostMs??0)>state.clock.remainingMs[playerId])
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
 
   const greatBlade=cardDef.effects.find(e=>e.type==='GREAT_BLADE_FUEL');
@@ -783,6 +789,7 @@ export function canPlayCard(
   if(cardDef.id==='ccr-blue-140'&&fifteenGraveCandidates(state,playerId,'REND_TWIN').length<14){
     return {valid:false,reason:'ต้องมีมีดวารีหรือเหมันต์รวม 14 ใบในสุสาน',requiresTarget};
   }
+  if(cardDef.opponentTurnOnly && state.activePlayer===playerId)return {valid:false,reason:'ร่ายได้เฉพาะเทิร์นคู่แข่ง',requiresTarget};
   if (cardDef.castWindow === 'COMBAT_TRICKS' && !isInstantPriorityWindow) {
     return { valid: false, reason: 'Card requires Combat Tricks priority', requiresTarget };
   }
@@ -980,6 +987,7 @@ export function canActivateAbility(
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };
   }
 
+  if(cardDef.id==='gray-v2-125'&&(ability.id==='gray-v2-125-roll'?state.clock.remainingMs[playerId]<5000:((fieldSource?.grayV2MallPoints??0)<6)))return {valid:false,reason:'เวลา หรือแต้มในห้างไม่พอ',requiresTarget:false};
   if(cardDef.id===gbrRedId(136)&&!getBoardMinions(player).some(m=>m.health>0&&isMonoRed(findCardDef(m.cardId))))return {valid:false,reason:'Requires a Red creature',requiresTarget:false};
   if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
   if(cardDef.id===TIME_DRAGON&&(minionSource?.timeDragonAwake||minionSource?.timeDragonAttemptTurn===state.turnNumber&&(minionSource.timeDragonAttemptCount??0)>=3))return {valid:false,reason:'มังกรตื่นแล้วหรือพยายามครบ 3 ครั้งในเทิร์นนี้',requiresTarget:false};
@@ -1097,6 +1105,11 @@ export function canActivateAbility(
     return { valid: false, reason: 'Invalid X value', requiresTarget };
   }
 
+  const luck=ability.effects.find(e=>e.type==='GRAY_V2'&&(e.action==='DICE_CAT'||e.action==='TICKET_LUCK'));
+  if(luck&&luck.type==='GRAY_V2'){
+    if(state.clock.remainingMs[playerId]<10000)return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget};
+    if((minionSource?.grayV2LuckWins??0)>=(luck.action==='DICE_CAT'?1:2))return {valid:false,reason:'ใช้สำเร็จครบจำนวนแล้ว',requiresTarget};
+  }
   if(ability.effects.some(e=>e.type==='GRAY_TEMPO'&&e.action==='GROUND')&&state.clock.remainingMs[playerId]<GRAY_TEMPO_POLICE_COST_MS)
     return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget};
 

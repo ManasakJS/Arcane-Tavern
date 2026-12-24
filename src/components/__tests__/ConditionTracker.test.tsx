@@ -93,3 +93,18 @@ describe('public condition tracker',()=>{
  });
 
 });
+
+it('shows public Gray AFK and appointments with progress per owner, including the ready blast',()=>{
+ const s=fixture();
+ s.players.player.grayV2AfkJobs=[{kind:'BLAST',remaining:2,sourceInstanceId:'blast'},{kind:'ARMOR',remaining:1,sourceInstanceId:'armor'}];
+ s.players.ai.grayV2SlotJobs=[{slot:2,dueTurn:s.turnNumber+4,cardId:'gray-v2-104'}];
+ expect(getConditionTrackers(s)).toEqual(expect.arrayContaining([
+  expect.objectContaining({cardId:'gray-v2-118',progress:1,remaining:2,side:'player'}),
+  expect.objectContaining({cardId:'gray-v2-119',progress:2,remaining:1,side:'player'}),
+  expect.objectContaining({cardId:'gray-v2-104',progress:0,remaining:2,side:'ai'}),
+ ]));
+ const mirrored=getConditionTrackers(projectStateForSeat(s,'ai'));
+ expect(mirrored).toContainEqual(expect.objectContaining({cardId:'gray-v2-118',side:'ai',progress:1}));
+ s.players.player.grayV2AfkJobs=[];s.players.ai.grayV2SlotJobs=[];
+ expect(getConditionTrackers(s)).toHaveLength(0);
+});

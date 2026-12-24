@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dispatchAction,getCardDef,type PlayerId } from '@/engine';
-import { createCardPractice } from '@/engine/cardPractice';
+import { buildCardScenario,createCardPractice } from '@/engine/cardPractice';
 import { projectEventsForSeat } from '../../../server/projection';
 import { COSMIC_RESET_ID,planCosmicReset,cosmicResetTile } from '../cosmicReset';
 import { planSpellShowcase } from '../spellShowcase';
@@ -12,7 +12,8 @@ const clock=(s:PlayerId)=>({x:s==='player'?358:181,y:68});
 const anchors={hero,clock,board:()=>null,target:()=>null};
 describe('Cosmic clock exchange visuals',()=>{
   it.each(['gray-life','gray-time'] as const)('waits for %s and highlights only the correct recipient in both seats',mode=>{
-    const s=createCardPractice(card.id,10)!;
+    expect(createCardPractice(card.id,10)).toBeNull(); // historical spell, not available in current Collection
+    const s=buildCardScenario(card,10);
     const played=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId});
     const cast=played.events.find(e=>e.type==='SPELL_CAST')!;
     expect(planSpellShowcase(card,cast,anchors,played.events)).toEqual([]);

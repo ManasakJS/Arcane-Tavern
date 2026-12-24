@@ -127,7 +127,8 @@ describe('Gray expansion core',()=>{
     next(draft,'player',8);expect(draft.players.player.board[3]?.maxHealth).toBe(5);
   });
   it('lets the archmage return on exactly owner turn six, with no second ETB',()=>{
-    const s=fixture();const {state:draft}=cast(s,26,{slotIndex:5});
+    const s=fixture();const {state:chosen}=cast(s,26,{slotIndex:5});
+    const {state:draft}=dispatchAction(chosen,{type:"RESOLVE_BOARD_KEEP_CHOICE",playerId:"player",instanceIds:["gray-v2-phase-6"]});
     expect(draft.players.player.board[5]).toBeNull();
     for(let i=1;i<=6;i++){next(draft,'ai',5+i*2);next(draft,'player',6+i*2);
       if(i<6)expect(draft.players.player.board[5]).toBeNull();}
@@ -153,7 +154,7 @@ describe('Gray expansion core',()=>{
     expect(draft.players.player.board.filter(m=>m?.cardId===id(12))).toHaveLength(0);
     next(draft,'player',8);
     expect(draft.players.player.board.filter(m=>m?.cardId===id(12))).toHaveLength(1);
-    expect(getCardDef(id(12))).toMatchObject({collectible:true,rarity:'COMMON',cost:1,attack:1,health:2});
+    expect(getCardDef(id(12))).toMatchObject({collectible:false,color:'WHITE',rarity:'COMMON',cost:0,attack:1,health:2});
     const station=draft.players.player.field!;
     const tapped=dispatchAction(draft,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'FIELD',
       instanceId:station.instanceId,abilityId:id(11)+'-tap'}).state;

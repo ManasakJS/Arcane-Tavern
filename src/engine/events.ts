@@ -209,6 +209,10 @@ export type GameEvent =
   | {id:string; type:'EXCALIBUR_RESOLVED'; playerId:PlayerId; cardId:string; mode:'wave'|'legendary'; destroyed:number[]}
   | {id:string; type:'ROYAL_MOBILIZATION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; summons:number[]; missed:number; buffs:{slot:number;attack:number;health:number}[]}
   | {id:string; type:'IMPERIAL_COMMAND_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; drawn:number; discounts:number[]}
+  | {id:string;type:'GRAY_V2_LUCK_ROLLED';playerId:PlayerId;sourceInstanceId:string;kind:'DICE_CAT'|'TICKET_LUCK';face?:number;odds?:number;success:boolean}
+  | {id:string;type:'GRAY_V2_TIMELINE_TRIGGER';playerId:PlayerId;power:import('./grayV2Timeline').GrayV2TimelinePower;stage:number}
+  | {id:string;type:'GRAY_V2_CONTRACT_RESOLVED';playerId:PlayerId;cardId:string;choices:readonly string[]}
+  | {id:string;type:'GRAY_V2_AFK_COMPLETED';playerId:PlayerId;mode:'manual'|'timeout'|'forced'}
   | {id:string;type:'LEDGER_RESOLVED';playerId:PlayerId;instanceId:string;armor:{side:PlayerId;amount:number}[];drawn:number}
   | {id:string;type:'ARMORY_RETURN_RESOLVED';playerId:PlayerId;instanceId:string;ownerId:PlayerId;slot:number;returned:boolean;drawn:number}
   | {id:string;type:'FRIED_RICE_RESOLVED';playerId:PlayerId;instanceId:string;color:ManaColor|null;amount:number}
@@ -222,6 +226,12 @@ export type GameEvent =
   | { id:string; type:'MADNESS_INFUSION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; stage:number; hpPaid:number; outcome:'paid'|'empty'|'ended'; buffs:{slot:number;amount:number}[] }
   | { id:string; type:'FROSTWATER_SWORD_STRUCK'; playerId:PlayerId; cardId:string; instanceId:string; index:number; target:TargetRef; status:'wet'|'freeze'; statusEventId?:string }
   | { id: string; type: 'INFERNAL_PILLAR_ERUPTED'; playerId: PlayerId; ownerId: PlayerId; cardId: string; instanceId: string; slotIndex: number; index:number; power:number }
+  | {id:string;type:'GRAY_V2_OUTSIDE_RETURNED';playerId:PlayerId;cardId:string;instanceId:string}
+  | {id:string;type:'GRAY_V2_MALL_ROLLED';playerId:PlayerId;face:number;points:number;destroyed:boolean}
+  | {id:string;type:'GRAY_V2_JACKPOT_RESOLVED';playerId:PlayerId;order:number[]}
+  | {id:string;type:'GRAY_V2_FATE_ROLLED';playerId:PlayerId;outcome:number;pips:number}
+  | {id:string;type:'GRAY_V2_WAGER_ROLLED';playerId:PlayerId;seconds:number;guess:'HEADS'|'TAILS';result:'HEADS'|'TAILS'}
+  | {id:string;type:'GRAY_V2_SLOTS_ROLLED';playerId:PlayerId;symbols:[number,number,number]}
   | { id: string; type: 'SUN_DICE_ROLLED'; playerId: PlayerId; cardId: string; instanceId: string; face: 1|2|3|4|5|6 }
   | { id: string; type: 'FATE_SUN_RESOLVED'; playerId: PlayerId; cardId: string; instanceId: string; result: 'heads'|'tails'; guesses: Record<PlayerId,'heads'|'tails'> }
   | { id: string; type: 'EXILE_TIMELINE_RESTORED'; returned: Record<PlayerId,number> }

@@ -1,3 +1,5 @@
+import {offerGrayV2TimelineSetup,settleGrayV2TimelineSetup,clearGrayV2AutoTurn} from './grayV2Timeline';
+import {noteGrayV2Activity,finishGrayV2Afk,settleGrayV2Choice,resumeGrayV2OwlDraw,grayV2OnPlay} from './grayV2';
 import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice} from './whiteCoreChoices';
 import {blueReserve, GBR_TOWER} from './gbrBlue';
 import {gbrRedId,gbrRedPlayed,gbrRedDiscard,gbrRedSync,isGbrRedHandChoice,settleGbrRedHandChoice} from './redGbr';
@@ -207,6 +209,7 @@ function createInitialPlayerState(
     manaPickedThisTurn: false,
     ...(deck.some(card => isW7Card(card.cardId)) ? { w7: createW7State() } : {}),
     ...(contract?{manorBloodContract:true as const}:{}),
+    ...(deck.some(card=>card.cardId==='gray-v2-155')?{grayV2Timeline:{powers:[],fired:0}}:{}),
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
@@ -434,6 +437,8 @@ function handleConfirmMulligan(
     draft.roundNumber = 1;
 
     startTurn(draft, draft.firstPlayer, events);
+    offerGrayV2TimelineSetup(draft);
+    syncActiveClockPlayer(draft);
   }
 
   return { state: draft, events };
@@ -890,7 +895,7 @@ function handlePlayCard(
 
   if(player.imperialDiscounts?.length)player.imperialDiscounts=player.imperialDiscounts.slice(1);
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
-    spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events);
+    spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events,true);
   }
 
   events.push({
@@ -932,6 +937,10 @@ function handlePlayCard(
       applyStatus(draft,getOpponentId(action.playerId),{kind:'MINION',instanceId:minion.instanceId},'bloodMark',playedCard.hiddenDeckBloodMarks,events);
     if(playedCard.diveBonusUsed)minion.diveBonusUsed=true;
     if (playedCard.activatedUseCount !== undefined) minion.activatedUseCount = playedCard.activatedUseCount;
+    if(playedCard.grayV2LuckWins!==undefined)minion.grayV2LuckWins=playedCard.grayV2LuckWins;
+    if(playedCard.grayV2LuckFailures!==undefined)minion.grayV2LuckFailures=playedCard.grayV2LuckFailures;
+    if(playedCard.grayV2CatScent)minion.grayV2CatScent=true;
+    if(playedCard.grayV2AfkUses!==undefined)minion.grayV2AfkUses=playedCard.grayV2AfkUses;
     if(playedCard.gbrXinglingMask!==undefined)minion.gbrXinglingMask=playedCard.gbrXinglingMask;
 
     const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
@@ -1237,6 +1246,7 @@ function handleActivateAbility(
     target: effectiveTarget,
   });
 
+  if(action.sourceKind==='MINION'){const command=findMinionOnBoard(draft,draftSource.instanceId)?.minion;if(command)command.grayV2CommandTurn=draft.turnNumber;}
   const manorMarker:Extract<GameEvent,{type:'VAMPIRE_MANOR_RESOLVED'}>|undefined=
     action.sourceKind==='FIELD'&&cardDef.id==='dec12-black-051'&&(ability.id==='manor-valerian'||ability.id==='manor-evangeline')
       ?{id:allocEventId(draft),type:'VAMPIRE_MANOR_RESOLVED',playerId:action.playerId,cardId:cardDef.id,
@@ -1487,7 +1497,8 @@ function handleTickClock(
     const settled = resolveMandatoryChoiceCoreOnTimeout(draft);
     draft = settled.state;
     events.push(...settled.events);
-    if (draft.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT'||draft.pendingBoardKeepChoice?.outcome==='W7_BUFF'||draft.pendingBoardKeepChoice?.outcome==='W7_RETURN') {
+    resumeGrayV2OwlDraw(draft,events);
+    if (draft.pendingBoardKeepChoice?.outcome==='GRAY_V2_OWL'||draft.pendingBoardKeepChoice?.outcome==='GRAY_PHASE_SLOT'||draft.pendingBoardKeepChoice?.outcome==='W7_BUFF'||draft.pendingBoardKeepChoice?.outcome==='W7_RETURN') {
       draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
       emitClockUpdated(draft,events);
       return {state:draft,events};
@@ -1573,7 +1584,9 @@ function handleEndTurn(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
 
-  if(manuallyEnded) resolveGrayBrideEndTurn(draft,action.playerId,events);
+  finishGrayV2Afk(draft,action.playerId,manuallyEnded,events);
+  resolveGrayBrideEndTurn(draft,action.playerId,events);
+  if(draft.winner)return {state:draft,events};
 
   // 1. Poison countdown & End-of-Turn Field triggers for active player
   resolveWhiteEndTurn(draft,events);
@@ -1628,6 +1641,7 @@ export function endTurnOnTimeout(state: GameState, playerId: PlayerId) {
 
 /** Cleanup occurred before an excess-hand choice; resume without running it twice. */
 function finishTurnTransition(draft: GameState, endingPlayer: PlayerId, events: GameEvent[]): void {
+  clearGrayV2AutoTurn(draft,endingPlayer);
   settleW7Oaths(draft,endingPlayer,events);
   settleCoreWhiteOaths(draft,endingPlayer,events);
   settleCoreWhitePacts(draft,endingPlayer,events);
@@ -1659,6 +1673,7 @@ export function getBoardKeepChoiceCandidates(state: GameState, playerId: PlayerI
   const pending = state.pendingBoardKeepChoice;
   if(pending?.outcome==='MIDAS_COMMAND'&&pending.playerId===playerId)return midasCommandCandidates(state,playerId);
   if (pending?.playerId !== playerId) return [];
+  if(pending.outcome==='GRAY_V2_TARGET')return getBoardMinions(state.players[getOpponentId(playerId)]).filter(m=>pending.eligibleInstanceIds?.includes(m.instanceId));
   if(pending.outcome==='MANOR_MARK_THREE')return getBoardMinions(state.players[getOpponentId(playerId)]).filter(m=>pending.eligibleInstanceIds?.includes(m.instanceId)&&!m.diveState&&m.health>0);
   if(pending.outcome==='SPIRIT_BLIND_ATTACKERS')return blackV2SpiritAttackers(state,playerId);
   if(pending.outcome==='ABYSSAL_STRIKE')return abyssalStrikeTargets(state,playerId);
@@ -1697,6 +1712,8 @@ export function getHydraGraveChoiceCandidates(state: GameState, playerId: Player
 function getBoardKeepChoiceEligibleIds(state:GameState,playerId:PlayerId) {
   const mode=state.pendingBoardKeepChoice;
   if(mode?.playerId===playerId) {
+    if(mode.outcome==="GRAY_V2_TIMELINE_SETUP"||mode.outcome==="GRAY_V2_SLOT")return [...(mode.eligibleInstanceIds??[])];
+    if((mode.outcome==="GRAY_V2_GRAVE"||mode.outcome==="GRAY_V2_OWL"||mode.outcome==="GRAY_V2_PICK"||mode.outcome==="GRAY_V2_ORDER"))return (mode.privateCards??[]).map(c=>c.instanceId);
     if(isWhiteCoreModeChoice(mode.outcome))return [...(mode.eligibleInstanceIds??[])];
     if(isWhiteCorePrivateChoice(mode.outcome)||isBatchTwentyTwoHand(mode.outcome)||isGbrRedHandChoice(mode.outcome))return (mode.privateCards??[]).map(c=>c.instanceId);
     if(mode.outcome==='LEECH_BREED_MODE'||mode.outcome==='PANSA_MODE')return [...(mode.eligibleInstanceIds??[])];
@@ -1754,6 +1771,8 @@ function handleResolveBoardKeepChoice(
   }
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
+  if(pending.outcome==='GRAY_V2_TIMELINE_SETUP'){settleGrayV2TimelineSetup(draft,action.playerId,choices,events);syncActiveClockPlayer(draft);emitClockUpdated(draft,events);return {state:draft,events};}
+  if(pending.outcome==='GRAY_V2_SLOT'||pending.outcome==='GRAY_V2_GRAVE'||pending.outcome==='GRAY_V2_OWL'||pending.outcome==='GRAY_V2_PICK'||pending.outcome==='GRAY_V2_ORDER'||pending.outcome==='GRAY_V2_TARGET'){settleGrayV2Choice(draft,action.playerId,choices,events);resumeGrayV2OwlDraw(draft,events);if(pending.casterCardId==="gray-v2-089"&&draft.turnStep==="COMBAT_TRICKS")advanceCombatTricksAfterInstant(draft,pending.casterId,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(isWhiteCoreModeChoice(pending.outcome)){settleWhiteCoreMode(draft,action.playerId,choices[0]??'',events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
   if(isWhiteCorePrivateChoice(pending.outcome)){settleWhiteCorePrivate(draft,action.playerId,choices[0],events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
   if(isGbrRedHandChoice(pending.outcome)){settleGbrRedHandChoice(draft,action.playerId,choices,events);resolveDeaths(draft,events);checkHeroDeath(draft,events);syncActiveClockPlayer(draft);return {state:draft,events};}
@@ -2096,9 +2115,9 @@ function handleResolveBoardKeepChoice(
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
     applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
-    if(pending.casterCardId?.startsWith('gbr-v2-red-')){resolveDeaths(draft,events);checkHeroDeath(draft,events);}
+    if(pending.casterCardId?.startsWith('gbr-v2-red-')||pending.casterCardId==='gray-v2-125'||pending.casterCardId==='gray-v2-081'){resolveDeaths(draft,events);checkHeroDeath(draft,events);}
     if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020'||pending.casterCardId==='black-v2-126')checkHeroDeath(draft,events);
-    if(draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
+    if(!draft.pendingBoardKeepChoice&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);
     emitClockUpdated(draft,events);
     return {state:draft,events};
@@ -2229,7 +2248,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = isBlackV2PrivateChoice(pending.outcome)?blackV2ChoiceDefault(state):pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = pending.casterCardId==='gray-v2-124'?['gray-gacha-stop']:isBlackV2PrivateChoice(pending.outcome)?blackV2ChoiceDefault(state):pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -2564,7 +2583,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
-  if(out.state!==state)promoteW7Choice(out.state);
+  if(out.state!==state){promoteW7Choice(out.state);resumeGrayV2OwlDraw(out.state,out.events);if(out.state.phase==='PLAYING'&&!out.state.pendingBoardKeepChoice&&!out.state.pendingDrawHandChoice){offerGrayV2TimelineSetup(out.state);syncActiveClockPlayer(out.state);}}
   if(out.state!==state)for(const seat of Object.values(out.state.players))for(const phased of seat.phasedOut){delete phased.minion.w7Oath;delete phased.minion.coreWhiteOath;delete phased.minion.coreWhitePriestDueTurn;}
   if(out.state!==state&&out.state.phase==='PLAYING'){
     if(out.events.some(e=>e.type==='TIME_OF_DAY_CHANGED'&&e.to==='NIGHT'))settleNightHounds(out.state,out.events);
@@ -2577,6 +2596,8 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   if(out.state!==state)checkClockExpiration(out.state,out.events);
   if(out.state!==state){emberDaybreak(out.state,state.timeOfDay,out.events);if(out.state.phase==='PLAYING')gbrRedSync(out.state,out.events);}
   noteGrayBrideTurnActivity(state,out.state,action,out.events);
+  noteGrayV2Activity(state,out.state,action,out.events);
+  grayV2OnPlay(state,out.state,action,out.events);
   // An AFK seat cannot hold up a mandatory prompt or force the opponent to wait through combat.
   while (out.state.phase === 'PLAYING') {
     const current = out.state;

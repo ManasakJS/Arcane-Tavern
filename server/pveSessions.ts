@@ -1,10 +1,11 @@
+import { grayV2ActingSeat } from '../src/engine/grayV2Timeline';
 import { randomInt, randomUUID } from 'node:crypto';
 import { setImmediate as yieldToServer } from 'node:timers/promises';
 import { createPveNpcMatch, PVE_NPC_MATCHES } from '../src/engine/pveNpcMatches';
 import { PVE_STAGES_PER_CHAPTER, type PveProgress } from '../src/engine/pveProgress';
-import { computeAiMulligan, computeNextAiAction, dispatchAction, endTurnOnTimeout,
+import { computeAiMulligan, dispatchAction, endTurnOnTimeout,
   resolveMandatoryChoiceOnTimeout, type GameState, type GameAction } from '../src/engine';
-import { isAiPriority, buildSafeAiFallback, type PveMove } from '../src/engine/pveActions';
+import { isAiPriority, buildSafeAiFallback,computeAutoSeatAction, type PveMove } from '../src/engine/pveActions';
 import { validateDeckSubmission, type ValidatedDeck } from './deckValidator';
 import type { OnlineDeckSubmission } from './protocol';
 import type { IPlayerRepository, PveRun, VerifiedPveMatch } from './repositories/types';
@@ -15,7 +16,7 @@ function advanceBot(state: GameState) {
       replaceInstanceIds: computeAiMulligan(state, 'ai') });
   }
   if (!isAiPriority(state)) throw new Error('Unexpected bot action');
-  const action = computeNextAiAction(state, state.aiDifficulty);
+  const action = computeAutoSeatAction(state,grayV2ActingSeat(state),state.aiDifficulty);
   if (action) {
     try { return dispatchAction(state, action); } catch { /* same fallback as the game */ }
   }

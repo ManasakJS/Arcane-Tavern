@@ -277,7 +277,7 @@ export const GUILD_PAIRS: GuildPairMeta[] = [
     subtitle: 'ไดโนเสาร์โบราณและมังกรข้ามมิติเวลาอันทรงพลัง',
     accentColor: '#6ee7b7',
     frameGradient: 'linear-gradient(135deg, #0b291e 0%, #334155 55%, #22c55e 100%)',
-    signatureCardId: 'dec12-gray-031',
+    signatureCardId: 'dec13-time-007',
   },
 ];
 

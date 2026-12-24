@@ -1,3 +1,4 @@
+import {isGrayV2AutoTurn} from '@/engine/grayV2Timeline';
 import {BloodContractIntro} from './BloodContractIntro';
 import {FreeCargoReturn} from './SalvageControls';
 import {ConditionTracker} from './ConditionTracker';
@@ -283,9 +284,10 @@ export const GameBoard: React.FC = () => {
       ? state.combat.priorityPlayer
       : state.activePlayer;
 
-  const afkTurns = state.players.player.grayAfkOwnerTurnsRemaining ?? 0;
-  const isHumanPriority = !afkTurns && isPlaying && priorityPlayer === 'player' && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice;
-  const canPickMana = !afkTurns && isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
+  const afkTurns = Math.max(state.players.player.grayAfkOwnerTurnsRemaining??0,state.players.player.grayV2BrideAfkTurnsRemaining??0);
+  const aiTakeover=isGrayV2AutoTurn(state,'player');
+  const isHumanPriority = !aiTakeover && !afkTurns && isPlaying && priorityPlayer === 'player' && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice;
+  const canPickMana = !aiTakeover && !afkTurns && isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
     && !state.players.player.manaPickedThisTurn;
 
   const validTargets =
@@ -349,6 +351,7 @@ export const GameBoard: React.FC = () => {
     : 'min-h-[44px] px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm';
 
   const renderActionButtons = () => {
+    if(aiTakeover)return <button type="button" disabled className={`mtga-action-btn ${actionBtnSize} font-display font-bold border border-amber-500/45 bg-stone-900 text-tavern-parchment`}>🤖 {t('AI กำลังเล่นแทน','AI controls this turn')}</button>;
     if (afkTurns && isPlayerTurn && !isAnimating && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice) {
       return (
         <button type="button" onClick={endTurn}
@@ -1542,7 +1545,7 @@ export const GameBoard: React.FC = () => {
 
       {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&
         (!isAnimating || displayState?.pendingBoardKeepChoice?.sourceInstanceId === gameState.pendingBoardKeepChoice.sourceInstanceId) && (
-        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}:${gameState.pendingBoardKeepChoice.pansaMask??0}`} state={gameState} />
+        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}:${gameState.pendingBoardKeepChoice.pansaMask??0}:${gameState.pendingBoardKeepChoice.grayV2GachaPaid??0}:${gameState.pendingBoardKeepChoice.eligibleInstanceIds?.length??0}`} state={gameState} />
       )}
       {gameState?.phase === 'PLAYING' && gameState.pendingDrawHandChoice &&
         (!isAnimating || displayState?.pendingDrawHandChoice?.sourceInstanceId === gameState.pendingDrawHandChoice.sourceInstanceId) && (

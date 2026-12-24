@@ -1,6 +1,6 @@
 import {timeBankPayment} from './grayTimeWave';
 import { findCardDef } from './cardRegistry';
-import { allocInstanceId, buffCreature, emitClockUpdated, exileCreature, findMinionOnBoard, phaseCreature, placeMinionInSlot, syncActiveClockPlayer } from './effects';
+import { addCardToGraveyard,allocInstanceId, buffCreature, emitClockUpdated, exileCreature, findMinionOnBoard, phaseCreature, placeMinionInSlot, syncActiveClockPlayer } from './effects';
 import type { GameEvent } from './events';
 import { getBoardMinions, getFreeBoardSlots, isBoardSlotAvailable } from './positioning';
 import type { CardDefinition, GameState, Keyword, PlayerId, TargetRef } from './types';
@@ -22,7 +22,18 @@ export const GRAY_CORE = {
 } as const;
 
 /** A discrete card or ability cost (not natural clock ticks or time added by resources). */
-export function spendGrayCardTime(draft:GameState, owner:PlayerId, ms:number, events:GameEvent[]):void {
+export function grayV2CardTimeCost(draft:GameState,owner:PlayerId,ms:number):number{
+ return draft.players[owner].field?.cardId==='gray-v2-127'?ms-Math.floor(ms/2000)*1000:ms;
+}
+export function grayV2BankAdjust(draft:GameState,owner:PlayerId,seconds:number,events:GameEvent[]):void{
+ const p=draft.players[owner],f=p.field;if(f?.cardId!=='gray-v2-127')return;
+ f.grayV2BankSeconds=(f.grayV2BankSeconds??0)+seconds;
+ if(f.grayV2BankSeconds<0||f.grayV2BankSeconds>60){p.field=null;addCardToGraveyard(draft,owner,{cardId:f.cardId,instanceId:f.instanceId},events);draft.clock.remainingMs[owner]=Math.max(0,draft.clock.remainingMs[owner]-180000);emitClockUpdated(draft,events);}
+}
+export function spendGrayCardTime(draft:GameState, owner:PlayerId, ms:number, events:GameEvent[],cardCast=false):void {
+  const payable=cardCast?grayV2CardTimeCost(draft,owner,ms):ms;
+  if(cardCast&&payable<ms)grayV2BankAdjust(draft,owner,-Math.floor(ms/2000),events);
+  ms=payable;
   const before=draft.clock.remainingMs[owner];
   draft.clock.remainingMs[owner]=Math.max(0,before-Math.max(0,ms));
   if(draft.clock.remainingMs[owner]===before)return;
@@ -86,7 +97,7 @@ export function resolveGrayCore(draft:GameState,owner:PlayerId,def:CardDefinitio
     case 'GROUND_FLIERS':
       for(const m of getBoardMinions(draft.players[enemy]))if(hasKeyword(m,'FLYING',draft)){
         m.grayKeywordRemoval=[...(m.grayKeywordRemoval??[]),
-          {throughTurn:draft.turnNumber+2,keyword:'FLYING'}];
+          {throughTurn:draft.turnNumber,keyword:'FLYING'}];
       }
       break;
     case 'SUMMON_PASSENGERS':

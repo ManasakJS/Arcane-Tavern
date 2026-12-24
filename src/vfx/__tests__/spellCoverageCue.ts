@@ -1,3 +1,4 @@
+import {planGrayV2ResolvedCinematic} from '../grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID} from '../colorlessLegendary';
 import {LEDGER_ID} from '../sevenCities';
 import {EXCALIBUR_ID,planExcalibur} from '../excalibur';
@@ -16,6 +17,17 @@ import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '.
 /** Coverage includes spells that emit their visuals on resolution rather than initiation. */
 export function coverageCues(card: CardDefinition, cast: Extract<GameEvent, { type: 'SPELL_CAST' }>, anchors: SpellAnchors) {
   const common={id:cast.id+'-result',playerId:cast.playerId,instanceId:cast.instanceId};
+  // Result-only effects need a resolved event, and the deck-shuffle effect a real deck anchor.
+  if(card.id==='ccr-green-147')return planSpellShowcase(card,cast,{...anchors,deck:side=>anchors.deck?.(side)??anchors.board(side)});
+  if(card.id==='dec12-gray-032'||card.id==='gray-v2-156'){
+    const result:GameEvent={...common,type:'GRAY_V2_CONTRACT_RESOLVED',cardId:card.id,choices:card.id==='dec12-gray-032'?['gray-treaty-refuse']:['gray-hourglass-life','gray-hourglass-time']};
+    return planGrayV2ResolvedCinematic(result,anchors,[result]);
+  }
+  if(card.id==='gray-v2-152')return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'GRAY_V2_FATE_ROLLED',outcome:2,pips:4}]);
+  if(card.id==='gray-v2-153')return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'GRAY_V2_JACKPOT_RESOLVED',order:[1,2,3,4,5,6,7]}]);
+  if(card.id==='gray-v2-154')return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'GRAY_V2_WAGER_ROLLED',seconds:30,guess:'HEADS',result:'TAILS'}]);
+  if(card.id==='gray-v2-126')return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'GRAY_V2_SLOTS_ROLLED',symbols:[1,2,3]}]);
+
   if(card.id===ARMORY_ID)return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'ARMORY_RETURN_RESOLVED',ownerId:cast.playerId==='player'?'ai':'player',slot:0,returned:true,drawn:1}]);
   if(card.id===FRIED_RICE_ID)return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'FRIED_RICE_RESOLVED',color:'RED',amount:3}]);
   if(card.id===LEDGER_ID)return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'LEDGER_RESOLVED',armor:[{side:'player',amount:5},{side:'ai',amount:5}],drawn:2}]);

@@ -13,7 +13,8 @@ const cast=(id:string,target=true)=>{
 };
 it('maps the current spell catalogue and animates at least one confirmed cue for each item',()=>{
  const ids=new Set(getAllCards().filter(c=>!c.retired&&(c.type==='SORCERY'||c.type==='INSTANT')).map(c=>c.id));
- expect(ARMORY_CARD_IDS).toHaveLength(26); // Return to the Armory now has a dedicated outcome-driven cinematic.
+ expect(ARMORY_CARD_IDS).toHaveLength(25); // Gray V2 retires dec12-gray-020; dedicated Return to the Armory remains.
+ expect(ARMORY_CARD_IDS).not.toContain('dec12-gray-020');
  expect(new Set(ARMORY_CARD_IDS).size).toBe(ARMORY_CARD_IDS.length);
  expect(Object.keys(paletteStyles)).toHaveLength(9);
  for(const id of ARMORY_CARD_IDS){

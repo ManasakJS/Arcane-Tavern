@@ -1,3 +1,6 @@
+import {settleGrayV2HeirClock,initializeGrayV2Heir,resetGrayV2HeirOnReturn} from './grayV2Heir';
+import {advanceGrayV2TimelineOnClock} from './grayV2Timeline';
+import {resolveGrayV2,grayV2OnReturn,advanceGrayV2Jobs,advanceGrayV2Outside,resumeGrayV2OwlDraw,grayV2OnDraw} from './grayV2';
 import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice,type WhiteCorePrivateChoice,type WhiteCoreModeChoice} from './whiteCoreChoices';
 import {resolveGreenV2,monoGreenCreaturePool} from './greenV2';
 import {isAnimalCard} from './predator';
@@ -23,7 +26,7 @@ import { batchNineGraveCards, batchNineHandCards, healthSwapCandidates } from '.
 import {greatBladePayment} from './greatBlades';
 import { awardSoulsForCreatureDeaths, soulHarvestThreshold } from './soulHarvest';
 import {SKELETON_KING_ID,royalTargets} from './skeletonKing';
-import {TIME_DRAGON,timeAct,timeAfterPug,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
+import {TIME_DRAGON,timeAct,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
 import {getAdjacentMoveSlots} from './validation';
 import {resolveFrostEffect} from './frostWave';
 import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms } from './greenHydraQueen';
@@ -133,6 +136,20 @@ function clonePlayerState(player: PlayerState): PlayerState {
     ...(player.salvageSlots&&{salvageSlots:[...player.salvageSlots]}),
     ...(player.kingReturns&&{kingReturns:{...player.kingReturns}}),
     ...(player.returningKings&&{returningKings:[...player.returningKings]}),
+    ...(player.grayV2SheepBeds&&{grayV2SheepBeds:[...player.grayV2SheepBeds]}),
+    ...(player.grayV2OutsideFields&&{grayV2OutsideFields:player.grayV2OutsideFields.map(f=>({...f}))}),
+    ...(player.grayV2BankDamageJobs&&{grayV2BankDamageJobs:player.grayV2BankDamageJobs.map(j=>({...j}))}),
+    ...(player.grayV2OrderGroups&&{grayV2OrderGroups:player.grayV2OrderGroups.map(g=>[...g])}),
+    ...(player.grayV2Deliveries&&{grayV2Deliveries:player.grayV2Deliveries.map(j=>({...j,card:{...j.card}}))}),
+    ...(player.grayV2Boxes&&{grayV2Boxes:player.grayV2Boxes.map(j=>({...j,card:{...j.card}}))}),
+    ...(player.grayV2ExileJobs&&{grayV2ExileJobs:player.grayV2ExileJobs.map(j=>({...j}))}),
+    ...(player.grayV2WheelJobs&&{grayV2WheelJobs:player.grayV2WheelJobs.map(j=>({...j}))}),
+    ...(player.grayV2Luggage&&{grayV2Luggage:player.grayV2Luggage.map(j=>({...j,card:{...j.card}}))}),
+    ...(player.grayV2SlotJobs&&{grayV2SlotJobs:player.grayV2SlotJobs.map(job=>({...job}))}),
+    ...(player.grayV2ClockJobs&&{grayV2ClockJobs:player.grayV2ClockJobs.map(job=>({...job}))}),
+    ...(player.grayV2DisturbJobs&&{grayV2DisturbJobs:player.grayV2DisturbJobs.map(j=>({...j}))}),
+    ...(player.grayV2Timeline&&{grayV2Timeline:{...player.grayV2Timeline,powers:[...player.grayV2Timeline.powers]}}),
+    ...(player.grayV2AfkJobs&&{grayV2AfkJobs:player.grayV2AfkJobs.map(job=>({...job}))}),
     ...(player.timeJobs&&{timeJobs:player.timeJobs.map(j=>({...j}))}),
     ...(player.evangelineCostTurns && {evangelineCostTurns:[...player.evangelineCostTurns]}),
     ...(player.purpleBloodRain && {purpleBloodRain:player.purpleBloodRain.map(entry=>({...entry}))}),
@@ -234,6 +251,7 @@ export function cloneGameState(state: GameState): GameState {
     ...(state.w7QueuedChoices&&{w7QueuedChoices:state.w7QueuedChoices.map(c=>({...c,eligibleInstanceIds:[...(c.eligibleInstanceIds??[])]}))}),
     ...(state.pendingBoardKeepChoice ? { pendingBoardKeepChoice: {
       ...state.pendingBoardKeepChoice,
+      ...(state.pendingBoardKeepChoice.grayV2ContractSnapshot&&{grayV2ContractSnapshot:{player:{...state.pendingBoardKeepChoice.grayV2ContractSnapshot.player},ai:{...state.pendingBoardKeepChoice.grayV2ContractSnapshot.ai}}}),
       ...(state.pendingBoardKeepChoice.midasMoveIds ? {midasMoveIds: [...state.pendingBoardKeepChoice.midasMoveIds] as [string,string]} : {}),
       ...(state.pendingBoardKeepChoice.casterKept ? {casterKept: [...state.pendingBoardKeepChoice.casterKept]} : {}),
       ...(state.pendingBoardKeepChoice.eligibleInstanceIds ? {eligibleInstanceIds: [...state.pendingBoardKeepChoice.eligibleInstanceIds]} : {}),
@@ -357,6 +375,8 @@ export function syncActiveClockPlayer(draft: GameState): void {
  * Emits a CLOCK_UPDATED event reflecting current remaining match & turn guideline timers.
  */
 export function emitClockUpdated(draft: GameState, events: GameEvent[]): void {
+  settleGrayV2HeirClock(draft,events);
+  advanceGrayV2TimelineOnClock(draft,events);
   events.push({
     id: allocEventId(draft),
     type: 'CLOCK_UPDATED',
@@ -709,6 +729,7 @@ export function drawCards(
       i--; // The auto-cast token replaces this draw (all iterations consume a deck card).
       continue;
     }
+    grayV2OnDraw(draft,playerId,drawn);
     player.hand.push(drawn);
     addedToHand.push(drawn);
     events.push({
@@ -1616,6 +1637,7 @@ export function applyStatus(
     }
     if(found.minion.diveState&&(found.minion.diveState.level==='ABYSSAL'||status==='sleep'))return;
     const statusDef=findCardDef(found.minion.cardId);
+    if(status==='sleep'&&found.minion.cardId===TIME_DRAGON&&found.minion.timeDragonAwake)return;
     if(found.minion.cardId===GBR_XINGLING&&(status==='wet'||status==='freeze'))return;
     if ((status==='burn'&&statusDef?.burnImmune)||(status==='poison'&&statusDef?.poisonImmune))return;
     if (status === 'burn' && found.minion.statuses.innateFreeze) {
@@ -1796,6 +1818,10 @@ export function bounceCreature(
     cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),
     ...(minion.createdToken && {createdToken:true}),
     ...(minion.activatedUseCount !== undefined && {activatedUseCount:minion.activatedUseCount}),
+    ...(minion.grayV2LuckWins!==undefined&&{grayV2LuckWins:minion.grayV2LuckWins}),
+    ...(minion.grayV2LuckFailures!==undefined&&{grayV2LuckFailures:minion.grayV2LuckFailures}),
+    ...(minion.grayV2CatScent&&{grayV2CatScent:true}),
+    ...(minion.grayV2AfkUses!==undefined&&{grayV2AfkUses:minion.grayV2AfkUses}),
     ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),
     ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
     ...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),
@@ -1850,7 +1876,7 @@ export function moveCreatureToOwnGraveyard(draft:GameState,minion:MinionInstance
 export function phaseCreature(
   draft: GameState, instanceId: string, events: GameEvent[],
   options: {turns?: number; bonusAttack?: number; bonusHealth?: number;
-    retryIfBoardFull?: true; returnAt?: 'END'; grantOnReturn?:Keyword; chooseGraySlot?:true; grayPugAway?:true;
+    retryIfBoardFull?: true; exileIfBoardFull?:true; returnAt?: 'END'; grantOnReturn?:Keyword; chooseGraySlot?:true; grayPugAway?:true;
     sourceSpellId?:string} = {retryIfBoardFull: true},
 ): void {
   const found = findMinionOnBoard(draft, instanceId);
@@ -1872,6 +1898,7 @@ export function phaseCreature(
     ...(options.grayPugAway ? {grayPugAway:true} : {}),
     bonusAttack: options.bonusAttack ?? 0, bonusHealth: options.bonusHealth ?? 0,
     ...(options.retryIfBoardFull ? {retryIfBoardFull: true} : {}),
+    ...(options.exileIfBoardFull ? {exileIfBoardFull:true} : {}),
     ...(options.returnAt ? {returnAt: options.returnAt} : {}),
     ...(options.grantOnReturn ? {grantOnReturn:options.grantOnReturn} : {}),
     ...(options.chooseGraySlot ? {chooseGraySlot:true} : {}),
@@ -2069,6 +2096,7 @@ export function placeMinionInSlot(
   applyGbrFreezeField(draft,minion);
   if (minion.keywords.includes('TITAN')) minion.titanLockedSlot = chooseTitanLockSlot(player, slotIndex);
   player.board[slotIndex] = minion;
+  initializeGrayV2Heir(draft,minion);
   if(cardDef.whiteCoreOath)startCoreWhiteOath(draft,minion,cardDef.whiteCoreOath);
   minion.summoningSickness = cardDef.id==='dec13-ember-007'||!hasKeyword(minion, 'HASTE', draft);
 
@@ -5908,12 +5936,15 @@ export function resolveEffects(
       case 'GRAY_MODE_CHOICE':
         offerGrayModeChoice(draft,sourcePlayerId,cardDef.id,sourceInstanceId,events);
         break;
+      case 'GRAY_V2':
+        resolveGrayV2(draft,sourcePlayerId,cardDef,sourceInstanceId,target,effect.action,events,xValue);
+        break;
       case 'GRAY_CORE':
         resolveGrayCore(draft,sourcePlayerId,cardDef,sourceInstanceId,target,effect,events);
         break;
 
       case 'SPEND_CLOCK_BUFF': {
-        spendGrayCardTime(draft,sourcePlayerId,effect.seconds*1000,events);
+        spendGrayCardTime(draft,sourcePlayerId,effect.seconds*1000,events,cardDef.effects.includes(effect));
         checkClockExpiration(draft, events);
 
         const targetMinion =
@@ -5972,7 +6003,7 @@ export function resolveEffects(
       }
 
       case 'TIME_FOR_MANA': {
-        spendGrayCardTime(draft,sourcePlayerId,effect.seconds*1000,events);
+        spendGrayCardTime(draft,sourcePlayerId,effect.seconds*1000,events,cardDef.effects.includes(effect));
         checkClockExpiration(draft, events);
 
         if (effect.manaAmount > 0) {
@@ -6315,7 +6346,7 @@ export function resolveDeaths(
             undefined,
             events,
             0,
-            def.finalTrigger ?? [],
+            def.id==="dec12-gray-026"?[{type:"GAIN_CLOCK_TIME",seconds:20*(minion.grayV2PhaseActual??0)}]:(def.finalTrigger??[]),
             slotIndex,
             attackAtDeath+(minion.cardId==='dec11-white-055'?(minion.coreWhiteOathHealing??0):0),
             minion.whiteDomeCharges,
@@ -6545,6 +6576,7 @@ export function cleanupEndOfTurn(
 export function putPhasedCreatureBack(
   draft:GameState,playerId:PlayerId,entry:PlayerState['phasedOut'][number],slot:number,events:GameEvent[],
 ):void {
+  resetGrayV2HeirOnReturn(draft,entry);
   const updatedPlayer=draft.players[playerId];
   const returning = entry.minion;
   returning.slotIndex = slot;
@@ -6575,6 +6607,7 @@ export function putPhasedCreatureBack(
   });
   applySearingCenter(draft, returning, events);
   grantFirstFlankEntry(draft,returning,events);
+  grayV2OnReturn(draft,returning,events);
 }
 
 /** Process the phasing countdown only at the selected owner-turn boundary. */
@@ -6585,7 +6618,7 @@ export function returnPhasedCreatures(
   if (updatedPlayer.phasedOut.length > 0) {
     const remainingPhased = [];
     for (const entry of updatedPlayer.phasedOut) {
-      if(entry.minion.timePhase || entry.grayPugAway || entry.grayTempoDueTurn!==undefined || entry.grayDragonReturnTurn!==undefined){remainingPhased.push(entry);continue;}
+      if(entry.grayV2Outside||entry.minion.timePhase || entry.grayPugAway || entry.grayTempoDueTurn!==undefined || entry.grayDragonReturnTurn!==undefined){remainingPhased.push(entry);continue;}
       if ((entry.returnAt ?? 'START') !== boundary) {
         remainingPhased.push(entry);
         continue;
@@ -6600,6 +6633,9 @@ export function returnPhasedCreatures(
       const slot = chooseFreeBoardSlot(updatedPlayer, entry.minion.slotIndex);
       if (slot !== undefined) {
         putPhasedCreatureBack(draft,playerId,entry,slot,events);
+      } else if (entry.exileIfBoardFull) {
+        recordExiledBoardCard(draft,entry.minion);
+        events.push({id:allocEventId(draft),type:"CREATURE_LEFT_BOARD",ownerId:playerId,instanceId:entry.minion.instanceId,cardId:entry.minion.cardId,destination:"EXILE"});
       } else if (entry.retryIfBoardFull) {
         // Keep the original instance and board-only state when the board is full.
         // Retry at the next matching owner-turn boundary; neither draw, death nor ETB has occurred.
@@ -6698,6 +6734,14 @@ function resolveScheduledMeteors(draft: GameState, events: GameEvent[]): void {
 function advanceDelayedClock(draft: GameState, events: GameEvent[]): void {
   for (const owner of Object.values(draft.players)) {
     const earlier = (turn: number) => Math.max(draft.turnNumber, turn - 2);
+    owner.grayV2BankDamageJobs?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.grayV2Deliveries?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.grayV2ExileJobs?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.grayV2WheelJobs?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.grayV2SlotJobs?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.grayV2ClockJobs?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.grayV2Luggage?.forEach(j=>{j.dueTurn=earlier(j.dueTurn);});
+    owner.timeJobs?.forEach(j=>{if(j.kind!=="WATCH")j.turns=Math.max(1,j.turns-1);});
     owner.scheduledDraws?.forEach(draw => { draw.dueTurn = earlier(draw.dueTurn); });
     owner.pendingMeteors?.forEach(meteor => { meteor.dueTurn = earlier(meteor.dueTurn); });
     owner.scheduledBlueEffects?.forEach(effect => {
@@ -6901,7 +6945,7 @@ export function startTurn(
           delete minion.guardNextCycleSleep;
           continue;
         }
-        if (!isHydraQueenForm(minion.cardId) && !(minion.heldTime && minion.heldTime.throughTurn >= draft.turnNumber) && !hasKeyword(minion, 'UNTIRING', draft)) {
+        if (!(minion.cardId===TIME_DRAGON&&minion.timeDragonAwake) && !isHydraQueenForm(minion.cardId) && !(minion.heldTime && minion.heldTime.throughTurn >= draft.turnNumber) && !hasKeyword(minion, 'UNTIRING', draft)) {
           minion.statuses.sleep = 1;
           events.push({
             id: allocEventId(draft),
@@ -6962,6 +7006,7 @@ export function startTurn(
 
   advanceGrayCoreAtStart(draft,playerId,events);
   returnPhasedCreatures(draft, playerId, events, 'START');
+  advanceGrayV2Jobs(draft,playerId,events);
   syncValerianSunlightBurn(draft,events);
   advanceGrayTempo(draft,events);
   advanceGrayTrain(draft,events);
@@ -7001,6 +7046,7 @@ export function startTurn(
     }
   }
   resolveStartOfTurnStatuses(draft, playerId, events);
+  if(draft.phase==="PLAYING")advanceGrayV2Outside(draft,events);
   resolveDeaths(draft, events);
   checkHeroDeath(draft, events);
 
@@ -7014,7 +7060,6 @@ export function startTurn(
       if(draft.winner)return;
     }
     advanceGrayPugs(draft,playerId,events);
-    timeAfterPug(draft,playerId,events);
     timeTurnStart(draft,playerId,events);
     emberStartTurn(draft,playerId,events);
     checkHeroDeath(draft,events);if(draft.winner)return;
@@ -7078,12 +7123,17 @@ export function startTurn(
     checkHeroDeath(draft, events);
   }
   if (draft.phase === 'PLAYING') {
+    if((draft.players[playerId].grayV2OwlPending??0)>0){draft.players[playerId].grayV2NormalDrawPending=true;resumeGrayV2OwlDraw(draft,events);}
+    else regularTurnDraw(draft,playerId,events);
+  }
+}
+
+export function regularTurnDraw(draft:GameState,playerId:PlayerId,events:GameEvent[]):void{
     const adaptive=playerId==='ai'&&draft.aiDifficulty==='nightmare'&&
       draft.pveNpcStage===undefined&&!draft.pveObjective;
     drawCards(draft, playerId, 1, events,adaptive?nightmareDrawIndex(draft):0,'NORMAL');
     checkHeroDeath(draft, events);
     offerGrayPhaseSlotChoice(draft,events);
-  }
 }
 
 function applyWhiteDiscount(draft:GameState,owner:PlayerId,amount:number) {

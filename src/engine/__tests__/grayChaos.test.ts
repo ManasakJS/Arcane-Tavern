@@ -107,24 +107,23 @@ describe('Gray Phasing Pug',()=>{
   expect(s.players.player.board[3]).toBeNull();
   expect(s.players.player.phasedOut).toHaveLength(0);
  });
- it('5% Epic reward can occur independently while moving out even above ten',()=>{
+ it('5% Epic reward occurs only after a successful return, even above ten',()=>{
   const s=setup();add(s,'player','pug',3,PUG);s.rngState=seedWhere(a=>a<.8,b=>b<.05);
-  const events=start(s,'player',8);
+  let events=start(s,'player',8);
   expect(events.some(e=>e.type==='CREATURE_PHASED_OUT')).toBe(true);
+  expect(s.players.player.hand.some(c=>getCardDef(c.cardId).rarity==='EPIC')).toBe(false);
+  s.players.player.hand=Array.from({length:END_TURN_HAND_LIMIT},(_,i)=>entry('full'+i));
+  s.rngState=seedWhere(a=>a<.2,b=>b<.05);
+  events=start(s,'player',10);
+  expect(events.some(e=>e.type==='CREATURE_PHASED_IN')).toBe(true);
   const reward=s.players.player.hand.find(c=>getCardDef(c.cardId).rarity==='EPIC')!;
   expect(reward).toBeDefined();
-  expect(getCardDef(reward.cardId)).toMatchObject({collectible:true,rarity:'EPIC'});
+  expect(s.players.player.hand).toHaveLength(END_TURN_HAND_LIMIT+2);
   expect(events.some(e=>e.type==='CARD_DRAWN'&&e.cardId===reward.cardId)).toBe(false);
-  const full=setup();add(full,'player','pug-full',3,PUG);
-  full.players.player.hand=Array.from({length:END_TURN_HAND_LIMIT},(_,i)=>entry('full'+i));
-  full.rngState=seedWhere(a=>a<.8,b=>b<.05);
-  start(full,'player',8);
-  // A normal turn draw plus the independently generated Epic.
-  expect(full.players.player.hand).toHaveLength(END_TURN_HAND_LIMIT + 2);
-  expect(full.players.player.hand.some(c=>getCardDef(c.cardId).rarity==='EPIC')).toBe(true);
  });
  it('does not send predictability or generated Epic identity to the PvP opposing seat',()=>{
   const s=setup();add(s,'player','pug',3,PUG);s.rngState=seedWhere(a=>a<.8,b=>b<.05);start(s,'player',8);
+  s.rngState=seedWhere(a=>a<.2,b=>b<.05);start(s,'player',10);
   expect(s.rngState).not.toBe(0);
   for(const side of ['player','ai'] as const)expect(projectStateForSeat(s,side).rngState).toBe(0);
   const other=projectStateForSeat(s,'ai');
