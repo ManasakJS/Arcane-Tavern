@@ -1,14 +1,16 @@
 import type {GameEvent,PlayerId} from '@/engine';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
 import type {Point} from './types';
+import {drawGrayResult,grayResultDuration,type GrayResultLine} from './grayResultSummary';
 import {magicRibbon,magicCurve,magicArrival,temporalVortex,softStep} from './grayMagicMotion';
 
 export const GRAY_V2_CINEMATIC_IDS=new Set(['gray-v2-149','gray-v2-152','gray-v2-153','gray-v2-154','gray-v2-141','gray-v2-142','gray-v2-126','dec12-gray-032','gray-v2-155','gray-v2-156']);
-export const GRAY_V2_CINEMATIC_MS=3400;
-export const GRAY_V2_CINEMATIC_REDUCED_MS=420;
+const GRAY_MOTION_MS=3400,GRAY_REDUCED_MOTION_MS=420;
+export const GRAY_V2_CINEMATIC_MS=grayResultDuration(GRAY_MOTION_MS,false);
+export const GRAY_V2_CINEMATIC_REDUCED_MS=grayResultDuration(GRAY_REDUCED_MOTION_MS,true);
 type EffectRoute={at:Point;icon:Icon;kind:'damage'|'summon'|'buff'|'draw'|'clock'|'exile';value?:string};
 type ContractGrant={seat:PlayerId;icon:Icon;headline:string;detail?:string;target?:Point};
-export type GrayV2Mark={mode:'outside'|'fate'|'jackpot'|'wager'|'bouquet'|'work'|'slots'|'treaty'|'hourglass'|'timeline'|'timelineCast'|'outsideReturn'|'workProgress';pips?:number;outcome?:number;order?:number[];symbols?:number[];seconds?:number;won?:boolean;head?:boolean;targets:Point[];grants?:ContractGrant[];stage?:number;power?:'ROAR'|'JESTER'|'IDLE'|'GIANTS';actualCount?:number;routes?:EffectRoute[];remaining?:number;received?:number};
+export type GrayV2Mark={mode:'outside'|'fate'|'jackpot'|'wager'|'bouquet'|'work'|'slots'|'treaty'|'hourglass'|'timeline'|'timelineCast'|'outsideReturn'|'workProgress';pips?:number;outcome?:number;order?:number[];symbols?:number[];seconds?:number;won?:boolean;head?:boolean;targets:Point[];grants?:ContractGrant[];stage?:number;power?:'ROAR'|'JESTER'|'IDLE'|'GIANTS';actualCount?:number;routes?:EffectRoute[];remaining?:number;received?:number;summary?:GrayResultLine[]};
 const filenames=['heads','tails','clock','die','ticket','rose','portal','chest','fish','cat','sword','leaf','hourglass','wheel','treaty','bouquet'] as const;
 type Icon=typeof filenames[number];
 const assets=import.meta.glob('./gray-v2-*.webp',{eager:true,query:'?url',import:'default'}) as Record<string,string>;
@@ -18,12 +20,13 @@ export function warmGrayV2Cinematic(){
  if(typeof Image==='undefined')return;
  for(const icon of filenames){const url=assets['./gray-v2-'+icon+'.webp'];if(!url||images[icon])continue;const img=new Image();img.decoding='async';img.src=url;images[icon]=img;}
 }
-export function grayV2Duration(mark:GrayV2Mark|undefined,reduced:boolean){
- if(reduced)return GRAY_V2_CINEMATIC_REDUCED_MS;
+function motionDuration(mark:GrayV2Mark|undefined,reduced:boolean){
+ if(reduced)return GRAY_REDUCED_MOTION_MS;
  if(mark?.mode==='outsideReturn')return 1450;
  if(mark?.mode==='workProgress')return mark.remaining?1250:2200;
- return GRAY_V2_CINEMATIC_MS;
+ return GRAY_MOTION_MS;
 }
+export function grayV2Duration(mark:GrayV2Mark|undefined,reduced:boolean){return grayResultDuration(motionDuration(mark,reduced),reduced,mark?.summary?.length??1);}
 function collectRoutes(events:readonly GameEvent[],anchors:SpellAnchors,owner:PlayerId,cardId:string):EffectRoute[]{
  const routes:EffectRoute[]=[];
  const add=(at:Point|null|undefined,icon:Icon,kind:EffectRoute['kind'],value?:string)=>{if(at)routes.push({at,icon,kind,value});};
@@ -38,6 +41,66 @@ function collectRoutes(events:readonly GameEvent[],anchors:SpellAnchors,owner:Pl
  }
  return routes;
 }
+
+function resultLines(mark:GrayV2Mark,events:readonly GameEvent[],owner:PlayerId,cardId:string):GrayResultLine[]{
+ const draw=events.filter(e=>e.type==='CARD_DRAWN'&&e.playerId===owner).length;
+ const summoned=events.filter(e=>e.type==='MINION_SUMMONED'&&e.playerId===owner).length;
+ const buffed=events.filter(e=>e.type==='MINION_BUFFED'&&e.playerId===owner).length;
+ const hits=events.filter((e):e is Extract<GameEvent,{type:'DAMAGE_DEALT'}>=>e.type==='DAMAGE_DEALT'&&e.sourceCardId===cardId);
+ const damage=hits.reduce((n,e)=>n+e.amount,0);
+ const phased=events.filter(e=>e.type==='CREATURE_PHASED_OUT').length;
+ const fields=events.filter(e=>e.type==='GRAY_V2_OUTSIDE_FIELD_PHASED').length;
+ const exiled=events.filter(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE').length;
+ const grave=events.reduce((n,e)=>n+(e.type==='GRAVEYARD_UPDATED'?e.removedCardIds?.length??0:0),0);
+ const who=(side:PlayerId)=>side==='player'?['เรา','You']:['คู่แข่ง','Opponent'];
+ const damageLine:GrayResultLine=[`สร้างความเสียหายรวม ${damage} (${hits.length} ครั้ง)`,`Damage: ${damage} total (${hits.length} hits)`];
+ switch(mark.mode){
+ case 'wager':return [[`เหรียญออก${mark.head?'หัว':'ก้อย'} · ทาย${mark.won?'ถูก':'ผิด'}`,`${mark.head?'Heads':'Tails'} · ${mark.won?'Won':'Lost'}`],[`เวลา ${mark.won?'+':'−'}${mark.seconds??0} วินาที`,`Time ${mark.won?'+':'−'}${mark.seconds??0}s`]];
+ case 'fate':{
+  const n=mark.pips??0,detail:GrayResultLine=mark.outcome===0?[`เพิ่มเวลา ${n*10} วินาที`,`Gain ${n*10}s`]:mark.outcome===1?[`จั่ว ${draw} ใบ · ลดค่าร่าย 2`,`Draw ${draw} cards · cost −2`]:mark.outcome===2?damageLine:mark.outcome===3?[`เรียก Epic ${summoned} ตัว`,`Summon ${summoned} Epics`]:[`เพิ่ม +${n}/+${n} ให้ ${buffed} ตัว`,`Buff ${buffed} creatures +${n}/+${n}`];
+  return [[`ลูกเต๋าออก ${n}`,`Die rolled ${n}`],detail];
+ }
+ case 'jackpot':{
+  const result=events.find(e=>e.type==='GRAY_V2_JACKPOT_RESOLVED');
+  const counts=result?.type==='GRAY_V2_JACKPOT_RESOLVED'?result.results:undefined;
+  return (mark.order??[]).map((id,i):GrayResultLine=>{
+   const v=counts?.find(x=>x.result===id),n=v?.count;
+   const th=['นำการ์ดออกจากสุสาน','เฟสครีเชอร์ออก 7 เทิร์น','ได้รับการ์ดสุ่ม','จั่วการ์ด','กระจายค่าร่าย','ทิ้งการ์ด','เพิ่มเวลา'][id-1];
+   const en=['Exile grave cards','Phase creatures for 7 turns','Generate cards','Draw cards','Redistribute costs','Discard cards','Gain time'][id-1];
+   const suffix=id===5&&v?` +${n}/−${v.decrease??0}`:id===7?' +77s':n!==undefined?` ×${n}`:'';
+   return [`${i+1}. ${th}${suffix}`,`${i+1}. ${en}${suffix}`];
+  });
+ }
+ case 'slots':{
+  const symbols=mark.symbols??[],unique=new Set(symbols).size;
+  if(unique===2)return [['ได้คู่', 'Pair'],damageLine];
+  if(unique!==1)return [['ไม่ได้รางวัล','No reward']];
+  return [symbols[0]===0?['แจ็กพอต · เวลา +60 วินาที','Jackpot · +60s']:symbols[0]===1?[`แจ็กพอต · จั่ว ${draw} ใบ`,`Jackpot · draw ${draw}`]:symbols[0]===2?[`แจ็กพอต · +1/+1 ให้ ${buffed} ตัว`,`Jackpot · buff ${buffed} creatures +1/+1`]:[`แจ็กพอต · ได้ Epic ${draw} ใบ`,`Jackpot · gain ${draw} Epics`]];
+ }
+ case 'outside':return [[`เฟสครีเชอร์ ${phased} ตัว · Field ${fields} ใบ`,`Phase ${phased} creatures · ${fields} Fields`],['ทยอยกลับตามค่าร่ายต่ำสุด','Return in ascending mana cost']];
+ case 'outsideReturn':return [['การ์ดกลับจากนอกกระแสเวลา 1 ใบ','1 card returned from outside time']];
+ case 'bouquet':return [[`นำออกจากสนาม ${exiled} ตัว · สุสาน ${grave} ใบ`,`Exile ${exiled} creatures · ${grave} grave cards`],...(['player','ai'] as const).map((side):GrayResultLine=>{
+   const count=events.filter(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE'&&e.ownerId===side).length;const [th,en]=who(side);return [`${th} ได้เวลา +${count*30} วินาที`,`${en}: +${count*30}s`];}),...(buffed?[[`เจ้าสาวได้รับบัฟ (${buffed} ครั้ง)`,`Bride buffed (${buffed} times)`] as const]:[])];
+ case 'work':return [[`เข้า AFK ${mark.remaining??0} เทิร์นของเรา`,`AFK for ${mark.remaining??0} own turns`],['ครบกำหนดรับ Common / Rare / Epic','Receive Common / Rare / Epic on completion']];
+ case 'workProgress':return mark.remaining?[[`เหลืออีก ${mark.remaining} เทิร์น`,`${mark.remaining} turns remaining`]]:[[`เสร็จงาน · รับการ์ด ${mark.received??0} ใบ`,`Job complete · received ${mark.received??0} cards`]];
+ case 'timelineCast':return [['เพิ่มเวลา 120 วินาที','Gain 120 seconds']];
+ case 'timeline':{
+  const n=mark.actualCount??0,stage=mark.stage??0;
+  const detail:GrayResultLine=mark.power==='ROAR'?[`เพิ่ม +${stage+2}/+${stage+2} ถาวรให้ ${n} ตัว`,`Permanently buff ${n} creatures +${stage+2}/+${stage+2}`]:mark.power==='JESTER'?[`ได้รับ ${n} ใบ · ค่าร่ายเหลือ 1`,`Receive ${n} cards · cost 1`]:mark.power==='IDLE'?[`AI เล่นแทน 1 เทิร์น · รับ ${n} ใบ`,`AI plays one turn · gain ${n} cards`]:[`เฟส ${phased} ตัว · เรียกยักษ์ ${n} ตัว`,`Phase ${phased} · summon ${n} giants`];
+  return [[`ถึงเวลา ${['11:15','7:30','3:45','0:45'][stage]}`,`Threshold ${['11:15','7:30','3:45','0:45'][stage]}`],detail];
+ }
+ case 'hourglass':case 'treaty':return (mark.grants??[]).flatMap(g=>{
+  const [th,en]=who(g.seat);
+  if(mark.mode==='hourglass'){
+   const ownReset=events.find(e=>e.type==='HERO_HP_RESET'&&e.playerId===g.seat);
+   const life=g.icon==='rose';
+   return [[`${th}: ${life?'HP → 40 · จ่ายเวลาครึ่งหนึ่ง':'เวลา → 15:00 · HP เหลือ '+(ownReset?.type==='HERO_HP_RESET'?ownReset.hp:'ครึ่งหนึ่ง')}`,`${en}: ${life?'HP → 40 · pay half time':'Time → 15:00 · HP → '+(ownReset?.type==='HERO_HP_RESET'?ownReset.hp:'half')}`] as const,[`รับจากอีกฝ่าย: ${g.detail??''}`,`Incoming: ${g.detail??''}`] as const];
+  }
+  return [[`${th}: ${g.headline}${g.detail?' · '+g.detail:''}`,`${en}: ${g.headline}${g.detail?' · '+g.detail:''}`] as const];
+ });
+ }
+}
+
 export function planGrayV2Cinematic(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,anchors:SpellAnchors,batch:readonly GameEvent[]):SpellCue[] {
  const {cardId,playerId}=cast;if(!GRAY_V2_CINEMATIC_IDS.has(cardId))return [];
  // Secret commitments resolve in separate action batches. Never plan their result from a cast.
@@ -63,6 +126,7 @@ export function planGrayV2Cinematic(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,
    const progress=resolved.find(e=>e.type==='GRAY_V2_BRIDE_WORK_PROGRESS'&&e.initial);
    if(progress?.type==='GRAY_V2_BRIDE_WORK_PROGRESS')mark.remaining=progress.remaining;
  }
+ mark.summary=resultLines(mark,resolved,playerId,cardId);
  return [{kind:'ritual',cinematic:'grayV2',grayV2Mark:mark,at,width:Math.max(own?.width??0,enemy?.width??0,300),cardId,delay:0,glow:'#96baff',accent:'#e4bc7a',core:'#ecf5ff',motif:'time',signature:'invoke',scale:1.25,seed:154}];
 }
 /** Result-only cinematic for sealed contract ballots and individual timeline thresholds. */
@@ -73,6 +137,7 @@ export function planGrayV2ResolvedCinematic(event:GameEvent,anchors:SpellAnchors
  const at=own&&enemy?{x:(own.x+enemy.x)/2,y:(own.y+enemy.y)/2}:own??enemy??anchors.hero(playerId);if(!at)return [];
  const heroAt=(side:PlayerId)=>anchors.hero(side)??anchors.board(side)??undefined;
  let mark:GrayV2Mark;
+ let resultEvents=batch;
  let cardId='gray-v2-155';
  if(event.type==='GRAY_V2_OUTSIDE_RETURNED'){
    cardId='gray-v2-149';const target=anchors.target({kind:'MINION',instanceId:event.instanceId})??anchors.field?.(event.instanceId)??own;
@@ -99,6 +164,7 @@ export function planGrayV2ResolvedCinematic(event:GameEvent,anchors:SpellAnchors
  }else{
    const idx=batch.findIndex(e=>e.id===event.id),rest=idx<0?[]:batch.slice(idx+1),end=rest.findIndex(e=>e.type==='GRAY_V2_TIMELINE_TRIGGER');
    const section=end<0?rest:rest.slice(0,end);
+   resultEvents=section;
    const targets:Point[]=[];
    for(const e of section){
       if(e.type==='MINION_BUFFED'&&e.playerId===playerId&&event.power==='ROAR'){const p=anchors.target({kind:'MINION',instanceId:e.targetInstanceId});if(p)targets.push(p);}
@@ -107,6 +173,7 @@ export function planGrayV2ResolvedCinematic(event:GameEvent,anchors:SpellAnchors
    const actualCount=section.filter(e=>event.power==='ROAR'?e.type==='MINION_BUFFED'&&e.playerId===playerId:event.power==='GIANTS'?e.type==='MINION_SUMMONED'&&e.playerId===playerId:e.type==='CARD_DRAWN'&&e.playerId===playerId).length;
    mark={mode:'timeline',power:event.power,stage:event.stage,actualCount,targets,routes:collectRoutes(section,anchors,playerId,cardId)};
  }
+ mark.summary=resultLines(mark,resultEvents,playerId,cardId);
  return [{kind:'ritual',cinematic:'grayV2',grayV2Mark:mark,at,width:Math.max(own?.width??0,enemy?.width??0,300),cardId,delay:0,glow:'#96baff',accent:'#e4bc7a',core:'#ecf5ff',motif:'time',signature:'invoke',scale:1.25,seed:156}];
 }
 const TAU=Math.PI*2,clamp=(n:number)=>Math.max(0,Math.min(1,n)),ease=(n:number)=>1-(1-clamp(n))**3;
@@ -153,7 +220,8 @@ const fateLabels=['TIME','DRAW','DAMAGE','SUMMON','BUFF'];
 const jackpotLabels=['EXILE','PHASE','GENERATE','DRAW','COST ±7','DISCARD','+77s'];
 export function drawGrayV2Cinematic(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:number,compact:boolean,reduced:boolean){
  const mark=cue.grayV2Mark;if(!mark)return;warmGrayV2Cinematic();
- const t=elapsed/grayV2Duration(mark,reduced);if(t<0||t>=1)return;
+ const motion=motionDuration(mark,reduced),t=elapsed/motion;if(t<0)return;
+ if(t>=1){drawGrayResult(ctx,mark.summary,elapsed,motion,reduced);return;}
  const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||960,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||540;
  const r=Math.min(vh*.405,vw*.365,Math.max(138,(cue.width??390)*.47));
  const x=Math.max(r*1.2,Math.min(vw-r*1.2,cue.at.x)),y=Math.max(r*1.2,Math.min(vh-r*1.2,cue.at.y));
@@ -237,7 +305,7 @@ export function drawGrayV2Cinematic(ctx:CanvasRenderingContext2D,cue:SpellCue,el
      icon(ctx,reveal<.36?'ticket':g.icon,sideX,sy,r*.36*appear,reduced?0:(1-reveal)*Math.sin(t*8+i)*.24,1,1);
      labelAt(ctx,g.seat==='player'?'YOU':'OPPONENT',sideX,sy-r*.52,r*.8,'#b3daff');
      if(reveal>.4){labelAt(ctx,g.headline,sideX,sy+r*.50,r*.82,'#ecf4ff');if(g.detail)labelAt(ctx,g.detail,sideX,sy+r*.70,r*.75,'#a9f6cd');}
-     if(!reduced&&g.target&&t>.43){const p=clamp((t-.43)/.53);sendArc(ctx,g.icon,{x:sideX,y:sy},{x:g.target.x-x,y:g.target.y-y},r,p,fade,i,compact);}
+     if(!reduced&&g.target&&t>.43){const p=clamp((t-.43)/.45);sendArc(ctx,g.icon,{x:sideX,y:sy},{x:g.target.x-x,y:g.target.y-y},r,p,fade,i,compact);}
    }
  }else if(mark.mode==='timeline'||mark.mode==='timelineCast'){
    const iconKey:Icon=mark.power==='ROAR'?'sword':mark.power==='JESTER'?'die':mark.power==='GIANTS'?'portal':'clock';
@@ -271,7 +339,8 @@ export function drawGrayV2Cinematic(ctx:CanvasRenderingContext2D,cue:SpellCue,el
  }
  if(!reduced&&mark.routes?.length&&mark.mode!=='outsideReturn'){
    const start=mark.mode==='outside'||mark.mode==='bouquet'?.18:mark.mode==='jackpot'?.39:.49;
-   drawRoutes(ctx,mark.routes,x,y,r,t,fade,compact,start,.98);
+   drawRoutes(ctx,mark.routes,x,y,r,t,fade,compact,start,.91);
  }
  ctx.restore();
+ drawGrayResult(ctx,mark.summary,elapsed,motion,reduced);
 }

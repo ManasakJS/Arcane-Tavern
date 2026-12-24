@@ -473,17 +473,24 @@ export function grayV2RedistributeCosts(s:GameState,owner:PlayerId):{increase:nu
 function resolveGrayV2Jackpot(s:GameState,owner:PlayerId,events:GameEvent[]):void{
  const p=s.players[owner],pool=[1,2,3,4,5,6,7],order:number[]=[];
  while(pool.length)order.push(sample(s,pool)!);
- events.push({id:allocEventId(s),type:'GRAY_V2_JACKPOT_RESOLVED',playerId:owner,order});
- for(const result of order)switch(result){
+ const marker:Extract<GameEvent,{type:'GRAY_V2_JACKPOT_RESOLVED'}>={id:allocEventId(s),type:'GRAY_V2_JACKPOT_RESOLVED',playerId:owner,order,results:[]};
+ events.push(marker);
+ for(const result of order){
+  const graveBefore=p.graveyard.length,phaseBefore=p.phasedOut.length,handBefore=p.hand.length;
+  let shifts:{increase:number;decrease:number}|undefined;
+  switch(result){
   case 1:{const cards=[...p.graveyard],removed:CardInstance[]=[];for(let i=0;i<7&&cards.length;i++)removed.push(sample(s,cards)!);
    p.graveyard=p.graveyard.filter(c=>!removed.some(x=>x.instanceId===c.instanceId));for(const c of removed)recordPermanentExile(s,owner,c);
    if(removed.length)events.push({id:allocEventId(s),type:'GRAVEYARD_UPDATED',playerId:owner,count:p.graveyard.length,removedCardIds:removed.map(c=>c.cardId)});break;}
   case 2:{const candidates=getBoardMinions(p);for(let i=0;i<7&&candidates.length;i++){const m=sample(s,candidates)!;phaseCreature(s,m.instanceId,events,{turns:7,retryIfBoardFull:true});if(p.phasedOut.some(e=>e.minion.instanceId===m.instanceId))m.grayV2SevenReset=true;}break;}
   case 3:for(const color of MANA_COLOR_ORDER)generateGrayV2(s,owner,d=>d.colors.includes(color),events);break;
   case 4:drawCards(s,owner,7,events);break;
-  case 5:grayV2RedistributeCosts(s,owner);break;
+  case 5:shifts=grayV2RedistributeCosts(s,owner);break;
   case 6:{const cards=[...p.hand];for(let i=0;i<7&&cards.length;i++){const c=sample(s,cards)!;p.hand=p.hand.filter(x=>x.instanceId!==c.instanceId);addCardToGraveyard(s,owner,c,events,false);}break;}
   case 7:s.clock.remainingMs[owner]+=77000;emitClockUpdated(s,events);break;
+  }
+  const count=result===1?graveBefore-p.graveyard.length:result===2?p.phasedOut.length-phaseBefore:result===3||result===4?p.hand.length-handBefore:result===5?shifts?.increase??0:result===6?handBefore-p.hand.length:77;
+  marker.results!.push({result,count:Math.max(0,count),...(shifts&&{decrease:shifts.decrease})});
  }
 }
 

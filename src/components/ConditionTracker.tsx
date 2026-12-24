@@ -3,11 +3,13 @@ import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@
 import {useLocale} from '@/i18n/Locale';
 import {FROSTWATER_ID,frostwaterRemaining} from '@/vfx/frostwaterSwords';
 import {HEDGEHOG_HAVEN} from '@/engine/greenV2';
+import {grayV2TimelineLabels} from '@/engine/grayV2Timeline';
+import {grayV2TimelinePowerPresentation} from './grayV2TimelinePresentation';
 import './ConditionTracker.css';
 
 type Side=PlayerId|'both';
 type Label=readonly [string,string];
-type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn'|'wave';targetId?:string;failed?:number};
+type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn'|'wave'|'power';targetId?:string;failed?:number};
 const other=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
 const sourceEffect=(e:CardEffect)=>e.type==='WHITE_COVENANT'||e.type==='WHITE_CORE_PACT'||e.type==='WHITE_CORE_OATH'||e.type==='WHITE_CORE_ATTACK_SENTENCE'||(e.type==='WHITE_CORE_MODE'&&e.mode==='VIRTUE')||(e.type==='WHITE_CORE_SUPPORT'&&e.mode==='PRIEST_TRIAL');
 /** Card catalog audit: sources that create a persisted White trial, not one-shot choices or Oath payoffs. */
@@ -60,7 +62,14 @@ export function getConditionTrackers(state:GameState):Tracker[]{
  for(const side of ['player','ai'] as const){
   const player=state.players[side];
   const timeline=player.grayV2Timeline;
-  if(timeline&&timeline.powers.length===4&&timeline.fired<4){const index=timeline.fired,at=['11:15','7:30','3:45','0:45'][index];const names:Record<string,string>={ROAR:'คำรามมังกร',JESTER:'เทพตัวตลก',IDLE:'AI เล่นแทน',GIANTS:'เส้นเวลาผันผวน'};rows.push({key:'gray-sacred-'+side,cardId:'gray-v2-155',side,clock:side,condition:[`พลังถัดไป ${names[timeline.powers[index]]} เมื่อเวลาเหลือ ${at}`,`Next power ${timeline.powers[index]} at ${at}`],remaining:4-index,goal:4,progress:index,unit:'turn'});}
+  // Untriggered assignments are private, including in local bot matches.
+  if(side==='player'&&timeline&&timeline.powers.length===4&&timeline.fired<4){
+   const index=timeline.fired,at=grayV2TimelineLabels[index];
+   const info=grayV2TimelinePowerPresentation(timeline.powers[index],index);
+   rows.push({key:'gray-sacred-'+side,cardId:'gray-v2-155',side,clock:side,
+    condition:[`เวลาเหลือ ${at} · ${info.th}: ${info.detailTh}`,`At ${at} · ${info.en}: ${info.detailEn}`],
+    remaining:4-index,goal:4,progress:index,unit:'power'});
+  }
   if(player.grayV2AutoTurn===state.turnNumber)rows.push({key:'gray-auto-'+side,cardId:'gray-v2-090',side,clock:side,condition:['AI กำลังเล่นแทน · เทิร์นนี้นับ AFK','AI controls this turn · counts as AFK'],remaining:1});
   if(player.field?.cardId==='gray-v2-090'){const n=player.field.grayV2RestAfks??0;rows.push({key:'gray-rest-'+side,cardId:'gray-v2-090',side,clock:side,condition:['AFK ครบ 2 ครั้งรับ Epic','Every 2 AFKs: receive Epic'],remaining:2-n,goal:2,progress:n,unit:'turn'});}
   for(const [i,job] of (player.grayV2DisturbJobs??[]).entries())rows.push({key:'gray-disturb-'+side+'-'+i,cardId:'gray-v2-123',side,clock:other(side),condition:job.dueTurn===state.turnNumber||job.dueTurn===state.turnNumber+1?['เตรียมเพิ่มค่าร่ายการ์ดใบแรก +2','Next enemy play costs +2']:['รอเทิร์น AFK ของเรา',"Waiting for owner's AFK"],remaining:job.remaining,goal:3,progress:3-job.remaining,unit:'turn'});
@@ -131,8 +140,8 @@ export function ConditionTracker({state}:{state:GameState}){
   <div className="condition-tracker-scroll" tabIndex={0} aria-label={t('รายการเงื่อนไขที่กำลังทำงาน','Active conditions')}>
    {rows.map(r=>{
     const name=cardName(r.cardId),label=t(...r.condition),target=r.targetId&&targetName(r.targetId);
-    const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit==='wave'?t('ระลอก','waves'):r.unit}`:null;
-    const deadline=t('เหลือ','Left')+' '+r.remaining+' '+(r.clock==='both'?t('เทิร์นรวม','total turns'):t('เทิร์น','turns')+' · '+sideName(r.clock));
+    const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit==='wave'?t('ระลอก','waves'):r.unit==='power'?t('พลัง','powers'):r.unit}`:null;
+    const deadline=r.unit==='power'?t('เหลือ '+r.remaining+' พลัง',r.remaining+' powers left'):t('เหลือ','Left')+' '+r.remaining+' '+(r.clock==='both'?t('เทิร์นรวม','total turns'):t('เทิร์น','turns')+' · '+sideName(r.clock));
     const failed=r.failed?t('ผิดเงื่อนไข '+r.failed+' ตัว',r.failed+' violations'):null;
     return <article key={r.key} className="condition-tracker-card" data-side={r.side} data-violated={!!failed} aria-label={[sideName(r.side),name,label,progress,deadline,target,failed].filter(Boolean).join(' · ')} title={[name,label,target,progress,deadline,failed].filter(Boolean).join(' · ')}>
      <div className="condition-tracker-name"><b>{sideName(r.side)}</b><span>{name}</span></div>

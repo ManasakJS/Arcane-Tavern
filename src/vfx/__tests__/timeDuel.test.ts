@@ -21,7 +21,8 @@ describe('Battle Beyond Time visual outcome',()=>{
       duelDeckMarks:[{at:deck(mirror?'ai':'player'),count:2}]});
     const restored=events.find(e=>e.type==='EXILE_TIMELINE_RESTORED')!;
     expect(Object.keys(restored).sort()).toEqual(['id','returned','type']);
-    expect(spellMotionLifetime(cue,true)).toBe(390);
+    expect(spellMotionLifetime(cue,true)).toBeGreaterThan(2000);
+    expect(cue.grayResult?.length).toBeGreaterThan(0);
     expect(result.state.players.player.hero.hp).toBe(40);
     expect(result.state.players.ai.hero.hp).toBe(40);
     expect(result.state.players.player.hand).toHaveLength(8);
