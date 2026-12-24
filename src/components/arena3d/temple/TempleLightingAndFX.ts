@@ -15,9 +15,9 @@ const NIGHT_HEMI_SKY = new THREE.Color('#243B6E');
 const NIGHT_HEMI_GROUND = new THREE.Color('#0D111C');
 const DAY_AMBIENT_COLOR = new THREE.Color('#fff7eb');
 const NIGHT_AMBIENT_COLOR = new THREE.Color('#1d2b4f');
-const DAY_DUST_COLOR = new THREE.Color('#ffdca4');
-const NIGHT_FIREFLY_CYAN = new THREE.Color('#6ee7ff');
-const NIGHT_FIREFLY_GOLD = new THREE.Color('#fbbf24');
+const DAY_DUST_COLOR = new THREE.Color('#ffe8b0');
+const NIGHT_SPARK_GOLD = new THREE.Color('#ffaa44');
+const NIGHT_MOON_MOTE_BLUE = new THREE.Color('#99ccff');
 
 export interface TempleLightingAndFxRig {
   group: THREE.Group;
@@ -117,13 +117,15 @@ export function buildTempleLightingAndFX(
     }
   }
 
-  // 4. Sparse Outer Ambient Particles (Golden Sun Dust Day <-> Pale Blue-Cyan & Warm Gold Arcane Fireflies Night)
-  // Strictly placed in the outer ruins & cliff perimeter (OUTSIDE center board!) so card text stays 100% crisp.
-  const ambientCount = highFx ? 84 : 36;
+  // 4. Lightweight Atmospheric Particles (1 THREE.Points, 64 highFx / 36 lowFx):
+  //    Day -> soft golden dust (#ffe8b0, opacity ~0.40) | Night -> orange-gold sparks (#ffaa44) & moonlight blue motes (#99ccff)
+  //    Strictly placed around outer perimeter & archways (center board kept 100% clear for card readability).
+  const ambientCount = highFx ? 64 : 36;
   const ambientPos = new Float32Array(ambientCount * 3);
   const ambientCol = new Float32Array(ambientCount * 3);
   const ambientBase = new Float32Array(ambientCount * 3);
   const ambientSeeds = new Float32Array(ambientCount);
+  const ambientPhases = new Float32Array(ambientCount);
   const aRand = mulberry32(8411);
 
   for (let i = 0; i < ambientCount; i += 1) {
@@ -147,28 +149,67 @@ export function buildTempleLightingAndFX(
     ambientPos[i * 3 + 1] = y;
     ambientPos[i * 3 + 2] = z;
     ambientSeeds[i] = aRand();
+    ambientPhases[i] = aRand() * Math.PI * 2;
   }
 
   const ambientGeo = tracker.geo(new THREE.BufferGeometry());
   const ambientPosAttr = new THREE.BufferAttribute(ambientPos, 3);
   const ambientColAttr = new THREE.BufferAttribute(ambientCol, 3);
+  const ambientPhaseAttr = new THREE.BufferAttribute(ambientPhases, 1);
   ambientPosAttr.setUsage(THREE.DynamicDrawUsage);
   ambientColAttr.setUsage(THREE.DynamicDrawUsage);
   ambientGeo.setAttribute('position', ambientPosAttr);
   ambientGeo.setAttribute('color', ambientColAttr);
+  ambientGeo.setAttribute('aTwinklePhase', ambientPhaseAttr);
+
+  const particleUniforms = {
+    uTime: { value: 0 },
+    uDayFactor: { value: initialDayFactor },
+  };
 
   const ambientMat = tracker.mat(
     new THREE.PointsMaterial({
       map: textures.particleDot,
       vertexColors: true,
-      size: highFx ? 0.15 : 0.13,
+      size: highFx ? 0.145 : 0.125,
       transparent: true,
-      opacity: 0.68,
+      opacity: THREE.MathUtils.lerp(0.82, 0.40, initialDayFactor),
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     }),
   );
+  ambientMat.customProgramCacheKey = () => 'temple-atmospheric-twinkle-points';
+  ambientMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = particleUniforms.uTime;
+    shader.uniforms.uDayFactor = particleUniforms.uDayFactor;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute float aTwinklePhase;
+varying float vTwinklePhase;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vTwinklePhase = aTwinklePhase;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform float uTime;
+uniform float uDayFactor;
+varying float vTwinklePhase;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `float nightTwinkle = 0.52 + 0.48 * sin(uTime * 2.1 + vTwinklePhase);
+diffuseColor.a *= mix(nightTwinkle, 1.0, uDayFactor);
+#include <opaque_fragment>`,
+      );
+  };
   const ambientPts = new THREE.Points(ambientGeo, ambientMat);
   ambientPts.name = 'TempleAmbientParticles';
   ambientPts.frustumCulled = false;
@@ -233,13 +274,14 @@ export function buildTempleLightingAndFX(
       THREE.MathUtils.lerp(-7.2, -5.8, dayFactor),
     );
 
-    // HemisphereLight (airy sky-blue shadow tint + warm ground bounce) & low AmbientLight
+    // HemisphereLight & AmbientLight: deeper Night atmosphere (-18% Night intensity so outer courtyard
+    // & foreground soften darkly while center moonlight & boosted corner braziers hold strong contrast)
     hemiLight.color.lerpColors(NIGHT_HEMI_SKY, DAY_HEMI_SKY, dayFactor);
     hemiLight.groundColor.lerpColors(NIGHT_HEMI_GROUND, DAY_HEMI_GROUND, dayFactor);
-    hemiLight.intensity = THREE.MathUtils.lerp(0.50, 0.72, dayFactor);
+    hemiLight.intensity = THREE.MathUtils.lerp(0.41, 0.72, dayFactor);
     ambientLight.color.lerpColors(NIGHT_AMBIENT_COLOR, DAY_AMBIENT_COLOR, dayFactor);
-    ambientLight.intensity = THREE.MathUtils.lerp(0.14, 0.18, dayFactor);
-    nightForeRimLight.intensity = THREE.MathUtils.lerp(0.52, 0.0, dayFactor);
+    ambientLight.intensity = THREE.MathUtils.lerp(0.115, 0.18, dayFactor);
+    nightForeRimLight.intensity = THREE.MathUtils.lerp(0.42, 0.0, dayFactor);
 
     // Central Elemental Runes (emissiveIntensity: 0.7 Day <-> 1.8 Night) & Soft Inner Glow Halos
     const gemEmissive = THREE.MathUtils.lerp(1.8, 0.7, dayFactor);
@@ -266,18 +308,20 @@ export function buildTempleLightingAndFX(
     leafMat.opacity = dayFactor * 0.78;
     leafPts.visible = showDayFx;
 
-    // Ambient Dust / Arcane Fireflies motion (upload color buffer ONLY when dayFactor actually changes!)
+    // Ambient Dust / Night Sparks & Moonlight Motes (zero per-frame color buffer upload when static!)
+    particleUniforms.uTime.value = elapsedTime;
+    particleUniforms.uDayFactor.value = dayFactor;
     const updateColors = Math.abs(dayFactor - lastColorDayFactor) > 0.0005;
     for (let i = 0; i < ambientCount; i += 1) {
       const s = ambientSeeds[i];
-      ambientPos[i * 3] = ambientBase[i * 3] + Math.sin(elapsedTime * (0.35 + s * 0.3) + s * 20) * 0.55;
-      ambientPos[i * 3 + 1] = ambientBase[i * 3 + 1] + Math.sin(elapsedTime * (0.45 + s * 0.4) + s * 14) * 0.35;
-      ambientPos[i * 3 + 2] = ambientBase[i * 3 + 2] + Math.cos(elapsedTime * (0.3 + s * 0.25) + s * 17) * 0.45;
+      ambientPos[i * 3] = ambientBase[i * 3] + Math.sin(elapsedTime * (0.30 + s * 0.25) + s * 20) * 0.48;
+      ambientPos[i * 3 + 1] = ambientBase[i * 3 + 1] + Math.sin(elapsedTime * (0.38 + s * 0.32) + s * 14) * 0.30;
+      ambientPos[i * 3 + 2] = ambientBase[i * 3 + 2] + Math.cos(elapsedTime * (0.26 + s * 0.22) + s * 17) * 0.40;
 
       if (updateColors) {
-        const nightTarget = i % 3 === 0 ? NIGHT_FIREFLY_GOLD : NIGHT_FIREFLY_CYAN;
+        const nightTarget = i % 2 === 0 ? NIGHT_SPARK_GOLD : NIGHT_MOON_MOTE_BLUE;
         tmpColor.lerpColors(nightTarget, DAY_DUST_COLOR, dayFactor);
-        const boost = THREE.MathUtils.lerp(1.45, 0.92, dayFactor);
+        const boost = THREE.MathUtils.lerp(1.38, 0.96, dayFactor);
         ambientCol[i * 3] = tmpColor.r * boost;
         ambientCol[i * 3 + 1] = tmpColor.g * boost;
         ambientCol[i * 3 + 2] = tmpColor.b * boost;
@@ -288,7 +332,8 @@ export function buildTempleLightingAndFX(
       ambientColAttr.needsUpdate = true;
       lastColorDayFactor = dayFactor;
     }
-    ambientMat.opacity = THREE.MathUtils.lerp(0.84, 0.56, dayFactor);
+    // Day: soft golden dust opacity ~0.40 (0.35-0.45) | Night: crisp additive sparks & moonlight motes
+    ambientMat.opacity = THREE.MathUtils.lerp(0.82, 0.40, dayFactor);
 
     // Drifting autumn leaves kept along outer ruins & rear cliff (Day only, zero center board clutter)
     if (showDayFx) {

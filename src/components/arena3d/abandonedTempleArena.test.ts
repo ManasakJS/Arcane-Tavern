@@ -6,8 +6,21 @@ import {
   ABANDONED_TEMPLE_THEME,
   isAbandonedTempleStarterActive,
 } from './abandonedTempleConfig';
+import { BOARD_CARD_FACE_MATERIAL_TUNING } from './ArenaCards3D';
 import { resolveBoardFitRect } from './ArenaGroundLayout';
-import { createTemplePillar, createTemplePillarMaterials } from './temple/TemplePillar';
+import {
+  createTempleFlutedDrumGeometries,
+  createTemplePillar,
+  createTemplePillarMaterials,
+} from './temple/TemplePillar';
+import {
+  createAngularRubbleGeometry,
+  createCorniceFragment,
+  createFallenColumnDrum,
+  createFallenFriezeBeam,
+  createTempleRuinsKit,
+  TEMPLE_RUINS_KIT_PLACEMENTS,
+} from './temple/TempleRuinsKit';
 import { createTempleArchway } from './temple/TempleArchway';
 import {
   createSharedBalusterGeometry,
@@ -18,6 +31,15 @@ import {
   createTempleBrazierSharedAssets,
 } from './temple/TempleBrazier';
 import { createTempleCourtyardFloor } from './temple/TempleCourtyardFloor';
+import { createTempleCliffOutcrops } from './temple/TempleCliffOutcrops';
+import {
+  createTempleTerraceBorder,
+  LEFT_TERRACE_CONTOUR,
+  REAR_TERRACE_CONTOUR,
+  RIGHT_TERRACE_CONTOUR,
+  TERRACE_FLANK_X,
+  TERRACE_REAR_Z,
+} from './temple/TempleTerraceBorder';
 import {
   buildIvyVines,
   createCurvedIvyLeafGeometry,
@@ -268,11 +290,11 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
       expect(insideCenterBoard, `ambient particle #${i} at (${px.toFixed(2)}, ${pz.toFixed(2)}) must stay outside center board`).toBe(false);
     }
 
-    // Every flank cliff rock geometry must be 100% watertight (zero torn triangles from non-indexed displacement!)
+    // Every flank stratified cliff outcrop geometry must be 100% watertight (zero torn triangles!)
     const checkedGeos = new Set<THREE.BufferGeometry>();
     manager.root.traverse((obj) => {
       if (obj.type !== 'Mesh') return;
-      if (obj.name !== 'WatertightCliffCrag' && obj.name !== 'WatertightCliffLedge') return;
+      if (obj.name !== 'TempleCliffOutcrops_left' && obj.name !== 'TempleCliffOutcrops_right') return;
       const geo = (obj as THREE.Mesh).geometry;
       if (checkedGeos.has(geo)) return;
       checkedGeos.add(geo);
@@ -294,7 +316,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
       }
       expect(edgeCounts.size).toBeGreaterThan(30);
       for (const [edge, count] of edgeCounts) {
-        expect(count, `cliff rock edge ${edge} must be shared cleanly (watertight)`).toBe(2);
+        expect(count, `cliff outcrop edge ${edge} must be shared cleanly (watertight)`).toBe(2);
       }
     });
     expect(checkedGeos.size).toBe(2);
@@ -970,5 +992,590 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(ivyStems).toBeInstanceOf(THREE.Mesh);
     manager.dispose();
     tracker.dispose();
+  });
+
+  it('builds procedural TempleRuinsKit with shared materials, 3 modular ruins, grounded rubble InstancedMesh, sand decals, and shadow rules', () => {
+    const tracker = new TempleResourceTracker();
+    const pillarMats = createTemplePillarMaterials(true, tracker);
+    const ivyMats = createIvyMaterials(tracker);
+
+    // 1. Reusable 16-flute drum helper from TemplePillar.ts (radialSegments 24-28 + craggy dual caps, deeper right-end break)
+    const drumParts = createTempleFlutedDrumGeometries({
+      radius: 0.265,
+      length: 1.08,
+      seed: 14.7,
+      highFx: true,
+      topBreakAmp: 0.27,
+      bottomBreakAmp: 0.19,
+    });
+    expect(drumParts.radialSegments).toBeGreaterThanOrEqual(24);
+    expect(drumParts.radialSegments).toBeLessThanOrEqual(28);
+    drumParts.topCap.computeBoundingBox();
+    drumParts.bottomCap.computeBoundingBox();
+    const topSpreadY = drumParts.topCap.boundingBox!.max.y - drumParts.topCap.boundingBox!.min.y;
+    const botSpreadY = drumParts.bottomCap.boundingBox!.max.y - drumParts.bottomCap.boundingBox!.min.y;
+    expect(topSpreadY, 'right-facing fracture cap must match upright broken pillar cragginess').toBeGreaterThan(0.14);
+    expect(botSpreadY, 'left fracture cap must be jagged, never flat').toBeGreaterThan(0.08);
+    drumParts.shaft.dispose();
+    drumParts.topCap.dispose();
+    drumParts.bottomCap.dispose();
+
+    // 2. Angular rubble prototype is watertight with normalized y in [0, 1] and Fake AO vertex colors
+    const rubbleProto = createAngularRubbleGeometry(42, 1);
+    rubbleProto.computeBoundingBox();
+    expect(rubbleProto.boundingBox!.min.y).toBeCloseTo(0, 4);
+    expect(rubbleProto.boundingBox!.max.y).toBeCloseTo(1, 4);
+    expect(rubbleProto.attributes.color).toBeDefined();
+    rubbleProto.dispose();
+
+    // 3. Individual modular builders
+    const drum = createFallenColumnDrum({ materials: pillarMats, ivyMaterials: ivyMats, tracker });
+    const drumStone = drum.getObjectByName('TempleRuinsFallenDrumStone') as THREE.Mesh;
+    const drumGold = drum.getObjectByName('TempleRuinsFallenDrumGold') as THREE.Mesh;
+    const drumIvyLeaves = drum.getObjectByName('TempleRuinsFallenDrumIvyLeaves') as THREE.InstancedMesh;
+    expect(drumStone.material).toBe(pillarMats.limestone);
+    expect(drumGold.material).toBe(pillarMats.antiqueGold);
+    expect(drumStone.castShadow).toBe(true);
+    expect(drumStone.receiveShadow).toBe(true);
+    expect(drumGold.castShadow).toBe(true);
+    expect(drumGold.receiveShadow).toBe(true);
+    expect(drumIvyLeaves.material).toBe(ivyMats.leafMaterial);
+    expect(drumIvyLeaves.castShadow).toBe(false);
+    expect(drumIvyLeaves.receiveShadow).toBe(true);
+    expect(drumIvyLeaves.count).toBeGreaterThanOrEqual(4);
+    expect(drumIvyLeaves.count).toBeLessThanOrEqual(18);
+
+    const beam = createFallenFriezeBeam({ materials: pillarMats, ivyMaterials: ivyMats, tracker });
+    const beamStone = beam.getObjectByName('TempleRuinsFriezeBeamStone') as THREE.Mesh;
+    const beamGold = beam.getObjectByName('TempleRuinsFriezeBeamGold') as THREE.Mesh;
+    const beamIvyLeaves = beam.getObjectByName('TempleRuinsFriezeBeamIvyLeaves') as THREE.InstancedMesh;
+    expect(beamStone.material).toBe(pillarMats.limestone);
+    expect(beamGold.material).toBe(pillarMats.antiqueGold);
+    expect(beamStone.castShadow).toBe(true);
+    expect(beamGold.castShadow).toBe(true);
+    expect(beamIvyLeaves.castShadow).toBe(false);
+    expect(beamIvyLeaves.receiveShadow).toBe(true);
+    expect(beamIvyLeaves.count).toBeGreaterThanOrEqual(4);
+    expect(beamIvyLeaves.count).toBeLessThanOrEqual(18);
+
+    // Fake AO check on frieze beam: lower contact vertices darker than top cornice vertices
+    const bPos = beamStone.geometry.attributes.position as THREE.BufferAttribute;
+    const bCol = beamStone.geometry.attributes.color as THREE.BufferAttribute;
+    let lowLum = 0;
+    let lowN = 0;
+    let highLum = 0;
+    let highN = 0;
+    for (let i = 0; i < bPos.count; i += 1) {
+      const y = bPos.getY(i);
+      const lum = (bCol.getX(i) + bCol.getY(i) + bCol.getZ(i)) / 3;
+      if (y < 0.05) {
+        lowLum += lum;
+        lowN += 1;
+      } else if (y > 0.44) {
+        highLum += lum;
+        highN += 1;
+      }
+    }
+    expect(lowN).toBeGreaterThan(0);
+    expect(highN).toBeGreaterThan(0);
+    expect(lowLum / lowN).toBeLessThan(highLum / highN - 0.14);
+
+    // Cornice fragment: clean (no ivy), single merged stone mesh, strictly low profile (<= 0.30)
+    const cornice = createCorniceFragment({ materials: pillarMats, tracker });
+    expect(cornice.children).toHaveLength(1);
+    const corniceStone = cornice.getObjectByName('TempleRuinsCorniceFragmentStone') as THREE.Mesh;
+    expect(corniceStone.material).toBe(pillarMats.limestone);
+    expect(corniceStone.castShadow).toBe(true);
+    expect(corniceStone.receiveShadow).toBe(true);
+    const corniceBox = new THREE.Box3().setFromObject(cornice);
+    expect(corniceBox.max.y).toBeLessThanOrEqual(0.30);
+
+    // 4. Full Ruins Kit assembly (highFx & lowFx): rubble count in [35..55], 10-15% embedded, decals at y = 0.004
+    for (const highFx of [true, false]) {
+      const kit = createTempleRuinsKit({ highFx, materials: pillarMats, ivyMaterials: ivyMats, tracker });
+      const rubble = kit.getObjectByName('TempleRuinsRubbleInstanced') as THREE.InstancedMesh;
+      const decals = kit.getObjectByName('TempleRuinsSandDecals') as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.MeshStandardMaterial
+      >;
+      const moss = kit.getObjectByName('TempleRuinsMossPatches') as THREE.InstancedMesh;
+
+      expect(rubble).toBeInstanceOf(THREE.InstancedMesh);
+      expect(rubble.material).toBe(pillarMats.limestone);
+      expect(rubble.castShadow).toBe(false);
+      expect(rubble.receiveShadow).toBe(true);
+      expect(rubble.count).toBeGreaterThanOrEqual(35);
+      expect(rubble.count).toBeLessThanOrEqual(55);
+
+      const m = new THREE.Matrix4();
+      const p = new THREE.Vector3();
+      const q = new THREE.Quaternion();
+      const s = new THREE.Vector3();
+      for (let i = 0; i < rubble.count; i += 1) {
+        rubble.getMatrixAt(i, m);
+        m.decompose(p, q, s);
+        const sinkRatio = -p.y / s.y;
+        expect(sinkRatio, `rubble #${i} must sink 10-15% below y=0`).toBeGreaterThanOrEqual(0.099);
+        expect(sinkRatio, `rubble #${i} must sink 10-15% below y=0`).toBeLessThanOrEqual(0.151);
+        const overlapsGoldBoard = Math.abs(p.x) < 5.38 && Math.abs(p.z) < 3.83;
+        expect(overlapsGoldBoard, `rubble #${i} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) must stay outside gold border`).toBe(false);
+      }
+
+      expect(decals).toBeInstanceOf(THREE.Mesh);
+      expect(decals.castShadow).toBe(false);
+      expect(decals.receiveShadow).toBe(true);
+      expect(decals.material.color.getHexString()).toBe('cbbda4');
+      expect(decals.material.polygonOffset).toBe(true);
+      expect(decals.material.depthWrite).toBe(false);
+      expect(decals.material.transparent).toBe(true);
+      decals.geometry.computeBoundingBox();
+      expect(decals.geometry.boundingBox!.min.y).toBeCloseTo(0.004, 4);
+      expect(decals.geometry.boundingBox!.max.y).toBeCloseTo(0.004, 4);
+
+      expect(moss).toBeInstanceOf(THREE.InstancedMesh);
+      expect(moss.castShadow).toBe(false);
+      expect(moss.receiveShadow).toBe(true);
+      const cornicePlacement = TEMPLE_RUINS_KIT_PLACEMENTS.find((x) => x.kind === 'cornice_fragment')!;
+      for (let i = 0; i < moss.count; i += 1) {
+        moss.getMatrixAt(i, m);
+        m.decompose(p, q, s);
+        expect(Math.hypot(p.x - cornicePlacement.x, p.z - cornicePlacement.z)).toBeGreaterThan(0.75);
+      }
+    }
+
+    // 5. Full Arena integration: all 3 placements sit strictly outside the gold border & share pillar materials
+    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    manager.root.updateMatrixWorld(true);
+    const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
+    const mountedKit = manager.root.getObjectByName('TempleRuinsKit') as THREE.Group;
+    expect(mountedKit).toBeDefined();
+
+    for (const spec of TEMPLE_RUINS_KIT_PLACEMENTS) {
+      const cluster = mountedKit.getObjectByName(spec.name) as THREE.Group;
+      expect(cluster, `${spec.name} must be mounted in arena`).toBeDefined();
+      const box = new THREE.Box3().setFromObject(cluster);
+      // Verify bounding box stays outside the gold border rectangle (|x| <= 5.38, |z| <= 3.83)
+      const clearX = box.max.x < -5.38 || box.min.x > 5.38;
+      const clearZ = box.min.z > 3.83 || box.max.z < -3.83;
+      expect(
+        clearX || clearZ,
+        `${spec.name} box X[${box.min.x.toFixed(2)}, ${box.max.x.toFixed(2)}] Z[${box.min.z.toFixed(2)}, ${box.max.z.toFixed(2)}] must not overlap gold border`,
+      ).toBe(true);
+      if (spec.kind === 'fallen_frieze_beam') {
+        // Extra ~0.22u clearance off the bottom-right corner of the gold border frame (z = 3.83)
+        expect(box.min.z).toBeGreaterThan(4.08);
+      }
+    }
+
+    const mountedRubble = mountedKit.getObjectByName('TempleRuinsRubbleInstanced') as THREE.InstancedMesh;
+    expect(mountedRubble.material).toBe(anyPillarStone.material);
+
+    manager.setTimeOfDay('night', 0);
+    manager.update(0.016, 1.0);
+    expect(() => manager.dispose()).not.toThrow();
+    tracker.dispose();
+  });
+
+  it('builds procedural TempleTerraceBorder with shared limestone, bump-mapped gold frieze, instanced dentils/rubble, asymmetric ivy, and clean footprint', () => {
+    const tracker = new TempleResourceTracker();
+    const pillarMats = createTemplePillarMaterials(true, tracker);
+    const ivyMats = createIvyMaterials(tracker);
+
+    const borderA = createTempleTerraceBorder({
+      chippedCornerSeed: 512,
+      highFx: true,
+      materials: pillarMats,
+      ivyMaterials: ivyMats,
+      tracker,
+    });
+    const borderB = createTempleTerraceBorder({
+      chippedCornerSeed: 997,
+      highFx: true,
+      materials: pillarMats,
+      ivyMaterials: ivyMats,
+      tracker,
+    });
+
+    const stoneL = borderA.getObjectByName('TempleTerraceStone_left') as THREE.Mesh;
+    const stoneR = borderA.getObjectByName('TempleTerraceStone_right') as THREE.Mesh;
+    const stoneRear = borderA.getObjectByName('TempleTerraceStone_rear') as THREE.Mesh;
+    const goldL = borderA.getObjectByName('TempleTerraceGold_left') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshStandardMaterial
+    >;
+    const goldR = borderA.getObjectByName('TempleTerraceGold_right') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshStandardMaterial
+    >;
+    const dentils = borderA.getObjectByName('TempleTerraceDentilsInstanced') as THREE.InstancedMesh;
+    const rubble = borderA.getObjectByName('TempleTerraceRubbleInstanced') as THREE.InstancedMesh;
+    const sandSeams = borderA.getObjectByName('TempleTerraceSandSeams') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshStandardMaterial
+    >;
+    const moss = borderA.getObjectByName('TempleTerraceMossPatches') as THREE.InstancedMesh;
+    const ivyL = borderA.getObjectByName('TempleTerraceIvyLeaves_left') as THREE.InstancedMesh;
+    const ivyR = borderA.getObjectByName('TempleTerraceIvyLeaves_right') as THREE.InstancedMesh;
+
+    // 1. Shared Weathered Limestone & Bump-Mapped Antique Gold PBR + Shared Ivy materials
+    expect(stoneL.material).toBe(pillarMats.limestone);
+    expect(stoneR.material).toBe(pillarMats.limestone);
+    expect(stoneRear.material).toBe(pillarMats.limestone);
+    expect(dentils.material).toBe(pillarMats.limestone);
+    expect(rubble.material).toBe(pillarMats.limestone);
+
+    expect(goldL.material).toBe(goldR.material);
+    expect(goldL.material.color.getHexString()).toBe('b89242');
+    expect(goldL.material.metalness).toBeCloseTo(0.85, 2);
+    expect(goldL.material.roughness).toBeCloseTo(0.35, 2);
+    expect(goldL.material.envMapIntensity).toBeGreaterThanOrEqual(1.3);
+    expect(goldL.material.envMapIntensity).toBeLessThanOrEqual(1.4);
+    expect(goldL.material.bumpMap).toBeDefined();
+    expect(goldL.material.bumpScale).toBeGreaterThan(0.02);
+
+    expect(ivyL.material).toBe(ivyMats.leafMaterial);
+    expect(ivyR.material).toBe(ivyMats.leafMaterial);
+
+    // 2. Shadow rules: main merged stone/gold cast & receive; instanced rubble, sand seams, moss & ivy receive only
+    expect(stoneL.castShadow).toBe(true);
+    expect(stoneL.receiveShadow).toBe(true);
+    expect(stoneR.castShadow).toBe(true);
+    expect(stoneR.receiveShadow).toBe(true);
+    expect(stoneRear.castShadow).toBe(true);
+    expect(goldL.castShadow).toBe(true);
+    expect(goldR.castShadow).toBe(true);
+
+    expect(dentils.count).toBeGreaterThan(30);
+    expect(dentils.receiveShadow).toBe(true);
+    expect(rubble.count).toBeGreaterThanOrEqual(8);
+    expect(rubble.castShadow).toBe(false);
+    expect(rubble.receiveShadow).toBe(true);
+    expect(ivyL.castShadow).toBe(false);
+    expect(ivyL.receiveShadow).toBe(true);
+    expect(ivyR.castShadow).toBe(false);
+    expect(ivyR.receiveShadow).toBe(true);
+    expect(moss.castShadow).toBe(false);
+    expect(moss.receiveShadow).toBe(true);
+
+    expect(sandSeams.material.color.getHexString()).toBe('cbbda4');
+    expect(sandSeams.material.polygonOffset).toBe(true);
+    expect(sandSeams.material.depthWrite).toBe(false);
+    expect(sandSeams.castShadow).toBe(false);
+    expect(sandSeams.receiveShadow).toBe(true);
+
+    // 3. Soft Fake AO vertex colors: lower plinth subtly darker than top coping without harsh contrast
+    const posL = stoneL.geometry.attributes.position as THREE.BufferAttribute;
+    const colL = stoneL.geometry.attributes.color as THREE.BufferAttribute;
+    let baseLum = 0;
+    let baseN = 0;
+    let topLum = 0;
+    let topN = 0;
+    let minLum = 1;
+    for (let i = 0; i < posL.count; i += 1) {
+      const y = posL.getY(i);
+      const lum = (colL.getX(i) + colL.getY(i) + colL.getZ(i)) / 3;
+      if (lum < minLum) minLum = lum;
+      if (y >= -0.02 && y < 0.04) {
+        baseLum += lum;
+        baseN += 1;
+      } else if (y > 0.21) {
+        topLum += lum;
+        topN += 1;
+      }
+    }
+    expect(baseN).toBeGreaterThan(0);
+    expect(topN).toBeGreaterThan(0);
+    expect(baseLum / baseN).toBeLessThan(topLum / topN - 0.08);
+    expect(minLum).toBeGreaterThanOrEqual(0.54);
+
+    // 3b. Strict 90° orthogonal alignment (zero outward flare/curve) & low stepped curb profile (~35% height)
+    for (const pt of LEFT_TERRACE_CONTOUR) expect(pt.x).toBe(-TERRACE_FLANK_X);
+    for (const pt of RIGHT_TERRACE_CONTOUR) expect(pt.x).toBe(TERRACE_FLANK_X);
+    for (const pt of REAR_TERRACE_CONTOUR) expect(pt.z).toBe(TERRACE_REAR_Z);
+    stoneL.geometry.computeBoundingBox();
+    expect(stoneL.geometry.boundingBox!.max.y).toBeGreaterThan(0.22);
+    expect(stoneL.geometry.boundingBox!.max.y).toBeLessThanOrEqual(0.34);
+    expect(stoneL.geometry.boundingBox!.max.z).toBeLessThan(5.35);
+
+    // 4. Asymmetric left vs right single-strand ivy Z placement
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    let leftIvyZ = 0;
+    for (let i = 0; i < ivyL.count; i += 1) {
+      ivyL.getMatrixAt(i, m);
+      m.decompose(p, q, s);
+      leftIvyZ += p.z;
+    }
+    let rightIvyZ = 0;
+    for (let i = 0; i < ivyR.count; i += 1) {
+      ivyR.getMatrixAt(i, m);
+      m.decompose(p, q, s);
+      rightIvyZ += p.z;
+    }
+    expect(Math.abs(leftIvyZ / ivyL.count - rightIvyZ / ivyR.count)).toBeGreaterThan(0.8);
+
+    // 5. chippedCornerSeed alters vertex geometry deterministically
+    const stoneLB = borderB.getObjectByName('TempleTerraceStone_left') as THREE.Mesh;
+    const posA = stoneL.geometry.attributes.position as THREE.BufferAttribute;
+    const posB = stoneLB.geometry.attributes.position as THREE.BufferAttribute;
+    let maxDiff = 0;
+    const nCheck = Math.min(posA.count, posB.count);
+    for (let i = 0; i < nCheck; i += 1) {
+      maxDiff = Math.max(
+        maxDiff,
+        Math.abs(posA.getX(i) - posB.getX(i)) +
+          Math.abs(posA.getY(i) - posB.getY(i)) +
+          Math.abs(posA.getZ(i) - posB.getZ(i)),
+      );
+    }
+    expect(maxDiff).toBeGreaterThan(0.01);
+
+    // 6. Rubble chunks beside chipped corners sink 10-15% below y = 0 & stay clear of gold board
+    for (let i = 0; i < rubble.count; i += 1) {
+      rubble.getMatrixAt(i, m);
+      m.decompose(p, q, s);
+      const sinkRatio = -p.y / s.y;
+      expect(sinkRatio).toBeGreaterThanOrEqual(0.099);
+      expect(sinkRatio).toBeLessThanOrEqual(0.151);
+      expect(Math.abs(p.x)).toBeGreaterThan(5.8);
+    }
+
+    // 7. Full Arena integration: mounted cleanly, rear flush with courtyard, flanks strictly outside gold board & monuments
+    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    manager.root.updateMatrixWorld(true);
+    const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
+    const mountedBorder = manager.root.getObjectByName('TempleTerraceBorder') as THREE.Group;
+    expect(mountedBorder).toBeDefined();
+
+    const mountedLeft = mountedBorder.getObjectByName('TempleTerraceStone_left') as THREE.Mesh;
+    const mountedRight = mountedBorder.getObjectByName('TempleTerraceStone_right') as THREE.Mesh;
+    const mountedRear = mountedBorder.getObjectByName('TempleTerraceStone_rear') as THREE.Mesh;
+    expect(mountedLeft.material).toBe(anyPillarStone.material);
+
+    const leftBox = new THREE.Box3().setFromObject(mountedLeft);
+    const rightBox = new THREE.Box3().setFromObject(mountedRight);
+    const rearBox = new THREE.Box3().setFromObject(mountedRear);
+
+    // Left & right strict 90° straight curbs stay strictly outside the gold border & side monuments without flaring off-screen
+    expect(leftBox.max.x).toBeLessThan(-7.25);
+    expect(leftBox.min.x).toBeGreaterThan(-8.45);
+    expect(rightBox.min.x).toBeGreaterThan(7.25);
+    expect(rightBox.max.x).toBeLessThan(8.45);
+    expect(leftBox.max.y).toBeLessThanOrEqual(0.45);
+    expect(leftBox.max.z).toBeLessThan(5.35);
+    // Rear coping stays flush with courtyard floor so rear vista & columns remain unobstructed
+    expect(rearBox.max.y).toBeLessThanOrEqual(0.16);
+    expect(rearBox.max.z).toBeLessThan(-3.70);
+
+    manager.setTimeOfDay('night', 0);
+    manager.update(0.016, 1.0);
+    expect(() => manager.dispose()).not.toThrow();
+    tracker.dispose();
+  });
+
+  it('builds procedural TempleCliffOutcrops with faceted stratified rock, warm-to-grey vertex color bridging, sparse moss/grass/scree, and clean height bounds', () => {
+    const tracker = new TempleResourceTracker();
+    const pillarMats = createTemplePillarMaterials(true, tracker);
+    const outcrops = createTempleCliffOutcrops({
+      seed: 711,
+      highFx: true,
+      pillarMaterials: pillarMats,
+      tracker,
+    });
+
+    // Strictly 5 draw-call meshes: Left cliff, Right cliff, Crevice moss, Dry grass, Angular scree
+    expect(outcrops.children).toHaveLength(5);
+
+    const leftCliff = outcrops.getObjectByName('TempleCliffOutcrops_left') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshStandardMaterial
+    >;
+    const rightCliff = outcrops.getObjectByName('TempleCliffOutcrops_right') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshStandardMaterial
+    >;
+    const moss = outcrops.getObjectByName('TempleCliffMossInstanced') as THREE.InstancedMesh;
+    const dryGrass = outcrops.getObjectByName('TempleCliffDryGrassInstanced') as THREE.InstancedMesh;
+    const scree = outcrops.getObjectByName('TempleCliffScreeInstanced') as THREE.InstancedMesh;
+
+    // 1. Merged faceted non-indexed geometry & stratified rock PBR material
+    expect(leftCliff).toBeInstanceOf(THREE.Mesh);
+    expect(rightCliff).toBeInstanceOf(THREE.Mesh);
+    expect(leftCliff.geometry.index).toBeNull();
+    expect(rightCliff.geometry.index).toBeNull();
+    expect(leftCliff.material).toBe(rightCliff.material);
+    expect(leftCliff.material.vertexColors).toBe(true);
+    expect(leftCliff.material.roughness).toBeCloseTo(0.92, 2);
+    expect(leftCliff.material.metalness).toBeCloseTo(0.02, 3);
+    expect(leftCliff.material.bumpScale).toBeGreaterThanOrEqual(0.08);
+    expect(leftCliff.material.bumpScale).toBeLessThanOrEqual(0.10);
+    expect(leftCliff.material.map).toBeDefined();
+    expect(leftCliff.material.bumpMap).toBeDefined();
+
+    // 2. Shadow rules: main outcrops cast & receive; moss, dry grass & scree receive only
+    expect(leftCliff.castShadow).toBe(true);
+    expect(leftCliff.receiveShadow).toBe(true);
+    expect(rightCliff.castShadow).toBe(true);
+    expect(rightCliff.receiveShadow).toBe(true);
+    expect(moss.castShadow).toBe(false);
+    expect(moss.receiveShadow).toBe(true);
+    expect(dryGrass.castShadow).toBe(false);
+    expect(dryGrass.receiveShadow).toBe(true);
+    expect(scree.castShadow).toBe(false);
+    expect(scree.receiveShadow).toBe(true);
+    expect(scree.material).toBe(pillarMats.limestone);
+
+    // 3. Vertex Color Bridging: top ledges (normal.y > 0.65) are significantly brighter & warmer than steep/deep canyon faces
+    const pos = leftCliff.geometry.attributes.position as THREE.BufferAttribute;
+    const norm = leftCliff.geometry.attributes.normal as THREE.BufferAttribute;
+    const col = leftCliff.geometry.attributes.color as THREE.BufferAttribute;
+    let topLum = 0;
+    let topWarmth = 0;
+    let topN = 0;
+    let cliffLum = 0;
+    let cliffN = 0;
+    for (let i = 0; i < pos.count; i += 1) {
+      const ny = norm.getY(i);
+      const y = pos.getY(i);
+      const r = col.getX(i);
+      const g = col.getY(i);
+      const b = col.getZ(i);
+      const lum = (r + g + b) / 3;
+      if (ny > 0.65 && y > -0.25) {
+        topLum += lum;
+        topWarmth += r - b;
+        topN += 1;
+      } else if (ny < 0.35 && y < -0.65) {
+        cliffLum += lum;
+        cliffN += 1;
+      }
+    }
+    expect(topN).toBeGreaterThan(20);
+    expect(cliffN).toBeGreaterThan(20);
+    expect(topLum / topN).toBeGreaterThan(cliffLum / cliffN + 0.22);
+    expect(topWarmth / topN).toBeGreaterThan(0.05);
+
+    // 4. Placement & height bounds: strictly outside TempleTerraceBorder (|x| >= 7.72) & below terrace coping (<= 0.14 local)
+    leftCliff.geometry.computeBoundingBox();
+    rightCliff.geometry.computeBoundingBox();
+    expect(leftCliff.geometry.boundingBox!.max.x).toBeLessThanOrEqual(-7.72);
+    expect(rightCliff.geometry.boundingBox!.min.x).toBeGreaterThanOrEqual(7.72);
+    expect(leftCliff.geometry.boundingBox!.max.y).toBeLessThanOrEqual(0.141);
+    expect(rightCliff.geometry.boundingBox!.max.y).toBeLessThanOrEqual(0.141);
+
+    // 5. Full Arena integration: mounted cleanly, asymmetric left/right, Day <-> Night & dispose
+    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    manager.root.updateMatrixWorld(true);
+    const mountedOutcrops = manager.root.getObjectByName('TempleCliffOutcrops') as THREE.Group;
+    expect(mountedOutcrops).toBeDefined();
+    const mountedL = mountedOutcrops.getObjectByName('TempleCliffOutcrops_left') as THREE.Mesh;
+    const mountedR = mountedOutcrops.getObjectByName('TempleCliffOutcrops_right') as THREE.Mesh;
+    const boxL = new THREE.Box3().setFromObject(mountedL);
+    const boxR = new THREE.Box3().setFromObject(mountedR);
+    expect(boxL.max.y).toBeLessThanOrEqual(0.25);
+    expect(boxR.max.y).toBeLessThanOrEqual(0.25);
+    expect(Math.abs(boxL.max.z - boxR.max.z)).toBeGreaterThan(0.05);
+
+    manager.setTimeOfDay('night', 0);
+    manager.update(0.016, 1.0);
+    expect(() => manager.dispose()).not.toThrow();
+    tracker.dispose();
+  });
+
+  it('applies Final Polish Pass: matte card-art material tuning, deeper Night contrast with boosted braziers, twinkling atmospheric particles, and hanging-only ivy wind sway', () => {
+    // 1. Matte card-face readability tuning (no moonlight glare while keeping metallic rims untouched)
+    expect(BOARD_CARD_FACE_MATERIAL_TUNING.roughness).toBeGreaterThanOrEqual(0.72);
+    expect(BOARD_CARD_FACE_MATERIAL_TUNING.roughness).toBeLessThanOrEqual(0.85);
+    expect(BOARD_CARD_FACE_MATERIAL_TUNING.metalness).toBe(0.0);
+    expect(BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity).toBeGreaterThanOrEqual(0.30);
+    expect(BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity).toBeLessThanOrEqual(0.45);
+
+    // 2. Deeper Night lighting contrast + boosted 4-corner brazier compensation
+    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const fxGroup = manager.root.getObjectByName('TempleLightingAndFX') as THREE.Group;
+    const hemi = fxGroup.children.find((c) => c instanceof THREE.HemisphereLight) as THREE.HemisphereLight;
+    const amb = fxGroup.children.find((c) => c instanceof THREE.AmbientLight) as THREE.AmbientLight;
+    const dirLights = fxGroup.children.filter((c) => c instanceof THREE.DirectionalLight) as THREE.DirectionalLight[];
+    const mainDir = dirLights[0];
+    const ambientPts = fxGroup.getObjectByName('TempleAmbientParticles') as THREE.Points<
+      THREE.BufferGeometry,
+      THREE.PointsMaterial
+    >;
+
+    // Day state checks: golden dust opacity in [0.35..0.45], particle count in [50..70]
+    manager.update(0.016, 1.2);
+    expect(ambientPts.geometry.attributes.position.count).toBeGreaterThanOrEqual(50);
+    expect(ambientPts.geometry.attributes.position.count).toBeLessThanOrEqual(70);
+    expect(ambientPts.geometry.attributes.aTwinklePhase).toBeDefined();
+    expect(ambientPts.material.opacity).toBeGreaterThanOrEqual(0.35);
+    expect(ambientPts.material.opacity).toBeLessThanOrEqual(0.45);
+    expect(ambientPts.material.blending).toBe(THREE.AdditiveBlending);
+
+    // Switch to Night: deeper Hemisphere & Ambient (-18%), preserved Moon DirectionalLight (1.42), boosted braziers (~4.45)
+    manager.setTimeOfDay('night', 0);
+    manager.update(0.016, 2.5);
+    expect(hemi.intensity).toBeCloseTo(0.41, 2);
+    expect(amb.intensity).toBeCloseTo(0.115, 3);
+    expect(mainDir.intensity).toBeCloseTo(1.42, 2);
+    expect(ambientPts.material.opacity).toBeGreaterThan(0.75);
+
+    let nightLightSum = 0;
+    for (const corner of TEMPLE_BRAZIER_CORNERS) {
+      const grp = manager.root.getObjectByName(corner.name) as THREE.Group;
+      const light = grp.getObjectByName('TempleBrazierLight') as THREE.PointLight;
+      // With live flame flicker [0.79..1.01] around 4.45 base, every corner stays >= 3.5 and averages ~4.0
+      expect(light.intensity).toBeGreaterThanOrEqual(3.5);
+      nightLightSum += light.intensity;
+    }
+    expect(nightLightSum / TEMPLE_BRAZIER_CORNERS.length).toBeGreaterThan(3.85);
+
+    // 3. Subtle Ivy Wind Sway: hanging tendrils carry non-zero tip sway, climbing vines stay strictly pinned (0.0)
+    const tracker = new TempleResourceTracker();
+    const ivyMats = createIvyMaterials(tracker);
+    expect(ivyMats.leafMaterial.customProgramCacheKey?.()).toBe('temple-ivy-leaf-wind-sway');
+    expect(ivyMats.stemMaterial.customProgramCacheKey?.()).toBe('temple-ivy-stem-wind-sway');
+    ivyMats.setWindTime(3.25);
+    expect(ivyMats.windTimeUniform.value).toBeCloseTo(3.25, 4);
+
+    const climbGrp = buildIvyVines({
+      vines: [
+        {
+          kind: 'climbing',
+          points: [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(0, 1, 0)],
+        },
+      ],
+      materials: ivyMats,
+      tracker,
+    });
+    const climbLeaves = climbGrp.getObjectByName('IvyVineLeaves') as THREE.InstancedMesh;
+    const climbSway = climbLeaves.geometry.attributes.aWindSway as THREE.InstancedBufferAttribute;
+    expect(climbSway).toBeDefined();
+    for (let i = 0; i < climbLeaves.count; i += 1) {
+      expect(climbSway.getX(i)).toBe(0);
+    }
+
+    const hangGrp = buildIvyVines({
+      vines: [
+        {
+          kind: 'hanging',
+          points: createHangingTendrilPoints(new THREE.Vector3(0, 2.0, 0), 0.85, 0.04, 0.02, 0.5),
+        },
+      ],
+      materials: ivyMats,
+      tracker,
+    });
+    const hangLeaves = hangGrp.getObjectByName('IvyVineLeaves') as THREE.InstancedMesh;
+    const hangSway = hangLeaves.geometry.attributes.aWindSway as THREE.InstancedBufferAttribute;
+    let maxHangSway = 0;
+    for (let i = 0; i < hangLeaves.count; i += 1) {
+      maxHangSway = Math.max(maxHangSway, hangSway.getX(i));
+    }
+    expect(maxHangSway).toBeGreaterThan(0.02);
+    expect(maxHangSway).toBeLessThanOrEqual(0.06);
+
+    tracker.dispose();
+    manager.dispose();
   });
 });

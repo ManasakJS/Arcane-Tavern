@@ -392,7 +392,7 @@ function createSquareGoldTrimBand(
 /**
  * Creates a thicker, embossed circular antique gold inlay collar hugging the fluted shaft.
  */
-function createCircularGoldBand(
+export function createCircularGoldBand(
   shaftRadiusAtY: number,
   centerY: number,
   bandHeight: number,
@@ -418,7 +418,7 @@ function createCircularGoldBand(
   return geo;
 }
 
-const FLUTE_COUNT = 16;
+export const FLUTE_COUNT = 16;
 
 function computeFractureOffsetY(
   fx: number,
@@ -461,20 +461,21 @@ function computeFractureOffsetY(
  * Builds a subdivided craggy rock fracture cap stitched cleanly to the jagged broken shaft rim.
  */
 function createBrokenFractureCapGeometry(
-  topRadius: number,
+  capRadius: number,
   baseRadius: number,
-  shaftTopY: number,
+  capY: number,
   seed: number,
   maxBreakAmp: number,
   radialSegs: number,
   rings: number,
+  ySign: 1 | -1 = 1,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
   // Center vertex (ring 0)
-  const centerY = shaftTopY + computeFractureOffsetY(0, 0, baseRadius, seed, maxBreakAmp, true);
+  const centerY = capY + ySign * computeFractureOffsetY(0, 0, baseRadius, seed, maxBreakAmp, true);
   positions.push(0, centerY, 0);
   uvs.push(0.5, 0.5);
 
@@ -485,29 +486,33 @@ function createBrokenFractureCapGeometry(
     for (let seg = 0; seg < radialSegs; seg += 1) {
       // Match Three.js CylinderGeometry theta convention: x = r * sin(theta), z = r * cos(theta)
       const theta = (seg / radialSegs) * Math.PI * 2;
-      const baseX = Math.sin(theta) * topRadius * frac;
-      const baseZ = Math.cos(theta) * topRadius * frac;
+      const baseX = Math.sin(theta) * capRadius * frac;
+      const baseZ = Math.cos(theta) * capRadius * frac;
       const ang = Math.atan2(baseZ, baseX);
       const fluteWave = 0.5 + 0.5 * Math.sin(ang * FLUTE_COUNT);
       const fluteScale = 1.0 - 0.072 * fluteWave * frac;
       const fx = baseX * fluteScale;
       const fz = baseZ * fluteScale;
       const fy =
-        shaftTopY +
-        computeFractureOffsetY(fx, fz, baseRadius, seed, maxBreakAmp, !isOuterRim);
+        capY +
+        ySign * computeFractureOffsetY(fx, fz, baseRadius, seed, maxBreakAmp, !isOuterRim);
 
       positions.push(fx, fy, fz);
       uvs.push(0.5 + fx / (baseRadius * 2.2), 0.5 + fz / (baseRadius * 2.2));
     }
   }
 
-  // Center fan triangles (ring 0 -> ring 1, CCW viewed from +Y so normals face +Y upward!)
+  // Center fan triangles (flip winding when ySign === -1 so bottom fracture cap faces -Y outward)
   for (let seg = 0; seg < radialSegs; seg += 1) {
     const nextSeg = (seg + 1) % radialSegs;
-    indices.push(0, 1 + seg, 1 + nextSeg);
+    if (ySign > 0) {
+      indices.push(0, 1 + seg, 1 + nextSeg);
+    } else {
+      indices.push(0, 1 + nextSeg, 1 + seg);
+    }
   }
 
-  // Quad strips between concentric rings (CCW viewed from +Y -> +Y upward normals)
+  // Quad strips between concentric rings
   for (let ring = 1; ring < rings; ring += 1) {
     const ringStart = 1 + (ring - 1) * radialSegs;
     const nextRingStart = 1 + ring * radialSegs;
@@ -517,8 +522,13 @@ function createBrokenFractureCapGeometry(
       const b = ringStart + nextSeg;
       const c = nextRingStart + seg;
       const d = nextRingStart + nextSeg;
-      indices.push(a, c, d);
-      indices.push(a, d, b);
+      if (ySign > 0) {
+        indices.push(a, c, d);
+        indices.push(a, d, b);
+      } else {
+        indices.push(a, d, c);
+        indices.push(a, b, d);
+      }
     }
   }
 
@@ -528,6 +538,118 @@ function createBrokenFractureCapGeometry(
   capGeo.setIndex(indices);
   capGeo.computeVertexNormals();
   return capGeo;
+}
+
+export interface TempleFlutedDrumGeometryOptions {
+  radius?: number;
+  length?: number;
+  radialSegments?: number;
+  seed?: number;
+  highFx?: boolean;
+  /** Optional override for upper (+Y / right-facing when laid down) fracture amplitude to match upright broken pillars. */
+  topBreakAmp?: number;
+  /** Optional override for lower (-Y) fracture amplitude. */
+  bottomBreakAmp?: number;
+}
+
+export interface TempleFlutedDrumGeometries {
+  shaft: THREE.BufferGeometry;
+  topCap: THREE.BufferGeometry;
+  bottomCap: THREE.BufferGeometry;
+  radialSegments: number;
+}
+
+/**
+ * Reusable 16-flute short column drum generator derived directly from TemplePillar's shaft & fracture math.
+ * Centered at y = 0 (spanning -length/2 .. +length/2) with layered-noise craggy fracture caps on BOTH ends.
+ */
+export function createTempleFlutedDrumGeometries(
+  options: TempleFlutedDrumGeometryOptions = {},
+): TempleFlutedDrumGeometries {
+  const radius = Math.max(0.14, options.radius ?? 0.28);
+  const length = Math.max(0.45, options.length ?? 1.15);
+  const highFx = options.highFx ?? true;
+  const radialSegs = Math.max(24, Math.min(28, Math.round(options.radialSegments ?? (highFx ? 28 : 24))));
+  const seed = options.seed ?? 1.0;
+  const topSeed = seed;
+  const bottomSeed = seed + 17.43;
+
+  const halfL = length * 0.5;
+  const topRadius = radius * 0.96;
+  const bottomRadius = radius;
+  const heightSegs = highFx ? 10 : 6;
+  const topBreakAmp = options.topBreakAmp ?? Math.min(length * 0.23, 0.26);
+  const bottomBreakAmp = options.bottomBreakAmp ?? Math.min(length * 0.17, 0.19);
+
+  const shaft = new THREE.CylinderGeometry(
+    topRadius,
+    bottomRadius,
+    length,
+    radialSegs,
+    heightSegs,
+    true, // Open-ended; sealed cleanly on both sides by craggy fracture caps
+  );
+
+  const pos = shaft.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const r = Math.hypot(vx, vz);
+    const yNorm = Math.max(0, Math.min(1, (vy + halfL) / Math.max(0.001, length)));
+
+    let fx = vx;
+    let fz = vz;
+    if (r > 0.008) {
+      const ang = Math.atan2(vz, vx);
+      const fluteWave = 0.5 + 0.5 * Math.sin(ang * FLUTE_COUNT);
+      // Slight subtle weathering irregularity along drum body while keeping rim stitch exact
+      const rimMask = Math.min(1, yNorm * 4, (1 - yNorm) * 4);
+      const chip = Math.sin(ang * 5.0 + yNorm * 9.0 + seed * 2.7) * 0.008 * rimMask;
+      const fluteScale = 1.0 - 0.072 * fluteWave + chip;
+      fx = vx * fluteScale;
+      fz = vz * fluteScale;
+      pos.setX(i, fx);
+      pos.setZ(i, fz);
+    }
+
+    if (yNorm > 0.68) {
+      const topFactor = (yNorm - 0.68) / 0.32;
+      const dy = computeFractureOffsetY(fx, fz, radius, topSeed, topBreakAmp, false);
+      pos.setY(i, vy + dy * topFactor);
+    } else if (yNorm < 0.28) {
+      const botFactor = (0.28 - yNorm) / 0.28;
+      const dy = computeFractureOffsetY(fx, fz, radius, bottomSeed, bottomBreakAmp, false);
+      pos.setY(i, vy - dy * botFactor);
+    }
+  }
+
+  shaft.computeVertexNormals();
+
+  // Match upright TemplePillar's 5-ring craggy cross-section detail on highFx
+  const rings = highFx ? 5 : 3;
+  const topCap = createBrokenFractureCapGeometry(
+    topRadius,
+    radius,
+    halfL,
+    topSeed,
+    topBreakAmp,
+    radialSegs,
+    rings,
+    1,
+  );
+  const bottomCap = createBrokenFractureCapGeometry(
+    bottomRadius,
+    radius,
+    -halfL,
+    bottomSeed,
+    bottomBreakAmp,
+    radialSegs,
+    rings,
+    -1,
+  );
+
+  return { shaft, topCap, bottomCap, radialSegments: radialSegs };
 }
 
 /**

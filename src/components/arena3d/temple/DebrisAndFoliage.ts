@@ -1,12 +1,9 @@
 import * as THREE from 'three';
 import { ARENA_SURFACE_Y } from '../arenaSlotCoords';
-import {
-  TEMPLE_REAR_CLIFF_Z,
-  TEMPLE_SAFE_HALF_DEPTH,
-  TEMPLE_SAFE_HALF_WIDTH,
-} from '../abandonedTempleConfig';
 import type { TempleTextureBundle } from '../templeProceduralTextures';
-import { createFlutedShaftGeometry } from './ClassicalRuins';
+import { createTemplePillarMaterials, type TemplePillarMaterials } from './TemplePillar';
+import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
+import { createTempleRuinsKit } from './TempleRuinsKit';
 import { mulberry32, type TempleResourceTracker, type TempleSharedMaterials } from './types';
 
 // Bright sunlit tint multipliers (instanceColor multiplies the already olive-painted leaf texture -> avoids double-darkening!)
@@ -17,145 +14,37 @@ const IVY_LEAF_SHADES = [
   new THREE.Color('#ddeab8'),
 ];
 
-function buildOrnamentalFriezeSlab(
-  tracker: TempleResourceTracker,
-  x: number,
-  z: number,
-  rotY: number,
-  stoneMat: THREE.MeshStandardMaterial,
-  highFx: boolean,
-): THREE.Group {
-  const grp = new THREE.Group();
-  grp.position.set(x, ARENA_SURFACE_Y + 0.14, z);
-  grp.rotation.y = rotY;
-
-  const body = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(1.38, 0.30, 0.52)), stoneMat);
-  body.castShadow = highFx;
-  body.receiveShadow = highFx;
-  grp.add(body);
-
-  const trimGeo = tracker.geo(new THREE.BoxGeometry(1.44, 0.06, 0.58));
-  for (const ty of [-0.12, 0.12]) {
-    const t = new THREE.Mesh(trimGeo, stoneMat);
-    t.position.y = ty;
-    grp.add(t);
-  }
-
-  const rosetteGeo = tracker.geo(new THREE.TorusGeometry(0.075, 0.024, 6, 12));
-  for (let i = 0; i < 4; i += 1) {
-    const ros = new THREE.Mesh(rosetteGeo, stoneMat);
-    ros.position.set(-0.45 + i * 0.30, 0, 0.265);
-    grp.add(ros);
-  }
-
-  return grp;
-}
-
 /**
- * Module 5: Clean Weathered Limestone Classical Debris, Sunlit Olive Hanging Ivy,
- * Slender Trailing Vine Tendrils, Creeping Roots, and Crevice Moss Tufts.
- * Contains ZERO dark spiky rubble artifacts!
+ * Module 5: Procedural Foreground Temple Ruins Kit (Fallen Fluted Column Drum,
+ * 3-Medallion Frieze Beam, Low Cornice Fragment, Angular Rubble, Sand Grounding Decals),
+ * Rear Twin-Column Hanging Ivy, Trailing Vine Tendrils, and Flat Creeping Roots.
  */
 export function buildDebrisAndFoliage(
   tracker: TempleResourceTracker,
-  mats: TempleSharedMaterials,
+  _mats: TempleSharedMaterials,
   textures: TempleTextureBundle,
   highFx: boolean,
+  sharedPillarMats?: TemplePillarMaterials,
+  sharedIvyMats?: IvyMaterials,
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = 'TempleDebrisAndFoliage';
 
   const rand = mulberry32(99123);
   const dummy = new THREE.Object3D();
-  const stoneMat = mats.ruinLimestone;
+  const pillarMats = sharedPillarMats ?? createTemplePillarMaterials(highFx, tracker);
+  const ivyMats = sharedIvyMats ?? createIvyMaterials(tracker);
 
-  const aoMat = tracker.mat(
-    new THREE.MeshBasicMaterial({
-      map: textures.contactAoDisc,
-      transparent: true,
-      opacity: 0.52,
-      depthWrite: false,
-    }),
-  );
-  const aoGeo = tracker.geo(new THREE.PlaneGeometry(1, 1));
-  const addAo = (x: number, z: number, sx: number, sz: number, rotY: number) => {
-    const m = new THREE.Mesh(aoGeo, aoMat);
-    m.rotation.x = -Math.PI / 2;
-    m.rotation.z = rotY;
-    m.scale.set(sx, sz, 1);
-    m.position.set(x, ARENA_SURFACE_Y + 0.003, z);
-    m.renderOrder = 1;
-    group.add(m);
-  };
-
-  // 1. 3 Carved Relief Stone Frieze Slabs resting at natural angles in foreground left/right
-  const friezeSpecs: Array<[number, number, number]> = [
-    [-4.35, 4.42, 0.34],
-    [4.42, 4.38, -0.38],
-    [-5.68, 3.85, 0.92],
-  ];
-  for (const [fx, fz, rotY] of friezeSpecs) {
-    group.add(buildOrnamentalFriezeSlab(tracker, fx, fz, rotY, stoneMat, highFx));
-    addAo(fx, fz, 1.82, 0.94, rotY);
-  }
-
-  // 2. 4 Snapped Pale Fluted Column Drums (unified weathered limestone matching upright columns!)
-  const fallenDrums: Array<[number, number, number, number]> = [
-    [-5.18, -3.55, 0.44, 1.15],
-    [5.18, -3.52, -0.52, 1.05],
-    [-5.88, 3.32, 0.92, 0.85],
-    [6.15, 3.05, -1.08, 0.92],
-  ];
-  for (let i = 0; i < fallenDrums.length; i += 1) {
-    const [dx, dz, rotY, len] = fallenDrums[i];
-    const drumGeo = createFlutedShaftGeometry(tracker, 0.29, len, true, 12.1 + i * 2.3, highFx);
-    const drum = new THREE.Mesh(drumGeo, stoneMat);
-    drum.position.set(dx, ARENA_SURFACE_Y + 0.19, dz);
-    drum.rotation.set(Math.PI / 2, 0, rotY);
-    drum.castShadow = highFx;
-    drum.receiveShadow = highFx;
-    group.add(drum);
-    addAo(dx, dz, len + 0.38, 0.84, rotY);
-  }
-
-  // 3. Clean Beveled Limestone Debris Blocks scattered around outer corners (strictly outside board!)
-  const debrisCount = highFx ? 28 : 14;
-  const slabShape = new THREE.Shape();
-  slabShape.moveTo(-0.20, -0.13);
-  slabShape.lineTo(0.22, -0.11);
-  slabShape.lineTo(0.18, 0.14);
-  slabShape.lineTo(-0.18, 0.13);
-  slabShape.closePath();
-  const slabGeo = tracker.geo(
-    new THREE.ExtrudeGeometry(slabShape, {
-      depth: 0.13,
-      bevelEnabled: true,
-      bevelThickness: 0.022,
-      bevelSize: 0.022,
-      bevelSegments: 1,
-    }),
-  );
-  const debrisMesh = new THREE.InstancedMesh(slabGeo, stoneMat, debrisCount);
-  debrisMesh.name = 'TempleDebrisInstanced';
-  let placed = 0;
-  let guard = 0;
-  while (placed < debrisCount && guard < 360) {
-    guard += 1;
-    const x = (rand() - 0.5) * 14.0;
-    const z = TEMPLE_REAR_CLIFF_Z + 0.18 + rand() * 8.4;
-    if (Math.abs(x) < TEMPLE_SAFE_HALF_WIDTH && Math.abs(z) < TEMPLE_SAFE_HALF_DEPTH) continue;
-    // Keep away from far edge cliffs so slabs stay cleanly grounded on the courtyard
-    if (Math.abs(x) > 7.1 && z < 0.2) continue;
-    dummy.position.set(x, ARENA_SURFACE_Y - 0.01, z);
-    dummy.rotation.set(-Math.PI / 2 + (rand() - 0.5) * 0.2, rand() * Math.PI * 2, (rand() - 0.5) * 0.18);
-    dummy.scale.set(0.62 + rand() * 0.95, 0.62 + rand() * 0.95, 0.52 + rand() * 0.78);
-    dummy.updateMatrix();
-    debrisMesh.setMatrixAt(placed, dummy.matrix);
-    placed += 1;
-  }
-  debrisMesh.count = placed;
-  debrisMesh.instanceMatrix.needsUpdate = true;
-  group.add(debrisMesh);
+  // 1-3. Procedural Foreground Ruins Kit (replaces legacy fallen drums, bottom edge slab,
+  //      hard-edged circular frieze beams, scattered flat debris blocks & dark AO discs)
+  const ruinsKit = createTempleRuinsKit({
+    seed: 409,
+    highFx,
+    materials: pillarMats,
+    ivyMaterials: ivyMats,
+    tracker,
+  });
+  group.add(ruinsKit);
 
   // 4. Slim, Natural Olive-Green Hanging Ivy Clusters hugging closely along arch piers & column shafts
   // (No bulky floating dark silhouettes in Night mode!)

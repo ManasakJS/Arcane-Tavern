@@ -23,6 +23,10 @@ export interface IvyMaterials {
   leafMaterial: THREE.MeshStandardMaterial;
   stemMaterial: THREE.MeshStandardMaterial;
   leafTexture: THREE.Texture;
+  /** Shared GPU wind-sway uniform driven by elapsedTime (zero CPU vertex rebuilds!). */
+  windTimeUniform: { value: number };
+  /** Updates the subtle mountain-breeze sway phase for hanging ivy tendril tips. */
+  setWindTime: (elapsedTime: number) => void;
   dispose: () => void;
 }
 
@@ -187,10 +191,50 @@ export function createProceduralIvyLeafTexture(size = 256): THREE.Texture {
 }
 
 /**
- * Creates shared PBR materials for procedural 3D ivy leaves (alpha-cutout) and thin woody stems.
+ * Attaches a lightweight GPU vertex-shader breeze sway (sin(uWindTime * 1.4 + phase))
+ * strictly affecting vertices/instances with non-zero aWindSway.x (hanging tendril tips).
+ * Climbing vines carry aWindSway.x = 0 and stay locked firmly to stone.
+ */
+function attachIvyWindSwayHook(
+  material: THREE.MeshStandardMaterial,
+  windTimeUniform: { value: number },
+  cacheKey: string,
+): void {
+  material.customProgramCacheKey = () => cacheKey;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = windTimeUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute vec2 aWindSway;
+uniform float uWindTime;`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `vec4 mvPosition = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+  mvPosition = instanceMatrix * mvPosition;
+#endif
+if (aWindSway.x > 0.0001) {
+  float swayWave = sin(uWindTime * 1.4 + aWindSway.y);
+  float swayCross = cos(uWindTime * 0.95 + aWindSway.y * 1.3) * 0.45;
+  mvPosition.x += swayWave * aWindSway.x;
+  mvPosition.z += swayCross * aWindSway.x;
+}
+mvPosition = modelViewMatrix * mvPosition;
+gl_Position = projectionMatrix * mvPosition;`,
+      );
+  };
+}
+
+/**
+ * Creates shared PBR materials for procedural 3D ivy leaves (alpha-cutout) and thin woody stems,
+ * equipped with zero-GC GPU wind sway strictly for hanging tendril tips.
  */
 export function createIvyMaterials(tracker?: TempleResourceTracker): IvyMaterials {
   const leafTexture = createProceduralIvyLeafTexture(256);
+  const windTimeUniform = { value: 0 };
 
   const leafMaterial = new THREE.MeshStandardMaterial({
     map: leafTexture,
@@ -202,6 +246,7 @@ export function createIvyMaterials(tracker?: TempleResourceTracker): IvyMaterial
     emissive: '#14200d',
     emissiveIntensity: 0.12,
   });
+  attachIvyWindSwayHook(leafMaterial, windTimeUniform, 'temple-ivy-leaf-wind-sway');
 
   const stemMaterial = new THREE.MeshStandardMaterial({
     color: '#4a472e',
@@ -210,6 +255,7 @@ export function createIvyMaterials(tracker?: TempleResourceTracker): IvyMaterial
     emissive: '#111109',
     emissiveIntensity: 0.06,
   });
+  attachIvyWindSwayHook(stemMaterial, windTimeUniform, 'temple-ivy-stem-wind-sway');
 
   if (tracker) {
     tracker.tex(leafTexture);
@@ -221,6 +267,10 @@ export function createIvyMaterials(tracker?: TempleResourceTracker): IvyMaterial
     leafMaterial,
     stemMaterial,
     leafTexture,
+    windTimeUniform,
+    setWindTime: (elapsedTime: number) => {
+      windTimeUniform.value = elapsedTime;
+    },
     dispose: () => {
       leafTexture.dispose();
       leafMaterial.dispose();
@@ -270,6 +320,8 @@ export function createTaperedVineTubeGeometry(
   startRadius: number,
   endRadius: number,
   radialSegments = 5,
+  windSwayAmp = 0,
+  windPhase = 0,
 ): THREE.BufferGeometry {
   const frames = curve.computeFrenetFrames(tubularSegments, false);
   const ringStride = radialSegments + 1;
@@ -278,6 +330,7 @@ export function createTaperedVineTubeGeometry(
   const positions = new Float32Array(vertexCount * 3);
   const normals = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
+  const windSway = new Float32Array(vertexCount * 2);
   const indices: number[] = [];
 
   const pt = new THREE.Vector3();
@@ -288,6 +341,8 @@ export function createTaperedVineTubeGeometry(
     curve.getPointAt(u, pt);
     // Smooth taper from startRadius down to endRadius
     const radius = startRadius + (endRadius - startRadius) * Math.pow(u, 0.85);
+    // Pinned at crevice root (u = 0), swaying smoothly toward free hanging tip (u = 1)
+    const swayWeight = windSwayAmp > 0 ? Math.pow(u, 1.55) * windSwayAmp : 0;
     const N = frames.normals[i];
     const B = frames.binormals[i];
 
@@ -314,6 +369,9 @@ export function createTaperedVineTubeGeometry(
 
       uvs[idx * 2] = u;
       uvs[idx * 2 + 1] = v;
+
+      windSway[idx * 2] = swayWeight;
+      windSway[idx * 2 + 1] = windPhase;
     }
   }
 
@@ -332,6 +390,7 @@ export function createTaperedVineTubeGeometry(
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.setAttribute('aWindSway', new THREE.BufferAttribute(windSway, 2));
   geo.setIndex(indices);
   return geo;
 }
@@ -393,6 +452,8 @@ interface LeafTransformSample {
   quaternion: THREE.Quaternion;
   scale: number;
   color: THREE.Color;
+  windWeight: number;
+  windPhase: number;
 }
 
 /**
@@ -434,8 +495,19 @@ export function buildIvyVines(options: IvyVineBuildOptions): THREE.Group {
     const endR = spec.endRadius ?? (isHanging ? 0.004 : 0.005);
     const tubularSegs = Math.max(8, Math.round(length * (highFx ? 16 : 10)));
     const radialSegs = highFx ? 5 : 4;
+    // Only hanging tendrils sway gently in the mountain breeze; climbing vines remain pinned to stone
+    const vineWindAmp = isHanging ? Math.min(0.055, 0.028 + length * 0.026) : 0;
+    const vineWindPhase = rand() * Math.PI * 2;
 
-    const rawStem = createTaperedVineTubeGeometry(curve, tubularSegs, startR, endR, radialSegs);
+    const rawStem = createTaperedVineTubeGeometry(
+      curve,
+      tubularSegs,
+      startR,
+      endR,
+      radialSegs,
+      vineWindAmp,
+      vineWindPhase,
+    );
     const nonIndexed = rawStem.index ? rawStem.toNonIndexed() : rawStem;
     if (nonIndexed !== rawStem) rawStem.dispose();
     stemParts.push(nonIndexed);
@@ -500,6 +572,8 @@ export function buildIvyVines(options: IvyVineBuildOptions): THREE.Group {
         quaternion: tmpQuat.clone(),
         scale: taperScale,
         color: pickLeafTint(rand, new THREE.Color()),
+        windWeight: vineWindAmp > 0 ? Math.pow(clampedT, 1.55) * vineWindAmp : 0,
+        windPhase: vineWindPhase,
       });
     };
 
@@ -546,6 +620,7 @@ export function buildIvyVines(options: IvyVineBuildOptions): THREE.Group {
   if (tracker) tracker.geo(leafGeo);
 
   const count = Math.max(1, leafSamples.length);
+  const leafSwayData = new Float32Array(count * 2);
   const leafMesh = new THREE.InstancedMesh(leafGeo, materials.leafMaterial, count);
   leafMesh.name = options.leafMeshName ?? 'IvyVineLeaves';
   leafMesh.receiveShadow = true;
@@ -560,7 +635,10 @@ export function buildIvyVines(options: IvyVineBuildOptions): THREE.Group {
     dummy.updateMatrix();
     leafMesh.setMatrixAt(i, dummy.matrix);
     leafMesh.setColorAt(i, s.color);
+    leafSwayData[i * 2] = s.windWeight;
+    leafSwayData[i * 2 + 1] = s.windPhase;
   }
+  leafGeo.setAttribute('aWindSway', new THREE.InstancedBufferAttribute(leafSwayData, 2));
   leafMesh.count = leafSamples.length;
   leafMesh.instanceMatrix.needsUpdate = true;
   if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true;

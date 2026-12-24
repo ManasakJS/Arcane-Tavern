@@ -5,6 +5,7 @@ import {
   createTemplePillarMaterials,
   type TemplePillarMaterials,
 } from './TemplePillar';
+import { TEMPLE_RUINS_KIT_PLACEMENTS } from './TempleRuinsKit';
 import {
   mulberry32,
   TEMPLE_RUIN_PLACEMENTS,
@@ -47,16 +48,9 @@ const MOSS_SHADES = [
   new THREE.Color('#cbd6b8'),
 ] as const;
 
-// Additional fallen ruin slabs & drums (from DebrisAndFoliage.ts) for Soft Contact AO grounding
-const FALLEN_DEBRIS_AO_SPOTS: ReadonlyArray<{ x: number; z: number; radius: number }> = [
-  { x: -4.35, z: 4.42, radius: 0.78 },
-  { x: 4.42, z: 4.38, radius: 0.78 },
-  { x: -5.68, z: 3.85, radius: 0.72 },
-  { x: -5.18, z: -3.55, radius: 0.64 },
-  { x: 5.18, z: -3.52, radius: 0.64 },
-  { x: -5.88, z: 3.32, radius: 0.56 },
-  { x: 6.15, z: 3.05, radius: 0.58 },
-];
+// Foreground ruin cluster footprints (from TempleRuinsKit.ts) for Soft Contact AO grounding on flagstones
+const FALLEN_DEBRIS_AO_SPOTS: ReadonlyArray<{ x: number; z: number; radius: number }> =
+  TEMPLE_RUINS_KIT_PLACEMENTS.map((p) => ({ x: p.x, z: p.z, radius: p.footprintRadius }));
 
 // Outer edge of AntiqueBronzeBorderFrame in TempleFloorAndCliff.ts
 const BORDER_OUTER_X = ARENA_HALF_WIDTH + 0.25; // ~5.38

@@ -71,6 +71,13 @@ const CARD_NIGHT_FILL = 0.64;
 /** Adds neutral, art-shaped fill after the normal lighting and status emissive.
  * It follows the face tint (including tapped/graveyard states), not the table's shadows.
  */
+/** Matte tabletop card-art surface parameters preventing harsh moonlight glare while keeping metallic rims crisp. */
+export const BOARD_CARD_FACE_MATERIAL_TUNING = {
+  roughness: 0.78,
+  metalness: 0.0,
+  envMapIntensity: 0.36,
+} as const;
+
 function addCardFaceFill(material: THREE.MeshStandardMaterial, fill: THREE.IUniform<number>) {
   material.customProgramCacheKey = () => 'readable-tabletop-card-face';
   material.onBeforeCompile = (shader) => {
@@ -676,8 +683,9 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
     const topMat = new THREE.MeshStandardMaterial({
       map: frontTexture ?? undefined,
       color: '#ffffff',
-      roughness: 0.42,
-      metalness: 0.14,
+      roughness: BOARD_CARD_FACE_MATERIAL_TUNING.roughness,
+      metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
+      envMapIntensity: BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity,
     });
     const bottomMat = new THREE.MeshStandardMaterial({
       map: backTexture ?? undefined,
@@ -939,8 +947,9 @@ const DeckStack3D: React.FC<DeckStack3DProps> = ({
     const topMat = new THREE.MeshStandardMaterial({
       map: backTexture ?? undefined,
       color: '#ffffff',
-      roughness: 0.45,
-      metalness: 0.16,
+      roughness: BOARD_CARD_FACE_MATERIAL_TUNING.roughness,
+      metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
+      envMapIntensity: BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity,
     });
     addCardFaceFill(topMat, faceFill);
     return [sideMat, sideMat, topMat, topMat, sideMat, sideMat];
@@ -1009,8 +1018,9 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
     const topMat = new THREE.MeshStandardMaterial({
       map: topTexture ?? undefined,
       color: GRAVE_TINT,
-      roughness: 0.56,
-      metalness: 0.12,
+      roughness: 0.80,
+      metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
+      envMapIntensity: BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity,
     });
     addCardFaceFill(topMat, faceFill);
     return [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
@@ -1077,8 +1087,9 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
     const topMat = new THREE.MeshStandardMaterial({
       map: frontTexture ?? undefined,
       color: isUsed ? '#c0c6d4' : '#ffffff',
-      roughness: 0.44,
-      metalness: 0.16,
+      roughness: BOARD_CARD_FACE_MATERIAL_TUNING.roughness,
+      metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
+      envMapIntensity: BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity,
     });
     addCardFaceFill(topMat, faceFill);
     return [edgeMat, edgeMat, topMat, edgeMat, edgeMat, edgeMat];

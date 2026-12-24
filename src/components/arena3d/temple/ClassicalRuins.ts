@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH, ARENA_SURFACE_Y } from '../arenaSlotCoords';
 import type { TempleTextureBundle } from '../templeProceduralTextures';
 import {
-  fbm1D,
   TEMPLE_RUIN_PLACEMENTS,
   type TempleResourceTracker,
   type TempleSharedMaterials,
@@ -19,72 +18,6 @@ import {
   type BalustradeIvySide,
 } from './TempleBalustrade';
 import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
-
-/**
- * Shared 16-flute concave Greek/Roman column shaft geometry generator (with entasis swell
- * and optional organic jagged snapped break at the top). Reused for fallen drums in DebrisAndFoliage!
- */
-export function createFlutedShaftGeometry(
-  tracker: TempleResourceTracker,
-  radius: number,
-  height: number,
-  jaggedTop: boolean,
-  seed: number,
-  highFx: boolean,
-): THREE.BufferGeometry {
-  const radialSegs = highFx ? 48 : 32;
-  const heightSegs = jaggedTop ? 8 : 4;
-  const geo = tracker.geo(
-    new THREE.CylinderGeometry(radius * 0.90, radius, height, radialSegs, heightSegs),
-  );
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  const flutes = 16;
-  const tiltCos = Math.cos(seed);
-  const tiltSin = Math.sin(seed);
-  const maxBreakAmp = Math.min(height * 0.28, 0.36);
-
-  for (let i = 0; i < pos.count; i += 1) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    const vz = pos.getZ(i);
-    const r = Math.hypot(vx, vz);
-    const yNorm = (vy + height * 0.5) / height;
-
-    let fx = vx;
-    let fz = vz;
-    if (r > 0.01) {
-      const ang = Math.atan2(vz, vx);
-      const groove = Math.pow(Math.abs(Math.sin(ang * flutes * 0.5)), 0.72);
-      const entasis = 1.0 + Math.sin(yNorm * Math.PI) * 0.028;
-      const fluteScale = entasis * (1.0 - 0.075 * groove);
-      fx = vx * fluteScale;
-      fz = vz * fluteScale;
-      pos.setX(i, fx);
-      pos.setZ(i, fz);
-    }
-
-    if (jaggedTop && yNorm > 0.82) {
-      const topFactor = (yNorm - 0.82) / 0.18;
-      // Continuous planar fracture surface across BOTH center pole and rim -> zero pie-slice spike!
-      const nx = fx / Math.max(0.05, radius);
-      const nz = fz / Math.max(0.05, radius);
-      const slantedPlane = (nx * tiltCos + nz * tiltSin) * 0.52;
-      const chipUndulation =
-        Math.sin(nx * 3.4 + seed) * Math.cos(nz * 3.1 - seed) * 0.18 +
-        (r > 0.01 ? (fbm1D(Math.atan2(vz, vx) * 2.0, seed) - 0.5) * 0.24 * Math.min(1, r / radius) : 0);
-      pos.setY(i, vy + (slantedPlane + chipUndulation) * topFactor * maxBreakAmp);
-
-      // Re-project clean planar stone UVs across top fracture cap so texture never pinches radially
-      if (yNorm > 0.995) {
-        uv.setXY(i, 0.5 + fx / (radius * 2.4), 0.5 + fz / (radius * 2.4));
-      }
-    }
-  }
-
-  geo.computeVertexNormals();
-  return geo;
-}
 
 function buildFlutedColumn(
   tracker: TempleResourceTracker,

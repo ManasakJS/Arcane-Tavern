@@ -65,7 +65,7 @@ export interface TempleBrazierInstance {
 
 const BRAZIER_LIGHT_COLOR = new THREE.Color('#ff8c2b');
 const DAY_LIGHT_INTENSITY = 1.05;   // Soft warm reflection on gold/bronze without washing out sunlight
-const NIGHT_LIGHT_INTENSITY = 4.0;  // Warm torchlight bathing nearby pillars & archways at night
+const NIGHT_LIGHT_INTENSITY = 4.45; // Compensates deeper Night ambient (+11.25%) for richer torchlight contrast
 
 // ── Procedural Texture Synthesis (Oxidized Bronze + Glowing Coal Emissive) ───
 

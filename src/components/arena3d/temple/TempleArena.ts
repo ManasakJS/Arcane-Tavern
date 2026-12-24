@@ -10,7 +10,7 @@ import { buildBrazierProps, type BrazierPropsRig } from './BrazierProps';
 import { buildDebrisAndFoliage } from './DebrisAndFoliage';
 import { buildTempleLightingAndFX, type TempleLightingAndFxRig } from './TempleLightingAndFX';
 import { createTemplePillarMaterials } from './TemplePillar';
-import { createIvyMaterials } from './IvyVineBuilder';
+import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
 import {
   TempleResourceTracker,
   type TempleArenaOptions,
@@ -43,6 +43,7 @@ export class TempleArenaManager {
   private readonly floorAndCliff: TempleFloorAndCliffRig;
   private readonly braziers: BrazierPropsRig;
   private readonly lightingAndFx: TempleLightingAndFxRig;
+  private readonly sharedIvyMats: IvyMaterials;
   private readonly inlaidAstrolabeGold: THREE.MeshStandardMaterial;
 
   private mode: TempleTimeMode;
@@ -170,6 +171,7 @@ export class TempleArenaManager {
     // Shared procedural PBR material factories reused identically across Pillars, Archways & Braziers
     const sharedPillarMats = createTemplePillarMaterials(highFx, this.tracker);
     const sharedIvyMats = createIvyMaterials(this.tracker);
+    this.sharedIvyMats = sharedIvyMats;
 
     // Assemble all 6 dedicated modules cleanly in order
     this.vista = buildVistaBackdrop(this.tracker, highFx, 1 - this.currentDayFactor);
@@ -179,6 +181,7 @@ export class TempleArenaManager {
       this.textures,
       highFx,
       sharedPillarMats,
+      sharedIvyMats,
     );
     const ruins = buildClassicalRuins(
       this.tracker,
@@ -197,7 +200,14 @@ export class TempleArenaManager {
       sharedIvyMats,
       this.mode,
     );
-    const debrisAndFoliage = buildDebrisAndFoliage(this.tracker, sharedMats, this.textures, highFx);
+    const debrisAndFoliage = buildDebrisAndFoliage(
+      this.tracker,
+      sharedMats,
+      this.textures,
+      highFx,
+      sharedPillarMats,
+      sharedIvyMats,
+    );
     this.lightingAndFx = buildTempleLightingAndFX(
       this.tracker,
       this.textures,
@@ -272,6 +282,7 @@ export class TempleArenaManager {
     const df = this.currentDayFactor;
     const nightMix = 1 - df;
     this.vista.setNightMix(nightMix, elapsedTime);
+    this.sharedIvyMats.setWindTime(elapsedTime);
     this.braziers.update(dt, elapsedTime, df);
     this.lightingAndFx.update(
       dt,

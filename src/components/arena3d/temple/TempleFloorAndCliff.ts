@@ -16,7 +16,10 @@ import {
 } from '../arenaSlotCoords';
 import type { TempleTextureBundle } from '../templeProceduralTextures';
 import type { TemplePillarMaterials } from './TemplePillar';
+import type { IvyMaterials } from './IvyVineBuilder';
 import { createTempleCourtyardFloor } from './TempleCourtyardFloor';
+import { createTempleTerraceBorder } from './TempleTerraceBorder';
+import { createTempleCliffOutcrops } from './TempleCliffOutcrops';
 import { mulberry32, type TempleResourceTracker, type TempleSharedMaterials } from './types';
 
 const ELEMENTAL_GEMS: ReadonlyArray<{ angle: number; color: string }> = [
@@ -268,6 +271,7 @@ export function buildTempleFloorAndCliff(
   textures: TempleTextureBundle,
   highFx: boolean,
   sharedPillarMats?: TemplePillarMaterials,
+  sharedIvyMats?: IvyMaterials,
 ): TempleFloorAndCliffRig {
   const group = new THREE.Group();
   group.name = 'TempleFloorAndCliff';
@@ -296,29 +300,32 @@ export function buildTempleFloorAndCliff(
   });
   group.add(courtyardFloor);
 
-  // 3. Stepped Broken Stone Slabs & Natural Cliff Ledges dropping DOWNWARD into mist
+  // 3. Procedural Outer Temple Terrace Border (replaces legacy plain BoxGeometry flank & rear cliff rims)
+  const terraceBorder = createTempleTerraceBorder({
+    chippedCornerSeed: 512,
+    highFx,
+    materials: sharedPillarMats,
+    ivyMaterials: sharedIvyMats,
+    tracker,
+  });
+  group.add(terraceBorder);
+
+  // Deep Canyon Cliff Foundations & Watertight Sandstone Crags dropping DOWNWARD into valley mist
   const rand = mulberry32(55109);
   const cliffBlockGeo = tracker.geo(new THREE.BoxGeometry(1.0, 1.0, 1.0));
 
-  // Rear cliff edge rugged stepping stones + drop-off ledges (x: -7.2 to +7.2, z: -3.85 to -4.65)
-  const rearLedgeBlocks: Array<[number, number, number, number, number, number]> = [
-    [-6.6, -4.15, -0.35, 1.9, 0.72, 1.25],
-    [-4.8, -4.28, -0.45, 2.2, 0.95, 1.15],
-    [-2.7, -4.18, -0.32, 1.85, 0.68, 1.05],
-    [-0.95, -4.02, -0.26, 1.95, 0.56, 0.95],
-    [0.95, -4.04, -0.28, 1.9, 0.58, 0.98],
-    [2.8, -4.22, -0.34, 1.85, 0.74, 1.08],
-    [4.8, -4.28, -0.46, 2.2, 0.96, 1.15],
-    [6.6, -4.15, -0.36, 1.9, 0.75, 1.25],
+  // Rear cliff drop-off bedrock foundations beneath the flush TempleTerraceBorder_rear coping
+  const rearCliffFoundations: Array<[number, number, number, number]> = [
+    [-6.6, -4.15, 1.9, 1.25],
+    [-4.8, -4.28, 2.2, 1.15],
+    [-2.7, -4.18, 1.85, 1.05],
+    [-0.95, -4.02, 1.95, 0.95],
+    [0.95, -4.04, 1.9, 0.98],
+    [2.8, -4.22, 1.85, 1.08],
+    [4.8, -4.28, 2.2, 1.15],
+    [6.6, -4.15, 1.9, 1.25],
   ];
-  for (const [bx, bz, yOff, sx, sy, sz] of rearLedgeBlocks) {
-    const slab = new THREE.Mesh(cliffBlockGeo, mats.ruinLimestone);
-    slab.position.set(bx, ARENA_SURFACE_Y + yOff, bz);
-    slab.scale.set(sx, sy * 0.42, sz);
-    slab.rotation.y = (rand() - 0.5) * 0.16;
-    slab.receiveShadow = highFx;
-    group.add(slab);
-
+  for (const [bx, bz, sx, sz] of rearCliffFoundations) {
     const deep = new THREE.Mesh(cliffBlockGeo, mats.cliffRock);
     deep.position.set(bx, ARENA_SURFACE_Y - 1.85, bz - 0.18);
     deep.scale.set(sx * 1.12, 3.1, sz * 1.15);
@@ -326,100 +333,14 @@ export function buildTempleFloorAndCliff(
     group.add(deep);
   }
 
-  // Far-left & far-right watertight sculpted canyon cliff rocks, crumbled masonry walls & broken flagstones.
-  // Uses deterministic spatial (nx, ny, nz) displacement on IcosahedronGeometry so every shared corner moves
-  // identically -> 100% WATERTIGHT solid stone with ZERO torn or exploded triangles!
-  const createWatertightCliffRockGeo = (radius: number, detail: number, seed: number): THREE.BufferGeometry => {
-    const geo = tracker.geo(new THREE.IcosahedronGeometry(radius, detail));
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i += 1) {
-      const vx = pos.getX(i);
-      const vy = pos.getY(i);
-      const vz = pos.getZ(i);
-      const len = Math.max(1e-5, Math.hypot(vx, vy, vz));
-      const nx = vx / len;
-      const ny = vy / len;
-      const nz = vz / len;
-
-      // Deterministic continuous spatial rock stratification (identical for all vertices sharing a corner!)
-      const n1 = Math.sin(nx * 3.1 + seed) * Math.cos(nz * 2.7 - seed * 0.6) * Math.cos(ny * 2.4 + 0.5);
-      const n2 = Math.sin((nx * 5.8 - nz * 4.9) + seed * 1.7) * 0.45 + Math.cos(ny * 6.4 + nx * 3.2) * 0.35;
-      // Subtle horizontal canyon rock strata ledges
-      const strata = Math.sin(ny * 7.5 + seed) * 0.06;
-      const radialScale = 0.88 + n1 * 0.14 + n2 * 0.07 + strata;
-      const yFlatten = 0.60 + Math.max(0, ny) * 0.12;
-
-      pos.setXYZ(i, vx * radialScale, vy * radialScale * yFlatten, vz * radialScale);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  const rockLedgeGeo = createWatertightCliffRockGeo(1.02, 2, 1.35);
-  const cragGeo = createWatertightCliffRockGeo(0.76, 2, 4.15);
-
-  for (const side of [-1, 1]) {
-    // 1. Crumbled low masonry wall chunks & watertight sculpted cliff rock shelves lining the flank rims
-    const rimMasonry: Array<[number, number, number, number, number, number]> = [
-      [7.18, -3.65, 0.22, 1.05, 0.52, 1.15],
-      [7.68, -2.45, 0.30, 0.92, 0.64, 1.38],
-      [8.22, -1.15, 0.20, 0.96, 0.48, 1.48],
-      [8.82, 0.25, 0.24, 1.04, 0.54, 1.56],
-      [9.55, 1.65, 0.16, 1.18, 0.44, 1.72],
-      [10.55, 3.15, 0.20, 1.32, 0.48, 1.85],
-      [11.75, 4.75, 0.15, 1.48, 0.42, 2.05],
-    ];
-    for (const [mx, mz, yTop, sx, sy, sz] of rimMasonry) {
-      // Crumbled limestone wall chunk hugging the outer edge
-      const wall = new THREE.Mesh(cliffBlockGeo, mats.ruinLimestone);
-      wall.position.set(side * mx, ARENA_SURFACE_Y + yTop - sy * 0.5, mz);
-      wall.scale.set(sx, sy, sz);
-      wall.rotation.set(
-        (rand() - 0.5) * 0.05,
-        side * (0.28 + (rand() - 0.5) * 0.20),
-        (rand() - 0.5) * 0.05,
-      );
-      wall.castShadow = highFx;
-      wall.receiveShadow = highFx;
-      group.add(wall);
-
-      // Upper watertight sculpted sandstone cliff rock breaking up the straight sky silhouette
-      const upperCrag = new THREE.Mesh(cragGeo, mats.cliffRock);
-      upperCrag.name = 'WatertightCliffCrag';
-      upperCrag.position.set(side * (mx + 0.78), ARENA_SURFACE_Y - 0.22 + (rand() - 0.35) * 0.16, mz - 0.12);
-      upperCrag.scale.set(sx * 1.12, 0.92 + rand() * 0.30, sz * 0.96);
-      upperCrag.rotation.set((rand() - 0.5) * 0.16, rand() * Math.PI, (rand() - 0.5) * 0.16);
-      upperCrag.castShadow = highFx;
-      upperCrag.receiveShadow = highFx;
-      group.add(upperCrag);
-
-      // Deeper watertight rocky cliff shelf stepping downward into the valley mist
-      const rock = new THREE.Mesh(rockLedgeGeo, mats.cliffRock);
-      rock.name = 'WatertightCliffLedge';
-      rock.position.set(side * (mx + 1.25), ARENA_SURFACE_Y - 0.92, mz - 0.16);
-      rock.scale.set(sx * 1.52, 1.32, sz * 1.22);
-      rock.rotation.set((rand() - 0.5) * 0.14, rand() * Math.PI, (rand() - 0.5) * 0.14);
-      rock.receiveShadow = highFx;
-      group.add(rock);
-    }
-
-    // 2. Uneven broken cantilevered flagstones & tumbled wall blocks jutting organically over the cliff rim
-    for (let k = 0; k < 6; k += 1) {
-      const bx = side * (7.42 + k * 0.68);
-      const bz = -3.15 + k * 1.38;
-      const flagstone = new THREE.Mesh(cliffBlockGeo, mats.ruinLimestone);
-      flagstone.position.set(bx, ARENA_SURFACE_Y + 0.03 + (k % 2) * 0.05, bz);
-      flagstone.scale.set(0.86 + rand() * 0.42, 0.18 + rand() * 0.10, 0.92 + rand() * 0.44);
-      flagstone.rotation.set(
-        (rand() - 0.5) * 0.10,
-        side * 0.32 + (rand() - 0.5) * 0.36,
-        side * (-0.04 - rand() * 0.06),
-      );
-      flagstone.castShadow = highFx;
-      flagstone.receiveShadow = highFx;
-      group.add(flagstone);
-    }
-  }
+  // 3b. Procedural Stratified Angular Cliff Outcrops (replaces legacy rounded IcosahedronGeometry cliff rocks)
+  const cliffOutcrops = createTempleCliffOutcrops({
+    seed: 711,
+    highFx,
+    pillarMaterials: sharedPillarMats,
+    tracker,
+  });
+  group.add(cliffOutcrops);
 
   // 4. Hero Sculpted Multi-Step Brushed Gold Perimeter Frame, Inner Inlay Strip & Ornate Filigree
   const borderGroup = new THREE.Group();
