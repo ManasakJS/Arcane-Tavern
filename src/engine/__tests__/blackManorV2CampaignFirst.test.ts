@@ -55,39 +55,39 @@ describe('Vampire Manor V2 first campaign group',()=>{
    expect(q.pendingBoardKeepChoice).toBeUndefined();
   }
  });
- it('hiring contract triggers each summoned Vampire Attendant ETB to apply Blood Mark 1 (supports stacking, splitting, single-slot cap, AI, and PvP seat projection)',()=>{
-  // 1) Two open slots + two enemy creatures -> two sequential 1-target Blood Mark choices (can stack or split)
+ it.each([false,true])('employment summons two independent mandatory Blood Mark ETBs (same target: %s)',same=>{
   const {s,p,play}=fixture(52);p.hero.hp=10;
-  placeMinionInSlot(s,'ai',getCardDef('dec12-black-043'),'foe0',0);
-  placeMinionInSlot(s,'ai',getCardDef('dec12-black-043'),'foe1',1);
+  const first=placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'first',0);
+  const second=placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'second',1);
   let q=play();
-  expect(q.players.player.board.filter(m=>m?.cardId==='ccr-black-022')).toHaveLength(2);
-  expect(q.pendingBoardKeepChoice?.outcome).toBe('MANOR_MARK_THREE');
-  expect(q.pendingBoardKeepChoice?.limit).toBe(1);
-  expect(q.pendingBoardKeepChoice?.casterMustMaximize).toBe(true);
-  expect(q.w7QueuedChoices).toHaveLength(1);
-  // Stack both Blood Marks on foe0
-  q=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe0']}).state;
-  expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(1);
-  expect(q.pendingBoardKeepChoice?.outcome).toBe('MANOR_MARK_THREE');
-  q=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe0']}).state;
-  expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(2);
-  expect(q.players.ai.board[1]?.statuses.bloodMark??0).toBe(0);
+  expect(q.players.player.hero.hp).toBe(8);
+  const attendants=q.players.player.board.filter(m=>m?.cardId==='ccr-black-022');
+  expect(attendants).toHaveLength(2);
+  const sourceIds=attendants.map(m=>m!.instanceId);
+  const targets=[first.instanceId,same?first.instanceId:second.instanceId];
+  for(let i=0;i<2;i++){
+    expect(q.pendingBoardKeepChoice).toMatchObject({playerId:'player',casterCardId:'ccr-black-022',sourceInstanceId:sourceIds[i],limit:1,casterMustMaximize:true});
+    expect(()=>dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[]})).toThrow();
+    const resolved=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[targets[i]]});
+    expect(resolved.events.filter(e=>e.type==='BATTLECRY_TRIGGERED')).toEqual([expect.objectContaining({sourceInstanceId:sourceIds[i],cardId:'ccr-black-022',target:{kind:'MINION',instanceId:targets[i]}})]);
+    q=resolved.state;
+  }
   expect(q.pendingBoardKeepChoice).toBeUndefined();
-
-  // 2) Only 1 open board slot -> summons 1 servant and queues only 1 Blood Mark choice
-  const oneSlot=fixture(52);oneSlot.p.hero.hp=10;
-  for(let i=0;i<6;i++)placeMinionInSlot(oneSlot.s,'player',getCardDef('dec12-black-002'),'ally'+i,i);
-  placeMinionInSlot(oneSlot.s,'ai',getCardDef('dec12-black-043'),'foe0',0);
-  let q1=oneSlot.play();
-  expect(q1.players.player.board.filter(m=>m?.cardId==='ccr-black-022')).toHaveLength(1);
-  expect(q1.pendingBoardKeepChoice?.outcome).toBe('MANOR_MARK_THREE');
-  expect(q1.w7QueuedChoices).toBeUndefined();
-  q1=dispatchAction(q1,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe0']}).state;
-  expect(q1.players.ai.board[0]?.statuses.bloodMark).toBe(1);
-  expect(q1.pendingBoardKeepChoice).toBeUndefined();
-
-  // 3) AI caster + PvP seat projection mirrors both active and queued Blood Mark choices cleanly
+  expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(same?2:1);
+  expect(q.players.ai.board[1]?.statuses.bloodMark).toBe(same?0:1);
+  expect(q.players.player.hero.hp).toBe(8);
+ });
+ it('employment with one free slot triggers only the actual attendant; empty enemy board needs no choice',()=>{
+  const {s,p,play}=fixture(52);p.hero.hp=10;
+  for(let i=0;i<6;i++)placeMinionInSlot(s,'player',getCardDef('dec12-black-002'),'friendly'+i,i);
+  placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'enemy',0);
+  let q=play();expect(q.players.player.board.filter(m=>m?.cardId==='ccr-black-022')).toHaveLength(1);
+  q=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['enemy']}).state;
+  expect(q.pendingBoardKeepChoice).toBeUndefined();expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(1);
+  const empty=fixture(52);empty.p.hero.hp=10;
+  expect(empty.play().pendingBoardKeepChoice).toBeUndefined();
+ });
+ it('employment Blood Mark ETBs work for AI caster and mirror cleanly in PvP seat projection',()=>{
   const aiCase=fixture(52);
   aiCase.s.activePlayer='ai';
   aiCase.s.players.ai.hero.hp=10;

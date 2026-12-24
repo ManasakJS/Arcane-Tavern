@@ -5048,10 +5048,11 @@ export function resolveEffects(
             events,
           );
           if (effect.resolveEntryEffects) {
-            if (tokenDef.id === 'ccr-black-022') {
-              const ids = getBoardMinions(enemy).filter(m => !m.diveState && m.health > 0).map(m => m.instanceId);
-              queueW7Choice(draft, sourcePlayerId, tokenDef.id, tokenId, ids, 1, 'MANOR_MARK_THREE', { casterMustMaximize: true });
-            } else {
+            if(tokenDef.id==='ccr-black-022'){
+              // Each summoned Attendant picks its own enemy; the same enemy can be marked twice.
+              const ids=getBoardMinions(enemy).filter(m=>!m.diveState&&m.health>0).map(m=>m.instanceId);
+              queueW7Choice(draft,sourcePlayerId,tokenDef.id,tokenId,ids,1,'MANOR_MARK_THREE',{casterMustMaximize:true});
+            }else{
               const nested = resolveEffects(draft,sourcePlayerId,tokenDef,tokenId,undefined,events);
               for (const id of nested) destroyMarked.add(id);
             }
