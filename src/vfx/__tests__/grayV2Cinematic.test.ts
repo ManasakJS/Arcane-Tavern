@@ -112,3 +112,35 @@ describe('Gray legendary V2 motion coverage',()=>{
    finiteRender(planGrayV2ResolvedCinematic(reward,anchors,steps)[0]);
  });
 });
+
+describe('Gray result outro',()=>{
+ it('preserves full readable outcome after motion even in reduced mode',()=>{
+  const s=createCardPractice('gray-v2-154',1)!;s.players.player.manaPool.GRAY=40;s.clock.remainingMs.player=400000;
+  const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId,timeMode:'HEADS',xValue:30});
+  const cast=r.events.find((e):e is Extract<GameEvent,{type:'SPELL_CAST'}>=>e.type==='SPELL_CAST')!;
+  const cue=planSpellShowcase(getCardDef(cast.cardId),cast,anchors,r.events)[0];
+  expect(cue.grayV2Mark?.summary).toHaveLength(2);
+  expect(cue.grayV2Mark?.summary?.[1]?.[1]).toContain('30s');
+  for(const reduced of [false,true]){
+   const duration=spellMotionLifetime(cue,reduced),seen:string[]=[];
+   const target={canvas:{clientWidth:460,clientHeight:820},globalAlpha:1};
+   const ctx=new Proxy(target,{get(t,k){if(k in t)return Reflect.get(t,k);if(k==='createLinearGradient'||k==='createRadialGradient')return()=>({addColorStop(){}});return (...args:unknown[])=>{if(k==='fillText')seen.push(String(args[0]));};}}) as unknown as CanvasRenderingContext2D;
+   drawGrayV2Cinematic(ctx,cue,duration-1000,true,reduced);
+   expect(seen.some(x=>x.includes('30'))).toBe(true);
+   const count=seen.length;drawGrayV2Cinematic(ctx,cue,duration,true,reduced);
+   expect(seen).toHaveLength(count);
+  }
+ });
+ it('has real per-roll jackpot counts in the public event and seven ordered summary lines',()=>{
+  const s=createCardPractice('gray-v2-153',4)!;s.players.player.manaPool.GRAY=100;
+  const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId});
+  const marker=r.events.find((e):e is Extract<GameEvent,{type:'GRAY_V2_JACKPOT_RESOLVED'}>=>e.type==='GRAY_V2_JACKPOT_RESOLVED')!;
+  expect(marker.results?.map(x=>x.result)).toEqual(marker.order);
+  expect(marker.results?.find(x=>x.result===7)?.count).toBe(77);
+  expect(marker.results?.every(x=>x.count>=0)).toBe(true);
+  const cast=r.events.find((e):e is Extract<GameEvent,{type:'SPELL_CAST'}>=>e.type==='SPELL_CAST')!;
+  const cue=planSpellShowcase(getCardDef(cast.cardId),cast,anchors,r.events)[0];
+  expect(cue.grayV2Mark?.summary).toHaveLength(7);
+  expect(spellMotionLifetime(cue,false)).toBeGreaterThan(GRAY_V2_CINEMATIC_MS);
+ });
+});

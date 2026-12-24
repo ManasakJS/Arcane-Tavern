@@ -293,6 +293,11 @@ describe('Gray V2 future deliveries and wagers',()=>{
    const s=setup(),p=s.players.player;p.hand=[{cardId:id(154),instanceId:'wager'}];p.manaPool.GRAY=p.maxManaPool.GRAY=12;s.clock.remainingMs.player=400000;
    const play={type:'PLAY_CARD',playerId:'player',instanceId:'wager',timeMode:'HEADS'} as const;
    expect(()=>dispatchAction(s,{...play,xValue:361})).toThrow();
+   const shortClock={...s,clock:{...s.clock,remainingMs:{...s.clock.remainingMs,player:18_900}}};
+   expect(()=>dispatchAction(shortClock,{...play,xValue:19})).toThrow();
+   expect(()=>dispatchAction(shortClock,{...play,xValue:0})).toThrow();
+   expect(()=>dispatchAction(shortClock,{...play,xValue:12.5})).toThrow();
+   expect(Math.abs(dispatchAction(shortClock,{...play,xValue:18}).state.clock.remainingMs.player-18_900)).toBe(18_000);
    const expected=nextInt(s.rngState,100).value<50?60_000:-60_000;
    const r=dispatchAction(s,{...play,xValue:60});
    expect(r.state.clock.remainingMs.player).toBe(400000+expected);expect(r.state.players.player.manaPool.GRAY).toBe(0);

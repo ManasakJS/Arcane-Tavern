@@ -1,3 +1,4 @@
+import {drawGrayResult,type GrayResultLine} from './grayResultSummary';
 import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors,SpellCue } from './spellShowcase';
@@ -16,31 +17,38 @@ export function planTimeDuel(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,anchors
   const a=anchors.board('player'),b=anchors.board('ai');
   const at=a&&b?{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5}:a??b??anchors.hero(cast.playerId);
   if(!at)return;
-  const heroMarks:Point[]=[],deckMarks:DuelDeckMark[]=[];
+  const heroMarks:Point[]=[],deckMarks:DuelDeckMark[]=[],grayResult:GrayResultLine[]=[];
+  const drawn={player:0,ai:0};
+  let restored=false;
   const start=events.findIndex(e=>e.id===cast.id);
   for(let i=start+1;start>=0&&i<events.length;i++){
     const e=events[i];
     if(e.type==='SPELL_CAST'||e.type==='CARD_PLAYED')break;
+    if(restored&&e.type==='CARD_DRAWN')drawn[e.playerId]++;
     if(e.type==='HERO_HP_RESET'){
       const p=anchors.hero(e.playerId);
+      grayResult.push(e.playerId==='player'?[`เรา: HP → ${e.hp}`,`You: HP → ${e.hp}`]:[`คู่แข่ง: HP → ${e.hp}`,`Opponent: HP → ${e.hp}`]);
       if(p)heroMarks.push(p);
     }
     if(e.type==='EXILE_TIMELINE_RESTORED'){
       for(const side of ['player','ai'] as const){
         const count=e.returned[side],p=count?anchors.deck?.(side):null;
         if(p&&count>0)deckMarks.push({at:p,count});
+        grayResult.push(side==='player'?[`เรา: คืนเด็ค ${count} ใบ`,`You: return ${count} cards to deck`]:[`คู่แข่ง: คืนเด็ค ${count} ใบ`,`Opponent: return ${count} cards to deck`]);
       }
-      break;
+      restored=true;
     }
   }
+  if(restored)grayResult.push([`จั่วเพิ่ม: เรา ${drawn.player} · คู่แข่ง ${drawn.ai}`,`Draw: you ${drawn.player} · opponent ${drawn.ai}`]);
   return {kind:'ritual',cinematic:'timeDuel',cardId:TIME_DUEL_ID,at,width:Math.max(a?.width??0,b?.width??0)||445,
-    duelHeroMarks:heroMarks,duelDeckMarks:deckMarks,signature:'restore',motif:'time',
+    grayResult,duelHeroMarks:heroMarks,duelDeckMarks:deckMarks,signature:'restore',motif:'time',
     glow:'#a3c9ff',accent:'#c1a0f3',core:'#f2ebff',delay:0,scale:1,seed:91231};
 }
 
 export function drawTimeDuel(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:number,reduced:boolean,compact:boolean){
-  const t=elapsed/(reduced?390:TIME_DUEL_MS);
-  if(t<0||t>=1)return;
+  const motion=reduced?390:TIME_DUEL_MS,t=elapsed/motion;
+  if(t<0)return;
+  if(t>=1){drawGrayResult(ctx,cue.grayResult,elapsed,motion,reduced);return;}
   const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||960,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||540;
   const w=Math.min(vw*.96,vh*1.27,Math.max(270,(cue.width??445)*1.04)),h=w*H/W;
   const x=Math.max(w*.50,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.5,Math.min(vh-h*.5,cue.at.y));
@@ -74,4 +82,5 @@ export function drawTimeDuel(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:n
     }
   }
   ctx.restore();
+  drawGrayResult(ctx,cue.grayResult,elapsed,motion,reduced);
 }

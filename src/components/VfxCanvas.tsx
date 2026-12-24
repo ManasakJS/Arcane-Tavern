@@ -81,6 +81,7 @@ import {
 import { warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
+import {hasGrayResultOutro} from '@/vfx/grayResultSummary';
 import { drawSpellMotion, prepareSpellAtlas, spellMotionLifetime } from '@/vfx/spellMotion';
 import {HEDGEHOG_HAVEN_ID,warmHedgehogHaven} from '@/vfx/hedgehogHaven';
 import {ANCIENT_GROVE_ID,warmAncientGrove} from '@/vfx/ancientGrove';
@@ -337,8 +338,16 @@ export function VfxCanvas() {
             }
           }
         }
-        for (const cue of cues) spellFx.push({ cue, start: now + cue.delay });
-        if (spellFx.length > 14) spellFx.splice(0, spellFx.length - 14);
+        // Preserve every resolved Gray outcome in a readable sequence, including
+        // several Sacred Timeline milestones crossed in the same action.
+        let grayEnd=spellFx.reduce((end,fx)=>hasGrayResultOutro(fx.cue)?Math.max(end,fx.start+spellMotionLifetime(fx.cue,Boolean(reduceMotion?.matches))):end,now);
+        for (const cue of cues) {
+          const gray=hasGrayResultOutro(cue);
+          const start=gray?Math.max(now+cue.delay,grayEnd):now+cue.delay;
+          spellFx.push({cue,start});
+          if(gray)grayEnd=start+spellMotionLifetime(cue,Boolean(reduceMotion?.matches));
+        }
+        while(spellFx.length>14){const index=spellFx.findIndex(fx=>!hasGrayResultOutro(fx.cue));if(index<0)break;spellFx.splice(index,1);}
         wake();
         return;
       }
@@ -625,7 +634,8 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'returnArmory' && fx.cue.cinematic !== 'friedRice' && fx.cue.cinematic !== 'sevenCities' && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' && fx.cue.cinematic !== 'madnessInfusion' && fx.cue.cinematic !== 'skeletonArmy' && fx.cue.cinematic !== 'forgottenNecropolis' && fx.cue.cinematic !== 'vampireManor' && fx.cue.cinematic !== 'skeletonSword' && fx.cue.cinematic !== 'bloodArmy' && fx.cue.cinematic !== 'restlessDead' && fx.cue.cinematic !== 'noRetreat' && fx.cue.cinematic !== 'unclothedKing' && fx.cue.cinematic !== 'imperialCommand' && fx.cue.cinematic !== 'royalMobilization' && fx.cue.cinematic !== 'excalibur' && fx.cue.cinematic !== 'midasCastle' && fx.cue.cinematic !== 'heroicMonument' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && !hasGrayResultOutro(fx.cue) && fx.cue.cinematic !== 'returnArmory' && fx.cue.cinematic !== 'friedRice' && fx.cue.cinematic !== 'sevenCities' && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' && fx.cue.cinematic !== 'madnessInfusion' && fx.cue.cinematic !== 'skeletonArmy' && fx.cue.cinematic !== 'forgottenNecropolis' && fx.cue.cinematic !== 'vampireManor' && fx.cue.cinematic !== 'skeletonSword' && fx.cue.cinematic !== 'bloodArmy' && fx.cue.cinematic !== 'restlessDead' && fx.cue.cinematic !== 'noRetreat' && fx.cue.cinematic !== 'unclothedKing' && fx.cue.cinematic !== 'imperialCommand' && fx.cue.cinematic !== 'royalMobilization' && fx.cue.cinematic !== 'excalibur' && fx.cue.cinematic !== 'midasCastle' && fx.cue.cinematic !== 'heroicMonument' ? Math.min(1600, rawLifetime) : rawLifetime;
+          if(age<0)continue;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':
