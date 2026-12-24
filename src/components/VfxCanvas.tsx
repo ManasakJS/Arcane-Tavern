@@ -1,3 +1,10 @@
+import{MONUMENT_ID,warmMonument}from '@/vfx/heroicMonument';
+import {MIDAS_CASTLE_ID,warmMidasCastle} from '@/vfx/midasCastle';
+import {EXCALIBUR_ID,warmExcalibur} from '@/vfx/excalibur';
+import {ROYAL_MOBILIZATION_ID,warmMobilize} from '@/vfx/royalMobilization';
+import {IMPERIAL_COMMAND_ID,warmImperial} from '@/vfx/imperialCommand';
+import {UNCLOTHED_KING_ID,warmUnclothedKing} from '@/vfx/unclothedKing';
+import {NO_RETREAT_ID,warmNoRetreat} from '@/vfx/noRetreat';
 import {warmBloodContract} from '@/vfx/bloodContract';
 import {RESTLESS_DEAD_ID,warmRestlessDead} from '@/vfx/restlessDead';
 import {BLOOD_ARMY_ID,warmBloodArmy} from '@/vfx/bloodArmy';
@@ -189,6 +196,13 @@ export function VfxCanvas() {
       if(!document.hidden&&hand?.some(card=>card.cardId===SKELETON_SWORD_ID))warmSkeletonSword();
       if(!document.hidden&&(hand?.some(card=>card.cardId===VAMPIRE_MANOR_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===VAMPIRE_MANOR_ID)))warmVampireManor();
       if(!document.hidden&&(hand?.some(card=>card.cardId===NECROPOLIS_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===NECROPOLIS_ID)))warmNecropolis();
+      if(!document.hidden&&hand?.some(card=>card.cardId===MONUMENT_ID))warmMonument();
+      if(!document.hidden&&hand?.some(card=>card.cardId===MIDAS_CASTLE_ID))warmMidasCastle();
+      if(!document.hidden&&hand?.some(card=>card.cardId===EXCALIBUR_ID))warmExcalibur();
+      if(!document.hidden&&hand?.some(card=>card.cardId===ROYAL_MOBILIZATION_ID))warmMobilize();
+      if(!document.hidden&&hand?.some(card=>card.cardId===IMPERIAL_COMMAND_ID))warmImperial();
+      if(!document.hidden&&hand?.some(card=>card.cardId===UNCLOTHED_KING_ID))warmUnclothedKing();
+      if(!document.hidden&&hand?.some(card=>card.cardId===NO_RETREAT_ID))warmNoRetreat();
       if(!document.hidden&&hand?.some(card=>card.cardId===SKELETON_ARMY_ID))warmSkeletonArmy();
       if(!document.hidden&&(hand?.some(card=>card.cardId===MADNESS_ID)||Object.values(state.gameState?.players??{}).some(p=>p.blackMadnessInfusions?.length)))warmMadness();
       if(!document.hidden&&hand?.some(card=>card.cardId===FATE_SUN_ID))warmFateCoinArt();
@@ -247,6 +261,13 @@ export function VfxCanvas() {
         if(cues.some(cue=>cue.cinematic==='skeletonSword'))warmSkeletonSword();
         if(cues.some(cue=>cue.cinematic==='vampireManor'))warmVampireManor();
         if(cues.some(cue=>cue.cinematic==='forgottenNecropolis'))warmNecropolis();
+        if(cues.some(cue=>cue.cinematic==='heroicMonument'))warmMonument();
+        if(cues.some(cue=>cue.cinematic==='midasCastle'))warmMidasCastle();
+        if(cues.some(cue=>cue.cinematic==='excalibur'))warmExcalibur();
+        if(cues.some(cue=>cue.cinematic==='royalMobilization'))warmMobilize();
+        if(cues.some(cue=>cue.cinematic==='imperialCommand'))warmImperial();
+        if(cues.some(cue=>cue.cinematic==='unclothedKing'))warmUnclothedKing();
+        if(cues.some(cue=>cue.cinematic==='noRetreat'))warmNoRetreat();
         if(cues.some(cue=>cue.cinematic==='skeletonArmy'))warmSkeletonArmy();
         if(cues.some(cue=>cue.cinematic==='madnessInfusion'))warmMadness();
         if(cues.some(cue=>cue.cinematic==='edenGarden'))warmEdenGarden();
@@ -273,7 +294,7 @@ export function VfxCanvas() {
             warmLegendaryIntro(cue.cardId,narrativeWantsHD());
             if (cue.cinematic === 'purpleBlackHole') { warmPurpleBlackHole(narrativeWantsHD()); continue; }
             if (cue.cinematic === 'doomBlackHole') { warmDoomBlackHole(); continue; }
-            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'||cue.cinematic==='forestWrath'||cue.cinematic==='wildWrath'||cue.cinematic==='cathedralJudgment'||cue.cinematic==='judgmentShot'||cue.cinematic==='edenEdict'||cue.cinematic==='tofuFarewell'||cue.cinematic==='edenGarden'||cue.cinematic==='madnessInfusion'||cue.cinematic==='skeletonArmy'||cue.cinematic==='forgottenNecropolis'||cue.cinematic==='vampireManor'||cue.cinematic==='skeletonSword'||cue.cinematic==='bloodArmy'||cue.cinematic==='restlessDead'||cue.cinematic==='contractPulse')continue;
+            if(cue.cinematic==='sunDice'||cue.cinematic==='fateSun'||cue.cinematic==='solarWall'||cue.cinematic==='solarWallHit'||cue.cinematic==='infernalPillar'||cue.cinematic==='hellSun'||cue.cinematic==='frostwaterStorm'||cue.cinematic==='frostwaterSword'||cue.cinematic==='naturalSelection'||cue.cinematic==='wildGathering'||cue.cinematic==='animalBarrow'||cue.cinematic==='ancientGrove'||cue.cinematic==='hedgehogHaven'||cue.cinematic==='havenLaceration'||cue.cinematic==='forestWrath'||cue.cinematic==='wildWrath'||cue.cinematic==='cathedralJudgment'||cue.cinematic==='judgmentShot'||cue.cinematic==='edenEdict'||cue.cinematic==='tofuFarewell'||cue.cinematic==='edenGarden'||cue.cinematic==='madnessInfusion'||cue.cinematic==='skeletonArmy'||cue.cinematic==='forgottenNecropolis'||cue.cinematic==='vampireManor'||cue.cinematic==='skeletonSword'||cue.cinematic==='bloodArmy'||cue.cinematic==='restlessDead'||cue.cinematic==='contractPulse'||cue.cinematic==='noRetreat'||cue.cinematic==='unclothedKing'||cue.cinematic==='imperialCommand'||cue.cinematic==='royalMobilization'||cue.cinematic==='excalibur'||cue.cinematic==='midasCastle'||cue.cinematic==='heroicMonument')continue;
             if(cue.cinematic==='sevenCities'){warmSevenCities(narrativeWantsHD());continue;}
             if(cue.cinematic==='timeDuel'){warmTimeDuel();continue;}
             if (cue.cinematic === 'cosmicReset') { warmCosmicReset(narrativeWantsHD()); continue; }
@@ -375,7 +396,7 @@ export function VfxCanvas() {
         }
       }
       if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='SCHEDULED_SPELL_IMPACT'||event.type==='SPELL_CAST') &&
-          MIDAS_NATIVE_PROP_IDS.has(event.cardId) && (event.cardId!=='dec13-midas-037'||event.type==='SCHEDULED_SPELL_IMPACT')){
+          MIDAS_NATIVE_PROP_IDS.has(event.cardId) && event.cardId!==EXCALIBUR_ID && event.cardId!==UNCLOTHED_KING_ID && event.cardId!==MIDAS_CASTLE_ID){
         warmLegendaryIntro(event.cardId,narrativeWantsHD());
         if(midasProps.length>=3)midasProps.shift();
         midasProps.push({id:event.cardId,side:event.playerId,start:performance.now()});
@@ -582,7 +603,7 @@ export function VfxCanvas() {
           const reduce = Boolean(reduceMotion?.matches);
           const rawLifetime = spellMotionLifetime(fx.cue, reduce);
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' && fx.cue.cinematic !== 'madnessInfusion' && fx.cue.cinematic !== 'skeletonArmy' && fx.cue.cinematic !== 'forgottenNecropolis' && fx.cue.cinematic !== 'vampireManor' && fx.cue.cinematic !== 'skeletonSword' && fx.cue.cinematic !== 'bloodArmy' && fx.cue.cinematic !== 'restlessDead' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' && fx.cue.cinematic !== 'madnessInfusion' && fx.cue.cinematic !== 'skeletonArmy' && fx.cue.cinematic !== 'forgottenNecropolis' && fx.cue.cinematic !== 'vampireManor' && fx.cue.cinematic !== 'skeletonSword' && fx.cue.cinematic !== 'bloodArmy' && fx.cue.cinematic !== 'restlessDead' && fx.cue.cinematic !== 'noRetreat' && fx.cue.cinematic !== 'unclothedKing' && fx.cue.cinematic !== 'imperialCommand' && fx.cue.cinematic !== 'royalMobilization' && fx.cue.cinematic !== 'excalibur' && fx.cue.cinematic !== 'midasCastle' && fx.cue.cinematic !== 'heroicMonument' ? Math.min(1600, rawLifetime) : rawLifetime;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
             const greenKey=fx.cue.green?.kind==='sanctuary'?'sanctuary-arrival':

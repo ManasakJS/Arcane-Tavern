@@ -1,3 +1,10 @@
+import{MONUMENT_ID,monumentDuration,planMonumentEntry,planMonumentResult}from '@/vfx/heroicMonument';
+import {MIDAS_CASTLE_ID,castleDuration,planMidasCastleEntry,planMidasCastleRoll} from '@/vfx/midasCastle';
+import {EXCALIBUR_ID,EXCALIBUR_MS,EXCALIBUR_REDUCED_MS,planExcalibur} from '@/vfx/excalibur';
+import {ROYAL_MOBILIZATION_ID,MOBILIZE_MS,MOBILIZE_REDUCED_MS} from '@/vfx/royalMobilization';
+import {IMPERIAL_COMMAND_ID,IMPERIAL_MS,IMPERIAL_REDUCED_MS} from '@/vfx/imperialCommand';
+import {UNCLOTHED_KING_ID,kingDuration,planUnclothedKing} from '@/vfx/unclothedKing';
+import {NO_RETREAT_ID,NO_RETREAT_MS,NO_RETREAT_REDUCED_MS,noRetreatResult} from '@/vfx/noRetreat';
 import {contractMarkAmount,planContractGain,planContractUse} from '@/vfx/bloodContract';
 import {RESTLESS_DEAD_ID,RESTLESS_DEAD_MS,RESTLESS_DEAD_REDUCED_MS,planRestlessDead} from '@/vfx/restlessDead';
 import {BLOOD_ARMY_ID,BLOOD_ARMY_MS,BLOOD_ARMY_REDUCED_MS,planBloodArmy} from '@/vfx/bloodArmy';
@@ -2172,6 +2179,15 @@ import {STARS_ID,flightMs} from '@/vfx/sevenFallingStars';
 
 function getEventDurationMs(event: GameEvent): number {
   switch (event.type) {
+    case 'KING_MANA_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return kingDuration(event.mode,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    case 'MONUMENT_VFX':
+      if(event.mode==='point'||event.mode==='double'||typeof document==='undefined'||document.hidden)return 0;
+      return monumentDuration(event.mode,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    case 'MIDAS_CASTLE_RESOLVED':
+      if(typeof document==='undefined'||document.hidden)return 0;
+      return castleDuration('roll',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     case 'RESTLESS_DEAD_RESOLVED':
       if(typeof document==='undefined'||document.hidden)return 0;
       return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?RESTLESS_DEAD_REDUCED_MS:RESTLESS_DEAD_MS;
@@ -2227,6 +2243,8 @@ function getEventDurationMs(event: GameEvent): number {
     case 'MINION_SUMMONED':
       return 200;
     case 'FIELD_PLAYED':
+      if(event.cardId===MONUMENT_ID){if(typeof document==='undefined'||document.hidden)return 0;return monumentDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
+      if(event.cardId===MIDAS_CASTLE_ID){if(typeof document==='undefined'||document.hidden)return 0;return castleDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===VAMPIRE_MANOR_ID){if(typeof document==='undefined'||document.hidden)return 0;return manorDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===NECROPOLIS_ID){if(typeof document==='undefined'||document.hidden)return 0;return necropolisDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===GARDEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?GARDEN_REDUCED_MS:GARDEN_ENTER_MS;}
@@ -2251,11 +2269,15 @@ function getEventDurationMs(event: GameEvent): number {
     case 'METEOR_IMPACT':
       return 450;
     case 'SCHEDULED_SPELL_IMPACT':
+      if(event.cardId===EXCALIBUR_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?EXCALIBUR_REDUCED_MS:EXCALIBUR_MS;}
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
       if(event.cardId===TOFU_FAREWELL_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?FAREWELL_REDUCED_MS:FAREWELL_MS;}
       if(event.cardId===EDEN_EDICT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?EDICT_REDUCED_MS:EDICT_MS;}
       if(event.cardId===CATHEDRAL_JUDGMENT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?JUDGMENT_REDUCED_MS:JUDGMENT_INTRO_MS;}
+      if(event.cardId===ROYAL_MOBILIZATION_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?MOBILIZE_REDUCED_MS:MOBILIZE_MS;}
+      if(event.cardId===IMPERIAL_COMMAND_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?IMPERIAL_REDUCED_MS:IMPERIAL_MS;}
+      if(event.cardId===NO_RETREAT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?NO_RETREAT_REDUCED_MS:NO_RETREAT_MS;}
       if(event.cardId===WILD_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WILD_WRATH_REDUCED_MS:WILD_WRATH_MS;}
       if(event.cardId===FOREST_WRATH_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?WRATH_REDUCED_MS:WRATH_MS;}
       if(event.cardId===HEDGEHOG_HAVEN_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?HAVEN_REDUCED_MS:HAVEN_MS;}
@@ -2946,6 +2968,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'FIELD_PLAYED': {
             sfx.play('field_play');
+            if(event.cardId===MONUMENT_ID){const cue=planMonumentEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;}
+            if(event.cardId===MIDAS_CASTLE_ID){const cue=planMidasCastleEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;}
             if(event.cardId===VAMPIRE_MANOR_ID){
               const cue=planManorEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});
               if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
@@ -2971,6 +2995,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'ABILITY_ACTIVATED': {
+            if(event.cardId===MONUMENT_ID&&event.sourceKind==='FIELD'){sfx.play('tap');break;}
+            if(event.cardId===MIDAS_CASTLE_ID&&event.sourceKind==='FIELD'){sfx.play('tap');break;}
             if(event.cardId===VAMPIRE_MANOR_ID&&event.sourceKind==='FIELD'){sfx.play('tap');break;}
             if(event.cardId===NECROPOLIS_ID&&event.sourceKind==='FIELD'){sfx.play('tap');break;}
             if(event.cardId===GARDEN_ID&&event.sourceKind==='FIELD'){
@@ -3094,6 +3120,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'SCHEDULED_SPELL_IMPACT': {
+            if(event.cardId===EXCALIBUR_ID){const result=events.find((e):e is Extract<GameEvent,{type:'EXCALIBUR_RESOLVED'}>=>e.type==='EXCALIBUR_RESOLVED'&&e.playerId===event.playerId);if(result){const cue=planExcalibur(result,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.67,580)}:null;}});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});}break;}
             if (event.cardId !== GRAY_CLAW_ID) break;
             const cue = planGrayClawImpact(event, {
               hero: (side) => getTargetCenter({ kind: 'HERO', playerId: side }),
@@ -3110,6 +3137,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             });
             if (cue) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [cue] });
             break;
+          }
+          case 'KING_MANA_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planUnclothedKing(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.67,580)}:null;}});
+            if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
+            break;
+          }
+          case 'MONUMENT_VFX': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planMonumentResult(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),draw:side=>{const box=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return box&&box.width>0?{x:box.left+box.width/2,y:box.top+box.height*.4}:null;}});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
+          }
+          case 'MIDAS_CASTLE_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planMidasCastleRoll(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),slot:(side,i)=>getSlotCenter(side,i,'CREATURE')});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
           }
           case 'RESTLESS_DEAD_RESOLVED': {
             if(typeof document==='undefined'||document.hidden)break;
@@ -3240,6 +3281,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if(event.cardId===ANCIENT_GROVE_ID&&groveMarks.size){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===RESTLESS_DEAD_ID&&restlessSources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===BLOOD_ARMY_ID&&bloodArmySources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
+            if(event.cardId===UNCLOTHED_KING_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===SKELETON_SWORD_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===SKELETON_ARMY_ID&&armySources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===MADNESS_ID&&madnessSources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
@@ -3267,6 +3309,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               edictResult:event.cardId===EDEN_EDICT_ID?edictResult(beforeState,finalState,event.playerId,event.instanceId,events)??undefined:undefined,
               edictHand:marks=>marks.flatMap(mark=>{const at=codexHandCardPoint(mark.instanceId);return at?[{at,color:mark.color,amount:mark.amount}]:[];}),
               judgmentLedger:event.cardId===CATHEDRAL_JUDGMENT_ID?judgmentLedger(beforeState,event.playerId):undefined,
+              noRetreatResult:event.cardId===NO_RETREAT_ID?noRetreatResult(prevVisualState,event.playerId,event.instanceId,events)??undefined:undefined,
               wildWrathResult:event.cardId===WILD_WRATH_ID?wildWrathResult(prevVisualState,event.playerId,event.instanceId,events)??undefined:undefined,
               wrathResult:event.cardId===FOREST_WRATH_ID?forestWrathResult(beforeState,event.playerId,event.instanceId,events)??undefined:undefined,
               havenResult:event.cardId===HEDGEHOG_HAVEN_ID?havenResult(beforeState,finalState,event.playerId,event.instanceId,events)??undefined:undefined,

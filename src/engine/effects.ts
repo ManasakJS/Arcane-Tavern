@@ -1553,7 +1553,7 @@ export function gainArmor(
   if (target.kind === 'HERO') {
     const owner=draft.players[target.playerId];
     const hero=owner.hero;
-    if(owner.doubleNextHeroArmor){amount*=2;delete owner.doubleNextHeroArmor;}
+    if(owner.doubleNextHeroArmor){amount*=2;delete owner.doubleNextHeroArmor;events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:target.playerId,instanceId:owner.field?.cardId===HEROIC_MONUMENT?owner.field.instanceId:undefined,mode:'double',points:owner.field?.cardId===HEROIC_MONUMENT?owner.field.heroicPoints??0:0,armor:amount});}
     hero.armor += amount;
     events.push({
       id: allocEventId(draft),
@@ -2832,7 +2832,9 @@ export function resolveEffects(
         break;
       }
       case 'MIDAS_TEMP_YELLOW': {
+        const previous=player.manaPool.YELLOW;
         player.manaPool.YELLOW=Math.min(MAX_MANA_PER_COLOR,player.manaPool.YELLOW+effect.amount);
+        if(cardDef.id==='dec13-midas-048')events.push({id:allocEventId(draft),type:'KING_MANA_RESOLVED',playerId:sourcePlayerId,cardId:cardDef.id,mode:'temporary',amount:Math.max(0,player.manaPool.YELLOW-previous)});
         emitManaUpdated(draft,sourcePlayerId,events);
         break;
       }
@@ -3213,6 +3215,7 @@ export function resolveEffects(
           player.tappedLands[color] = nextTapped;
         }
         player.maxManaPool[color] = nextMax;
+        if(cardDef.id==='dec13-midas-048'&&color==='YELLOW')events.push({id:allocEventId(draft),type:'KING_MANA_RESOLVED',playerId:sourcePlayerId,cardId:cardDef.id,mode:'max',amount:Math.max(0,nextMax-oldMax)});
         if (effect.refillGain && nextMax > oldMax) player.manaPool[color] += nextMax - oldMax;
         emitManaUpdated(draft, sourcePlayerId, events);
         break;
@@ -5861,7 +5864,7 @@ export function resolveEffects(
           const pool=getRandomCollectibleCards().filter(c=>c.type==='CREATURE'&&isMonoYellow(c)&&c.rarity!=='LEGENDARY'
             && !edenBlocksCard(draft,sourcePlayerId,c.id));
           const byRarity={COMMON:pool.filter(c=>c.rarity==='COMMON'),RARE:pool.filter(c=>c.rarity==='RARE'),EPIC:pool.filter(c=>c.rarity==='EPIC')};
-          let missed=0;
+          let missed=0;const summons:number[]=[],buffs:{slot:number;attack:number;health:number}[]=[];
           for(let n=0;n<7;n++){
             const slot=chooseFreeBoardSlot(player);
             if(slot===undefined){missed+=7-n;break;}
@@ -5869,12 +5872,15 @@ export function resolveEffects(
             const bucket=byRarity[weightedYellow(grade.value)];
             if(!bucket.length){missed++;continue;}
             const roll=nextInt(draft.rngState,bucket.length);draft.rngState=roll.nextState;
-            placeMinionInSlot(draft,sourcePlayerId,bucket[roll.value]!,allocInstanceId(draft),slot,{isToken:true},events);
+            const id=allocInstanceId(draft);placeMinionInSlot(draft,sourcePlayerId,bucket[roll.value]!,id,slot,{isToken:true},events);
+            if(events.some(e=>e.type==='MINION_SUMMONED'&&e.instanceId===id&&e.playerId===sourcePlayerId))summons.push(slot);
           }
-          if(missed)for(const friend of getBoardMinions(player))buffCreature(draft,friend,missed,missed,false,undefined,events);
+          if(missed)for(const friend of getBoardMinions(player)){const start=events.length;buffCreature(draft,friend,missed,missed,false,undefined,events);const e=events.slice(start).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===friend.instanceId);if(e?.type==='MINION_BUFFED'&&(e.attackDelta||e.healthDelta))buffs.push({slot:friend.slotIndex,attack:e.attackDelta,health:e.healthDelta});}
+          events.push({id:allocEventId(draft),type:'ROYAL_MOBILIZATION_RESOLVED',playerId:sourcePlayerId,cardId:cardDef.id,instanceId:sourceInstanceId,summons,missed,buffs});
         }else if(effect.mode==='DECREE'){
-          drawCards(draft,sourcePlayerId,3,events);
+          const drawn=drawCards(draft,sourcePlayerId,3,events);
           player.imperialDiscounts=[4,3,2];
+          events.push({id:allocEventId(draft),type:'IMPERIAL_COMMAND_RESOLVED',playerId:sourcePlayerId,cardId:cardDef.id,instanceId:sourceInstanceId,drawn:drawn.length,discounts:[...player.imperialDiscounts]});
         }else if(effect.mode==='ANIMAL_GRAVE'){
           const limit=chooseAnimalGraveCount(greenGraveCreatures(draft,sourcePlayerId).length);
           if(limit && !draft.pendingBoardKeepChoice&&!draft.pendingDrawHandChoice){
@@ -6118,7 +6124,7 @@ export function resolveDeaths(
       player.board[slotIndex] = null;
       deaths[ownerId] += 1;
       player.lastCreatureDeathTurn = draft.turnNumber;
-      if(player.field?.cardId===HEROIC_MONUMENT)player.field.heroicPoints=(player.field.heroicPoints??0)+1;
+      if(player.field?.cardId===HEROIC_MONUMENT){player.field.heroicPoints=(player.field.heroicPoints??0)+1;events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:ownerId,instanceId:player.field.instanceId,mode:'point',points:player.field.heroicPoints,sourceSlot:slotIndex});}
       draft.stats.minionsDestroyed[opponentId] += 1;
       removeCreatureFromCombatTracking(draft, minion.instanceId);
 

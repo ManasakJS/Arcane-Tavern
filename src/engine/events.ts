@@ -204,6 +204,12 @@ export type GameEvent =
       maxHp: number;
       clockMs: number;
     }
+  | {id:string;type:'MONUMENT_VFX';playerId:PlayerId;instanceId?:string;mode:'point'|'arm'|'discount'|'buff'|'reward'|'double';points:number;cost?:number;sourceSlot?:number;buffs?:{slot:number;attack:number;health:number}[];discounts?:number[];armor?:number;cardCount?:number}
+  | {id:string;type:'MIDAS_CASTLE_RESOLVED';playerId:PlayerId;cardId:string;instanceId:string;small:number;large:number;odds:number;success:boolean;slots:number[]}
+  | {id:string; type:'EXCALIBUR_RESOLVED'; playerId:PlayerId; cardId:string; mode:'wave'|'legendary'; destroyed:number[]}
+  | {id:string; type:'ROYAL_MOBILIZATION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; summons:number[]; missed:number; buffs:{slot:number;attack:number;health:number}[]}
+  | {id:string; type:'IMPERIAL_COMMAND_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; drawn:number; discounts:number[]}
+  | {id:string; type:'KING_MANA_RESOLVED'; playerId:PlayerId; cardId:string; mode:'max'|'temporary'; amount:number}
   | { id:string; type:'RESTLESS_DEAD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; returned:{slot:number;attack:number;health:number}[]; overflow:number; buffs:{slot:number;attack:number;health:number}[] }
   | { id:string; type:'BLOOD_ARMY_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; hpPaid:number; refund:number; summons:{slot:number;attack:number;health:number}[] }
   | { id:string; type:'SKELETON_SWORD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; target:TargetRef; exiled:number; damage:number; armor:number }

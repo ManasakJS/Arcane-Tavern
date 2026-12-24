@@ -1,3 +1,7 @@
+import {EXCALIBUR_ID,planExcalibur} from '../excalibur';
+import {UNCLOTHED_KING_ID,planUnclothedKing} from '../unclothedKing';
+import {ROYAL_MOBILIZATION_ID} from '../royalMobilization';
+import {IMPERIAL_COMMAND_ID} from '../imperialCommand';
 import { INFERNAL_PILLARS_ID,planInfernalPillar } from '../infernalPillars';
 import { FATE_SUN_ID } from '../fateOfSun';
 import { SUN_DICE_ID } from '../sunDice';
@@ -9,6 +13,14 @@ import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '.
 
 /** Coverage includes spells that emit their visuals on resolution rather than initiation. */
 export function coverageCues(card: CardDefinition, cast: Extract<GameEvent, { type: 'SPELL_CAST' }>, anchors: SpellAnchors) {
+  if(card.id===EXCALIBUR_ID){
+    const cue=planExcalibur({id:cast.id,type:'EXCALIBUR_RESOLVED',playerId:cast.playerId,cardId:card.id,mode:'wave',destroyed:[0]},anchors);return cue?[cue]:[];
+  }
+  if(card.id===UNCLOTHED_KING_ID){
+    const cue=planUnclothedKing({id:cast.id,type:'KING_MANA_RESOLVED',playerId:cast.playerId,cardId:card.id,mode:'max',amount:4},anchors);return cue?[cue]:[];
+  }
+  if(card.id===ROYAL_MOBILIZATION_ID)return planSpellShowcase(card,cast,anchors,[cast,{id:cast.id+'-result',type:'ROYAL_MOBILIZATION_RESOLVED',playerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,summons:[0],missed:6,buffs:[]}]);
+  if(card.id===IMPERIAL_COMMAND_ID)return planSpellShowcase(card,cast,anchors,[cast,{id:cast.id+'-result',type:'IMPERIAL_COMMAND_RESOLVED',playerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,drawn:3,discounts:[4,3,2]}]);
   if(card.id===INFERNAL_PILLARS_ID){
     const cue=planInfernalPillar({type:'INFERNAL_PILLAR_ERUPTED',id:cast.id,playerId:cast.playerId,ownerId:cast.playerId,cardId:card.id,instanceId:cast.instanceId,slotIndex:3,index:0,power:12},anchors);
     return cue?[cue]:[];
