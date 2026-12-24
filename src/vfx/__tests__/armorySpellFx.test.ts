@@ -13,7 +13,7 @@ const cast=(id:string,target=true)=>{
 };
 it('maps the current spell catalogue and animates at least one confirmed cue for each item',()=>{
  const ids=new Set(getAllCards().filter(c=>!c.retired&&(c.type==='SORCERY'||c.type==='INSTANT')).map(c=>c.id));
- expect(ARMORY_CARD_IDS).toHaveLength(27); // Five of the prior Armory cards were retired in White V2.
+ expect(ARMORY_CARD_IDS).toHaveLength(26); // Return to the Armory now has a dedicated outcome-driven cinematic.
  expect(new Set(ARMORY_CARD_IDS).size).toBe(ARMORY_CARD_IDS.length);
  expect(Object.keys(paletteStyles)).toHaveLength(9);
  for(const id of ARMORY_CARD_IDS){

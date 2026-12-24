@@ -1,3 +1,5 @@
+import {ARMORY_ID,FRIED_RICE_ID} from '../colorlessLegendary';
+import {LEDGER_ID} from '../sevenCities';
 import {EXCALIBUR_ID,planExcalibur} from '../excalibur';
 import {UNCLOTHED_KING_ID,planUnclothedKing} from '../unclothedKing';
 import {ROYAL_MOBILIZATION_ID} from '../royalMobilization';
@@ -13,6 +15,10 @@ import { planResolvedSpellImpact, planSpellShowcase, type SpellAnchors } from '.
 
 /** Coverage includes spells that emit their visuals on resolution rather than initiation. */
 export function coverageCues(card: CardDefinition, cast: Extract<GameEvent, { type: 'SPELL_CAST' }>, anchors: SpellAnchors) {
+  const common={id:cast.id+'-result',playerId:cast.playerId,instanceId:cast.instanceId};
+  if(card.id===ARMORY_ID)return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'ARMORY_RETURN_RESOLVED',ownerId:cast.playerId==='player'?'ai':'player',slot:0,returned:true,drawn:1}]);
+  if(card.id===FRIED_RICE_ID)return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'FRIED_RICE_RESOLVED',color:'RED',amount:3}]);
+  if(card.id===LEDGER_ID)return planSpellShowcase(card,cast,anchors,[cast,{...common,type:'LEDGER_RESOLVED',armor:[{side:'player',amount:5},{side:'ai',amount:5}],drawn:2}]);
   if(card.id===EXCALIBUR_ID){
     const cue=planExcalibur({id:cast.id,type:'EXCALIBUR_RESOLVED',playerId:cast.playerId,cardId:card.id,mode:'wave',destroyed:[0]},anchors);return cue?[cue]:[];
   }

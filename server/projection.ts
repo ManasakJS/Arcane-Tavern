@@ -346,6 +346,11 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
+    case 'LEDGER_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),armor:event.armor.map(a=>({...a,side:mapPid(a.side)}))};
+    case 'ARMORY_RETURN_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
+    case 'FRIED_RICE_RESOLVED':
     case 'MONUMENT_VFX':
     case 'MIDAS_CASTLE_RESOLVED':
     case 'EXCALIBUR_RESOLVED':

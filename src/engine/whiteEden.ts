@@ -201,12 +201,12 @@ export function resolveEdenEffect(s:GameState,owner:PlayerId,cardDef:CardDefinit
       return;
     }
     case 'REFRESH_MANA':case 'FRIED_RICE': {
-      const max=Math.max(...Object.values(p.maxManaPool));if(max<=0)return;
+      const max=Math.max(...Object.values(p.maxManaPool));if(max<=0){if(action==='FRIED_RICE')events.push({id:allocEventId(s),type:'FRIED_RICE_RESOLVED',playerId:owner,instanceId:source,color:null,amount:0});return;}
       const color=random(s,MANA_COLORS.filter(c=>p.maxManaPool[c]===max));
       if(!color)return;
       if(action==='REFRESH_MANA'){
         p.manaPool[color]=Math.max(p.manaPool[color],Math.min(p.maxManaPool[color],p.manaPool[color]+2));
-      }else {const gain=roll(s,4)+1;p.manaPool[color]+=gain;p.edenTemporaryMana={...p.edenTemporaryMana,[color]:(p.edenTemporaryMana?.[color]??0)+gain};}
+      }else {const gain=roll(s,4)+1;p.manaPool[color]+=gain;p.edenTemporaryMana={...p.edenTemporaryMana,[color]:(p.edenTemporaryMana?.[color]??0)+gain};events.push({id:allocEventId(s),type:'FRIED_RICE_RESOLVED',playerId:owner,instanceId:source,color,amount:gain});}
       emitManaUpdated(s,owner,events);return;
     }
     case 'RANDOM_MAX': {
