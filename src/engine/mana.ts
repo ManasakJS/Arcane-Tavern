@@ -1,3 +1,4 @@
+import {priceGrayV2Disturb} from './grayV2FutureCost';
 import {emberPrice} from './redEmber';
 import {findCardDefView as findCardDef} from './cardRegistry';
 import {
@@ -30,25 +31,32 @@ export function getMinimumX(cost: ManaCost): number {
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(
   def: CardDefinition,
-  instance?: Parameters<typeof instanceManaCost>[1],
+  instance?: Parameters<typeof instanceManaCost>[1] & {instanceId?:string},
   state?:GameState,
   ownerId?:PlayerId,
   emberFuel=0,
 ):CardDefinition{
-  const price=instanceManaCost(def,instance,state,ownerId);
+  let price=instanceManaCost(def,instance,state,ownerId);
+  if(instance?.grayV2CostShift){
+    const shift=instance.grayV2CostShift,colored={...price.manaCost.colored};let generic=price.manaCost.generic,actual=0;
+    if(shift>0){const color=price.colors.find(c=>(colored[c]??0)>0)??price.colors[0];if(color)colored[color]=(colored[color]??0)+shift;else generic+=shift;actual=shift;}
+    else{let left=-shift;for(const c of MANA_COLOR_ORDER){const n=Math.min(left,colored[c]??0);if(n){colored[c]=(colored[c]??0)-n;if(!colored[c])delete colored[c];left-=n;actual-=n;}}const n=Math.min(left,generic);generic-=n;actual-=n;}
+    price={...price,cost:Math.max(0,price.cost+actual),manaCost:{...price.manaCost,colored,generic}};
+  }
   if(!state||!ownerId||!instance)return price;
   const quoted=emberPrice(price,def,state,ownerId,emberFuel);
   const yellow=quoted.manaCost.colored.YELLOW??0;
   const personal=Math.min(yellow,Math.max(0,quoted.cost-1),instance.monumentYellowDiscount??0);
   const discount=personal + Math.min(yellow-personal,state.players[ownerId].imperialDiscounts?.[0]??0);
-  if(!discount)return quoted;
+  const tax=(q:CardDefinition)=>instance.instanceId?priceGrayV2Disturb(q,def,state,ownerId,instance.instanceId):q;
+  if(!discount)return tax(quoted);
   const colored={...quoted.manaCost.colored};
   if(yellow>discount)colored.YELLOW=yellow-discount;else delete colored.YELLOW;
-  return {...quoted,cost:quoted.cost-discount,manaCost:{...quoted.manaCost,colored}};
+  return tax({...quoted,cost:quoted.cost-discount,manaCost:{...quoted.manaCost,colored}});
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'coreWhiteGenericCost' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'>,
+  instance?: Pick<CardInstance, 'grayV2CostShift' | 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'coreWhiteGenericCost' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'>,
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -59,6 +67,7 @@ export function instanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  if(def.id==='gray-v2-093'){const amount=Math.max(0,Math.min(10,instance.timeReturnX??0));return {...def,effects:[{type:'GAIN_COLOR_MANA',color:'GRAY',amount,temporaryUntilTurnEnd:true}],description:'รับมานาเทา '+amount+' หน่วย',descriptionEn:'Gain '+amount+' Gray mana.'};}
   if(instance.coreWhiteGenericCost!==undefined){const cost=Math.max(0,instance.coreWhiteGenericCost-(instance.coloredManaDiscount?.GENERIC??0));return {...def,cost,manaCost:{colored:{},generic:cost,...(def.manaCost.hasX&&{hasX:true,minX:def.manaCost.minX,maxX:def.manaCost.maxX})}};}
   if(def.id==='ccr-blue-058'&&instance.reservedWaterHeal!==undefined){
     const amount=instance.reservedWaterHeal;
@@ -75,6 +84,13 @@ export function instanceManaCost(
   if(def.id==='dec13-midas-022'&&instance.midasTradeChance){
     const chance=instance.midasTradeChance;
     def={...def,description:def.description.replace('5% ที่จะได้รับ',chance+'% ที่จะได้รับ')};
+  }
+  const pip=instance.fixedManaPip;
+  if(pip) {
+    const tax=Math.max(0,-(instance.coloredManaDiscount?.BLACK??0));
+    const colored:Partial<Record<ManaColor,number>>=pip==='GENERIC'?{}:{[pip]:1};
+    if(tax)colored.BLACK=(colored.BLACK??0)+tax;
+    return {...def,cost:1+tax,manaCost:{colored,generic:pip==='GENERIC'?1:0}};
   }
   const own=ownerId && state?.players[ownerId];
   const royal=def.id==='dec13-purple-001'||def.id==='dec12-black-086';
@@ -93,18 +109,11 @@ export function instanceManaCost(
     const cost=Math.max(0,def.cost-count-(instance.coloredManaDiscount?.BLACK??0));
     return {...def,cost,manaCost:{colored:cost?{BLACK:cost}:{},generic:0}};
   }
-  const pip=instance.fixedManaPip;
-  if(pip) {
-    const tax=Math.max(0,-(instance.coloredManaDiscount?.BLACK??0));
-    const colored:Partial<Record<ManaColor,number>>=pip==='GENERIC'?{}:{[pip]:1};
-    if(tax)colored.BLACK=(colored.BLACK??0)+tax;
-    return {...def,cost:1+tax,manaCost:{colored,generic:pip==='GENERIC'?1:0}};
-  }
   const historyDiscount = def.historyBlueDiscount === 'OWN_BLUE_SPENT' && ownerId
     ? state?.players[ownerId].blueManaSpent ?? 0
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
       ? state?.creatureFreezeApplications ?? 0 : 0;
-  const exileDiscount = def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0;
+  const exileDiscount = (def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0)+(def.id==='gray-v2-153'&&state&&ownerId?7*Math.floor(state.stats.cardsPlayed[ownerId]/7):0);
   const midasDiscount = def.id==='dec13-midas-001' && state && ownerId
     ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
   const hedgehogDiscount=own&&def.id==='gbr-v2-green-150'&&own.board.some(m=>m?.cardId==='dec11-grn-king-hedgehog'&&!m.diveState&&m.health>0)?4:0;

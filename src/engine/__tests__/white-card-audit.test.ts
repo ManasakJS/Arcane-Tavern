@@ -53,7 +53,7 @@ describe('White source and legal-cast audit',()=>{
  it('has 45 active legacy White cards, excluding all retired W7 and generated tokens',()=>{
   expect(playable.filter(c=>!c.id.startsWith("w7-white-")&&!c.id.startsWith("core-white-v2-"))).toHaveLength(45);
   expect(playable.filter(c=>c.id.startsWith("w7-white-"))).toHaveLength(0);
-  expect(white.filter(c=>!c.collectible&&!c.id.startsWith('core-white-v2-')).map(c=>c.id)).toEqual([id(9),id(21),id(22),id(23),id(58),id(64)]);
+  expect(white.filter(c=>!c.collectible&&!c.id.startsWith('core-white-v2-')).map(c=>c.id)).toEqual([id(9),id(21),id(22),id(23),id(58),id(64),'dec12-gray-012','gray-v2-049']);
   expect(getCollectibleCards().filter(c=>sheet.removals.includes(c.name))).toHaveLength(0);
   const locked=new Set(white.filter(c=>!c.collectible).map(c=>c.id));
   expect(getAllDecks().some(d=>d.cardIds.some(x=>locked.has(x)))).toBe(false);

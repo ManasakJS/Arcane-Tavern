@@ -30,6 +30,8 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   state.clock.activeClockPlayer = 'player';
   state.timeOfDay = card.onlyPlayableAt ?? card.activatedAbility?.onlyAt ?? state.timeOfDay;
   const player = state.players.player;
+  if(cardId==="gray-v2-153")state.stats.cardsPlayed.player=42;
+  if(cardId==="gray-v2-116")state.turnNumber=5;
   if (isW7Card(cardId)) player.w7 = {...createW7State(),faith:6};
   if(card.id==='dec12-gray-033'){
     player.hero.hp=14;state.players.ai.hero.hp=27;state.permanentExileCount=4;
@@ -41,6 +43,8 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   }
   if (card.id === 'dec12-black-034' || card.id === 'dec13-purple-010') player.hero.hp = player.hero.maxHp - 8;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
+  if(cardId==='gray-v2-093')player.hand[0].timeReturnX=3;
+  if(cardId==='gray-v2-155')player.grayV2Timeline={powers:['ROAR','JESTER','IDLE','GIANTS'],fired:0};
   const practiceCard=(id:string)=>({cardId:id,instanceId:`c${state.nextInstanceNum++}`});
   if(cardId==='dec13-frost-001'||cardId==='dec13-frost-013'){
     player.hand.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE].flatMap(id=>[practiceCard(id),practiceCard(id)]));
@@ -52,6 +56,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.hand.push(practiceCard('dec13-frost-004'));
     player.deck.unshift(practiceCard('dec13-frost-005'),practiceCard('dec13-frost-010'));
   }
+  if(cardId==='gray-v2-120')player.graveyard.push(practiceCard('dawn_squire'),practiceCard('gray-v2-012'));
   if(cardId==='ccr-yellow-104')player.graveyard.push(practiceCard('glo-yel-007'),practiceCard('glo-yel-010'),practiceCard('ccr-yellow-010'));
   if(cardId==='ccr-blue-058'){player.hand[0].reservedWaterHeal=7;player.hero.hp=22;}
   if(cardId==='glo-grn-028'||cardId==='ccr-green-110')player.deck.unshift(practiceCard('ccr-green-099'));
@@ -288,7 +293,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     player.board.fill(null);
     for(const index of [1,2,6]) placeMinionInSlot(state,'player',getCardDef('ccr-yellow-010'),`c${state.nextInstanceNum++}`,index);
   }
-  if(cardId==='glo-ctl-yel-11'){
+  if(cardId==='glo-ctl-yel-11'||card.opponentTurnOnly){
     const defenders=player.board.filter(m=>m!==null);
     const attackers=state.players.ai.board.filter(m=>m!==null);
     state.activePlayer='ai';
@@ -372,5 +377,6 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(cardId==='core-white-v2-157'){player.coreWhiteCardDamage=9;player.coreWhiteFriendlyHeal=4;enemy.coreWhiteCardDamage=12;enemy.coreWhiteFriendlyHeal=3;}
   if(['core-white-v2-033','core-white-v2-097','core-white-v2-116','core-white-v2-138'].includes(cardId))enemy.hero.hp=20;
   prepareManorV2Practice(state,card);
+  if(cardId==='gray-v2-116')for(const m of enemy.board)if(m)m.enteredBoardAtTurn=1;
   return state;
 }

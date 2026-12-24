@@ -1,3 +1,5 @@
+import { grayV2ActingSeat,isGrayV2AutoTurn } from '@/engine/grayV2Timeline';
+import {GRAY_V2_CINEMATIC_IDS,GRAY_V2_CINEMATIC_REDUCED_MS} from '@/vfx/grayV2Cinematic';
 import{MONUMENT_ID,monumentDuration,planMonumentEntry,planMonumentResult}from '@/vfx/heroicMonument';
 import {MIDAS_CASTLE_ID,castleDuration,planMidasCastleEntry,planMidasCastleRoll} from '@/vfx/midasCastle';
 import {EXCALIBUR_ID,EXCALIBUR_MS,EXCALIBUR_REDUCED_MS,planExcalibur} from '@/vfx/excalibur';
@@ -27,7 +29,7 @@ import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
 import {validMidasHandChoice} from '@/engine/midas';
-import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback, type PveMove, type PveTicket } from '@/engine/pveActions';
+import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback,computeAutoSeatAction, type PveMove, type PveTicket } from '@/engine/pveActions';
 import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
 import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
@@ -57,7 +59,6 @@ import {
   chooseFreeBoardSlot,
   cloneManaPool,
   computeAiMulligan,
-  computeNextAiAction,
   createEmptyManaPool,
   createEmptyStatuses,
   createMatch,
@@ -146,6 +147,7 @@ import { PRIMEVAL_FOREST_ID, PRIMEVAL_FOREST_IMPACT_MS } from '@/vfx/primevalFor
 import { SIN_JUDGE_ID, SIN_JUDGE_VERDICT_MS } from '@/vfx/sinJudge';
 import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/arcaneCodex';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
+import {planGrayV2ResolvedCinematic} from '@/vfx/grayV2Cinematic';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
 import {HEDGEHOG_HAVEN_ID,HAVEN_MS,HAVEN_REDUCED_MS,havenResult,havenLacerations} from '@/vfx/hedgehogHaven';
@@ -480,7 +482,7 @@ export interface GameStoreState {
   interaction: InteractionState;
   xPicker: XPickerState | null;
   emberChoice: EmberChoice | null;
-  timeCastPicker:{cardId:string;instanceId:string;mode:'COIN'|'WATCHER'|'PLEDGE'|'TRAVEL'}|null;
+  timeCastPicker:{cardId:string;instanceId:string;mode:'COIN'|'WATCHER'|'PLEDGE'|'TRAVEL'|'WAGER'}|null;
   cancelTimeCastPicker:()=>void;
   castModePicker: { cardId: string; instanceId: string; slotIndex?:number } | null;
   multiTargetPicker: { cardId: string; instanceId: string; xValue?: number; slotIndex?: number } | null;
@@ -621,7 +623,7 @@ function clearAllPendingTimers(): void {
 
 export { isAiPriority } from '@/engine/pveActions';
 export function isPlayerPriority(state: GameState): boolean {
-  if (state.phase !== 'PLAYING') return false;
+  if (state.phase !== 'PLAYING' || isGrayV2AutoTurn(state,'player')) return false;
   if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'player';
   if (state.pendingDrawHandChoice) return state.pendingDrawHandChoice.playerId === 'player';
   if (state.turnStep === 'DECLARE_BLOCKERS') {
@@ -2272,6 +2274,7 @@ function getEventDurationMs(event: GameEvent): number {
       if(event.cardId===EXCALIBUR_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?EXCALIBUR_REDUCED_MS:EXCALIBUR_MS;}
       return event.cardId === GRAY_CLAW_ID ? 240 : 0;
     case 'SPELL_CAST':
+      if(GRAY_V2_CINEMATIC_IDS.has(event.cardId)){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?GRAY_V2_CINEMATIC_REDUCED_MS:2100;}
       if(event.cardId===TOFU_FAREWELL_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?FAREWELL_REDUCED_MS:FAREWELL_MS;}
       if(event.cardId===EDEN_EDICT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?EDICT_REDUCED_MS:EDICT_MS;}
       if(event.cardId===CATHEDRAL_JUDGMENT_ID){if(typeof document==='undefined'||document.hidden)return 0;return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?JUDGMENT_REDUCED_MS:JUDGMENT_INTRO_MS;}
@@ -2345,7 +2348,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   };
   const dispatchAction: typeof reduceAction = (state, action) => {
     const result = reduceAction(state, action);
-    logMove(state, action.type !== 'TICK_CLOCK' && action.playerId === 'ai' ? 'bot' : action);
+    logMove(state, action.type !== 'TICK_CLOCK' && action.type !== 'CONCEDE' && (action.playerId === 'ai'||isGrayV2AutoTurn(state,action.playerId)) ? 'bot' : action);
     return result;
   };
   const endTurnOnTimeout: typeof reduceTimeout = (...args) => {
@@ -3276,6 +3279,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }
             break;
           }
+          case 'GRAY_V2_CONTRACT_RESOLVED':
+          case 'GRAY_V2_TIMELINE_TRIGGER': {
+            const cues=planGrayV2ResolvedCinematic(event,{
+              hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+              target:getTargetCenter,slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
+              board:side=>{const first=getSlotCenter(side,0,'CREATURE'),last=getSlotCenter(side,6,'CREATURE');
+                if(first&&last&&Math.abs(first.x-last.x)>24)return {x:(first.x+last.x)/2,y:(first.y+last.y)/2,width:Math.abs(first.x-last.x)*7/6};
+                const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.67,580)}:null;},
+              deck:getDeckCenter
+            },events);
+            if(cues.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
+            break;
+          }
           case 'SPELL_CAST': {
             const spellCard = findCardDef(event.cardId);
             if(event.cardId===ANCIENT_GROVE_ID&&groveMarks.size){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
@@ -3287,7 +3303,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if(event.cardId===MADNESS_ID&&madnessSources.has(event.instanceId)){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===SUN_DICE_ID||event.cardId===FATE_SUN_ID||(event.cardId===INFERNAL_PILLARS_ID&&pillarSources.has(event.instanceId))||(event.cardId===FROSTWATER_ID&&frostwaterSources.has(event.instanceId))){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
 
-            if(event.cardId===COSMIC_RESET_ID)break;
+            if(event.cardId===COSMIC_RESET_ID||event.cardId==='dec12-gray-032'||event.cardId==='gray-v2-156')break;
             if(event.cardId===STARS_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             if(event.cardId===TIME_FIELD_ID){sfx.play('play_spell',spellCard?.color,event.cardId,'cast');break;}
             const newLocalCodices = event.cardId===ARCANE_CODEX_ID && event.playerId==='player'
@@ -3977,6 +3993,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   };
 
   const runAiTurnSync = (sessionId: number): void => {
+    if(get().gameMode==='ONLINE')return;
     let current = get().gameState;
     let safety = 0;
 
@@ -3987,7 +4004,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       safety < 60
     ) {
       safety += 1;
-      const nextAction = computeNextAiAction(current, current.aiDifficulty, matchReplayProfile(current));
+      const nextAction = computeAutoSeatAction(current,grayV2ActingSeat(current),current.aiDifficulty,matchReplayProfile(current));
       const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(current);
 
       let result: ReturnType<typeof dispatchAction>;
@@ -4046,7 +4063,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   };
 
   const runAiTurn = async (sessionId: number): Promise<void> => {
-    if (sessionId !== activeSessionId) return;
+    if (sessionId !== activeSessionId || get().gameMode==='ONLINE') return;
 
     if (instantAnimationsMode) {
       runAiTurnSync(sessionId);
@@ -4078,7 +4095,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           break;
         }
 
-        const nextAction = computeNextAiAction(latest, latest.aiDifficulty, matchReplayProfile(latest));
+        const nextAction = computeAutoSeatAction(latest,grayV2ActingSeat(latest),latest.aiDifficulty,matchReplayProfile(latest));
         const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
 
         let result: ReturnType<typeof dispatchAction>;
@@ -4192,7 +4209,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
   const executePlayerAction = (action: GameAction): void => {
     const current = get().gameState;
-    if (!current || get().isAnimating) return;
+    if (!current || get().isAnimating || (isGrayV2AutoTurn(current,'player')&&action.type!=='CONCEDE')) return;
     if (current.pendingBoardKeepChoice && action.type !== 'RESOLVE_BOARD_KEEP_CHOICE' && action.type !== 'CONCEDE') return;
     if (current.pendingDrawHandChoice && action.type !== 'RESOLVE_DRAW_HAND_CHOICE' && action.type !== 'CONCEDE') return;
 
@@ -5393,7 +5410,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
 
       const timeChoice=nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined);
-      if(timeChoice&&((timeChoice==='COIN'||timeChoice==='WATCHER')&&opts?.timeMode===undefined||
+      if(timeChoice&&((timeChoice==='COIN'||timeChoice==='WAGER'||timeChoice==='WATCHER')&&opts?.timeMode===undefined||
         timeChoice!=='WATCHER'&&opts?.xValue===undefined)){
         set({hoveredCard:null,inspectedCard:null,interaction:{mode:'IDLE'},timeCastPicker:{cardId:cardDef.id,instanceId,mode:timeChoice}});
         return;

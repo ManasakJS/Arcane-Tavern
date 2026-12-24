@@ -63,18 +63,19 @@ describe('Gray temporal dragon',()=>{
    expect(events.some(e=>e.type==='CREATURE_PHASED_IN'&&e.instanceId===attacker.instanceId)).toBe(true);
    expect(events.filter(e=>e.type==='SCHEDULED_SPELL_IMPACT')).toHaveLength(1);
    expect(state.players.ai.board[3]).toBeNull();
-   expect(state.players.player.phasedOut[0]?.grayDragonReturnTurn).toBe(12);
+   expect(state.players.player.phasedOut[0]?.turnsRemaining).toBe(7);
  });
- it('phases both armies for eight total turns and returns the exact instances without another ETB',()=>{
+ it('phases both armies for eight owner turns and returns exact instances without another ETB',()=>{
    const s=fixture();const player=put(s,8,3),enemy=put(s,21,1,'ai');
    player.health=2;player.armor=2;
    const {state}=cast(s,52);
    expect(state.players.player.board.filter(Boolean)).toHaveLength(0);expect(state.players.ai.board.filter(Boolean)).toHaveLength(0);
-   for(let t=7;t<14;t++)expect(next(state,t).some(e=>e.type==='CREATURE_PHASED_IN')).toBe(false);
-   const events=next(state,14);
+   for(let t=7;t<21;t++)expect(next(state,t).some(e=>e.type==='CREATURE_PHASED_IN')).toBe(false);
+   const enemyEvents=next(state,21);expect(state.players.ai.board[1]?.instanceId).toBe(enemy.instanceId);
+   const events=next(state,22);
    expect(state.players.player.board[3]).toMatchObject({instanceId:player.instanceId,armor:2,health:2});
    expect(state.players.ai.board[1]?.instanceId).toBe(enemy.instanceId);
-   expect(events.filter(e=>e.type==='CREATURE_PHASED_IN')).toHaveLength(2);
+   expect([...enemyEvents,...events].filter(e=>e.type==='CREATURE_PHASED_IN')).toHaveLength(2);
    expect(events.some(e=>e.type==='MINION_SUMMONED')).toBe(false);
  });
 });

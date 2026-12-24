@@ -315,7 +315,9 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           errors.push(`${c.id} (${c.name}): CREATURE has finalTrigger without FINAL_TRIGGER keyword`);
         }
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
-        if (!c.graveyardOnly && !c.startOfGameContract && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
+        if (c.id === 'gray-v2-thanks') {
+          expect(c.collectible).toBe(false); expect(c.cost).toBe(40); expect(c.effects).toEqual([]);
+        } else if (!c.graveyardOnly && !c.startOfGameContract && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
           errors.push(`${c.id} (${c.name}): spell has no effects/multiCreatureTargets/boardSlotPair/cleanseModes`);
         }
       }
@@ -357,6 +359,8 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
         } else {
           xValue = Math.max(1, getMinimumX(effDef.manaCost));
         }
+      } else if (card.id === 'gray-v2-154') {
+        xValue = 30; // time wager in seconds, not X mana
       } else if (card.id === timeId(2)) {
         xValue = 2;
       } else if (card.id === timeId(10)) {
@@ -364,7 +368,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
       }
 
       let timeMode: 'HEADS' | 'TAILS' | 'UNDER' | 'OVER' | undefined;
-      if (card.id === timeId(2)) timeMode = 'HEADS';
+      if (card.id === timeId(2) || card.id === 'gray-v2-154') timeMode = 'HEADS';
       if (card.id === timeId(12)) timeMode = 'UNDER';
 
       const castMode = card.w7OathCast?"w7-oath":card.w7CastModes?.[0]?.id??card.cleanseModes?.[0]?.status;

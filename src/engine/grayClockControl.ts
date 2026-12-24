@@ -4,11 +4,20 @@ import { nextInt } from './rng';
 import { type GameState, type PlayerId } from './types';
 
 export function isGrayAfk(state: GameState, owner: PlayerId): boolean {
-  return state.players[owner].timeAfkThisTurn===true||(state.players[owner].grayAfkOwnerTurnsRemaining ?? 0) > 0;
+  if(state.activePlayer===owner&&state.players[owner].grayV2AutoTurn===state.turnNumber)return false;
+  return (state.players[owner].grayV2BrideAfkTurnsRemaining??0)>0||state.players[owner].timeAfkThisTurn===true||(state.players[owner].grayAfkOwnerTurnsRemaining ?? 0) > 0;
 }
 
 export function finishGrayAfkOwnerTurn(draft: GameState, owner: PlayerId): void {
   const player = draft.players[owner];
+  if(player.grayV2BrideAfkTurnsRemaining){
+    player.grayV2BrideAfkTurnsRemaining--;
+    if(!player.grayV2BrideAfkTurnsRemaining){delete player.grayV2BrideAfkTurnsRemaining;for(const rarity of ['COMMON','RARE','EPIC'] as const){
+      const pool=getRandomCollectibleCards().filter(c=>c.type==='CREATURE'&&c.rarity===rarity);if(!pool.length)continue;
+      const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;const card=pool[roll.value]!;
+      player.hand.push({cardId:card.id,instanceId:allocInstanceId(draft),fixedManaPip:card.colors.find(c=>(card.manaCost.colored[c]??0)>0)??card.colors[0]??'GENERIC'});
+    }}
+  }
   const remaining = player.grayAfkOwnerTurnsRemaining;
   if (!remaining) return;
   if (remaining > 1) {

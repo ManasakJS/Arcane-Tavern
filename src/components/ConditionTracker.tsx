@@ -58,6 +58,50 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   if(remaining>0)rows.push({key:'covenant-'+p.caster+'-'+index,cardId:p.cardId,side:'both',condition:['Sin · ห้ามทำดาเมจอีกฝ่าย','Sin · Neither side may damage the other'],remaining,clock:'both',goal:3,progress:Math.max(0,3-remaining),unit:'turn'});
  }
  for(const side of ['player','ai'] as const){
+  const player=state.players[side];
+  const timeline=player.grayV2Timeline;
+  if(timeline&&timeline.powers.length===4&&timeline.fired<4){const index=timeline.fired,at=['11:15','7:30','3:45','0:45'][index];const names:Record<string,string>={ROAR:'คำรามมังกร',JESTER:'เทพตัวตลก',IDLE:'AI เล่นแทน',GIANTS:'เส้นเวลาผันผวน'};rows.push({key:'gray-sacred-'+side,cardId:'gray-v2-155',side,clock:side,condition:[`พลังถัดไป ${names[timeline.powers[index]]} เมื่อเวลาเหลือ ${at}`,`Next power ${timeline.powers[index]} at ${at}`],remaining:4-index,goal:4,progress:index,unit:'turn'});}
+  if(player.grayV2AutoTurn===state.turnNumber)rows.push({key:'gray-auto-'+side,cardId:'gray-v2-090',side,clock:side,condition:['AI กำลังเล่นแทน · เทิร์นนี้นับ AFK','AI controls this turn · counts as AFK'],remaining:1});
+  if(player.field?.cardId==='gray-v2-090'){const n=player.field.grayV2RestAfks??0;rows.push({key:'gray-rest-'+side,cardId:'gray-v2-090',side,clock:side,condition:['AFK ครบ 2 ครั้งรับ Epic','Every 2 AFKs: receive Epic'],remaining:2-n,goal:2,progress:n,unit:'turn'});}
+  for(const [i,job] of (player.grayV2DisturbJobs??[]).entries())rows.push({key:'gray-disturb-'+side+'-'+i,cardId:'gray-v2-123',side,clock:other(side),condition:job.dueTurn===state.turnNumber||job.dueTurn===state.turnNumber+1?['เตรียมเพิ่มค่าร่ายการ์ดใบแรก +2','Next enemy play costs +2']:['รอเทิร์น AFK ของเรา',"Waiting for owner's AFK"],remaining:job.remaining,goal:3,progress:3-job.remaining,unit:'turn'});
+  for(const m of [...player.board.filter(x=>x!==null),...player.phasedOut.map(x=>x.minion)])if(m?.cardId==='dec13-time-011'&&m.timeHeirAt!==undefined){const seconds=Math.floor(m.timeHeirAt/1000),at=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');rows.push({key:'gray-heir-'+m.instanceId,cardId:m.cardId,side,clock:side,condition:[`บันทึกเวลา ${at} · ${m.timeHeirArmed?'รอถึงเวลา':'รอเวลาเพิ่ม'}`,`Recorded ${at} · ${m.timeHeirArmed?'crossing armed':'waiting for time gain'}`],remaining:0,targetId:m.instanceId});}
+  const outside=player.phasedOut.filter(e=>e.grayV2Outside).length+(player.grayV2OutsideFields?.length??0);
+  if(outside)rows.push({key:'gray-outside-'+side,cardId:'gray-v2-149',side,clock:'both',condition:[`พักอีก ${outside} ใบ; คืนใบค่าร่ายต่ำสุด`,`${outside} suspended; cheapest returns first`],remaining:outside});
+  for(const [i,job] of (player.grayV2BankDamageJobs??[]).entries())rows.push({key:'gray-bank-damage-'+side+'-'+i,cardId:'gray-v2-127',side,clock:side,condition:['ต้นเทิร์นถัดไป: 2 ดาเมจ','Next owner start: 2 damage'],remaining:1,targetId:job.targetId});
+  if(player.grayV2BrideAfkTurnsRemaining)rows.push({key:'gray-forced-bride-'+side,cardId:'gray-v2-142',side,clock:side,condition:['บังคับ AFK · รับ 3 ครีเชอร์เมื่อครบ','Forced AFK · receive 3 creatures on completion'],remaining:player.grayV2BrideAfkTurnsRemaining});
+  for(const [i,job] of (player.grayV2Deliveries??[]).entries()){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   rows.push({key:'gray-delivery-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:['รอรับการ์ดจากอนาคต','Future card delivery'],remaining});
+  }
+  for(const [i,job] of (player.grayV2ExileJobs??[]).entries()){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   rows.push({key:'gray-exile-'+side+'-'+i,cardId:'gray-v2-073',side,clock:side,condition:['โจมตีเทิร์นหน้าถูกเนรเทศ','Next-turn attack triggers exile'],remaining,targetId:job.targetId});
+  }
+  for(const [i,job] of (player.grayV2WheelJobs??[]).entries()){
+   rows.push({key:'gray-wheel-'+side+'-'+i,cardId:'gray-v2-081',side,clock:side,condition:['Tap จนต้นเทิร์นถัดไป','Tapped until next owner start'],remaining:1,targetId:job.targetId});
+  }
+  for(const [i] of (player.grayV2Boxes??[]).entries()){
+   rows.push({key:'gray-box-'+side+'-'+i,cardId:'gray-v2-076',side,clock:side,condition:['เล่นการ์ดคู่เพื่อรับคืน หรือสุ่ม 2.5%','Play paired card or roll 2.5% to return'],remaining:0});
+  }
+  for(const [i,job] of (player.grayV2Luggage??[]).entries()){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   rows.push({key:'gray-luggage-'+side+'-'+i,cardId:'gray-v2-121',side,clock:other(side),condition:['คืนการ์ดที่พักไว้','Return a suspended hand card'],remaining});
+  }
+  for(const [i,job] of (player.grayV2AfkJobs??[]).entries()){
+   const armor=job.kind==='ARMOR';
+   rows.push({key:'gray-afk-'+side+'-'+i,cardId:armor?'gray-v2-119':'gray-v2-118',side,clock:side,condition:armor?['AFK · เกราะ 3 ต่อครั้ง','AFK · +3 armor per turn']:['AFK · ครบ 3 ครั้งเตรียม 8 ดาเมจ','AFK · 3 times prepares 8 damage'],remaining:job.remaining,goal:3,progress:3-job.remaining,unit:'turn'});
+  }
+  for(const [i,job] of (player.grayV2SlotJobs??[]).entries()){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   rows.push({key:'gray-slot-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:[`ช่อง ${job.slot+1} · +3/+3`,`Slot ${job.slot+1} · +3/+3`],remaining,goal:2,progress:Math.max(0,2-remaining),unit:'turn'});
+  }
+  for(const [i,job] of (player.grayV2ClockJobs??[]).entries()){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   rows.push({key:'gray-capsule-'+side+'-'+i,cardId:'gray-v2-080',side,clock:side,condition:[`รับเวลา ${job.seconds} วิ`,`Gain ${job.seconds}s`],remaining,goal:2,progress:Math.max(0,2-remaining),unit:'turn'});
+  }
+  for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(job.cardId==='gray-v2-118'){
+   rows.push({key:'gray-blast-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:['ต้นเทิร์นถัดไป: 8 ดาเมจ','Next owner start: 8 damage'],remaining:1,goal:3,progress:3,unit:'turn'});
+  }
   if(state.players[side].hedgehogHavenThroughTurn===state.turnNumber)rows.push({key:'hedgehog-haven-'+side,cardId:HEDGEHOG_HAVEN,side,condition:['ศัตรู -1 ATK ต่อ Bleeding; Laceration -6 ATK เพิ่ม','Enemies -1 ATK per Bleeding; Laceration adds -6 ATK'],remaining:1,clock:'both'});
   for(const [index,p] of (state.players[side].coreWhitePacts??[]).entries()){
    if(p.throughTurn>=state.turnNumber)rows.push(pactTracker(state,side,p,index));

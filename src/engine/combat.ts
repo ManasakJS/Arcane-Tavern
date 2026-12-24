@@ -1,3 +1,4 @@
+import {grayV2OnAttack} from './grayV2';
 import {gbrRedCombatAllowed} from './redGbr';
 import { gainNaturalW7Faith,declareW7Attack,declareCoreWhiteAttack,declareCoreWhiteBlock,settleCoreWhiteAttackSentence } from './effects';
 import {FLYING_FISH} from './batchSeventeen';
@@ -640,6 +641,9 @@ export function handleConfirmAttackers(
   const events: GameEvent[] = [];
 
   draft.players[action.playerId].coreWhiteLastAttackers={turn:draft.turnNumber,ids:[...attackerIds]};
+  for(const id of attackerIds){const m=findMinionOnBoard(draft,id)?.minion;if(m)m.grayV2CommandTurn=draft.turnNumber;}
+  grayV2OnAttack(draft,action.playerId,attackerIds,events);
+  for(let i=attackerIds.length-1;i>=0;i--)if(!findMinionOnBoard(draft,attackerIds[i]!))attackerIds.splice(i,1);
   if(declareCoreWhiteAttack(draft,action.playerId,attackerIds,events)){
     resolveDeaths(draft,events);checkHeroDeath(draft,events);
     if(draft.phase==='GAME_OVER')return {state:draft,events};

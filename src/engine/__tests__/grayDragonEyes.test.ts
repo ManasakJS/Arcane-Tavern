@@ -22,9 +22,9 @@ const choose = (playerId:PlayerId, instanceIds:string[]) => ({
 });
 
 describe('Eyes of the Time Dragon (Gray 050)',()=>{
-  it('spends 8, binds the mandatory choice, rejects duplicates and out-of-prefix IDs, preserves all nonchosen order',()=>{
+  it('spends 5, binds the mandatory choice, rejects duplicates and out-of-prefix IDs, preserves all nonchosen order',()=>{
     const {before,state}=fixture();
-    expect(state.players.player.manaPool.GRAY).toBe(1);
+    expect(state.players.player.manaPool.GRAY).toBe(4);
     expect(grayDragonEyeCandidates(state,'player')).toEqual(before.players.player.deck.slice(0,10));
     expect(grayDragonEyeCandidates(state,'ai')).toEqual([]);
     expect(()=>dispatchAction(state,{type:'END_TURN',playerId:'player'})).toThrow();

@@ -6,7 +6,7 @@ import {nextInt} from './rng';
 import {MAX_MANA_PER_COLOR,type GameState,type PlayerId,type TargetRef} from './types';
 import {spendGrayCardTime} from './grayCore';
 
-export type GrayTempoRule='SPEEDRUN_FORFEIT'|'UNPREDICTABLE'|'TIMEWARP'|'SCHEDULE_COIN'|'GROUND'|'FILL_FISH';
+export type GrayTempoRule='SPEEDRUN_FORFEIT'|'UNPREDICTABLE'|'TIMEWARP'|'SCHEDULE_COIN'|'SCHEDULE_WATCH'|'GROUND'|'FILL_FISH';
 const POLICE_PAYMENT=15_000;
 export const GRAY_TEMPO_POLICE_COST_MS=POLICE_PAYMENT;
 const roll=(draft:GameState, ceiling:number)=>{
@@ -43,15 +43,21 @@ export function resolveGrayTempo(draft:GameState,owner:PlayerId,sourceId:string,
       }
       break;
     }
+    case 'SCHEDULE_WATCH': {
+      const due=draft.turnNumber+2;
+      p.scheduledGrayManaTurns=[...(p.scheduledGrayManaTurns??[]),due,due];
+      break;
+    }
     case 'SCHEDULE_COIN':
-      p.scheduledGrayManaTurns=[...(p.scheduledGrayManaTurns??[]),draft.turnNumber+1+roll(draft,10)];
+      p.scheduledGrayManaTurns=[...(p.scheduledGrayManaTurns??[]),draft.turnNumber+2*(1+roll(draft,10))];
       break;
     case 'GROUND': {
       if(draft.clock.remainingMs[owner]<POLICE_PAYMENT||target?.kind!=='MINION')break;
       const victim=findMinionOnBoard(draft,target.instanceId);
       if(!victim)break;
       spendGrayCardTime(draft,owner,POLICE_PAYMENT,events);
-      victim.minion.grayPermanentGrounded=true;
+      const throughTurn=draft.turnNumber+(draft.activePlayer===owner?1:0);
+      victim.minion.grayKeywordRemoval=[...(victim.minion.grayKeywordRemoval??[]),{throughTurn,keyword:'FLYING'}];
       break;
     }
     case 'FILL_FISH': {

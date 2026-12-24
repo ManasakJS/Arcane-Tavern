@@ -1,18 +1,19 @@
 import {getAllCards,getCardDef,getRandomCollectibleCards} from './cardRegistry';
-import {addCardToGraveyard,allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,drawCards,emitClockUpdated,emitManaUpdated,exileCreature,findMinionOnBoard,gainResource,phaseCreature,placeMinionInSlot,putPhasedCreatureBack,removeCreatureFromCombatTracking} from './effects';
+import {addCardToGraveyard,allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,drawCards,emitClockUpdated,emitManaUpdated,exileCreature,findMinionOnBoard,gainResource,phaseCreature,placeMinionInSlot,putPhasedCreatureBack} from './effects';
 import {getEndTurnHandLimit} from './endTurnHandLimit';
 import type {GameEvent} from './events';
 import {GRAY_CORE,grayFreeReturnSlots,spendGrayCardTime} from './grayCore';
 import {MANA_COLOR_ORDER} from './mana';
-import {getBoardMinions,getFreeBoardSlots} from './positioning';
+import {getBoardMinions} from './positioning';
 import {nextInt} from './rng';
 import {MAX_MANA_PER_COLOR,type CardDefinition,type CardInstance,type GameAction,type GameState,type ManaColor,type ManaPool,type MinionInstance,type PlayerId} from './types';
 import {getOpponentId} from './validation';
+import {initializeGrayV2Heir} from './grayV2Heir';
 
 export const timeId=(n:number)=>'dec13-time-'+String(n).padStart(3,'0');
 export const TIME_DRAGON='dec13-time-007';
 export type TimeMode='HEADS'|'TAILS'|'OVER'|'UNDER';
-export type TimeAction='STATION_ENTER'|'STATION_TAP'|'FISH'|'FUTURE_NOTES'|'DICE'|'COIN'|'THIEF'|'WAKE_KNIGHT'|'WAKE_DRAGON'|'HOURGLASS'|'BANK'|'PAWN'|'HEIR'|'WATCHER'|'TRAVEL'|'BELL'|'COIN_TWO'|'FLOWER';
+export type TimeAction='STATION_ENTER'|'STATION_TAP'|'FISH'|'FUTURE_NOTES'|'DICE'|'COIN'|'THIEF'|'WAKE_KNIGHT'|'WAKE_DRAGON'|'HOURGLASS'|'BANK'|'PAWN'|'HEIR'|'WATCHER'|'TRAVEL'|'BELL'|'COIN_TWO'|'FLOWER'|'WAGER';
 export type TimePhase='JESTER'|'HEIR'|'HIDE'|'FROG'|'GATE_CAT'|'WALKER';
 export type TimeJob =
   | {kind:'TRAIN';turns:number;count:number;refund:boolean}
@@ -67,13 +68,15 @@ export function timeBankPayment(s:GameState,owner:PlayerId,ms:number,e:GameEvent
   f.timeBankSeconds=(f.timeBankSeconds??0)-Math.floor(ms/2000);
   if(f.timeBankSeconds<0)dieBank(s,owner,e);
 }
-function wake(s:GameState,m:MinionInstance,e:GameEvent[]){
+function wake(s:GameState,m:MinionInstance,e:GameEvent[],manualSuccess=false){
   if(m.timeDragonAwake)return;
   m.timeDragonAwake=true;m.statuses.sleep=0;
+  const paidAttempts=(m.timeDragonFailedAttempts??0)+(manualSuccess?1:0);if(paidAttempts)add(s,m.ownerId,5*paidAttempts,e);
   e.push({id:allocEventId(s),type:'TIME_DRAGON_AWAKENED',playerId:m.ownerId,instanceId:m.instanceId,slotIndex:m.slotIndex});
 }
 export function timeDragonIsAsleep(m:MinionInstance){return m.cardId===TIME_DRAGON&&!m.timeDragonAwake;}
 export function timeCastModeOkay(def:CardDefinition,mode:TimeMode|undefined,x:number){
+  if(def.id==='gray-v2-154')return (mode==='HEADS'||mode==='TAILS')&&Number.isInteger(x)&&x>=1&&x<=360;
   if(def.id===timeId(2))return (mode==='HEADS'||mode==='TAILS')&&Number.isInteger(x)&&x>=1&&x<=10;
   if(def.id===timeId(12))return mode==='OVER'||mode==='UNDER';
   if(def.id===timeId(10))return mode===undefined&&Number.isInteger(x)&&x>=5&&x<=10;
@@ -108,14 +111,18 @@ export function timeAct(s:GameState,owner:PlayerId,d:CardDefinition,source:strin
       const limit=getEndTurnHandLimit(s,owner);
       while(p.hand.length<limit&&pool.length){
         const pick=sample(s,pool)!;
-        p.hand.push({...fresh(s,pick.id),fixedManaPip:pick.colors.find(color=>(pick.manaCost.colored[color]??0)>0)??pick.colors[0]??'GENERIC'});
+        const coloredManaDiscount:Partial<ManaPool>={};
+        let remaining=Math.min(3,Math.max(0,pick.cost-1));
+        for(const color of pick.colors){const amount=Math.min(remaining,pick.manaCost.colored[color]??0);if(amount){coloredManaDiscount[color]=amount;remaining-=amount;}}
+        p.hand.push({...fresh(s,pick.id),...(pick.cost===0?{fixedManaPip:pick.colors[0]??'GENERIC'}:{coloredManaDiscount})});
       }return;
     }
     case 'FUTURE_NOTES':store(s,owner,{kind:'NOTES',turns:3});return;
     case 'DICE':dice(s,owner,card??{cardId:d.id,instanceId:source},e);return;
+    case 'WAGER':{if((mode==='HEADS'||mode==='TAILS')&&x>=1&&x<=360&&s.clock.remainingMs[owner]>=x*1000){const result=chance(s,50)?'HEADS':'TAILS';add(s,owner,result===mode?x:-x,e);e.push({id:allocEventId(s),type:'GRAY_V2_WAGER_ROLLED',playerId:owner,seconds:x,guess:mode,result});}return;}
     case 'COIN':if(mode)store(s,owner,{kind:'COIN',turns:x,turnsInitial:x,guess:mode});return;
     case 'THIEF':
-      add(s,owner,-30,e);
+      spendGrayCardTime(s,owner,30000,e,true);
       if(m&&chance(s,90))exileCreature(s,m.instanceId,e);
       return;
     case 'WAKE_KNIGHT':if(m){spendGrayCardTime(s,owner,20_000,e);m.statuses.sleep=0;}return;
@@ -124,7 +131,7 @@ export function timeAct(s:GameState,owner:PlayerId,d:CardDefinition,source:strin
         spendGrayCardTime(s,owner,20_000,e);
         const attempts=m.timeDragonAttemptTurn===s.turnNumber?m.timeDragonAttemptCount??0:0;
         m.timeDragonAttemptTurn=s.turnNumber;m.timeDragonAttemptCount=attempts+1;
-        if(chance(s,50+(m.timeDragonFailedAttempts??0)*75,10_000))wake(s,m,e);
+        if(chance(s,50+(m.timeDragonFailedAttempts??0)*75,10_000))wake(s,m,e,true);
         else m.timeDragonFailedAttempts=(m.timeDragonFailedAttempts??0)+1;
       }return;
     case 'HOURGLASS':{
@@ -132,7 +139,7 @@ export function timeAct(s:GameState,owner:PlayerId,d:CardDefinition,source:strin
     }
     case 'BANK':if(p.field)p.field.timeBankSeconds=0;return;
     case 'PAWN':store(s,owner,{kind:'PAWN',turns:x});return;
-    case 'HEIR':if(m){m.timeHeirAt=timeElapsed(s,owner);phase(s,m,'HEIR',e);}return;
+    case 'HEIR':if(m)initializeGrayV2Heir(s,m);return;
     case 'WATCHER':if(mode)store(s,owner,{kind:'WATCH',turns:1,guess:mode});return;
     case 'TRAVEL':
       if(card?.timeReturnX!==undefined){
@@ -184,7 +191,7 @@ export function timeTurnStart(s:GameState,side:PlayerId,e:GameEvent[]){
         if(!slots.length&&j.count>0&&j.refund)add(s,side,15,e);
         break;
       }
-      case 'NOTES':drawCards(s,side,4,e);break;
+      case 'NOTES':drawCards(s,side,3,e);break;
       case 'DICE':dice(s,side,j.card,e);break;
       case 'COIN':stableForecast(s,side,j.guess,j.turnsInitial);break;
       case 'HOURGLASS':{
@@ -258,35 +265,21 @@ export function timeTurnStart(s:GameState,side:PlayerId,e:GameEvent[]){
   }
   timeTick(s,side,e);
 }
-export function timeAfterPug(s:GameState,side:PlayerId,e:GameEvent[]){
- const p=s.players[side];
- for(const m of getBoardMinions(p).filter(c=>c.cardId===timeId(4)))if(chance(s,80)){
-   const hit=sample(s,p.hand);
-   if(hit){p.hand=p.hand.filter(c=>c.instanceId!==hit.instanceId);p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;}
-   p.board[m.slotIndex]=null;removeCreatureFromCombatTracking(s,m.instanceId);
-   s.permanentExileCount=(s.permanentExileCount??0)+(hit?2:1);
-   e.push({id:allocEventId(s),type:'CREATURE_LEFT_BOARD',ownerId:side,instanceId:m.instanceId,cardId:m.cardId,destination:'EXILE'});
- }
-}
 export function timeMainPhase(s:GameState,side:PlayerId,e:GameEvent[]){
  const p=s.players[side],out=[...p.phasedOut],on=getBoardMinions(p);
  for(const m of on)if(m.cardId===timeId(6)&&chance(s,50))phase(s,m,'JESTER',e);
  for(const {minion:m} of out)if(m.timePhase==='JESTER'&&chance(s,50))returnPhase(s,side,m,e);
 }
-export function timeTick(s:GameState,side:PlayerId,e:GameEvent[]){
- const p=s.players[side];
- for(const {minion:m} of [...p.phasedOut])if(m.timePhase==='HEIR'&&m.enteredBoardAtTurn!==s.turnNumber&&m.timeHeirAttemptTurn!==s.turnNumber&&timeElapsed(s,side)>=(m.timeHeirAt??0)){
-   if(!getFreeBoardSlots(p).length)continue;
-   m.timeHeirAttemptTurn=s.turnNumber;if(chance(s,50))returnPhase(s,side,m,e);
- }
-}
-export function timeTurnEnd(s:GameState,owner:PlayerId,manuallyEnded:boolean,e:GameEvent[]){
+/** Legacy entry point retained for callers; exact owner-clock crossings are processed by emitClockUpdated. */
+export function timeTick(_s:GameState,_side:PlayerId,_e:GameEvent[]):void {}
+export function timeTurnEnd(s:GameState,owner:PlayerId,_manuallyEnded:boolean,e:GameEvent[]){
   const p=s.players[owner],other=getOpponentId(owner),opp=s.players[other];
   const watches=(opp.timeJobs??[]).filter(j=>j.kind==='WATCH'&&j.turns===0);
   for(const j of watches)if(j.kind==='WATCH'){
     const time=timeElapsed(s,owner);
-    const right=j.guess===(time>=45_000?'OVER':'UNDER');
-    add(s,other,right?90:-90,e);if(right)drawCards(s,other,1,e);
+    if(time===45_000){drawCards(s,other,1,e);continue;}
+    const right=j.guess===(time>45_000?'OVER':'UNDER');
+    add(s,other,right?45:-45,e);if(right)drawCards(s,other,1,e);
   }
   if(watches.length)opp.timeJobs=opp.timeJobs?.filter(j=>j.kind!=='WATCH'||j.turns>0);
   if(p.timeBellTarget){
@@ -297,9 +290,6 @@ export function timeTurnEnd(s:GameState,owner:PlayerId,manuallyEnded:boolean,e:G
   }
   for(const m of getBoardMinions(p)){
     if(m.cardId===timeId(15))phase(s,m,'HIDE',e);
-    if(m.cardId===timeId(16)&&!m.timeFrogDone&&m.enteredBoardAtTurn!==s.turnNumber&&manuallyEnded&&!p.timeTurnBusy){
-      m.timeFrogDone=true;phase(s,m,'FROG',e,2);
-    }
     if(m.cardId===timeId(17)){m.timeSleeper=true;m.statuses.sleep=1;}
   }
   delete p.timeAfkThisTurn;

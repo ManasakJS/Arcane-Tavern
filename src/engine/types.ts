@@ -298,6 +298,7 @@ export type CardEffect =
   | { type: 'WHITE_RESTORE_CREATURE' }
   | { type: 'WHITE_DISCOUNT_LEGENDARIES' }
   | { type:'EDEN_COOK_FUEL' }
+  | {type:'GRAY_V2';action:import('./grayV2').GrayV2Action}
   | {type:'GRAY_TIME_WAVE';action:import('./grayTimeWave').TimeAction}
   | {type:'RED_EMBER';action:import('./redEmber').EmberAction}
   | { type: 'WHITE_EDEN'; action: import('./whiteEden').EdenAction }
@@ -703,6 +704,7 @@ export interface BoardSlotPairRule {
 }
 
 export interface CardDefinition {
+  grayV2AfkReward?:import('./grayV2').GrayAfkReward;
   whiteCoreOath?:CoreWhiteOathKind;
   w7OathCast?: {kind:import('./w7Mechanics').W7OathKind;reward:11|12|15|20};
   w7CastModes?: {id:string;labelTh:string;labelEn:string;effects:CardEffect[];minSinBefore:number}[];
@@ -764,6 +766,7 @@ export interface CardDefinition {
   cardSet?: CardSet;
   creatureTargetFilter?: CreatureTargetFilter;
   castWindow?: 'COMBAT_TRICKS';
+  opponentTurnOnly?:true;
   alsoCombatTricks?: true;
   minEnemyAttackers?: number;
   minEnemyBoardLead?: number;
@@ -883,6 +886,11 @@ export interface CardInstance {
   gbrXinglingMask?:number;
   temporaryBlueManaDiscount?: number;
   activatedUseCount?: number;
+  grayV2CostShift?:number;
+  grayV2LuckWins?:number;
+  grayV2LuckFailures?:number;
+  grayV2CatScent?:true;
+  grayV2AfkUses?:number;
   instanceId: string;
   cardId: string;
   /** Owner-only hand metadata; global turn number includes both players. */
@@ -899,6 +907,9 @@ export interface CardInstance {
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
+  grayV2ContractSnapshot?: import('./grayV2Contracts').GrayV2ContractSnapshot;
+  grayV2GachaPaid?:number;
+  grayV2WheelTarget?:string;
   gbrRedTargetId?:string;
   pansaMask?: number;
   apeTargetId?: string;
@@ -908,7 +919,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome | import('./whiteCoreChoices').WhiteCorePrivateChoice | import('./whiteCoreChoices').WhiteCoreModeChoice;
+  outcome: 'GRAY_V2_TIMELINE_SETUP'|'GRAY_V2_SLOT'|'GRAY_V2_GRAVE'|'GRAY_V2_OWL'|'GRAY_V2_PICK'|'GRAY_V2_ORDER'|'GRAY_V2_TARGET'|'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome | import('./whiteCoreChoices').WhiteCorePrivateChoice | import('./whiteCoreChoices').WhiteCoreModeChoice;
   whiteOffer?:{kind:number;firstAccept?:boolean;secondAccept?:boolean;stage?:number};
   w7Untap?: true;
   graveCost?: number;
@@ -998,6 +1009,7 @@ export interface MinionInstance {
   timeDragonAttemptCount?:number;
   timeDragonFailedAttempts?:number;
   timeHeirAt?:number;
+  timeHeirArmed?:boolean;
   timeHeirAttemptTurn?:number;
   timeHideReturns?:number;
   timeFrogDone?:boolean;
@@ -1025,6 +1037,17 @@ export interface MinionInstance {
   /** Number of this creature owner’s untap steps to skip. */
   skipUntapOwnerTurns?: number;
   enteredBoardAtTurn?:number;
+  grayV2AfkUses?:number;
+  grayV2LuckWins?:number;
+  grayV2LuckFailures?:number;
+  grayV2CatScent?:true;
+  grayV2CommandTurn?:number;
+  grayV2PhaseStartedTurn?:number;
+  grayV2PhaseActual?:number;
+  grayV2SevenReset?:true;
+  grayV2Alarm?:{turns:number;castTurn:number};
+  grayV2ReturnReward?:'MONKEY'|'INSPECTOR';
+  grayV2BlanketLayers?:number[];
   /** Global turn at which this surviving train part matures. */
   grayTrainDueTurn?:number;
   grayTempoExpiresAtTurn?:number;
@@ -1097,6 +1120,9 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  grayV2RestAfks?:number;
+  grayV2MallPoints?:number;
+  grayV2BankSeconds?:number;
   gbrBlueReserve?:number;
   gbrRedPatternTurn?:number; gbrRedPatternMask?:number; gbrRedStoredBurn?:number;
   heroicPoints?: number;
@@ -1116,6 +1142,7 @@ export interface FieldInstance {
 }
 
 export interface PhasedOutMinion {
+  grayV2Outside?:true;
   grayDragonReturnTurn?:number;
   grayPugAway?: true;
   grayTempoDueTurn?:number;
@@ -1123,6 +1150,7 @@ export interface PhasedOutMinion {
   chooseGraySlot?:true;
   grantOnReturn?:Keyword;
   retryIfBoardFull?: true;
+  exileIfBoardFull?: true;
   returnAt?: 'END';
   minion: MinionInstance;
   turnsRemaining: number;
@@ -1209,6 +1237,26 @@ export interface PlayerState {
   exiledCards?: CardInstance[];
   /** Global turn stamp of the owner’s last deliberate play for AFK Bride. */
   grayBrideActedAtTurn?:number;
+  grayV2ActedAtTurn?:number;
+  grayV2AutoTurn?:number;
+  grayV2Timeline?:{powers: import('./grayV2Timeline').GrayV2TimelinePower[];fired:number};
+  grayV2DisturbJobs?:import('./grayV2FutureCost').GrayV2DisturbJob[];
+  grayV2LastOwnTurnWasAfk?:boolean;
+  grayV2SheepBeds?:number[];
+  grayV2OutsideFields?:FieldInstance[];
+  grayV2BankDamageJobs?:{targetId:string;dueTurn:number}[];
+  grayV2OrderGroups?:string[][];
+  grayV2Deliveries?:{card:CardInstance;dueTurn:number;cardId:string}[];
+  grayV2Boxes?:{card:CardInstance;pairId:string;sourceId:string}[];
+  grayV2ExileJobs?:{targetId:string;attackTurn:number;dueTurn:number}[];
+  grayV2WheelJobs?:{targetId:string;dueTurn:number}[];
+  grayV2Luggage?:{card:CardInstance;dueTurn:number}[];
+  grayV2BrideAfkTurnsRemaining?:number;
+  grayV2OwlPending?:number;
+  grayV2NormalDrawPending?:true;
+  grayV2SlotJobs?:{slot:number;dueTurn:number;cardId:string}[];
+  grayV2ClockJobs?:{seconds:number;dueTurn:number}[];
+  grayV2AfkJobs?:{kind:"BLAST"|"ARMOR";remaining:number;sourceInstanceId:string}[];
   scheduledGrayDragonClaws?:readonly {dueTurn:number;sourceId:string}[];
   scheduledGrayManaTurns?:readonly number[];
   /** Public remaining own turns until AFK lifts (including the cast turn). */

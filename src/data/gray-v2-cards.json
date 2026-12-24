@@ -1,0 +1,3913 @@
+[
+  {
+    "id": "gray-v2-021",
+    "name": "ประตูนาฬิกา",
+    "nameEn": "Clock Gate",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Wall",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 6,
+    "descriptionEn": "Wall."
+  },
+  {
+    "id": "gray-v2-029",
+    "name": "เข็มนาทีเสริมแรง",
+    "nameEn": "Minute Hand of Resolve",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เลือกครีเชอร์ 1 ตัว ถ้าเราเหลือเวลาน้อยกว่าอีกฝ่าย ให้ +2/+1 ถ้าเหลือมากกว่า ให้ +1/+2 จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "CLOCK_COMPARE"
+      }
+    ],
+    "targetRequirement": "ANY_MINION",
+    "descriptionEn": "Choose a creature. If you have less match time than the opponent, it gets +2/+1; if you have more, +1/+2 until end of turn. No effect if tied."
+  },
+  {
+    "id": "gray-v2-030",
+    "name": "เศษเข็มนาฬิกา",
+    "nameEn": "Clockhand Shards",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "จ่ายเวลา 15 วินาที สร้างความเสียหาย 3 แก่ครีเชอร์ 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 3
+      }
+    ],
+    "targetRequirement": "ANY_MINION",
+    "selfClockCostMs": 15000,
+    "descriptionEn": "Spend 15 seconds. Deal 3 damage to a creature."
+  },
+  {
+    "id": "gray-v2-031",
+    "name": "ผลึกเวลา",
+    "nameEn": "Temporal Crystal",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "รับทรัพยากรเทา 2 หน่วย",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GRAY",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Gain 2 Gray resources."
+  },
+  {
+    "id": "gray-v2-034",
+    "name": "หมอนแห่งความฝัน",
+    "nameEn": "Dream Pillow",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ร่ายได้เฉพาะเทิร์นคู่แข่ง จั่ว 1 ใบ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "opponentTurnOnly": true,
+    "descriptionEn": "Cast only during the opponent’s turn. Draw 1 card.",
+    "castWindow": "COMBAT_TRICKS"
+  },
+  {
+    "id": "gray-v2-035",
+    "name": "พลิกนาฬิกาทราย",
+    "nameEn": "Turn the Hourglass",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "จ่ายเวลา 45 วินาที จั่ว 1 ใบ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "targetRequirement": "NONE",
+    "selfClockCostMs": 45000,
+    "descriptionEn": "Spend 45 seconds. Draw 1 card."
+  },
+  {
+    "id": "gray-v2-039",
+    "name": "ตั๋วหมู่",
+    "nameEn": "Group Ticket",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เรียกผู้โดยสารจากทั่วกาลเวลา 1/2 จำนวน 2 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "dec12-gray-012",
+        "count": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Summon two 1/2 Passengers from Across Time."
+  },
+  {
+    "id": "gray-v2-042",
+    "name": "เข็มสะดุด",
+    "nameEn": "Stuttering Clockhand",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Tap ครีเชอร์ศัตรู 1 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "TAP_MINION"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "descriptionEn": "Tap an enemy creature."
+  },
+  {
+    "id": "gray-v2-074",
+    "name": "คลื่นเวลา",
+    "nameEn": "Temporal Wave",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "สร้างความเสียหาย 2 แก่ครีเชอร์ทุกตัว ตัวที่มีมานาเทาในค่าร่ายรับเพียง 1",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "GRAY_WAVE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Deal 2 damage to all creatures; those with Gray mana in their printed cost take only 1."
+  },
+  {
+    "id": "gray-v2-078",
+    "name": "ประกันการเดินทาง",
+    "nameEn": "Travel Insurance",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "อีก 2 เทิร์นเรา ฟื้น HP ฮีโร่เรา 8",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 4,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "HEAL_HERO",
+            "amount": 8
+          }
+        ]
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "At the start of your second next turn, heal your hero for 8."
+  },
+  {
+    "id": "gray-v2-079",
+    "name": "ตั๋วจองล่วงหน้า",
+    "nameEn": "Advance Ticket",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "อีก 2 เทิร์นเรา เรียกผู้โดยสารจากทั่วกาลเวลา 1/2 จำนวน 4 ตัว",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 4,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "SUMMON_TOKEN",
+            "tokenCardId": "dec12-gray-012",
+            "count": 4
+          }
+        ]
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "At the start of your second next turn, summon four 1/2 Passengers from Across Time."
+  },
+  {
+    "id": "dec12-gray-003",
+    "name": "โล่เวลา",
+    "nameEn": "Temporal Shield",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เฟสครีเชอร์เรา 1 ตัวจนถึงต้นเทิร์นถัดไปของเรา เมื่อกลับไม่เปิด ETB",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Phase out one allied creature until the start of your next turn; no ETB on return."
+  },
+  {
+    "id": "dec12-gray-004",
+    "name": "ชะล่อเวลา",
+    "nameEn": "Delay Time",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ครีเชอร์ศัตรู 1 ตัวเสีย First Strike จนจบเทิร์น",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "REMOVE_FIRST_STRIKE"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "descriptionEn": "An enemy creature loses First Strike until end of turn."
+  },
+  {
+    "id": "dec12-gray-012",
+    "name": "ผู้โดยสารจากทั่วกาลเวลา",
+    "nameEn": "Passenger Across Time",
+    "type": "CREATURE",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ไม่มีความสามารถพิเศษ",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "descriptionEn": "No special ability."
+  },
+  {
+    "id": "dec12-gray-010",
+    "name": "นักฆ่าจากอดีต",
+    "nameEn": "Assassin from the Past",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เมื่อลงสนาม เฟสออกจนต้นเทิร์นถัดไปของเรา เมื่อกลับได้ Haste",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "keyword": "HASTE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "ETB: phase out until your next turn; gain Haste on return."
+  },
+  {
+    "id": "dec12-gray-008",
+    "name": "ครูจอมเวทเวลา",
+    "nameEn": "Chronomancer Mentor",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เมื่อลงสนาม เฟสครีเชอร์เรา 1 ตัวออก 1 เทิร์น เมื่อกลับได้ +2/+2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 4,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "turns": 1,
+        "attack": 2,
+        "health": 2
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "ETB: phase out one allied creature for one of your turns. It gains +2/+2 on return."
+  },
+  {
+    "id": "dec12-gray-054",
+    "name": "ตำรวจเวลา",
+    "nameEn": "Time Police",
+    "description": "เทิร์นละครั้ง จ่ายเวลา 15 วินาที ให้ครีเชอร์ 1 ตัวเสีย Flying จนจบเทิร์นของคู่แข่ง",
+    "descriptionEn": "Once per turn, spend 15 seconds to remove Flying from a creature until the end of your opponent’s next turn.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 4,
+    "health": 5,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec12-gray-054-ability",
+      "name": "ตำรวจเวลา",
+      "description": "เทิร์นละครั้ง จ่ายเวลา 15 วินาที ให้ครีเชอร์ 1 ตัวเสีย Flying จนจบเทิร์นของคู่แข่ง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "ANY_MINION",
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "GRAY_TEMPO",
+          "action": "GROUND"
+        }
+      ],
+      "descriptionEn": "Once per turn, spend 15 seconds to remove Flying from a creature until the end of your opponent’s next turn."
+    }
+  },
+  {
+    "id": "glo-dr-07",
+    "name": "บันทึกจากอนาคต",
+    "nameEn": "Notes from the Future",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 2
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "อีก 3 เทิร์นเรา จั่ว 3 ใบ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "temporal",
+      "accentColor": "#acbfd1",
+      "bgGradient": "linear-gradient(145deg, #acbfd1, #201521)"
+    },
+    "type": "SORCERY",
+    "targetRequirement": "NONE",
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "FUTURE_NOTES"
+      }
+    ],
+    "descriptionEn": "Draw 3 cards at the start of your third next turn."
+  },
+  {
+    "id": "dec12-gray-007",
+    "name": "ย้อนเวลาลดปีก",
+    "nameEn": "Rewind the Wings",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ในเทิร์นถัดไปของคู่แข่ง ครีเชอร์ศัตรูเสีย Flying จนจบเทิร์นนั้น",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "SCHEDULE_GROUNDING"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "On the opponent’s next turn, their creatures lose Flying until the end of that turn."
+  },
+  {
+    "id": "dec12-gray-005",
+    "name": "ปรับย้ายตำแหน่งเวลา",
+    "nameEn": "Temporal Relocation",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เฟสครีเชอร์เรา 1 ตัวออก เมื่อต้นเทิร์นถัดไปของเรา เลือกช่องว่างให้กลับโดยไม่เปิด ETB",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_CORE",
+        "action": "PHASE",
+        "chooseSlot": true
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "descriptionEn": "Phase out an allied creature. At the start of your next turn, choose an available slot for its return without ETB."
+  },
+  {
+    "id": "dec12-gray-022",
+    "name": "มังกรสับสนเวลา",
+    "nameEn": "Time-Confused Dragon",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "Flying และ Untiring • จ่ายมานาเทา 1 เฟสออก 1 เทิร์น เมื่อกลับได้ +1/+1 ใช้ได้สูงสุด 2 ครั้ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "keywords": [
+      "FLYING",
+      "UNTIRING"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "dec12-gray-022-tap",
+      "name": "มังกรสับสนเวลา",
+      "description": "Flying / Untiring / Ability (1 เทา): เฟสตัวเองออกจากสนาม 1 เทิร์น แล้วกลับมาพร้อม +1/+1 (ความสามารถนี้ใช้ได้สูงสุด 2 ครั้ง)",
+      "cost": {
+        "colored": {
+          "GRAY": 1
+        },
+        "generic": 0
+      },
+      "tapSelf": false,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_CORE",
+          "action": "PHASE",
+          "attack": 1,
+          "health": 1
+        }
+      ],
+      "usesPerInstance": 2
+    },
+    "descriptionEn": "Flying, Untiring. Pay 1 Gray mana: phase out for one turn; get +1/+1 upon return. Up to twice per instance."
+  },
+  {
+    "id": "dec12-gray-050",
+    "name": "ดวงตามังกรเวลา",
+    "nameEn": "Eyes of the Time Dragon",
+    "description": "ดูสูงสุด 10 ใบบนสุดพร้อมลำดับเดิม เลือก 3 ใบขึ้นมือ ที่เหลือวางบนเด็คตามลำดับเดิม",
+    "descriptionEn": "Look at up to the top 10 cards. Choose 3 for your hand; leave the rest on top in their original order.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_DRAGON_EYES"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-036",
+    "name": "รถไฟกาลเวลา",
+    "nameEn": "Temporal Railway",
+    "description": "เรียกหัวรถไฟช่อง 1 โบกี้กลางช่อง 4 โบกี้ทั่วไปช่อง 2, 3, 5, 6 และท้ายขบวนช่อง 7",
+    "descriptionEn": "Summon the train engine in slot 1, central carriage in slot 4, standard carriages in slots 2, 3, 5, 6, and the last carriage in slot 7.",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": false,
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_TRAIN_SUMMON"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-031",
+    "name": "มังกรเหนือกาลเวลาโครนอส",
+    "nameEn": "Chronos, Dragon Beyond Time",
+    "description": "Flying และ Untiring • เทิร์นละครั้ง จ่ายมานาเทา 1 และเวลา 30 วินาที รับ +3/+3 ถาวร",
+    "descriptionEn": "Flying, Untiring. Once per turn, pay 1 Gray mana and 30 seconds: gain +3/+3 permanently.",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 18,
+    "manaCost": {
+      "colored": {
+        "GRAY": 18
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "collectible": false,
+    "keywords": [
+      "FLYING",
+      "UNTIRING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 12,
+    "health": 12,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec12-gray-031-ability",
+      "name": "สละเวลาเหนือกาล",
+      "description": "จ่ายมานาเทา 1 และสละเวลาแข่งขัน 30 วินาที เพิ่ม +3/+3 ถาวรให้ตัวเอง เทิร์นละครั้ง",
+      "cost": {
+        "colored": {
+          "GRAY": 1
+        },
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "effects": [
+        {
+          "type": "SPEND_CLOCK_BUFF",
+          "seconds": 30,
+          "attack": 3,
+          "health": 3
+        }
+      ]
+    }
+  },
+  {
+    "id": "gray-v2-012",
+    "name": "แมวนอนกลางวัน",
+    "nameEn": "Midday Nap Cat",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Wall • AFK ได้ +0/+1 ถาวร สูงสุด 3 ครั้ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 3,
+    "grayV2AfkReward": {
+      "kind": "BUFF",
+      "attack": 0,
+      "health": 1,
+      "maxUses": 3
+    },
+    "descriptionEn": "Wall. AFK: gain +0/+1 permanently, up to three times."
+  },
+  {
+    "id": "gray-v2-013",
+    "name": "ยามสัปหงก",
+    "nameEn": "Drowsy Gatekeeper",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Wall • AFK เพิ่มเวลาแข่ง 15 วินาที สูงสุด 3 ครั้ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 4,
+    "grayV2AfkReward": {
+      "kind": "CLOCK",
+      "seconds": 15,
+      "maxUses": 3
+    },
+    "descriptionEn": "Wall. AFK: gain 15 seconds of match time, up to three times."
+  },
+  {
+    "id": "gray-v2-028",
+    "name": "ผ้าห่มกาลเวลา",
+    "nameEn": "Chrono Blanket",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "สุ่ม Wall ฝ่ายเราที่อยู่ในสนามตอนนี้สูงสุด 3 ตัว แต่ละตัวได้ “AFK รับ +0/+1 สูงสุด 3 ครั้ง”",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "BLANKET"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Randomly grant up to 3 allied Walls AFK: gain +0/+1 permanently, up to 3 times."
+  },
+  {
+    "id": "gray-v2-036",
+    "name": "ฝันดีเพื่อวันพรุ่งนี้",
+    "nameEn": "Dreams for Tomorrow",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ฟื้น HP ฮีโร่เรา 3 ถ้าเทิร์นก่อนของเรา AFK ให้ฟื้น 6 แทน",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "AFK_HEAL"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Heal your hero by 3, or 6 if your last turn was AFK."
+  },
+  {
+    "id": "gray-v2-038",
+    "name": "เตียงนับแกะ",
+    "nameEn": "Counting Sheep Bed",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "หลังร่าย ทุกครั้งที่ AFK เรียกแกะฝัน 0/3 Wall 1 ตัว สูงสุด 3 ตัวต่อเตียง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "SHEEP_BED"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "Whenever you AFK, summon one Dream Sheep (0/3 Wall), up to three per bed."
+  },
+  {
+    "id": "gray-v2-049",
+    "name": "แกะฝัน",
+    "nameEn": "Dream Sheep",
+    "type": "CREATURE",
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "Wall",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 0,
+    "health": 3,
+    "descriptionEn": "Wall."
+  },
+  {
+    "id": "gray-v2-064",
+    "name": "หมีชานชาลา",
+    "nameEn": "Platform Bear",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "AFK ได้ +3/+2 สูงสุด 2 ครั้ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 5,
+    "grayV2AfkReward": {
+      "kind": "BUFF",
+      "attack": 3,
+      "health": 2,
+      "maxUses": 2
+    },
+    "descriptionEn": "AFK: gain +3/+2 permanently, up to twice."
+  },
+  {
+    "id": "gray-v2-105",
+    "name": "ยักษ์ขี้เซา",
+    "nameEn": "Sleepy Giant",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "Wall • AFK ได้ +2/+0 สูงสุด 3 ครั้ง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "WALL"
+    ],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 4,
+    "health": 7,
+    "grayV2AfkReward": {
+      "kind": "BUFF",
+      "attack": 2,
+      "health": 0,
+      "maxUses": 3
+    },
+    "descriptionEn": "Wall. AFK: gain +2/+0 permanently, up to three times."
+  },
+  {
+    "id": "gray-v2-106",
+    "name": "ผู้ดูแลคนหลับ",
+    "nameEn": "Caretaker of Sleepers",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "AFK ฟื้น HP ฮีโร่เรา 3",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 4,
+    "grayV2AfkReward": {
+      "kind": "HEAL",
+      "amount": 3
+    },
+    "descriptionEn": "AFK: heal your hero by 3."
+  },
+  {
+    "id": "gray-v2-107",
+    "name": "ผู้กล่อมฝัน",
+    "nameEn": "Dream Lullaby Keeper",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "AFK สุ่ม Tap ครีเชอร์ศัตรู 1 ตัวจนจบเทิร์นหน้า",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 3,
+    "health": 6,
+    "grayV2AfkReward": {
+      "kind": "TAP_ENEMY"
+    },
+    "descriptionEn": "AFK: tap one random enemy creature through the end of its next turn."
+  },
+  {
+    "id": "gray-v2-thanks",
+    "name": "ขอบคุณที่เสียเวลา",
+    "nameEn": "Thank You for Wasting Your Time",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GRAY": 40
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ขอบคุณที่เสียเวลา",
+    "descriptionEn": "Thank you for wasting your time.",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec13-time-016",
+    "name": "กบหลับข้ามเส้นเวลา",
+    "nameEn": "AFK Time-Hopping Frog",
+    "cost": 3,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "AFK ครั้งแรก เฟสออก 2 เทิร์นเรา เมื่อกลับได้ +4/+4 ถาวร",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 3,
+    "health": 3,
+    "baseArmor": 0,
+    "grayV2AfkReward": {
+      "kind": "PHASE",
+      "turns": 2,
+      "attack": 4,
+      "health": 4,
+      "maxUses": 1
+    },
+    "descriptionEn": "First AFK: phase out for two owner turns, return with +4/+4 permanently."
+  },
+  {
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "id": "dec12-gray-053",
+    "name": "หมาปั๊ก",
+    "nameEn": "Rift Pug",
+    "rarity": "RARE",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "description": "ต้นเทิร์นเรา ถ้าอยู่ในสนาม มีโอกาส 80% เฟสออก ถ้าอยู่ในเฟส มีโอกาส 20% กลับ เมื่อกลับสำเร็จ ลุ้นรับ Epic สุ่มสี 5% ถ้ามีกลิ่นแมวใช้ 20% แทน",
+    "descriptionEn": "At the start of your turn, 80% chance to phase out if in play; 20% chance to return if phased. On a successful return, 5% chance to create a random Epic card, or 20% with Cat Scent."
+  },
+  {
+    "id": "dec13-time-004",
+    "name": "แมวส้มในชานชาลา",
+    "nameEn": "Orange Cat of the Temporal Platform",
+    "cost": 1,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "เมื่อลงสนาม ให้หมาปั๊กเรา 1 ตัวติดกลิ่นแมวแม้แมวจากไปแล้ว ต้นเทิร์นเรามีโอกาส 50% เฟสออก เมื่อออก สุ่มแยกกันสองครั้ง มีโอกาส 50% พาการ์ดสุ่มบนมือ 1 ใบออกถาวร รวม Legendary และมีโอกาส 20% กลับต้นเทิร์นหน้าของเราโดยไม่เปิด ETB มิฉะนั้นแมวไม่กลับ",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "CAT_SCENT"
+      }
+    ],
+    "attack": 1,
+    "health": 2,
+    "baseArmor": 0,
+    "creatureTargetFilter": {
+      "requiredCardId": "dec12-gray-053"
+    },
+    "descriptionEn": "ETB: give an allied Pug permanent Cat Scent. At owner turn start, 50% chance to leave; independently 50% chance to permanently exile a random card from hand, and 20% chance to return next owner turn without ETB. Otherwise permanently exiled."
+  },
+  {
+    "id": "gray-v2-058",
+    "name": "กระต่ายมาสาย",
+    "nameEn": "Rabbit Running Late",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ต้นเทิร์นเรา ถ้าอยู่ในสนาม มีโอกาส 80% เฟสออก ถ้าอยู่ในเฟส มีโอกาส 30% กลับ เมื่อกลับสำเร็จ มีโอกาส 70% ไม่ได้อะไร 25% รับ 30 วินาที และ 5% รับ 120 วินาที",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 2,
+    "descriptionEn": "At owner turn start: 80% to phase out; 30% to return if phased. On successful return: 70% no effect, 25% gain 30 seconds, 5% gain 120 seconds."
+  },
+  {
+    "id": "gray-v2-059",
+    "name": "นายตรวจตารางเวลา",
+    "nameEn": "Timetable Inspector",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เมื่อลงสนาม เฟสออกแบบสุ่ม 1–4 เทิร์นเรา เมื่อกลับจั่ว 2 ใบครั้งเดียว",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "INSPECTOR"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 4,
+    "descriptionEn": "ETB: phase out for 1–4 random owner turns. Draw 2 on successful return once."
+  },
+  {
+    "id": "gray-v2-016",
+    "name": "ลิงเขย่าระฆัง",
+    "nameEn": "Bell-Shaking Monkey",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เมื่อลงสนาม ทอย D6 ถ้าได้ 1–2 ให้เฟสออกตามแต้ม เมื่อกลับให้ทอยใหม่เฉพาะ 3–6 ถ้าได้ 3–4 รับ +1/+1 ถ้าได้ 5–6 รับ +2/+2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "MONKEY_DICE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 3,
+    "descriptionEn": "ETB: roll D6. On 1–2 phase for that many owner turns; on return roll 3–6. On 3–4 gain +1/+1, on 5–6 gain +2/+2."
+  },
+  {
+    "id": "gray-v2-018",
+    "name": "คนปลูกต้นเวลา",
+    "nameEn": "Time Tree Planter",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เมื่อลงสนาม เลือกเฟสออก 1 / 2 / 3 เทิร์นเรา เมื่อกลับได้ +1/+1 / +1/+2 / +2/+2 ถาวรตามลำดับ ถ้ารออย่างน้อย 2 เทิร์น ได้ Reach ถาวรด้วย",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 0,
+    "health": 3,
+    "descriptionEn": "ETB: choose phase for 1, 2 or 3 owner turns. Return with +1/+1, +1/+2 or +2/+2, and permanent Reach if at least 2 turns."
+  },
+  {
+    "id": "gray-v2-019",
+    "name": "พลซุ่มตามตาราง",
+    "nameEn": "Timetable Ambusher",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เมื่อลงสนาม เลือกเฟสออก 1 / 2 / 3 เทิร์นเรา เมื่อกลับได้ +1/+1 / +2/+1 / +3/+1 ตามลำดับ",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 2,
+    "descriptionEn": "ETB: choose phase for 1, 2 or 3 owner turns. Return with +1/+1, +2/+1 or +3/+1."
+  },
+  {
+    "id": "gray-v2-015",
+    "name": "แมวหมุนสร้อยคอลูกเต๋า",
+    "nameEn": "Dice Collar Cat",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เทิร์นละครั้ง จ่าย 10 วินาทีเพื่อทอย D6 ถ้าได้ 6 รับ +2/+2 ถาวร แล้วใช้สกิลนี้ไม่ได้อีก",
+    "descriptionEn": "Once per turn, spend 10 seconds and roll D6. On 6: gain +2/+2 permanently; cannot use again.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "attack": 1,
+    "health": 2,
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "gray-v2-015-luck",
+      "name": "แมวหมุนสร้อยคอลูกเต๋า",
+      "description": "เทิร์นละครั้ง จ่าย 10 วินาทีเพื่อทอย D6 ถ้าได้ 6 รับ +2/+2 ถาวร แล้วใช้สกิลนี้ไม่ได้อีก",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_V2",
+          "action": "DICE_CAT"
+        }
+      ]
+    }
+  },
+  {
+    "id": "gray-v2-017",
+    "name": "นักสะสมตั๋วโชค",
+    "nameEn": "Lucky Ticket Collector",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เทิร์นละครั้ง จ่าย 10 วินาที ลุ้นรับ +2/+2 เริ่มที่ 25% พลาดเพิ่ม 25 จุดเปอร์เซ็นต์ สำเร็จได้ 2 ครั้ง",
+    "descriptionEn": "Once per turn, spend 10 seconds: 25% chance to gain +2/+2. Each failure adds 25 percentage points; reset after a success. Up to two successes.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "attack": 2,
+    "health": 4,
+    "targetRequirement": "NONE",
+    "activatedAbility": {
+      "id": "gray-v2-017-luck",
+      "name": "นักสะสมตั๋วโชค",
+      "description": "เทิร์นละครั้ง จ่าย 10 วินาที ลุ้นรับ +2/+2 เริ่มที่ 25% พลาดเพิ่ม 25 จุดเปอร์เซ็นต์ สำเร็จได้ 2 ครั้ง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_V2",
+          "action": "TICKET_LUCK"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dec12-gray-049",
+    "name": "เหรียญเพื่อวันพรุ่งนี้",
+    "nameEn": "Coin for Tomorrow",
+    "description": "สุ่ม 1 ใน 10 เทิร์นถัดไปของเรา เมื่อถึงเทิร์นนั้น รับมานาเทาชั่วคราว 1",
+    "descriptionEn": "Choose one of your next 10 turns at random. Gain 1 temporary Gray mana at its start.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "SCHEDULE_COIN"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec13-time-001",
+    "name": "ลูกเต๋าเวลา",
+    "nameEn": "Time Dice",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ทอย D6: คู่ รับเวลาแต้ม × 10 วินาทีแล้วจบผล • คี่ พักเวทตามจำนวนแต้มเป็นเทิร์นเรา แล้วทอยใหม่",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "DICE"
+      }
+    ],
+    "descriptionEn": "Roll a D6: even, gain 10 seconds per pip and finish; odd, suspend for that many of your turns and roll again."
+  },
+  {
+    "id": "dec13-time-018",
+    "name": "เหรียญสองด้าน",
+    "nameEn": "Two-Sided Coin",
+    "cost": 1,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "COMMON",
+    "description": "ต้นเทิร์นถัดไปของเรา โยนเหรียญ: หัว รับมานาเทาชั่วคราว 2 • ก้อย จั่ว 1 (ใช้ได้เทิร์นละครั้ง)",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "COIN_TWO"
+      }
+    ],
+    "descriptionEn": "At your next turn start, flip a coin. Heads: gain 2 temporary Gray mana. Tails: draw 1. Once per turn."
+  },
+  {
+    "id": "dec13-time-012",
+    "name": "ผู้เฝ้ามองระหว่างเทิร์น",
+    "nameEn": "Observer Between Turns",
+    "cost": 4,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "ทายว่าคู่แข่งใช้เวลาเทิร์นถัดไปมากหรือน้อยกว่า 45 วิ ถูก: รับ 45 วิและจั่ว 1 • ผิด: เสีย 45 วิ • เท่ากัน: จั่ว 1",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "WATCHER"
+      }
+    ],
+    "descriptionEn": "Predict over or under 45 seconds in the opponent’s next turn. Correct: +45s and draw 1. Wrong: −45s. Exactly 45s: draw 1 only."
+  },
+  {
+    "id": "dec13-time-014",
+    "name": "ระฆังตีบอกเวลา",
+    "nameEn": "Hour Bell",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "RARE",
+    "description": "ต้นเทิร์นถัดไปของเรา สุ่มเลข 1–6 ให้เราดู จบเทิร์นถ้าเล่นการ์ดได้เท่าจำนวนนั้น รับ Max Mana เทา 1 และเวลา 30 วิ ไม่ตรงเสีย 30 วิ",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "BELL"
+      }
+    ],
+    "descriptionEn": "At your next turn start, privately roll 1–6. End that turn with exactly that many cards played: +1 Gray Max Mana and +30s; otherwise −30s."
+  },
+  {
+    "id": "gray-v2-072",
+    "name": "ตั๋วไร้ปลายทาง",
+    "nameEn": "Ticket to Nowhere",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เฟสครีเชอร์ศัตรูที่ไม่ใช่ Legendary 1 ตัวออก 1–6 เทิร์นของคู่แข่ง (สุ่ม) ถ้ากลับไม่ได้เพราะสนามเต็ม ให้นำออกถาวร",
+    "descriptionEn": "Phase a non-Legendary enemy creature for 1–6 of its owner’s turns at random. If its board is full when due, exile it permanently.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "VOID_TICKET"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "gray-v2-118",
+    "name": "หลุดเข้าเวลา AFK",
+    "nameEn": "Lost in AFK Time",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "หลังร่าย เมื่อเรา AFK ครบ 3 ครั้ง ต้นเทิร์นถัดไปของเรา ทำ 8 ดาเมจแก่ครีเชอร์ศัตรูทั้งหมด",
+    "descriptionEn": "After your third AFK turn following this cast, deal 8 damage to all enemy creatures at your next turn start.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "AFK_BLAST"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-119",
+    "name": "หลับลึก",
+    "nameEn": "Deep Sleep",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "หลังร่าย ทุกครั้งที่เรา AFK ฮีโร่เราได้เกราะ 3 สูงสุด 3 ครั้ง",
+    "descriptionEn": "After casting, gain 3 hero armor per AFK turn, up to three times.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "AFK_ARMOR"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-020",
+    "name": "ช่างตั้งนาฬิกาปลุก",
+    "nameEn": "Alarm Clockmaker",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ETB: เลือกครีเชอร์เรา 1 ตัว หลับ 2 เทิร์นถัดไปของเรา เมื่อตื่นได้ +2/+2 ถาวร",
+    "descriptionEn": "ETB: Choose a friendly creature to sleep for your next two turns. On waking, it permanently gains +2/+2.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "ALARM"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION",
+    "attack": 2,
+    "health": 4
+  },
+  {
+    "id": "gray-v2-063",
+    "name": "คนเก็บของหายในสถานี",
+    "nameEn": "Station Lost-and-Found Keeper",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "AFK: ต้นเทิร์นถัดไปของเรา สุ่มครีเชอร์ Common ค่าร่ายไม่เกิน 2 ขึ้นมือ 1 ใบ (สูงสุด 2 ครั้ง)",
+    "descriptionEn": "AFK: At your next turn start, generate a random Common creature costing at most 2. Twice maximum.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 2,
+    "health": 4,
+    "grayV2AfkReward": {
+      "kind": "COMMON",
+      "maxUses": 2
+    }
+  },
+  {
+    "id": "gray-v2-071",
+    "name": "นัดหมายเติบโต",
+    "nameEn": "Growth Appointment",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เลือกช่องฝ่ายเรา 1 ช่อง อีก 2 เทิร์นเรา ครีเชอร์ในช่องได้ +3/+3 ถาวร (ช่องว่าง: ไม่มีผล)",
+    "descriptionEn": "Choose one friendly slot. At your second next turn start, its occupant gains +3/+3 permanently, if any.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "SLOT_APPOINTMENT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-104",
+    "name": "อัศวินแห่งเวลา",
+    "nameEn": "Knight of Time",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ETB: เลือกช่องว่างฝ่ายเราสูงสุด 2 ช่อง อีก 2 เทิร์นเรา ครีเชอร์ในแต่ละช่องได้ +3/+3 ถาวร",
+    "descriptionEn": "ETB: Choose up to two empty friendly slots. At your second next turn start, occupants gain +3/+3 permanently.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "SLOT_APPOINTMENT"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 4,
+    "health": 5
+  },
+  {
+    "id": "gray-v2-040",
+    "name": "ตั๋วหมดอายุ",
+    "nameEn": "Expired Ticket",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "นำการ์ดจากสุสานทั้งสองฝ่ายออกจากเกมสูงสุด 2 ใบ รับเวลา 10 วิ ต่อใบ",
+    "descriptionEn": "Exile up to two cards from either graveyard. Gain 10 seconds per card.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "GRAVE_TICKET"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-080",
+    "name": "แคปซูลเวลา",
+    "nameEn": "Time Capsule",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "นำการ์ดจากสุสานเราออกจากเกมสูงสุด 3 ใบ อีก 2 เทิร์นเรา รับเวลา 15 วิ ต่อใบ",
+    "descriptionEn": "Exile up to three cards from your graveyard. At your second next turn start gain 15 seconds per card.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "GRAVE_CAPSULE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-120",
+    "name": "ประมูลของตกค้าง",
+    "nameEn": "Relic Auction",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "นำการ์ดในสุสานเราออกจากเกม 4 ใบ สุ่มการ์ด Rare เทา 1 ใบขึ้นมือ",
+    "descriptionEn": "Exile four cards from your graveyard. Generate a random Gray Rare card.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "GRAVE_AUCTION"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec12-gray-056",
+    "name": "ปลาหล่นจากกาลเวลา",
+    "nameEn": "Fish Fall Through Time",
+    "description": "สุ่มการ์ดชื่อมีคำว่า “ปลา” ขึ้นมือจนเต็ม ยกเว้น Legendary ลดค่าร่ายสีรวม 3 (ต่ำสุด 1)",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "FISH"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "descriptionEn": "Generate non-Legendary cards with “ปลา” in their Thai names to fill your hand. Reduce their total colored cost by 3, minimum 1."
+  },
+  {
+    "id": "gray-v2-062",
+    "name": "นกฮูกกะดึก",
+    "nameEn": "Night Shift Owl",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "AFK: ก่อนจั่วเทิร์นถัดไป ดู 2 ใบบนสุด เลือก 1 ขึ้นมือ อีกใบลงใต้เด็ค (สูงสุด 2 ครั้ง)",
+    "descriptionEn": "AFK: Before your next regular draw, look at the top two cards, take one into hand, and put the other on the bottom. Twice maximum.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 3,
+    "grayV2AfkReward": {
+      "kind": "OWL",
+      "maxUses": 2
+    }
+  },
+  {
+    "id": "gray-v2-092",
+    "name": "สับตารางเดินรถ",
+    "nameEn": "Timetable Shuffle",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "สุ่มการ์ดบนมือที่ไม่ใช่ Legendary สูงสุด 3 ใบลงใต้เด็ค รับการ์ดสุ่มระดับเดิมแทนทีละใบ",
+    "descriptionEn": "Put up to three random non-Legendary cards from your hand on deck bottom. Generate a random card of the same rarity for each.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "TIMETABLE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-102",
+    "name": "นักดาบลูกเต๋า",
+    "nameEn": "Dice Swordsman",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ETB และต้นเทิร์นเรา: ทอย D6 สามลูก ATK = ลูกแรก + ลูกสาม, HP = ลูกสอง + ลูกสาม",
+    "descriptionEn": "ETB and your turn start: roll three D6. ATK = first + third, HP = second + third.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "DICE_STATS"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 1,
+    "health": 1,
+    "ownerTurnStartEffects": [
+      {
+        "type": "GRAY_V2",
+        "action": "DICE_STATS"
+      }
+    ]
+  },
+  {
+    "id": "gray-v2-121",
+    "name": "กระเป๋าหลงทาง",
+    "nameEn": "Lost Luggage",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "สุ่มพักการ์ดบนมือคู่แข่ง 1 ใบ อีก 1–4 เทิร์นเราแบบสุ่ม คืนเข้ามือเจ้าของ",
+    "descriptionEn": "Suspend a random opposing hand card. Return it after 1–4 of your turns at random.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "LOST_LUGGAGE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-126",
+    "name": "เครื่องสล็อตแห่งกาลเวลา",
+    "nameEn": "Time Slot Machine",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "สุ่ม 3 สัญลักษณ์: ไม่ซ้ำไม่มีผล • ซ้ำ 2 ทำ 1 ดาเมจครีเชอร์ศัตรูทั้งหมด • ซ้ำ 3: นาฬิกา +60 วิ / ตั๋ว จั่ว 2 / ปลา ฝ่ายเรา +1/+1 ถาวร / แมว สุ่ม Epic 1 ใบขึ้นมือ",
+    "descriptionEn": "Roll three symbols: all different, no effect; pair, 1 damage to all enemy creatures; triple—clock +60s, ticket draw 2, fish permanently buff allies +1/+1, cat generate an Epic.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "SLOTS_ROLL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec13-time-010",
+    "name": "ผู้จำนำอนาคต",
+    "nameEn": "Pawner of Tomorrow",
+    "cost": 3,
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เลือกอีก 5–10 เทิร์นเรา เมื่อถึงกำหนด AFK (จั่วและจบเทิร์นเท่านั้น) ต้นเทิร์นเราหลังจากนั้น สุ่ม Epic 2 ใบขึ้นมือ ลดค่าร่ายทุกสีแต่ละใบ 1–5 แบบสุ่ม",
+    "keywords": [],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "PAWN"
+      }
+    ],
+    "descriptionEn": "Choose 5–10 of your turns. When due, forced AFK; only draw and end turn. At your following start, generate two Epic cards with each colored cost randomly reduced by 1–5."
+  },
+  {
+    "id": "dec13-time-007",
+    "name": "มังกรโบราณผู้หลับใหล",
+    "nameEn": "Ancient Sleeping Dragon",
+    "cost": 12,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "LEGENDARY",
+    "description": "Flying • First Strike • หลับจนกว่าจะตื่นจากผลนี้ ต้นเทิร์นเราลุ้น 0.5% • จ่ายเวลา 20 วิ ลุ้นปลุก (3 ครั้ง/เทิร์น) โอกาส 0.5% พลาดเพิ่ม 0.75 จุดเปอร์เซ็นต์สะสม เมื่อตื่นคืนเวลาที่จ่ายไป 25% และไม่หลับอีก",
+    "keywords": [
+      "FLYING",
+      "FIRST_STRIKE"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 12
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 24,
+    "health": 24,
+    "baseArmor": 0,
+    "activatedAbility": {
+      "id": "dec13-time-007-ability",
+      "name": "พยายามปลุกให้ตื่น",
+      "description": "สละเวลาแข่งขัน 20 วินาที",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_TIME_WAVE",
+          "action": "WAKE_DRAGON"
+        }
+      ]
+    },
+    "descriptionEn": "Flying, First Strike. Sleeps until awakened by this effect. Each owner start has a 0.5% chance. Pay 20s up to 3 times per turn to attempt; starts at 0.5%, each failure adds 0.75 percentage points. On awakening refund 25% of time paid; never sleeps again."
+  },
+  {
+    "id": "gray-v2-045",
+    "name": "จดหมายถึงพรุ่งนี้",
+    "nameEn": "Letter to Tomorrow",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "ดู 3 ใบบนสุด เลือก 1 แยกไว้ อีก 2 ลงใต้เด็ค รับใบที่เลือกในช่วงจั่วเทิร์นเราที่ 1/2/3 ตามลำดับเดิม",
+    "descriptionEn": "Look at your top three cards. Set one aside; bottom the others. Receive it on your next first, second or third turn according to its original position.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "LETTER"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-046",
+    "name": "พัสดุจากอนาคต",
+    "nameEn": "Future Parcel",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "สุ่ม Common เทา 3 ใบ เลือก 1 รับต้นเทิร์นที่ 2 ของเรา ลดค่าร่ายเทา 1",
+    "descriptionEn": "Choose one of three random Gray Common cards. Receive it at your second next start with Gray cost reduced by 1.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "PARCEL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-073",
+    "name": "กำหนดการอนาคต",
+    "nameEn": "Future Appointment",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เลือกครีเชอร์ศัตรูที่ไม่ใช่ Legendary ถ้าประกาศโจมตีเทิร์นหน้า นำออกถาวรทันที หากไม่โจมตี นำออกถาวรต้นเทิร์นที่ 2 ของเรา",
+    "descriptionEn": "Choose a non-Legendary enemy creature. Exile it permanently if it declares attack next turn; otherwise exile at your second next turn start.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "FUTURE_EXILE"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "gray-v2-076",
+    "name": "กล่องของหาย",
+    "nameEn": "Lost Property Box",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "จั่ว 2 สุ่มพัก 1 ใบ เล่นอีกใบที่จั่วคู่กันแล้วรับคืน หรือมีโอกาส 2.5% เมื่อเล่นการ์ดอื่นจากมือ",
+    "descriptionEn": "Draw two cards, suspend one at random. Playing its paired card returns it; playing another hand card has a 2.5% chance to return it.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "BOX"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-081",
+    "name": "วงล้อนาฬิกา",
+    "nameEn": "Clock Wheel",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "สุ่มครีเชอร์ศัตรู 1 ตัว จ่ายเวลา 20 วิ เพื่อสุ่มใหม่ได้ 1 ครั้ง จากนั้น Tap เป้าหมายสุดท้ายจนต้นเทิร์นถัดไปของเรา",
+    "descriptionEn": "Randomly select an enemy creature. Pay 20 seconds for one reroll if desired. Tap the final target until your next turn start.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "WHEEL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-087",
+    "name": "สั่งซื้อของจากอนาคต",
+    "nameEn": "Order from the Future",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "จ่ายเวลา 45 วิ เลือก 1 สี สุ่มอีก 1–4 เทิร์นเรา รับการ์ดสีนั้น 1 ใบ ยกเว้น Legendary",
+    "descriptionEn": "Pay 45s and choose a color. Receive a random non-Legendary card of that color after 1–4 of your turns.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "COLOR_ORDER"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "selfClockCostMs": 45000
+  },
+  {
+    "id": "gray-v2-089",
+    "name": "ของขวัญใต้หมอน",
+    "nameEn": "Gift Beneath the Pillow",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "เฉพาะเทิร์นคู่แข่ง: สุ่ม Rare เทา 2 ใบ เลือก 1 ขึ้นมือ",
+    "descriptionEn": "Opponent turn only: choose one of two random Gray Rare cards to receive.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "PILLOW"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "opponentTurnOnly": true
+  },
+  {
+    "id": "gray-v2-122",
+    "name": "ประกาศปิดชานชาลา",
+    "nameEn": "Platform Closure",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "เลือกช่องว่างฝั่งศัตรู 2 ช่อง ปิดใช้งานจนจบเทิร์นที่ 2 ของเรา",
+    "descriptionEn": "Choose two empty enemy slots. Lock them through your second next turn.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "PLATFORM_LOCK"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-154",
+    "name": "เดิมพันเรียบง่าย",
+    "nameEn": "Simple Wager",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GRAY": 12
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "ทายหัวหรือก้อย เดิมพันเวลา 1–360 วินาที (ไม่เกินเวลาที่เหลือ) ถูก: ได้เวลาตามเดิมพัน • ผิด: เสียเวลาเท่ากัน",
+    "descriptionEn": "Predict heads or tails. Wager 1–360 seconds, no more than your remaining time. Correct: gain the wager; wrong: lose it.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "WAGER"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec12-gray-045",
+    "name": "เร่งเทิร์น",
+    "nameEn": "Advance the Clock",
+    "description": "เร่งตัวนับเทิร์นของผลรออยู่ 2 เทิร์น โดยไม่ข้ามการเล่นหรือจั่วประจำเทิร์น",
+    "descriptionEn": "Advance pending turn countdowns by two global turns without skipping actual play or regular draws.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_CLOCK_CONTROL",
+        "action": "ADVANCE_DELAYED"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "dec12-gray-026",
+    "name": "มหาจอมเวทเหนือกาลเวลาอิลอนไทม์",
+    "nameEn": "Ilontime, Archmage Beyond Time",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "ETB: เลือกเฟส 1–6 เทิร์นเรา กลับมาพร้อม Untiring และ +X/+X ถาวรตามเทิร์นที่เลือก • Final Trigger: รับเวลา 20 วิ ต่อเทิร์นที่เฟสออกจริง",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "attack": 6,
+    "health": 6,
+    "baseArmor": 0,
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "descriptionEn": "ETB: Choose 1–6 of your turns to phase out. Return with Untiring and permanent +X/+X for the chosen turns. Final Trigger: Gain 20 seconds per owner turn actually phased.",
+    "finalTrigger": [
+      {
+        "type": "GAIN_CLOCK_TIME",
+        "seconds": 20
+      }
+    ]
+  },
+  {
+    "id": "gray-v2-152",
+    "name": "วงล้อและลูกเต๋าแห่งโชคชะตา",
+    "nameEn": "Wheel and Dice of Fate",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GRAY": 12
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "หมุนวงล้อ 1 ครั้ง ทอย D6 เป็น X: รับเวลา 10X วิ / จั่ว X ลดค่าร่าย 2 / สุ่มทำ 5 ดาเมจศัตรู X ตัว / สุ่มเรียก Epic X ตัว / ครีเชอร์เราทั้งหมด +X/+X ถาวร",
+    "descriptionEn": "Roll a five-outcome wheel and D6 for X. Gain 10X seconds; draw X and discount them by 2; deal 5 damage to X random enemies; summon X random Epics; or permanently buff all allies +X/+X.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "FATE_WHEEL"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-128",
+    "name": "ตารางเดินหมาก",
+    "nameEn": "Chess Timetable",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ดู 5 ใบบนสุด เรียงใหม่ ครีเชอร์ใบแรกที่จั่วจากกลุ่มนี้ลดค่าร่าย 2",
+    "descriptionEn": "Look at your top five cards and reorder them. The first creature drawn from this group costs 2 less.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "TOP_ORDER"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-116",
+    "name": "ฝันซ้อนฝัน",
+    "nameEn": "Dream Within a Dream",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ทำลายครีเชอร์ศัตรูที่ไม่ใช่ Legendary 1 ตัวที่ไม่ได้รับคำสั่งในเทิร์นล่าสุดที่คู่แข่งเล่นจบ (ไม่รวมตัวที่เพิ่งลง)",
+    "descriptionEn": "Destroy a non-Legendary enemy creature that received no command in its owner’s last completed turn, excluding newly summoned creatures.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "DESTROY_MINION",
+        "maxRarity": "EPIC"
+      }
+    ],
+    "targetRequirement": "ENEMY_MINION"
+  },
+  {
+    "id": "gray-v2-153",
+    "name": "แจ็กพอตเจ็ดนาฬิกา",
+    "nameEn": "Seven Clock Jackpot",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 77,
+    "manaCost": {
+      "colored": {
+        "GRAY": 77
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "ลดค่าร่ายเทา 7 ต่อทุก 7 ใบที่เราเล่นในเกมนี้ • สุ่มลำดับ 7 ผลไม่ซ้ำ: เนรเทศจากสุสานเรา 7, เฟสครีเชอร์เรา 7 ตัว 7 เทิร์นกลับ 7/7, สุ่มการ์ด 7 สี, จั่ว 7, กระจายเพิ่มและลดค่าร่ายบนมือรวมอย่างละ 7, สุ่มทิ้ง 7, รับเวลา 77 วิ",
+    "descriptionEn": "Reduce Gray cost by 7 per seven cards you played this match. Resolve all seven outcomes in random order: exile 7 from your grave; phase 7 allies for 7 owner turns returning 7/7; generate one random card per color; draw 7; simultaneously redistribute total cost +7 and −7 among your hand; discard 7 at random; gain 77 seconds.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "JACKPOT"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-125",
+    "name": "ห้างความโลภแห่งกาลเวลา",
+    "nameEn": "Time Greed Arcade",
+    "type": "FIELD",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "เก็บสูงสุด 30 แต้ม • จ่าย 5 วิ ทอย D6 เก็บแต้ม (3 ครั้ง/เทิร์น) ออก 1 ทำลายห้าง รับ “ขอบคุณที่เสียเวลา” • Tap เทิร์นละครั้ง แลกแต้ม: 6 จั่วสุ่ม 1; 12 ดาเมจสุ่ม 1×6; 18 บัฟสุ่ม +1/+0 หรือ +0/+1 ×6; 24 รับ Common/Rare/Epic เทาอย่างละ 1; 30 ลุ้นรถไฟ 5% ไม่สำเร็จคืน 24 แต้ม",
+    "descriptionEn": "Store up to 30 points. Pay 5s to roll D6 up to 3 times per turn; a 1 destroys this Field and gives Thanks. Tap once per turn to redeem points: 6 random deck card, 12 random damage 1×6, 18 random +1/+0 or +0/+1 ×6, 24 one Gray Common/Rare/Epic, 30 a 5% chance of Time Train else refund 24 points.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "fieldBiome": "CHRONOS",
+    "activatedAbility": {
+      "id": "gray-v2-125-roll",
+      "name": "ทอยลูกเต๋า",
+      "description": "จ่ายเวลา 5 วิ ทอย D6 เก็บแต้ม สูงสุด 3 ครั้งต่อเทิร์น ออก 1 ทำลายห้าง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "fieldUsesPerTurn": 3,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_V2",
+          "action": "MALL_ROLL"
+        }
+      ]
+    },
+    "secondaryActivatedAbility": {
+      "id": "gray-v2-125-redeem",
+      "name": "แลกแต้ม",
+      "description": "Tap เลือกแลกแต้ม",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_V2",
+          "action": "MALL_REDEEM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "gray-v2-141",
+    "name": "ช่อดอกไม้จากความโกลาหล",
+    "nameEn": "Bouquet of Chaos",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "สำเร็จ 3 รอบแรก จากนั้นโอกาส 50%, 25%, 12.5% ลดครึ่งจนพลาด • แต่ละรอบเนรเทศครีเชอร์ที่ไม่ใช่ Legendary สุ่มฝ่ายละ 1 ถ้าไม่มีใช้การ์ดในสุสานสูงสุด 5 แทน ต้องมีเป้าทั้งคู่ • เจ้าของรับ 30 วิ ต่อตัวจากสนาม เจ้าสาวที่ยังอยู่ +1/+1 ถาวรต่อใบที่เนรเทศ",
+    "descriptionEn": "First three rounds guaranteed; then roll 50%, 25%, 12.5%, halving until failure. Both sides must have targets: exile a random non-Legendary creature on each side, otherwise exile up to five non-Legendary grave cards on that side. Each owner gains 30s per battlefield creature; surviving Brides gain permanent +1/+1 per exiled card.",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "BOUQUET"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-142",
+    "name": "เจ้าสาว AFK กำลังทำงานในห้อง AFK",
+    "nameEn": "AFK Bride at Work",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "บังคับเรา AFK 3 เทิร์นรวมเทิร์นนี้ (มีเจ้าสาว AFK ใช้ 2 เทิร์น) เมื่อครบ รับครีเชอร์ Common/Rare/Epic สุ่มอย่างละ 1 ใบ ค่าร่ายเหลือ 1 ตามสีเดิม",
+    "descriptionEn": "Force yourself AFK for three of your turns including this one (two if you control AFK Bride). On completion, generate one random Common, Rare and Epic creature, each costing one mana of its original color.",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "BRIDE_WORK"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-127",
+    "name": "ธนาคารหอนาฬิกายักษ์แห่งโลกเวลา",
+    "nameEn": "Grand Clocktower Bank",
+    "type": "FIELD",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "จบเทิร์นเรา ฝากครึ่งของเวลาที่ใช้ (ปัดลง) ค่าจ่ายเวลาในการร่ายการ์ด ธนาคารจ่ายแทนครึ่ง (ปัดลง) • Tap ถอน 20 วิ: เลือกจั่ว 1 หรือทำดาเมจ 2 แก่ครีเชอร์ศัตรูในเทิร์นถัดไปเรา • ยอดต่ำกว่า 0 หรือเกิน 60 ทำลายธนาคารและเสียเวลา 180 วิ",
+    "descriptionEn": "At your turn end deposit half your elapsed turn time (round down). The bank pays half of card-cast time costs (round down). Tap: withdraw 20s; choose draw 1 or deal 2 to an enemy creature at your next turn start. Balance below 0 or above 60 destroys the bank and costs 180s.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "fieldBiome": "CHRONOS",
+    "activatedAbility": {
+      "id": "gray-v2-127-withdraw",
+      "name": "ถอนเวลา",
+      "description": "Tap ถอน 20 วินาที เลือกผล",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_V2",
+          "action": "BANK_WITHDRAW"
+        }
+      ]
+    }
+  },
+  {
+    "id": "gray-v2-149",
+    "name": "พาออกนอกกระแสเวลา",
+    "nameEn": "Beyond the Flow of Time",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GRAY": 40
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "ลดค่าร่ายเทา 1 ต่อการ์ดที่ถูกเนรเทศถาวรทั้งสองฝ่าย • พักครีเชอร์และ Field ทั้งหมด ทุกต้นเทิร์น คืนใบค่าร่ายต่ำสุด 1 ใบ (เสมอสุ่ม) ครีเชอร์ที่กลับติด Sleep 1, Vulnerable 3, Weakened 3 และสุ่ม 1–4 สถานะจาก Poison, Bleed/Burn/Wet 1–3, Freeze, Phase 1–3 เทิร์น",
+    "descriptionEn": "Reduce Gray cost by one per permanent exile across both sides. Suspend all creatures and Fields. Return one cheapest card at every turn start, random ties. Returning creatures gain Sleep 1, Vulnerable 3, Weakened 3, plus 1–4 distinct random effects: Poison; Bleeding/Burn/Wet 1–3; Freeze; Phase 1–3 owner turns.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "OUTSIDE_TIME"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "historyExileDiscount": true
+  },
+  {
+    "id": "gray-v2-047",
+    "name": "ของฝากจากความฝัน",
+    "nameEn": "Souvenir from a Dream",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "เฉพาะเทิร์นคู่แข่ง: สุ่มเวท Common เทา 1 ใบขึ้นมือ ถ้าเทิร์นล่าสุดเรา AFK ลดค่าร่ายเทา 1",
+    "descriptionEn": "Opponent turn only: generate a random Gray Common spell. If your last turn was AFK, reduce its Gray cost by 1.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "DREAM_GIFT"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "opponentTurnOnly": true
+  },
+  {
+    "id": "gray-v2-103",
+    "name": "วิศวกรรางเวลา",
+    "nameEn": "Time Rail Engineer",
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "ETB: เรียกการ์ดฝ่ายเราที่เฟสออกกลับเข้ามือหรือสนามทันที ตัวที่ลงไม่ได้ให้รอ ไม่เรียก ETB ซ้ำ",
+    "descriptionEn": "ETB: Immediately return your own phased cards to hand or board. Those without space wait; no repeated ETB.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "RAIL_ENGINEER"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "attack": 3,
+    "health": 5
+  },
+  {
+    "id": "gray-v2-115",
+    "name": "เกราะลูกเต๋าเสี่ยงทาย",
+    "nameEn": "Dice Fortune Armor",
+    "type": "INSTANT",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัว ทอย D6 ให้ +X/+X ถาวร (X คือแต้มที่ได้)",
+    "descriptionEn": "Choose a friendly creature; roll D6 and permanently grant +X/+X, where X is the roll.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "DICE_ARMOR"
+      }
+    ],
+    "targetRequirement": "FRIENDLY_MINION"
+  },
+  {
+    "id": "dec12-gray-052",
+    "name": "ลมหายใจมังกรกาลเวลา",
+    "nameEn": "Temporal Dragon Breath",
+    "description": "เฟสครีเชอร์ทั้งสองฝ่ายทั้งหมดออก 8 เทิร์นของเจ้าของแต่ละตัว กลับโดยไม่เปิด ETB ซ้ำ ช่องเต็มรอตามกฎเดิม",
+    "descriptionEn": "Phase out all creatures on both sides for eight of each creature’s owner turns. Return without ETB; wait if the board is full.",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_DRAGON_BREATH"
+      }
+    ],
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    }
+  },
+  {
+    "id": "gray-v2-033",
+    "name": "นาฬิกาพกเก่า",
+    "nameEn": "Old Pocket Watch",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "COMMON",
+    "description": "จ่ายเวลา 30 วิ ต้นเทิร์นถัดไปของเรา รับมานาเทาชั่วคราว 2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_TEMPO",
+        "action": "SCHEDULE_WATCH"
+      }
+    ],
+    "targetRequirement": "NONE",
+    "selfClockCostMs": 30000,
+    "descriptionEn": "Spend 30s. At the start of your next turn, gain 2 temporary Gray mana."
+  },
+  {
+    "id": "dec12-gray-001",
+    "name": "เร่งมานากาลเวลา",
+    "nameEn": "Accelerate Temporal Mana",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "สละเวลาแข่งขัน 30 วินาที เพื่อเพิ่ม Max Mana เทา +2",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GRAY",
+        "amount": 2
+      }
+    ],
+    "targetRequirement": "NONE",
+    "selfClockCostMs": 30000,
+    "descriptionEn": "Spend 30 seconds of your match clock. Gain 2 maximum Gray mana."
+  },
+  {
+    "id": "dec12-gray-032",
+    "name": "มังกรโครนอสยื่นสัญญาสงบศึกต่อรองเวลา",
+    "nameEn": "Chronos, Treaty Outside Time",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 12,
+    "manaCost": {
+      "generic": 0,
+      "colored": {
+        "GRAY": 12
+      }
+    },
+    "rarity": "LEGENDARY",
+    "type": "INSTANT",
+    "description": "คู่แข่งเลือก: ฟื้น HP 12 และเราได้เวลา 5 นาที / ได้เวลา 5 นาทีและเราฟื้น HP 24 (ถ้าเต็มรับเกราะ 24) / ปฏิเสธทั้งคู่: เรารับโครนอสขึ้นมือ",
+    "descriptionEn": "Opponent chooses: heal 12 HP and you gain 5 minutes; gain 5 minutes and you heal 24 HP (gain 24 armor if full); or reject both, giving you Chronos in hand.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#cbd5e1",
+      "bgGradient": "linear-gradient(140deg,#191c28,#566278)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-156",
+    "name": "นาฬิกาทรายจักรวาล",
+    "nameEn": "Cosmic Hourglass",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GRAY": 40
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "ทั้งสองฝ่ายเลือกแบบลับพร้อมกัน: เสียเวลาครึ่งหนึ่ง ตั้ง HP เป็น 40 ให้อีกฝ่ายเวลา +6 นาที / เสีย HP ครึ่งหนึ่ง ตั้งเวลาเป็น 15 นาที ให้อีกฝ่ายฟื้น HP 15",
+    "descriptionEn": "Both players secretly choose: lose half of your time, set HP to 40, give the opponent 6 minutes; or lose half your HP, set time to 15 minutes, heal the opponent 15 HP. Resolve both choices together.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_MODE_CHOICE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-085",
+    "name": "ซื้อความหวังจากอนาคต",
+    "nameEn": "Buy Hope from the Future",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0,
+      "hasX": true,
+      "xColor": "GRAY",
+      "minX": 1,
+      "maxX": 10
+    },
+    "rarity": "RARE",
+    "description": "จ่ายมานาเทา X (1–10) สุ่มอีก 5–10 เทิร์นเรา รับของขวัญจากอดีตที่เก็บค่า X นี้",
+    "descriptionEn": "Pay X Gray mana (1–10). Receive a Gift from the Past carrying X after 5–10 of your turns.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "BUY_HOPE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-093",
+    "name": "ของขวัญจากอดีต",
+    "nameEn": "Gift from the Past",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "รับมานาเทา X หน่วย ตามจำนวนที่จ่ายให้ซื้อความหวังจากอนาคต",
+    "descriptionEn": "Gain X current Gray mana, equal to the amount paid for Buy Hope from the Future.",
+    "collectible": false,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GAIN_COLOR_MANA",
+        "color": "GRAY",
+        "amount": 1,
+        "temporaryUntilTurnEnd": true
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-123",
+    "name": "ป้ายห้ามรบกวน",
+    "nameEn": "Do Not Disturb Sign",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "เมื่อเรา AFK การ์ดใบแรกที่คู่แข่งเล่นในเทิร์นถัดไป ค่าร่ายสีสุ่ม +2 สูงสุด 3 ครั้ง",
+    "descriptionEn": "After your AFK turn, the first card the opponent plays on their next turn costs +2 of a random printed color. Triggers at most three times.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "DISTURB_SIGN"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "gray-v2-124",
+    "name": "ตู้กาชาแห่งชั่วโมง",
+    "nameEn": "Hour Gacha Machine",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "rarity": "EPIC",
+    "description": "เลือกจ่ายเวลา 10 วิ เพิ่มโอกาส 10% แล้วสุ่มทันที สำเร็จเรียก Epic หากพลาดเลือกจ่ายต่อหรือหยุดเพื่อเรียก Rare (รับประกัน Epic ที่ 100%)",
+    "descriptionEn": "Choose to pay 10s, raise your chance by 10%, and roll. Success summons an Epic; after failure, pay again or stop to summon a Rare. Epic guaranteed at 100%.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "GACHA"
+      }
+    ],
+    "targetRequirement": "NONE"
+  },
+  {
+    "id": "dec13-time-011",
+    "name": "ผู้สืบทอดวินาทีที่ 0",
+    "nameEn": "Heir of Second Zero",
+    "cost": 4,
+    "type": "CREATURE",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "rarity": "EPIC",
+    "description": "เมื่อลงสนาม บันทึกเวลาคงเหลือของเรา • เมื่อเวลานับลงถึงจุดที่บันทึกในเทิร์นเรา มีโอกาส 50% เฟสออกหรือกลับจากเฟส • เมื่อกลับเป็น 5/5 ไร้บัฟ สถานะและคีย์เวิร์ดเดิมที่ได้รับ",
+    "keywords": [
+      "ETB"
+    ],
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#c4cbd6",
+      "bgGradient": "linear-gradient(145deg,#221a32,#546179)"
+    },
+    "manaCost": {
+      "colored": {
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "GRAY_TIME_WAVE",
+        "action": "HEIR"
+      }
+    ],
+    "attack": 5,
+    "health": 5,
+    "baseArmor": 0,
+    "descriptionEn": "On entering, record your remaining chess clock. Each downward crossing of that time during your turn has a 50% chance to phase out or return if phased. Returns as a pristine 5/5, losing gained buffs, statuses and keywords."
+  },
+  {
+    "id": "dec12-gray-058",
+    "name": "เจ้าสาว AFK",
+    "nameEn": "AFK Bride",
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "attack": 0,
+    "health": 6,
+    "baseArmor": 0,
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "จบเทิร์นแบบ AFK: รับเวลา 30 วิ และสุ่ม 2–5 ผลไม่ซ้ำ • ① ครีเชอร์เรา +0/+4 ถาวร • ② สุ่มเฟสครีเชอร์เราอื่น 1–4 ตัว นาน 1–4 เทิร์นรวมต่อตัว • ③ ครีเชอร์เราได้ Flying ถาวร และสุ่มโจมตี • ④ Tap ครีเชอร์เราทั้งหมด สุ่มฟื้น HP หรือรับเกราะ 1–2 ต่อหนึ่งตัวที่ Tap สำเร็จ • ⑤ กลับขึ้นมือพร้อม +4/+4 ถาวร • ⑥ ร่ายช่อดอกไม้จากความโกลาหลฟรี • ⑦ รับเจ้าสาว AFK กำลังทำงานในห้อง AFK",
+    "descriptionEn": "AFK end turn: gain 30 seconds and resolve 2–5 distinct random results: ① Your creatures get permanent +0/+4. ② Phase 1–4 random other allies for 1–4 global turns each. ③ Allies gain permanent Flying; make a random legal attack. ④ Tap all allies; randomly heal or gain 1–2 hero armor per newly tapped ally. ⑤ Return to hand with permanent +4/+4. ⑥ Cast Bouquet of Chaos free. ⑦ Gain AFK Bride at Work.",
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#e2e8f0",
+      "bgGradient": "linear-gradient(140deg,#141a28,#666781)"
+    }
+  },
+  {
+    "id": "gray-v2-090",
+    "name": "ที่พักผ่อนในชานชาลา",
+    "nameEn": "Platform Rest Area",
+    "type": "FIELD",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "rarity": "RARE",
+    "description": "ทุกครั้งที่ AFK ครบ 2 เทิร์น สุ่ม Epic เทาล้วนขึ้นมือ 1 ใบ ลดค่าร่าย 3 • Tap: ให้ AI เล่นแทนจนจบเทิร์นนี้ นับเป็น AFK (เทิร์นละครั้ง)",
+    "descriptionEn": "Every 2 AFK turns add a random mono-Gray Epic to your hand, costing 3 less. Tap: AI controls your current turn until it ends, counting as AFK (once per turn).",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [],
+    "targetRequirement": "NONE",
+    "fieldBiome": "CHRONOS",
+    "activatedAbility": {
+      "id": "gray-v2-090-rest",
+      "name": "พักผ่อน",
+      "description": "Tap ให้ AI เล่นแทนจนจบเทิร์น",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "tapSelf": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "GRAY_V2",
+          "action": "REST_PLATFORM"
+        }
+      ]
+    }
+  },
+  {
+    "id": "gray-v2-155",
+    "name": "กำหนดเส้นเวลาศักดิ์สิทธิ์",
+    "nameEn": "Sacred Timeline Decree",
+    "type": "SORCERY",
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GRAY": 40
+      },
+      "generic": 0
+    },
+    "rarity": "LEGENDARY",
+    "description": "เริ่มเกม: จับคู่พลังทั้ง 4 กับเวลา 11:15 / 7:30 / 3:45 / 0:45 ใช้พลังเมื่อถึงเวลาครั้งเดียว • ร่าย: เพิ่มเวลา 2 นาที\nมังกร: ทุกตัวฝ่ายเรา +2/+2 / +3/+3 / +4/+4 / +5/+5 ถาวร\nตัวตลก: รับ Common, Rare, Epic อย่างละ 1/2/3/4 ใบ ค่าร่ายเหลือ 1 ช่วงสุดท้ายเพิ่ม Legendary 1 ใบ\nเทพ AFK: AI เล่นแทน รับสุ่ม 3/4/5/6 ใบ (Legendary เฉพาะช่วงสุดท้าย)\nยักษ์: สุ่มเฟส 1–3/2–4/3–5/5–7 ตัวฝ่ายเรา เรียกยักษ์เท่าจำนวนที่เฟสได้ เกราะ 3–5/4–6/5–7/6–8 ต่อตัว",
+    "descriptionEn": "At game start assign the four powers to 11:15 / 7:30 / 3:45 / 0:45. Each triggers only once at its time. Cast: gain 2 minutes.\nDragon: all allies permanently gain +2/+2 / +3/+3 / +4/+4 / +5/+5.\nJester: gain 1/2/3/4 random cards of each Common, Rare and Epic, costing 1; last milestone adds 1 Legendary.\nIdle God: AI takes over; gain 3/4/5/6 random cards, Legendary only at the last milestone.\nGiants: randomly phase 1–3/2–4/3–5/5–7 allies; summon an equal number of random giants with 3–5/4–6/5–7/6–8 armor each.",
+    "collectible": true,
+    "art": {
+      "theme": "temporal",
+      "emblem": "hourglass",
+      "accentColor": "#a9b9cf",
+      "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
+    },
+    "keywords": [],
+    "effects": [
+      {
+        "type": "GRAY_V2",
+        "action": "SACRED_TIMELINE"
+      }
+    ],
+    "targetRequirement": "NONE"
+  }
+]

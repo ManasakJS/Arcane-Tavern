@@ -115,6 +115,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   }
 
   if(seat==='ai') {
+    for(const p of Object.values(projected.players))if(p.grayV2OutsideFields)p.grayV2OutsideFields=p.grayV2OutsideFields.map(f=>({...f,ownerId:flipPlayerId(f.ownerId)}));
     if(projected.whiteCovenants) projected.whiteCovenants=projected.whiteCovenants.map(c=>({...c,caster:flipPlayerId(c.caster)}));
     for(const p of Object.values(projected.players)) if(p.whiteZones)
       p.whiteZones=p.whiteZones.map(z=>({...z,caster:flipPlayerId(z.caster)}));
@@ -128,6 +129,8 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
+    delete pendingBoard.grayV2ContractSnapshot;
+    if(pendingBoard.outcome==='GRAY_V2_TIMELINE_SETUP'&&pendingBoard.playerId!==seat)delete pendingBoard.eligibleInstanceIds;
     if(pendingBoard.casterCardId==='gbr-v2-red-134')delete pendingBoard.damage;
     if(pendingBoard.playerId!==seat)delete pendingBoard.privateCards;
     delete pendingBoard.midasPaidCard;
@@ -207,7 +210,10 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
   const hiddenOpponent = projected.players.ai;
-  delete hiddenOpponent.timeJobs;delete hiddenOpponent.timeBellTarget;delete hiddenOpponent.timeManaSpent;
+  delete hiddenOpponent.grayV2Timeline;
+  delete hiddenOpponent.grayV2Boxes;delete hiddenOpponent.grayV2OrderGroups;
+  if(hiddenOpponent.grayV2Deliveries)hiddenOpponent.grayV2Deliveries=hiddenOpponent.grayV2Deliveries.map((j,i)=>({...j,card:{cardId:HIDDEN_CARD_ID,instanceId:"hidden-delivery-"+i}}));
+  if(hiddenOpponent.grayV2Luggage)hiddenOpponent.grayV2Luggage=hiddenOpponent.grayV2Luggage.map((j,i)=>({dueTurn:j.dueTurn,card:{cardId:HIDDEN_CARD_ID,instanceId:"hidden-luggage-"+i}}));delete hiddenOpponent.timeJobs;delete hiddenOpponent.timeBellTarget;delete hiddenOpponent.timeManaSpent;
   delete hiddenOpponent.midasCrownGrants;
   const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
   hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
@@ -350,6 +356,16 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
       return {...event,playerId:mapPid(event.playerId),armor:event.armor.map(a=>({...a,side:mapPid(a.side)}))};
     case 'ARMORY_RETURN_RESOLVED':
       return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
+    case 'GRAY_V2_OUTSIDE_RETURNED':
+    case 'GRAY_V2_MALL_ROLLED':
+    case 'GRAY_V2_JACKPOT_RESOLVED':
+    case 'GRAY_V2_FATE_ROLLED':
+    case 'GRAY_V2_TIMELINE_TRIGGER':
+    case 'GRAY_V2_CONTRACT_RESOLVED':
+    case 'GRAY_V2_WAGER_ROLLED':
+    case 'GRAY_V2_SLOTS_ROLLED':
+    case 'GRAY_V2_LUCK_ROLLED':
+    case 'GRAY_V2_AFK_COMPLETED':
     case 'FRIED_RICE_RESOLVED':
     case 'MONUMENT_VFX':
     case 'MIDAS_CASTLE_RESOLVED':
