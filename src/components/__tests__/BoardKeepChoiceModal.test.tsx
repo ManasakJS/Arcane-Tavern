@@ -18,6 +18,21 @@ function stateFor(playerId:'ai'|'player'):GameState {
 }
 
 describe('Board keep modal', () => {
+  it('shows exactly one enemy target for a summoned Vampire Attendant ETB',()=>{
+    const resolve=vi.fn();
+    act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
+    const state=stateFor('player');
+    state.pendingBoardKeepChoice={playerId:'player',casterId:'player',sourceInstanceId:'attendant1',
+      casterCardId:'ccr-black-022',outcome:'MANOR_MARK_THREE',limit:1,casterMustMaximize:true,eligibleInstanceIds:['enemy0','enemy1']};
+    for(let i=0;i<2;i++)placeMinionInSlot(state,'ai',getCardDef('squire_token'),'enemy'+i,i);
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    expect(screen.getByText(/ETB คนรับใช้แวมไพร์: เลือกศัตรู 1 ตัว|Vampire Attendant ETB: choose one enemy creature/)).toBeTruthy();
+    const [one,two,submit]=screen.getAllByRole('button') as HTMLButtonElement[];
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(one);expect(two.disabled).toBe(true);expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);expect(resolve).toHaveBeenCalledWith(['enemy0']);
+  });
+
   it('confirms only maximum valid selection and cannot Escape', () => {
     const resolve = vi.fn();
     act(() => useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));

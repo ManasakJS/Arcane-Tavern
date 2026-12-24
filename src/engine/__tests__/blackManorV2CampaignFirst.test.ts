@@ -52,6 +52,38 @@ describe('Vampire Manor V2 first campaign group',()=>{
    const {p,play}=fixture(n);p.hero.hp=10;const q=play();expect(q.players.player.hero.hp).toBe(10-cost);expect(q.players.player.board.filter(m=>m?.cardId===cardId)).toHaveLength(2);
   }
  });
+ it.each([false,true])('employment summons two independent mandatory Blood Mark ETBs (same target: %s)',same=>{
+  const {s,p,play}=fixture(52);p.hero.hp=10;
+  const first=placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'first',0);
+  const second=placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'second',1);
+  let q=play();
+  expect(q.players.player.hero.hp).toBe(8);
+  const attendants=q.players.player.board.filter(m=>m?.cardId==='ccr-black-022');
+  expect(attendants).toHaveLength(2);
+  const sourceIds=attendants.map(m=>m!.instanceId);
+  const targets=[first.instanceId,same?first.instanceId:second.instanceId];
+  for(let i=0;i<2;i++){
+    expect(q.pendingBoardKeepChoice).toMatchObject({playerId:'player',casterCardId:'ccr-black-022',sourceInstanceId:sourceIds[i],limit:1,casterMustMaximize:true});
+    expect(()=>dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[]})).toThrow();
+    const resolved=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[targets[i]]});
+    expect(resolved.events.filter(e=>e.type==='BATTLECRY_TRIGGERED')).toEqual([expect.objectContaining({sourceInstanceId:sourceIds[i],cardId:'ccr-black-022',target:{kind:'MINION',instanceId:targets[i]}})]);
+    q=resolved.state;
+  }
+  expect(q.pendingBoardKeepChoice).toBeUndefined();
+  expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(same?2:1);
+  expect(q.players.ai.board[1]?.statuses.bloodMark).toBe(same?0:1);
+  expect(q.players.player.hero.hp).toBe(8);
+ });
+ it('employment with one free slot triggers only the actual attendant; empty enemy board needs no choice',()=>{
+  const {s,p,play}=fixture(52);p.hero.hp=10;
+  for(let i=0;i<6;i++)placeMinionInSlot(s,'player',getCardDef('dec12-black-002'),'friendly'+i,i);
+  placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'enemy',0);
+  let q=play();expect(q.players.player.board.filter(m=>m?.cardId==='ccr-black-022')).toHaveLength(1);
+  q=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['enemy']}).state;
+  expect(q.pendingBoardKeepChoice).toBeUndefined();expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(1);
+  const empty=fixture(52);empty.p.hero.hp=10;
+  expect(empty.play().pendingBoardKeepChoice).toBeUndefined();
+ });
  it('surveillance pays four once and marks immediately and only next two owner turns',()=>{
   const {s,p,play}=fixture(51);p.hero.hp=20;
   placeMinionInSlot(s,'ai',getCardDef('dec12-black-002'),'foe',0);

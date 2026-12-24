@@ -1609,7 +1609,8 @@
       {
         "type": "SUMMON_TOKEN",
         "tokenCardId": "ccr-black-022",
-        "count": 2
+        "count": 2,
+        "resolveEntryEffects": true
       }
     ],
     "keywords": [],
