@@ -4,6 +4,27 @@
 
 ---
 
+## Web update (2026-12-24): Procedural 3D `TempleBalustrade.ts` (Shared Pillar/Ivy Materials, Turned Balusters & Celestial Gold Frieze)
+
+- Built standalone procedural 3D temple balustrade module [TempleBalustrade.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/temple/TempleBalustrade.ts) (`createTempleBalustrade`, `createSharedBalusterGeometry`) and replaced all legacy box balustrades in [ClassicalRuins.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/temple/ClassicalRuins.ts#L118-L152,L220-L265):
+  - **Shared Materials & Celestial Relief:** Reuses `TemplePillarMaterials` (`Weathered Limestone` + Fake AO `vertexColors` & `Antique Gold`) and `IvyMaterials`; adds 3D low-relief antique gold celestial star/diamond studs along the handrail frieze & pier collars plus sun medallions on the end newel piers.
+  - **Modular Geometry & Variant Support:** Dual end newel piers (2-tier rounded plinths, lower/upper gold bands, recessed panels with 4 beveled corner pilasters, sun medallion panel, 2-tier overhanging caps), 2-tier stepped curb sill, shared 16–20 segment vase-profile `LatheGeometry` balusters (default `5` on rear rails, `3` on side rails) with deterministic Y rotation & weathering (`length`, `balusterCount`, `seed`, `ruinLevel`, `ivySide`), and segmented 2–3 block beveled top handrail.
+  - **Ivy Accent & Draw-Call Merging:** Reuses `IvyVineBuilder.ts` for 1–2 delicate vines climbing opposite newel piers on rear-left (`ivySide: 'left'`) vs rear-right (`ivySide: 'right'`); `BufferGeometryUtils.mergeGeometries` collapses each section into 1 stone mesh + 1 gold mesh (`castShadow = true`, `receiveShadow = true`) resting flush on the courtyard (`y = ARENA_SURFACE_Y - 0.015`, top `< 1.15` keeping the skyline open).
+  - **Dead-Code & Unused Texture Cleanup:** Removed unused `createAntiqueBronzePbr` (`512px` PBR) and obsolete bundle fields (`courtyardCobble`, `tarnishedBronze`, `mossTuft`, `flameTongue`, `smokePuff`) from [templeProceduralTextures.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/templeProceduralTextures.ts), plus unused `courtyardStone`/`antiqueBronze`/`bronzePatina` materials from [TempleArena.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/temple/TempleArena.ts) & [types.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/temple/types.ts).
+- Added unit tests in [abandonedTempleArena.test.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/abandonedTempleArena.test.ts#L872-L962).
+
+---
+
+## Web update (2026-12-24): Zero-Cost `TempleCourtyardFloor.ts` Color, Soft Seams & Synced Focus Vignette Polish
+
+- Updated [TempleCourtyardFloor.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/temple/TempleCourtyardFloor.ts) with strictly **zero** added meshes, vertices, textures, or draw calls (maintains exact 5 draw calls):
+  - **Warm Coping Border (`copingLimestone`):** Added harmonized warm limestone material (`#d2c7b1`, `roughness: 0.85`, reusing existing `stoneTex.map`/`bumpMap`) on `TempleCourtyardCopingStone` so the border around the gold frame no longer renders stark white.
+  - **Softer Joint Seams:** Raised mortar sand albedo from `#d2c5ae` → **`#ded3be`**, lifted mortar bed `y = -0.006 → -0.0045`, tightened `gap` `0.020 → 0.015`, softened bevel (`bevelSize: 0.015`, `bevelThickness: 0.005`), and lifted the darkest slab swatch (`#b5a996 → #c2b6a2`).
+  - **Synced 15–20% Focus Vignette:** Injected matching `onBeforeCompile` world-XZ vignette (`courtyard-mortar-vignette`) onto `mortarSand` and aligned flagstone `setColorAt` darkening (`normDist / 5.6 * 0.145 + handBoost 0.055`).
+- Updated tests in [abandonedTempleArena.test.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/abandonedTempleArena.test.ts#L785-L855).
+
+---
+
 ## Web update (2026-12-24): Merged `origin/main` (PR #179 Master AI + Gray V2) & Full Performance Tuning Pass
 
 - **Git Sync:** Safely stashed uncommitted 3D Temple modules, fast-forwarded `main` to `origin/main` (`d6004ba`, PR #179 Fair Master AI + 104 Gray V2 cards & cinematics), restored all local 3D Temple work, and resolved `PROGRESS.md` cleanly.

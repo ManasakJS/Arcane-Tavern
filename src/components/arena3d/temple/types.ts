@@ -96,13 +96,10 @@ export class TempleResourceTracker {
 
 export interface TempleSharedMaterials {
   boardLimestone: THREE.MeshStandardMaterial;
-  courtyardStone: THREE.MeshStandardMaterial;
   ruinLimestone: THREE.MeshStandardMaterial;
   cliffRock: THREE.MeshStandardMaterial;
   ringSlate: THREE.MeshStandardMaterial;
   ringInnerStone: THREE.MeshStandardMaterial;
-  antiqueBronze: THREE.MeshStandardMaterial;
-  bronzePatina: THREE.MeshStandardMaterial;
   brushedGold: THREE.MeshStandardMaterial;
   goldGroovePatina: THREE.MeshStandardMaterial;
   inlaidAstrolabeGold: THREE.MeshStandardMaterial;

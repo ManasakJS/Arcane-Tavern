@@ -24,6 +24,7 @@ export interface TempleCourtyardFloorOptions {
 
 export interface TempleCourtyardMaterials {
   courtyardLimestone: THREE.MeshStandardMaterial;
+  copingLimestone: THREE.MeshStandardMaterial;
   mortarSand: THREE.MeshStandardMaterial;
   antiqueGold: THREE.MeshStandardMaterial;
   grassTuft: THREE.MeshStandardMaterial;
@@ -36,8 +37,8 @@ export interface TempleCourtyardMaterials {
 const SLAB_PALETTE = [
   new THREE.Color('#e2d8c5'), // Warm cream
   new THREE.Color('#d4c6ae'), // Light sand
-  new THREE.Color('#c3b6a0'), // Warm gray-cream
-  new THREE.Color('#b5a996'), // Muted warm stone
+  new THREE.Color('#c8bba5'), // Warm gray-cream
+  new THREE.Color('#c2b6a2'), // Soft warm stone (reduced dark-tile contrast)
 ] as const;
 
 const MOSS_SHADES = [
@@ -277,22 +278,22 @@ function createSoftenedCourtyardLimestoneTextures(
 }
 
 /**
- * Synthesizes 256x256 bright warm sand mortar bed texture (#d2c5ae) close in value to stone so seams never read as dark grid lines.
+ * Synthesizes 256x256 bright warm sand mortar bed texture (#ded3be) softened ~25-30% closer to stone tone so seams blend smoothly.
  */
 function createMortarSandTexture(size = 256, seed = 211): THREE.Texture {
   if (!canUseCanvas2D()) {
-    return createSolidFallback(210, 197, 174, true); // #d2c5ae
+    return createSolidFallback(222, 211, 190, true); // #ded3be
   }
 
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return createSolidFallback(210, 197, 174, true);
+  if (!ctx) return createSolidFallback(222, 211, 190, true);
 
   const img = ctx.createImageData(size, size);
   const d = img.data;
-  // Bright warm sand #d2c5ae -> (210, 197, 174)
+  // Soft warm sand #ded3be -> (222, 211, 190) closer to travertine slab value
   for (let y = 0; y < size; y += 1) {
     const v = y / size;
     for (let x = 0; x < size; x += 1) {
@@ -300,10 +301,10 @@ function createMortarSandTexture(size = 256, seed = 211): THREE.Texture {
       const idx = (y * size + x) * 4;
       const n1 = fbmTileable(u, v, 8, 3, seed);
       const grit = valueNoise2D(u * 48, v * 48, 48, seed + 61);
-      const delta = (n1 - 0.5) * 14 + (grit - 0.5) * 10;
-      d[idx] = Math.max(0, Math.min(255, Math.round(210 + delta)));
-      d[idx + 1] = Math.max(0, Math.min(255, Math.round(197 + delta * 0.96)));
-      d[idx + 2] = Math.max(0, Math.min(255, Math.round(174 + delta * 0.90)));
+      const delta = (n1 - 0.5) * 12 + (grit - 0.5) * 8;
+      d[idx] = Math.max(0, Math.min(255, Math.round(222 + delta)));
+      d[idx + 1] = Math.max(0, Math.min(255, Math.round(211 + delta * 0.96)));
+      d[idx + 2] = Math.max(0, Math.min(255, Math.round(190 + delta * 0.92)));
       d[idx + 3] = 255;
     }
   }
@@ -418,6 +419,17 @@ attribute vec2 aUvOffset;`,
       );
   };
 
+  // Warm limestone coping material reusing stoneTex maps (zero extra VRAM) to harmonize with pillars & avoid stark white border
+  const copingLimestone = new THREE.MeshStandardMaterial({
+    color: '#d2c7b1', // Within #cfc4ae - #d5cab5 warm limestone range
+    map: stoneTex.map,
+    bumpMap: stoneTex.bumpMap,
+    bumpScale: 0.032,
+    roughness: 0.85,
+    metalness: 0.02,
+    envMapIntensity: 0.50,
+  });
+
   const mortarSand = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     map: sandTex,
@@ -425,6 +437,39 @@ attribute vec2 aUvOffset;`,
     metalness: 0.0,
     envMapIntensity: 0.35,
   });
+  mortarSand.customProgramCacheKey = () => 'courtyard-mortar-vignette';
+  mortarSand.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec2 vCourtyardXZ;`,
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+vCourtyardXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec2 vCourtyardXZ;`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+{
+  float dx = max(0.0, abs(vCourtyardXZ.x) - 5.38);
+  float dz = max(0.0, abs(vCourtyardXZ.y) - 3.83);
+  float dist = length(vec2(dx, dz));
+  float normDist = clamp(dist / 5.6, 0.0, 1.0);
+  float handBoost = smoothstep(3.8, 7.2, vCourtyardXZ.y) * 0.055;
+  float vignette = 1.0 - (normDist * 0.145 + handBoost);
+  diffuseColor.rgb *= vignette;
+}`,
+      );
+  };
 
   const grassTuft = new THREE.MeshStandardMaterial({
     map: grassTex,
@@ -440,12 +485,14 @@ attribute vec2 aUvOffset;`,
   if (tracker) {
     textures.forEach((t) => tracker.tex(t));
     tracker.mat(courtyardLimestone);
+    tracker.mat(copingLimestone);
     tracker.mat(mortarSand);
     tracker.mat(grassTuft);
   }
 
   return {
     courtyardLimestone,
+    copingLimestone,
     mortarSand,
     antiqueGold: pMats.antiqueGold,
     grassTuft,
@@ -453,6 +500,7 @@ attribute vec2 aUvOffset;`,
     dispose: () => {
       textures.forEach((t) => t.dispose());
       courtyardLimestone.dispose();
+      copingLimestone.dispose();
       mortarSand.dispose();
       grassTuft.dispose();
       if (ownedPillarMats) pMats.dispose();
@@ -484,9 +532,9 @@ function createRoundedRectShape(width: number, depth: number, cornerRadius: numb
  * Creates a unit 1x1 beveled rounded-corner flagstone whose top surface sits cleanly at y = 0.
  */
 function createBeveledFlagstoneGeometry(): THREE.BufferGeometry {
-  // Ultra-shallow gently sloped bevel (0.0065 deep) meeting the warm sand mortar bed at y = -0.006 -> ZERO dark trenches!
-  const bevelSize = 0.018;
-  const bevelThickness = 0.0065;
+  // Ultra-shallow gently sloped bevel (0.005 deep) meeting the warm sand mortar bed at y = -0.0045 -> soft blended seams!
+  const bevelSize = 0.015;
+  const bevelThickness = 0.005;
   const coreHeight = 0.022;
   const innerSize = 1.0 - bevelSize * 2;
   const shape = createRoundedRectShape(innerSize, innerSize, 0.055);
@@ -562,8 +610,8 @@ function createMortarBedGeometry(): THREE.BufferGeometry {
     bevelSegments: 1,
   });
   geo.rotateX(-Math.PI * 0.5);
-  // Ultra-shallow mortar bed at local y = -0.006 (just 0.006 below stone top face -> fills seams with warm #d2c5ae sand!)
-  geo.translate(0, -0.456, 0);
+  // Ultra-shallow mortar bed at local y = -0.0045 (fills seams with warm #ded3be sand right beneath the beveled edges!)
+  geo.translate(0, -0.4545, 0);
 
   // World-space planar UV projection for uniform sand grain
   const pos = geo.attributes.position;
@@ -672,7 +720,7 @@ export function createTempleCourtyardFloor(
 
   const slabs: SlabSample[] = [];
   const jointCrevices: Array<{ x: number; z: number }> = [];
-  const gap = 0.020; // Tight shallow 0.015-0.025 sandy mortar seam (no dark grid gaps!)
+  const gap = 0.015; // Tight softened sandy mortar seam blending gently under hand cards
   const zMin = -3.82;
   const zMax = highFx ? 13.8 : 11.4;
   let curZ = zMin;
@@ -738,13 +786,13 @@ export function createTempleCourtyardFloor(
       // Record real joint intersection between slabs for nestled flat olive moss placement
       jointCrevices.push({ x: jointX, z: curZ + rowDepth + gap * 0.5 });
 
-      // 1. Stronger Focus Vignette (20-25% darkening on outer flanks & foreground player-hand zone!)
+      // 1. Focus Vignette synced with mortarSand shader (15-20% outer & foreground hand-zone darkening)
       const dx = Math.max(0, Math.abs(adjX) - BORDER_OUTER_X);
       const dz = Math.max(0, Math.abs(zCenter) - BORDER_OUTER_Z);
       const dist = Math.hypot(dx, dz);
-      const normDist = Math.min(1, dist / 5.4);
-      const handZoneBoost = zCenter > 3.8 ? Math.min(1, (zCenter - 3.8) / 3.2) * 0.09 : 0;
-      const vignetteFactor = 1.0 - (normDist * 0.175 + handZoneBoost);
+      const normDist = Math.min(1, dist / 5.6);
+      const handZoneBoost = zCenter > 3.8 ? Math.min(1, (zCenter - 3.8) / 3.4) * 0.055 : 0;
+      const vignetteFactor = 1.0 - (normDist * 0.145 + handZoneBoost);
 
       // 2. Soft Contact AO Tinting near pillar bases, archways, braziers, fallen ruins & board coping edge
       let contactAo = 1.0;
@@ -829,7 +877,7 @@ export function createTempleCourtyardFloor(
     0.014,
   );
   if (tracker) tracker.geo(copingGeo);
-  const copingMesh = new THREE.Mesh(copingGeo, mats.courtyardLimestone);
+  const copingMesh = new THREE.Mesh(copingGeo, mats.copingLimestone);
   copingMesh.name = 'TempleCourtyardCopingStone';
   copingMesh.receiveShadow = true;
   copingMesh.castShadow = false;

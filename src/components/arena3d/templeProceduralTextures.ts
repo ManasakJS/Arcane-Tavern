@@ -23,17 +23,12 @@ export interface TemplePbrSet {
 
 export interface TempleTextureBundle {
   boardLimestone: TemplePbrSet;
-  courtyardCobble: TemplePbrSet;
   travertineColumn: TemplePbrSet;
-  tarnishedBronze: TemplePbrSet;
   brushedGold: TemplePbrSet;
   ivyLeafCluster: THREE.Texture;
   ivyTendril: THREE.Texture;
-  mossTuft: THREE.Texture;
   contactAoDisc: THREE.Texture;
-  flameTongue: THREE.Texture;
   particleDot: THREE.Texture;
-  smokePuff: THREE.Texture;
   autumnLeaf: THREE.Texture;
   dispose: () => void;
 }
@@ -945,99 +940,6 @@ function createBrushedGoldPbr(size: number, anisotropy: number): TemplePbrSet {
 }
 
 /**
- * Hero Asset Sub-Component 2: Tarnished Antique Bronze / Gold PBR Material Texture Set.
- * Darker oxidized patina (#4A3820) in recessed grooves, warmer brushed gold (#B88A44) on raised bevels,
- * paired with matching Sobel normalMap & roughnessMap so specular gleams selectively without flat orange blow-out.
- */
-function createAntiqueBronzePbr(size: number, anisotropy: number): TemplePbrSet {
-  const scale = size / 512;
-  const rand = mulberry32(64019);
-
-  const dCanvas = document.createElement('canvas');
-  const hCanvas = document.createElement('canvas');
-  const rCanvas = document.createElement('canvas');
-  dCanvas.width = hCanvas.width = rCanvas.width = size;
-  dCanvas.height = hCanvas.height = rCanvas.height = size;
-
-  const dCtx = dCanvas.getContext('2d')!;
-  const hCtx = hCanvas.getContext('2d')!;
-  const rCtx = rCanvas.getContext('2d')!;
-
-  // Base brushed antique bronze gradient (#4A3820 patina -> #B88A44 brushed warm gold)
-  const bg = dCtx.createLinearGradient(0, 0, size, size);
-  bg.addColorStop(0, '#9e7538');
-  bg.addColorStop(0.32, '#b88a44');
-  bg.addColorStop(0.64, '#8b652e');
-  bg.addColorStop(1, '#a97e3e');
-  dCtx.fillStyle = bg;
-  dCtx.fillRect(0, 0, size, size);
-
-  hCtx.fillStyle = 'rgb(154, 154, 154)';
-  hCtx.fillRect(0, 0, size, size);
-  // Base roughness around ~0.38 (97)
-  rCtx.fillStyle = 'rgb(98, 98, 98)';
-  rCtx.fillRect(0, 0, size, size);
-
-  // Subtle horizontal brushed-metal lathe striations & cast molding lines
-  for (let i = 0; i < 240; i += 1) {
-    const y = rand() * size;
-    const h = (0.8 + rand() * 2.2) * scale;
-    const bright = rand() < 0.48;
-    dCtx.fillStyle = bright ? 'rgba(222, 184, 108, 0.14)' : 'rgba(74, 56, 32, 0.18)';
-    dCtx.fillRect(0, y, size, h);
-    hCtx.fillStyle = bright ? 'rgba(210, 210, 210, 0.16)' : 'rgba(92, 92, 92, 0.20)';
-    hCtx.fillRect(0, y, size, h);
-    rCtx.fillStyle = bright ? 'rgba(72, 72, 72, 0.22)' : 'rgba(148, 148, 148, 0.22)';
-    rCtx.fillRect(0, y, size, h);
-  }
-
-  // Oxidized dark patina blotches (#4A3820 & subtle aged verdigris whispers) in recessed spots
-  for (let i = 0; i < 68; i += 1) {
-    const px = rand() * size;
-    const py = rand() * size;
-    const pr = (12 + rand() * 44) * scale;
-    const patina = rand() < 0.82;
-    const pg = dCtx.createRadialGradient(px, py, 2, px, py, pr);
-    pg.addColorStop(0, patina ? 'rgba(74, 56, 32, 0.36)' : 'rgba(76, 94, 72, 0.18)');
-    pg.addColorStop(1, 'rgba(74, 56, 32, 0)');
-    dCtx.fillStyle = pg;
-    dCtx.beginPath();
-    dCtx.arc(px, py, pr, 0, Math.PI * 2);
-    dCtx.fill();
-
-    // Patina patches are recessed & rougher (matte ~0.62 -> 158)
-    hCtx.fillStyle = 'rgba(72, 72, 72, 0.20)';
-    hCtx.beginPath();
-    hCtx.arc(px, py, pr * 0.72, 0, Math.PI * 2);
-    hCtx.fill();
-
-    rCtx.fillStyle = 'rgba(164, 164, 164, 0.34)';
-    rCtx.beginPath();
-    rCtx.arc(px, py, pr * 0.8, 0, Math.PI * 2);
-    rCtx.fill();
-  }
-
-  // Hand-hammered micro-nicks & forged edge wear
-  for (let i = 0; i < 620; i += 1) {
-    const nx = rand() * size;
-    const ny = rand() * size;
-    const nr = (0.9 + rand() * 2.4) * scale;
-    const nick = rand() < 0.56;
-    dCtx.fillStyle = nick ? 'rgba(66, 48, 24, 0.18)' : 'rgba(232, 198, 126, 0.16)';
-    dCtx.fillRect(nx, ny, nr * 1.4, nr);
-    hCtx.fillStyle = nick ? 'rgba(54, 54, 54, 0.28)' : 'rgba(220, 220, 220, 0.20)';
-    hCtx.fillRect(nx, ny, nr * 1.4, nr);
-  }
-
-  return {
-    map: finalizeTexture(dCanvas, true, 2.2, 2.2, anisotropy),
-    normalMap: buildNormalMapFromHeightCanvas(hCanvas, 2.4, 2.2, 2.2, anisotropy),
-    roughnessMap: finalizeTexture(rCanvas, false, 2.2, 2.2, anisotropy),
-  };
-}
-
-/**
-/**
  * Smooth weathered Greek/Roman travertine limestone texture with subtle horizontal stone
  * masonry courses, porous pitting & rain-weathering streaks for arches, columns & balustrades.
  */
@@ -1356,20 +1258,10 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
       roughnessMap: createFallbackTexture(186, 186, 186),
       aoMap: fallbackAo,
     };
-    const courtyardCobble = {
-      map: createFallbackTexture(166, 158, 144),
-      normalMap: createFallbackTexture(128, 128, 255),
-      roughnessMap: createFallbackTexture(224, 224, 224),
-    };
     const travertineColumn = {
       map: createFallbackTexture(218, 208, 190),
       normalMap: createFallbackTexture(128, 128, 255),
       roughnessMap: createFallbackTexture(214, 214, 214),
-    };
-    const tarnishedBronze = {
-      map: createFallbackTexture(172, 132, 68),
-      normalMap: createFallbackTexture(128, 128, 255),
-      roughnessMap: createFallbackTexture(98, 98, 98),
     };
     const brushedGold = {
       map: createFallbackTexture(226, 188, 100),
@@ -1378,51 +1270,34 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
     };
     const ivyLeafCluster = createFallbackTexture(110, 140, 70, 255);
     const ivyTendril = createFallbackTexture(110, 140, 70, 255);
-    const mossTuft = createFallbackTexture(95, 122, 66, 255);
     const contactAoDisc = createFallbackTexture(28, 22, 16, 120);
-    const flameTongue = createFallbackTexture(255, 190, 80, 255);
     const particleDot = createFallbackTexture(255, 220, 150, 255);
-    const smokePuff = createFallbackTexture(200, 195, 190, 140);
     const autumnLeaf = createFallbackTexture(220, 160, 68, 255);
 
     return {
       boardLimestone,
-      courtyardCobble,
       travertineColumn,
-      tarnishedBronze,
       brushedGold,
       ivyLeafCluster,
       ivyTendril,
-      mossTuft,
       contactAoDisc,
-      flameTongue,
       particleDot,
-      smokePuff,
       autumnLeaf,
       dispose: () => {
         boardLimestone.map.dispose();
         boardLimestone.normalMap.dispose();
         boardLimestone.roughnessMap.dispose();
         boardLimestone.aoMap.dispose();
-        courtyardCobble.map.dispose();
-        courtyardCobble.normalMap.dispose();
-        courtyardCobble.roughnessMap.dispose();
         travertineColumn.map.dispose();
         travertineColumn.normalMap.dispose();
         travertineColumn.roughnessMap.dispose();
-        tarnishedBronze.map.dispose();
-        tarnishedBronze.normalMap.dispose();
-        tarnishedBronze.roughnessMap.dispose();
         brushedGold.map.dispose();
         brushedGold.normalMap.dispose();
         brushedGold.roughnessMap.dispose();
         ivyLeafCluster.dispose();
         ivyTendril.dispose();
-        mossTuft.dispose();
         contactAoDisc.dispose();
-        flameTongue.dispose();
         particleDot.dispose();
-        smokePuff.dispose();
         autumnLeaf.dispose();
       },
     };
@@ -1432,67 +1307,42 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
   const heroBoardSize = highFx ? 2048 : 1024;
   const colSize = highFx ? 1024 : 512;
 
-  // 1. Hero Playable Board: 2048x2048 Honed Calacatta White Marble PBR (UNTOUCHED!)
+  // 1. Hero Playable Board: 2048x2048 Honed Calacatta White Marble PBR
   const boardLimestone = createArchitecturalBoardPbr(heroBoardSize, aniso);
 
-  // 2. Unused legacy textures replaced with 1x1 stubs (TempleCourtyardFloor.ts & TempleBrazier.ts own active maps).
-  const courtyardCobble = {
-    map: createFallbackTexture(210, 197, 174),
-    normalMap: createFallbackTexture(128, 128, 255),
-    roughnessMap: createFallbackTexture(228, 228, 228),
-  };
-
   const travertineColumn = createTravertineColumnPbr(colSize, highFx ? 8 : 2);
-  const tarnishedBronze = createAntiqueBronzePbr(highFx ? 512 : 256, aniso);
   const brushedGold = createBrushedGoldPbr(highFx ? 512 : 256, aniso);
 
   const ivyLeafCluster = createLushIvyClusterTexture(256);
   const ivyTendril = createTrailingVineTendrilTexture(256);
-  const mossTuft = createFallbackTexture(95, 122, 66, 255);
   const contactAoDisc = createContactAoTexture(128);
-  const flameTongue = createFallbackTexture(255, 190, 80, 255);
   const particleDot = createSoftParticleTexture('fire', 64);
-  const smokePuff = createFallbackTexture(200, 195, 190, 140);
   const autumnLeaf = createSoftParticleTexture('leaf', 64);
 
   return {
     boardLimestone,
-    courtyardCobble,
     travertineColumn,
-    tarnishedBronze,
     brushedGold,
     ivyLeafCluster,
     ivyTendril,
-    mossTuft,
     contactAoDisc,
-    flameTongue,
     particleDot,
-    smokePuff,
     autumnLeaf,
     dispose: () => {
       boardLimestone.map.dispose();
       boardLimestone.normalMap.dispose();
       boardLimestone.roughnessMap?.dispose();
       boardLimestone.aoMap?.dispose();
-      courtyardCobble.map.dispose();
-      courtyardCobble.normalMap.dispose();
-      courtyardCobble.roughnessMap?.dispose();
       travertineColumn.map.dispose();
       travertineColumn.normalMap.dispose();
       travertineColumn.roughnessMap?.dispose();
-      tarnishedBronze.map.dispose();
-      tarnishedBronze.normalMap.dispose();
-      tarnishedBronze.roughnessMap?.dispose();
       brushedGold.map.dispose();
       brushedGold.normalMap.dispose();
       brushedGold.roughnessMap?.dispose();
       ivyLeafCluster.dispose();
       ivyTendril.dispose();
-      mossTuft.dispose();
       contactAoDisc.dispose();
-      flameTongue.dispose();
       particleDot.dispose();
-      smokePuff.dispose();
       autumnLeaf.dispose();
     },
   };

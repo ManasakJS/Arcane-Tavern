@@ -94,16 +94,6 @@ export class TempleArenaManager {
           envMapIntensity: 0.75,
         }),
       ),
-      courtyardStone: this.tracker.mat(
-        new THREE.MeshStandardMaterial({
-          map: this.textures.courtyardCobble.map,
-          normalMap: this.textures.courtyardCobble.normalMap,
-          normalScale: new THREE.Vector2(0.95, 0.95),
-          roughnessMap: this.textures.courtyardCobble.roughnessMap,
-          roughness: 0.90,
-          metalness: 0.03,
-        }),
-      ),
       ruinLimestone: this.tracker.mat(
         new THREE.MeshStandardMaterial({
           map: this.textures.travertineColumn.map,
@@ -147,28 +137,6 @@ export class TempleArenaManager {
           metalness: 0.04,
           color: new THREE.Color('#DDD5C7'),
           envMapIntensity: 0.72,
-        }),
-      ),
-      // Preserved weathered antique bronze exclusively for outer corner brazier rims (untouched!)
-      antiqueBronze: this.tracker.mat(
-        new THREE.MeshStandardMaterial({
-          map: this.textures.tarnishedBronze.map,
-          normalMap: this.textures.tarnishedBronze.normalMap,
-          normalScale: new THREE.Vector2(0.9, 0.9),
-          roughnessMap: this.textures.tarnishedBronze.roughnessMap,
-          metalness: 0.78,
-          roughness: 0.38,
-          color: new THREE.Color('#d8be8e'),
-        }),
-      ),
-      bronzePatina: this.tracker.mat(
-        new THREE.MeshStandardMaterial({
-          map: this.textures.tarnishedBronze.map,
-          normalMap: this.textures.tarnishedBronze.normalMap,
-          normalScale: new THREE.Vector2(0.85, 0.85),
-          metalness: 0.58,
-          roughness: 0.62,
-          color: new THREE.Color('#4A3820'),
         }),
       ),
       // Luminous brushed royal/antique gold frame (#E2BC64 bevels / #B88E38 mid-tone, roughness ~0.28-0.35, zero emissive)

@@ -13,6 +13,11 @@ import {
   type TemplePillarMaterials,
 } from './TemplePillar';
 import { createTempleArchway, type ArchwayRuinSide } from './TempleArchway';
+import {
+  createSharedBalusterGeometry,
+  createTempleBalustrade,
+  type BalustradeIvySide,
+} from './TempleBalustrade';
 import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
 
 /**
@@ -130,46 +135,40 @@ function buildTempleArchwayPlacement(
   return grp;
 }
 
-function buildBalustradeSection(
+function buildTempleBalustradePlacement(
   tracker: TempleResourceTracker,
   x: number,
   z: number,
   length: number,
   rotY: number,
-  stoneMat: THREE.MeshStandardMaterial,
+  balusterCount: number,
+  seed: number,
+  ruinLevel: number,
+  includeIvy: boolean,
+  ivySide: BalustradeIvySide,
+  balusterGeo: THREE.BufferGeometry,
+  pillarMats: TemplePillarMaterials,
+  ivyMats: IvyMaterials,
   highFx: boolean,
+  name: string,
 ): THREE.Group {
-  const grp = new THREE.Group();
-  grp.position.set(x, ARENA_SURFACE_Y - 0.05, z);
+  const grp = createTempleBalustrade({
+    length,
+    balusterCount,
+    seed,
+    ruinLevel,
+    includeIvy,
+    ivySide,
+    highFx,
+    sharedBalusterGeo: balusterGeo,
+    materials: pillarMats,
+    ivyMaterials: ivyMats,
+    tracker,
+    name,
+  });
+  // Sit flush on the courtyard floor surface (ARENA_SURFACE_Y - 0.01) without floating or sinking
+  grp.position.set(x, ARENA_SURFACE_Y - 0.015, z);
   grp.rotation.y = rotY;
-
-  const base = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(length, 0.16, 0.32)), stoneMat);
-  base.position.y = 0.08;
-  base.receiveShadow = highFx;
-  grp.add(base);
-
-  const rail = new THREE.Mesh(tracker.geo(new THREE.BoxGeometry(length + 0.08, 0.12, 0.38)), stoneMat);
-  rail.position.y = 0.72;
-  rail.castShadow = highFx;
-  grp.add(rail);
-
-  const balPts = [
-    new THREE.Vector2(0.085, 0.0),
-    new THREE.Vector2(0.055, 0.10),
-    new THREE.Vector2(0.088, 0.26),
-    new THREE.Vector2(0.048, 0.44),
-    new THREE.Vector2(0.078, 0.54),
-  ];
-  const balGeo = tracker.geo(new THREE.LatheGeometry(balPts, 12));
-  const count = Math.max(2, Math.floor(length / 0.36));
-  for (let i = 0; i < count; i += 1) {
-    const t = count === 1 ? 0 : i / (count - 1) - 0.5;
-    const b = new THREE.Mesh(balGeo, stoneMat);
-    b.position.set(t * (length - 0.24), 0.16, 0);
-    b.castShadow = highFx;
-    grp.add(b);
-  }
-
   return grp;
 }
 
@@ -229,13 +228,44 @@ export function buildClassicalRuins(
   group.add(buildFlutedColumn(tracker, -6.82, 3.92, 1.82, 0.42, pillarMats, true, 8.5, highFx));
   group.add(buildFlutedColumn(tracker, 6.82, 3.92, 1.55, 0.42, pillarMats, true, 9.7, highFx));
 
-  // 6. Classical Turned Stone Balustrades (center rear gap open & side rails cleanly clear of corner braziers!)
-  group.add(buildBalustradeSection(tracker, -3.65, -3.96, 1.65, 0, stoneMat, highFx));
-  group.add(buildBalustradeSection(tracker, 3.65, -3.96, 1.65, 0, stoneMat, highFx));
-  group.add(buildBalustradeSection(tracker, -6.28, -2.18, 1.14, Math.PI / 2, stoneMat, highFx));
-  group.add(buildBalustradeSection(tracker, 6.28, -2.18, 1.14, Math.PI / 2, stoneMat, highFx));
-  group.add(buildBalustradeSection(tracker, -6.28, 1.12, 1.04, Math.PI / 2, stoneMat, highFx));
-  group.add(buildBalustradeSection(tracker, 6.28, 1.12, 1.04, Math.PI / 2, stoneMat, highFx));
+  // 6. Procedural Classical Turned Stone Balustrades (shared LatheGeometry, shared Limestone/Gold/Ivy, center gap open)
+  const sharedBalusterGeo = createSharedBalusterGeometry(highFx, tracker);
+  group.add(
+    buildTempleBalustradePlacement(
+      tracker, -3.65, -3.96, 1.72, 0, 5, 19.4, 0.35, true, 'left',
+      sharedBalusterGeo, pillarMats, ivyMats, highFx, 'TempleBalustrade_rear_left',
+    ),
+  );
+  group.add(
+    buildTempleBalustradePlacement(
+      tracker, 3.65, -3.96, 1.72, 0, 5, 37.8, 0.48, true, 'right',
+      sharedBalusterGeo, pillarMats, ivyMats, highFx, 'TempleBalustrade_rear_right',
+    ),
+  );
+  group.add(
+    buildTempleBalustradePlacement(
+      tracker, -6.28, -2.18, 1.14, Math.PI / 2, 3, 51.2, 0.30, false, 'left',
+      sharedBalusterGeo, pillarMats, ivyMats, highFx, 'TempleBalustrade_side_left_rear',
+    ),
+  );
+  group.add(
+    buildTempleBalustradePlacement(
+      tracker, 6.28, -2.18, 1.14, -Math.PI / 2, 3, 64.6, 0.30, false, 'right',
+      sharedBalusterGeo, pillarMats, ivyMats, highFx, 'TempleBalustrade_side_right_rear',
+    ),
+  );
+  group.add(
+    buildTempleBalustradePlacement(
+      tracker, -6.28, 1.12, 1.04, Math.PI / 2, 3, 78.1, 0.25, false, 'left',
+      sharedBalusterGeo, pillarMats, ivyMats, highFx, 'TempleBalustrade_side_left_front',
+    ),
+  );
+  group.add(
+    buildTempleBalustradePlacement(
+      tracker, 6.28, 1.12, 1.04, -Math.PI / 2, 3, 91.5, 0.25, false, 'right',
+      sharedBalusterGeo, pillarMats, ivyMats, highFx, 'TempleBalustrade_side_right_front',
+    ),
+  );
 
   // 7. Grounding Contact AO shadow decals under bronze border, pillars, arches & braziers
   const aoMat = tracker.mat(

@@ -10,6 +10,10 @@ import { resolveBoardFitRect } from './ArenaGroundLayout';
 import { createTemplePillar, createTemplePillarMaterials } from './temple/TemplePillar';
 import { createTempleArchway } from './temple/TempleArchway';
 import {
+  createSharedBalusterGeometry,
+  createTempleBalustrade,
+} from './temple/TempleBalustrade';
+import {
   createTempleBrazier,
   createTempleBrazierSharedAssets,
 } from './temple/TempleBrazier';
@@ -784,7 +788,10 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
       THREE.BufferGeometry,
       THREE.MeshStandardMaterial
     >;
-    const copingStone = courtyard.getObjectByName('TempleCourtyardCopingStone') as THREE.Mesh;
+    const copingStone = courtyard.getObjectByName('TempleCourtyardCopingStone') as THREE.Mesh<
+      THREE.BufferGeometry,
+      THREE.MeshStandardMaterial
+    >;
     const copingGold = courtyard.getObjectByName('TempleCourtyardCopingGold') as THREE.Mesh;
     const tufts = courtyard.getObjectByName('TempleCourtyardGrassTufts') as THREE.InstancedMesh<
       THREE.BufferGeometry,
@@ -808,13 +815,17 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(flagstones.receiveShadow).toBe(true);
     expect(flagstones.castShadow).toBe(false);
 
-    // 2. Ultra-shallow bright warm-sand mortar bed (y = -0.006) & shared Antique Gold coping inlay
+    // 2. Ultra-shallow warm-sand mortar bed (y = -0.0045) with Focus Vignette shader hook, harmonized coping limestone & shared Antique Gold inlay
     mortar.geometry.computeBoundingBox();
-    expect(mortar.geometry.boundingBox!.max.y).toBeCloseTo(-0.006, 3);
+    expect(mortar.geometry.boundingBox!.max.y).toBeCloseTo(-0.0045, 3);
     expect(mortar.material.roughness).toBeCloseTo(0.96, 2);
+    expect(mortar.material.customProgramCacheKey?.()).toBe('courtyard-mortar-vignette');
+    expect(copingStone.material).not.toBe(flagstones.material);
+    expect(copingStone.material.color.getHexString()).toBe('d2c7b1');
+    expect(copingStone.material.roughness).toBeCloseTo(0.85, 2);
     expect(copingGold.material).toBe(pillarMats.antiqueGold);
 
-    // 3. Varied ashlar flagstone widths (0.65x/1.0x/1.45x) & stronger 20-25% Focus Vignette toward outer/foreground edges
+    // 3. Varied ashlar flagstone widths (0.65x/1.0x/1.45x) & synced 15-20% Focus Vignette toward outer/foreground edges
     const m = new THREE.Matrix4();
     const p = new THREE.Vector3();
     const q = new THREE.Quaternion();
@@ -848,8 +859,8 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(nearN).toBeGreaterThan(6);
     expect(farN).toBeGreaterThan(14);
     const darkeningRatio = 1 - (farLumSum / farN) / (nearLumSum / nearN);
-    expect(darkeningRatio).toBeGreaterThan(0.15);
-    expect(darkeningRatio).toBeLessThan(0.30);
+    expect(darkeningRatio).toBeGreaterThan(0.13);
+    expect(darkeningRatio).toBeLessThan(0.25);
 
     // 4. Flat ground-hugging olive moss patches: alphaTest 0.5, roughness 0.9, zero clutter in foreground player-hand zone
     expect(tufts.material.alphaTest).toBe(0.5);
@@ -866,6 +877,98 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
       expect(inCleanHandZone, `moss #${i} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) must stay out of foreground hand zone`).toBe(false);
     }
 
+    tracker.dispose();
+  });
+
+  it('builds merged procedural TempleBalustrade sharing pillar/ivy materials, Lathe balusters, shadows, and rear placement', () => {
+    const tracker = new TempleResourceTracker();
+    const pillarMats = createTemplePillarMaterials(true, tracker);
+    const ivyMats = createIvyMaterials(tracker);
+    const sharedBalGeo = createSharedBalusterGeometry(true, tracker);
+
+    const leftBal = createTempleBalustrade({
+      length: 1.72,
+      balusterCount: 5,
+      seed: 19.4,
+      ruinLevel: 0.35,
+      includeIvy: true,
+      ivySide: 'left',
+      highFx: true,
+      sharedBalusterGeo: sharedBalGeo,
+      materials: pillarMats,
+      ivyMaterials: ivyMats,
+      tracker,
+      name: 'test_bal_left',
+    });
+
+    const stone = leftBal.getObjectByName('TempleBalustradeStone') as THREE.Mesh;
+    const gold = leftBal.getObjectByName('TempleBalustradeGold') as THREE.Mesh;
+    const ivyStems = leftBal.getObjectByName('TempleBalustradeIvyStems') as THREE.Mesh;
+    const ivyLeaves = leftBal.getObjectByName('TempleBalustradeIvyLeaves') as THREE.InstancedMesh;
+
+    // 1 merged Stone + 1 merged Gold + 1 Ivy Stems + 1 Instanced Ivy Leaves = 4 meshes
+    expect(leftBal.children).toHaveLength(4);
+    expect(stone.material).toBe(pillarMats.limestone);
+    expect(gold.material).toBe(pillarMats.antiqueGold);
+    expect(ivyLeaves.material).toBe(ivyMats.leafMaterial);
+
+    // Shadow flags: stone & gold cast/receive shadows (for sunlight baluster-gap shadows); leaves receive only
+    expect(stone.castShadow).toBe(true);
+    expect(stone.receiveShadow).toBe(true);
+    expect(gold.castShadow).toBe(true);
+    expect(gold.receiveShadow).toBe(true);
+    expect(ivyLeaves.receiveShadow).toBe(true);
+    expect(ivyLeaves.castShadow).toBe(false);
+
+    // Fake AO grounding vertex colors: base curb darker & moss-tinted vs top handrail
+    const pos = stone.geometry.attributes.position as THREE.BufferAttribute;
+    const col = stone.geometry.attributes.color as THREE.BufferAttribute;
+    expect(col).toBeDefined();
+    let baseLum = 0;
+    let baseN = 0;
+    let topLum = 0;
+    let topN = 0;
+    for (let i = 0; i < pos.count; i += 1) {
+      const y = pos.getY(i);
+      const lum = (col.getX(i) + col.getY(i) + col.getZ(i)) / 3;
+      if (y < 0.05) {
+        baseLum += lum;
+        baseN += 1;
+      } else if (y > 0.72) {
+        topLum += lum;
+        topN += 1;
+      }
+    }
+    expect(baseN).toBeGreaterThan(0);
+    expect(topN).toBeGreaterThan(0);
+    expect(baseLum / baseN).toBeLessThan(topLum / topN - 0.14);
+
+    // Compact height keeping rear horizon/skyline unobstructed
+    const box = new THREE.Box3().setFromObject(leftBal);
+    expect(box.max.x - box.min.x).toBeGreaterThan(1.65);
+    expect(box.max.y).toBeGreaterThan(0.84);
+    expect(box.max.y).toBeLessThan(1.05);
+
+    // Full arena integration mounts both rear balustrades sharing exact pillar & ivy materials
+    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    manager.root.updateMatrixWorld(true);
+    const rearLeft = manager.root.getObjectByName('TempleBalustrade_rear_left') as THREE.Group;
+    const rearRight = manager.root.getObjectByName('TempleBalustrade_rear_right') as THREE.Group;
+    const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
+    expect(rearLeft).toBeDefined();
+    expect(rearRight).toBeDefined();
+    expect((rearLeft.getObjectByName('TempleBalustradeStone') as THREE.Mesh).material).toBe(
+      anyPillarStone.material,
+    );
+    expect((rearRight.getObjectByName('TempleBalustradeStone') as THREE.Mesh).material).toBe(
+      anyPillarStone.material,
+    );
+    const rearLeftBox = new THREE.Box3().setFromObject(rearLeft);
+    expect(rearLeftBox.min.y).toBeGreaterThan(0.06);
+    expect(rearLeftBox.max.y).toBeLessThan(1.15);
+
+    expect(ivyStems).toBeInstanceOf(THREE.Mesh);
+    manager.dispose();
     tracker.dispose();
   });
 });
