@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-24): Related Tokens, Reward Pools & Alternate Forms QoL (`relatedCards.ts` + `RelatedCardsPanel.tsx`)
+
+- Built pure engine metadata extractor [relatedCards.ts](file:///d:/Arcane-Tavern/src/engine/relatedCards.ts) (`getCardRelatedInfo`, re-exported via [src/engine/index.ts](file:///d:/Arcane-Tavern/src/engine/index.ts#L9)) covering all `SUMMON_TOKEN` / generated hand-deck-graveyard cards, dynamic named-card & custom reward pools (Vampire Manor even/odd pools, Vampire Pets, Blood Army, Chef/Dinner dishes, Storage bottles, Xingling, Leviathan pieces, Necropolis), and bidirectional Day/Night alternate forms (Valerian, Evangeline, Eresa).
+- Built progressive-disclosure [RelatedCardsPanel.tsx](file:///d:/Arcane-Tavern/src/components/RelatedCardsPanel.tsx) with segmented option tabs for multi-ability cards (e.g. `คฤหาสน์แวมไพร์`), Rich Compact full-width direct token/form tiles (art, role badge, cost, ATK/HP, 1-line summary), collapsible drawers with 4-card preview stacks & 2-column grids for pools > 4 cards, click-to-inspect navigation, and compact in-match summary mode.
+- Wired into [DeckCardDetail.tsx](file:///d:/Arcane-Tavern/src/components/DeckCardDetail.tsx) (also fixing missing `secondaryActivatedAbility` display), [BattlefieldCardPreview.tsx](file:///d:/Arcane-Tavern/src/components/BattlefieldCardPreview.tsx), and [MobileCardSheet.tsx](file:///d:/Arcane-Tavern/src/components/MobileCardSheet.tsx).
+- Added unit & UI tests in [relatedCards.test.ts](file:///d:/Arcane-Tavern/src/engine/__tests__/relatedCards.test.ts) and [relatedCardsUi.test.tsx](file:///d:/Arcane-Tavern/src/components/__tests__/relatedCardsUi.test.tsx).
+
+---
+
 ## Web update (2026-12-24): Hand Combo Recipe QoL (Single Source of Truth + Interactive Deck/Collection/Match UI)
 
 - Exported `FROST_COMBO_RECIPES` from [frostWave.ts](file:///d:/Arcane-Tavern/src/engine/frostWave.ts#L18-L28) and added pure engine registry [comboRecipes.ts](file:///d:/Arcane-Tavern/src/engine/comboRecipes.ts) (`getCardComboInfo`, `hasActiveComboBadge`, `MIDAS_LETTER_STACK_IDS`) re-exported via [src/engine/index.ts](file:///d:/Arcane-Tavern/src/engine/index.ts#L8) covering all 6 active Water/Frost 2-card combos, Leviathan 4-piece combo, and Midas Letter 1→4 stacking (auto-filtering retired cards, zero changes to card JSON `keywords`).

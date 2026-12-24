@@ -5,6 +5,7 @@ import {GardenHealingCharge} from './GardenHealingCharge';
 import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import { MidasComboTag } from './MidasComboTag';
 import { ComboRecipePanel } from './ComboRecipePanel';
+import { RelatedCardsPanel } from './RelatedCardsPanel';
 import { hasActiveComboBadge } from '@/engine/comboRecipes';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { cardText, useLocale } from '../i18n/Locale';
@@ -360,6 +361,7 @@ export const MobileCardSheet: React.FC = () => {
                   {cardText(locale, cardDef).description}
                 </p>
                 <ComboRecipePanel card={cardDef} compact />
+                <RelatedCardsPanel card={cardDef} compact />
               </div>
 
               <CardStatusReadout card={cardDef} minion={boardMinion} hand={handInstance}

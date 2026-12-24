@@ -10,6 +10,7 @@ import type { CardDefinition, CombatWear } from '@/engine';
 import { cardText, useLocale } from '@/i18n/Locale';
 import { CardView } from './CardView';
 import { ComboRecipePanel } from './ComboRecipePanel';
+import { RelatedCardsPanel } from './RelatedCardsPanel';
 import { GlassDomeCharge } from './GlassDomeCharge';
 
 type Props = Pick<ComponentProps<typeof CardView>,
@@ -41,11 +42,15 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
         {card.activatedAbility && (
           <p><strong>{t('ความสามารถกดใช้', 'Activated ability')}: </strong>{t(card.activatedAbility.description)}</p>
         )}
+        {card.secondaryActivatedAbility && (
+          <p><strong>{t('ความสามารถกดใช้ 2', 'Activated ability 2')}: </strong>{t(card.secondaryActivatedAbility.description)}</p>
+        )}
         {card.fieldAura && (
           <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{t(card.fieldAura.description)}</p>
         )}
         <CardStatusReadout card={card} minion={minion} hand={hand} field={field} w7={w7} timeOfDay={timeOfDay} gameState={gameState} statuses={stats.statusesOverride} armor={stats.armorOverride} combatWear={combatWear} />
         <ComboRecipePanel card={card} compact />
+        <RelatedCardsPanel card={card} compact />
       </section>
     </>
   );

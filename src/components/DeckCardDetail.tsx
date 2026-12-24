@@ -4,6 +4,7 @@ import type { CardDefinition } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { CardView, ManaCostPips } from './CardView';
 import { ComboRecipePanel } from './ComboRecipePanel';
+import { RelatedCardsPanel } from './RelatedCardsPanel';
 import './DeckCardDetail.css';
 
 export interface DeckDetailAction {
@@ -61,6 +62,7 @@ export function DeckCardDetail({
 
   const { name, description } = cardText(locale, activeCard);
   const activated = activeCard.activatedAbility ? t(activeCard.activatedAbility.description) : undefined;
+  const secondaryActivated = activeCard.secondaryActivatedAbility ? t(activeCard.secondaryActivatedAbility.description) : undefined;
   const aura = activeCard.fieldAura ? t(activeCard.fieldAura.description) : undefined;
   const yellowToken = !activeCard.collectible && activeCard.type === 'CREATURE' && activeCard.colors.includes('YELLOW');
   const addBlocked = activeDeckAction && (activeDeckAction.total >= activeDeckAction.deckLimit
@@ -167,7 +169,26 @@ export function DeckCardDetail({
               <p>{t('ไม่มีความสามารถเพิ่มเติม', 'No additional abilities')}</p>
             )}
             {activated && !description.includes(activated) && (
-              <p><strong>{t('ความสามารถกดใช้', 'Activated ability')}: </strong>{activated}</p>
+              <p>
+                <strong>
+                  {activeCard.secondaryActivatedAbility && activeCard.activatedAbility?.name
+                    ? `${t('ความสามารถ 1', 'Ability 1')} (${t(activeCard.activatedAbility.name)})`
+                    : t('ความสามารถกดใช้', 'Activated ability')}
+                  :{' '}
+                </strong>
+                {activated}
+              </p>
+            )}
+            {secondaryActivated && !description.includes(secondaryActivated) && (
+              <p>
+                <strong>
+                  {activeCard.secondaryActivatedAbility?.name
+                    ? `${t('ความสามารถ 2', 'Ability 2')} (${t(activeCard.secondaryActivatedAbility.name)})`
+                    : t('ความสามารถกดใช้ 2', 'Activated ability 2')}
+                  :{' '}
+                </strong>
+                {secondaryActivated}
+              </p>
             )}
             {aura && !description.includes(aura) && (
               <p><strong>{t('ออร่าสนาม', 'Field aura')}: </strong>{aura}</p>
@@ -184,6 +205,10 @@ export function DeckCardDetail({
             card={activeCard}
             onInspectCard={handleInspectRelated}
             getCardDeckAction={getCardDeckAction}
+          />
+          <RelatedCardsPanel
+            card={activeCard}
+            onInspectCard={handleInspectRelated}
           />
         </div>
         {activePracticeHandler && (

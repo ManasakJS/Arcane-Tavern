@@ -6,6 +6,7 @@ export * from './status';
 export * from './positioning';
 export * from './cardRegistry';
 export * from './comboRecipes';
+export * from './relatedCards';
 export * from './validation';
 export * from './effects';
 export * from './combat';
