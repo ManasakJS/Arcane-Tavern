@@ -4,7 +4,7 @@ import {leaveFrostAcademy} from './frostWave';
 import {recordPermanentExile} from './grayTimeline';
 import { findCardDef, getAllCards } from './cardRegistry';
 import {
-  addCardToGraveyard, allocInstanceId, buffCreature, drawCards, emitManaUpdated,
+  addCardToGraveyard, allocEventId, allocInstanceId, buffCreature, drawCards, emitManaUpdated,
   findMinionOnBoard, gainResource, spendSupplementalResource, setCreatureTapped, resolveEffects, syncActiveClockPlayer, spendPlayerMana, exileCreature
 } from './effects';
 import { offerGrayModeChoice } from './grayModeChoice';
@@ -306,9 +306,12 @@ export function settleMidasHandChoice(s:GameState,owner:PlayerId,ids:readonly st
   }else{
     const odds=chosen.reduce((total,c)=>total+(c.cardId===midasId(10)?50:10),0);
     const castle=findCardDef(midasId(13))!;
-    if(chance(s,odds))resolveEffects(s,owner,castle,pending.sourceInstanceId,undefined,events,0,[
+    const success=chance(s,odds),start=events.length;
+    if(success)resolveEffects(s,owner,castle,pending.sourceInstanceId,undefined,events,0,[
       {type:'SUMMON_TOKEN',tokenCardId:midasId(14),count:4},
     ]);
+    const slots=events.slice(start).flatMap(e=>e.type==='MINION_SUMMONED'&&e.playerId===owner&&e.cardId===midasId(14)?[e.slotIndex]:[]);
+    events.push({id:allocEventId(s),type:'MIDAS_CASTLE_RESOLVED',playerId:owner,cardId:castle.id,instanceId:pending.sourceInstanceId,small:chosen.filter(c=>c.cardId===midasId(9)).length,large:chosen.filter(c=>c.cardId===midasId(10)).length,odds:Math.min(100,odds),success,slots});
   }
   syncActiveClockPlayer(s);
 }

@@ -1,3 +1,26 @@
+import {GRAY_V2_CINEMATIC_IDS,planGrayV2Cinematic,type GrayV2Mark} from './grayV2Cinematic';
+import {ARMORY_ID,FRIED_RICE_ID,planArmory,planFriedRice,type ArmoryMark,type RiceMark} from './colorlessLegendary';
+import type{MonumentMark}from './heroicMonument';
+import type {MidasCastleMark} from './midasCastle';
+import {EXCALIBUR_ID,type ExcaliburMark} from './excalibur';
+import {ROYAL_MOBILIZATION_ID,planMobilize,type MobilizeMark} from './royalMobilization';
+import {IMPERIAL_COMMAND_ID,planImperialCommand,type ImperialMark} from './imperialCommand';
+import {UNCLOTHED_KING_ID,type KingMark} from './unclothedKing';
+import {NO_RETREAT_ID,planNoRetreat,type NoRetreatMark,type NoRetreatResult} from './noRetreat';
+import type {ContractPulse} from './bloodContract';
+import {RESTLESS_DEAD_ID,type RestlessMark} from './restlessDead';
+import {BLOOD_ARMY_ID,type BloodArmyMark} from './bloodArmy';
+import type {SkeletonSwordMark} from './skeletonSword';
+import type {ManorMark} from './vampireManor';
+import type {NecropolisMark} from './forgottenNecropolis';
+import {SKELETON_ARMY_ID,type SkeletonArmyMark} from './skeletonArmy';
+import {MADNESS_ID,type MadnessMark} from './madnessInfusion';
+import type {GardenDiscount,GardenMark} from './edenGarden';
+import {TOFU_FAREWELL_ID,planTofuFarewell,type FarewellResult,type FarewellMark} from './tofuFarewell';
+import {EDEN_EDICT_ID,planEdenEdict,type EdictDiscount,type EdictResult,type EdictMark} from './edenEdict';
+import {CATHEDRAL_JUDGMENT_ID,planCathedralJudgment,type JudgmentLedger,type JudgmentMark,type JudgmentShot} from './cathedralJudgment';
+import {WILD_WRATH_ID,planWildWrath,type WildWrathMark,type WildWrathResult} from './wildWrath';
+import {FOREST_WRATH_ID,planForestWrath,type WrathMark,type WrathResult} from './forestWrath';
 import type { CardDefinition, CardEffect, GameEvent, ManaColor, PlayerId, TargetRef } from '@/engine';
 import type { Point } from './types';
 import { findCardDef } from '@/engine';
@@ -13,6 +36,17 @@ import { ARCANE_CODEX_ID, type CodexHandMark } from './arcaneCodex';
 import { ARCANE_SPHERE_ID, type SphereHit } from './arcaneSphere';
 import { HYDRA_ONSLAUGHT_ID, type HydraStrike } from './hydraOnslaught';
 import { HYDRA_FEAST_ID } from './hydraFeast';
+import { HELL_SUN_ID,planHellSun,type HellSunRow } from './hellSun';
+import {HEDGEHOG_HAVEN_ID,planHedgehogHaven,type HavenMark,type HavenResult} from './hedgehogHaven';
+import type {GroveMark} from './ancientGrove';
+import type {BarrowMark} from './animalBarrow';
+import {WILD_GATHERING_ID,planWildGathering,type WildGatheringMark} from './wildGathering';
+import { NATURAL_SELECTION_ID,planNaturalSelection,type NaturalSelectionMark,type NaturalSelectionResult } from './naturalSelection';
+import { FROSTWATER_ID,type FrostwaterMark } from './frostwaterSwords';
+import { INFERNAL_PILLARS_ID, type PillarMark } from './infernalPillars';
+import { SOLAR_WALL_ID,planSolarWall,type SolarWallPenalty } from './solarWall';
+import { FATE_SUN_ID,planFateSun,type FateCoinOutcome } from './fateOfSun';
+import { SUN_DICE_ID, planSunDiceRoll, type DieFace } from './sunDice';
 import { DOOM_SPELL_ID } from './doomBlackHole';
 import { PURPLE_BLACK_HOLE } from './purpleManorCinematics';
 import { planGrayTimeSpellCast } from './grayTimeSpellFx';
@@ -107,15 +141,26 @@ export function spellShowcaseProfile(card: CardDefinition) {
 type SpellCast = Extract<GameEvent, { type: 'SPELL_CAST' }>;
 export type SpellCue = { kind: SpellKind; at: Point; from?: Point; width?: number; delay: number;
   glow: string; accent: string; core: string; motif: Motif; seed: number; scale: number; impact?: 'hit' | 'sweep';
-  signature?: SpellSignature; cinematic?: 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; ledgerArmor?: readonly Point[]; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
+  signature?: SpellSignature; cinematic?: 'grayV2' | 'returnArmory' | 'friedRice' | 'heroicMonument' | 'midasCastle' | 'excalibur' | 'royalMobilization' | 'imperialCommand' | 'unclothedKing' | 'noRetreat' | 'contractPulse' | 'restlessDead' | 'bloodArmy' | 'skeletonSword' | 'vampireManor' | 'forgottenNecropolis' | 'skeletonArmy' | 'madnessInfusion' | 'edenGarden' | 'tofuFarewell' | 'edenEdict' | 'cathedralJudgment' | 'judgmentShot' | 'wildWrath' | 'forestWrath' | 'hedgehogHaven' | 'havenLaceration' | 'ancientGrove' | 'animalBarrow' | 'wildGathering' | 'naturalSelection' | 'frostwaterStorm' | 'frostwaterSword' | 'hellSun' | 'infernalPillar' | 'solarWall' | 'solarWallHit' | 'fateSun' | 'sunDice' | 'legendaryMeteor' | 'doomBlackHole' | 'purpleBlackHole' | 'grayTime' | 'hydraFeast' | 'hydraOnslaught' | 'arcaneSphere' | 'arcaneCodex' | 'sinJudge' | 'primevalForest' | 'forestReclaim' | 'timeField' | 'timeChaos' | 'cosmicReset' | 'timeDuel' | 'sevenCities'; grayV2Mark?:GrayV2Mark; armoryMark?:ArmoryMark; riceMark?:RiceMark; monumentMark?:MonumentMark; castleMark?:MidasCastleMark; excaliburMark?:ExcaliburMark; mobilizeMark?:MobilizeMark; imperialMark?:ImperialMark; kingMark?:KingMark; noRetreatMark?:NoRetreatMark; contractMark?:ContractPulse; restlessMark?:RestlessMark; bloodArmyMark?:BloodArmyMark; swordMark?:SkeletonSwordMark; manorMark?:ManorMark; necropolisMark?:NecropolisMark; armyMark?:SkeletonArmyMark; madnessMark?:MadnessMark; gardenMark?:GardenMark; farewellMark?:FarewellMark; edictMark?:EdictMark; judgmentMark?:JudgmentMark; judgmentShot?:JudgmentShot; wildWrathMark?:WildWrathMark; wrathMark?:WrathMark; havenMark?:HavenMark; groveMark?:GroveMark; barrowMark?:BarrowMark; wildGathering?:WildGatheringMark; naturalSelection?:NaturalSelectionMark; frostwaterMark?:FrostwaterMark; hellSunRows?: readonly HellSunRow[]; pillarMark?: PillarMark; solarWallPenalty?: SolarWallPenalty; fateCoin?: FateCoinOutcome; sunDiceFace?: DieFace; ledgerArmor?: readonly Point[]; ledgerArmorValues?:readonly number[]; ledgerDeck?:Point; ledgerDraws?: readonly (()=>Point|null)[]; duelHeroMarks?: readonly Point[]; duelDeckMarks?: readonly DuelDeckMark[]; resetMode?: 'gray-life'|'gray-time'; resetTo?: Point; chaosWaves?: number; chaosMarks?: readonly ChaosMark[]; timeMarks?: readonly Point[]; forestMarks?: readonly Point[]; primevalMarks?: readonly PrimevalMark[]; verdict?: Verdict; codexTargets?: () => readonly CodexHandMark[]; sphereHits?: readonly SphereHit[]; sphereMana?: number; hydraStrikes?: readonly HydraStrike[]; hydraConsumed?: number; doomInfall?: readonly Point[]; cardId?: string; confirmedSelection?: boolean; green?: GreenArt };
 export type SpellAnchors = {
   hero: (side: PlayerId) => Point | null;
   board: (side: PlayerId) => (Point & { width: number }) | null;
   deck?: (side:PlayerId)=>Point|null;
+  resource?: (side:PlayerId,color:ManaColor)=>Point|null;
   field?: (instanceId:string)=>Point|null;
   draw?: (side:PlayerId, localId?:string)=>Point|null;
   graveyard?: (side: PlayerId) => Point | null;
   codexHand?: () => readonly CodexHandMark[];
+  naturalSelection?: NaturalSelectionResult;
+  gardenHand?: (marks:readonly GardenDiscount[])=>readonly {at:Point;amount:number}[];
+  farewellResult?: FarewellResult;
+  edictResult?: EdictResult;
+  edictHand?: (marks:readonly EdictDiscount[])=>readonly {at:Point;color:ManaColor;amount:number}[];
+  judgmentLedger?: readonly JudgmentLedger[];
+  noRetreatResult?: NoRetreatResult;
+  wildWrathResult?: WildWrathResult;
+  wrathResult?: WrathResult;
+  havenResult?: HavenResult;
   flanks?: (side: PlayerId) => (Point & { width: number })[];
   target: (ref: TargetRef) => Point | null;
   slot?: (side:PlayerId, index:number)=>Point|null;
@@ -195,7 +240,6 @@ function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellA
     const ref=cast.target??cast.targets![0],at=anchors.target(ref);
     if(at)return [cue('bolt',at,'impact',0,{from:{x:at.x+127,y:at.y-267},cinematic:'legendaryMeteor',impact:'hit'})];
   }
-  if(red&&[131,133].includes(row))return [own,foe].flatMap((at,i)=>at?[cue(row===133?'shield':'wave',at,row===133?'ward':'bind',i*95,{width:'width' in at?Number(at.width):220})]:[]);
   if(red&&[103,106,107,108].includes(row))return own?[cue('ritual',own,'countdown',0,{motif:'fire',width:180})]:[];
   if(red&&[82,83,84,134,135].includes(row))return own?[cue('ritual',own,'invoke',0,{motif:row<100?'steel':'fire',width:152})]:[];
   const events:GameEvent[]=[];const start=batch.findIndex(e=>e.id===cast.id);
@@ -223,6 +267,49 @@ function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellA
 }
 
 export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[] = []): SpellCue[] {
+  if(GRAY_V2_CINEMATIC_IDS.has(card.id))return planGrayV2Cinematic(cast,anchors,batch);
+  if(card.id===ARMORY_ID){const cue=planArmory(cast,anchors,batch);return cue?[cue]:[];}
+  if(card.id===FRIED_RICE_ID){const cue=planFriedRice(cast,anchors,batch);return cue?[cue]:[];}
+  if(card.id===RESTLESS_DEAD_ID&&batch.some(e=>e.type==='RESTLESS_DEAD_RESOLVED'&&e.instanceId===cast.instanceId))return [];
+  if(card.id===BLOOD_ARMY_ID&&batch.some(e=>e.type==='BLOOD_ARMY_RESOLVED'&&e.instanceId===cast.instanceId))return [];
+  if(card.id===SKELETON_ARMY_ID&&batch.some(e=>e.type==='SKELETON_ARMY_RESOLVED'&&e.instanceId===cast.instanceId))return [];
+  if(card.id===MADNESS_ID&&batch.some(e=>e.type==='MADNESS_INFUSION_RESOLVED'&&e.instanceId===cast.instanceId))return [];
+  if(card.id===TOFU_FAREWELL_ID){const cue=planTofuFarewell(anchors.farewellResult??{side:cast.playerId,count:0,maxGain:0,heal:0,boardSlots:[],banned:false},anchors);return cue?[cue]:[];}
+  if(card.id===EDEN_EDICT_ID){const cue=planEdenEdict(anchors.edictResult??{side:cast.playerId,heal:0,discounts:[],privateHand:cast.playerId==='player'},anchors);return cue?[cue]:[];}
+  if(card.id===CATHEDRAL_JUDGMENT_ID){const cue=planCathedralJudgment(cast.playerId,anchors,anchors.judgmentLedger??[]);return cue?[cue]:[];}
+  if(card.id===EXCALIBUR_ID)return [];
+  if(card.id===ROYAL_MOBILIZATION_ID){const result=batch.find((e):e is Extract<GameEvent,{type:'ROYAL_MOBILIZATION_RESOLVED'}>=>e.type==='ROYAL_MOBILIZATION_RESOLVED'&&e.instanceId===cast.instanceId&&e.playerId===cast.playerId);const cue=result?planMobilize(result,anchors):null;return cue?[cue]:[];}
+  if(card.id===IMPERIAL_COMMAND_ID){const result=batch.find((e):e is Extract<GameEvent,{type:'IMPERIAL_COMMAND_RESOLVED'}>=>e.type==='IMPERIAL_COMMAND_RESOLVED'&&e.instanceId===cast.instanceId&&e.playerId===cast.playerId);const cue=result?planImperialCommand(result,anchors):null;return cue?[cue]:[];}
+  if(card.id===UNCLOTHED_KING_ID)return [];
+  if(card.id===NO_RETREAT_ID){const cue=planNoRetreat(anchors.noRetreatResult??{side:cast.playerId,buffs:[]},anchors);return cue?[cue]:[];}
+  if(card.id===WILD_WRATH_ID){const cue=planWildWrath(anchors.wildWrathResult??{side:cast.playerId,buffs:[]},anchors);return cue?[cue]:[];}
+  if(card.id===FOREST_WRATH_ID){const cue=planForestWrath(anchors.wrathResult??{side:cast.playerId,hits:[]},anchors);return cue?[cue]:[];}
+  if(card.id===HEDGEHOG_HAVEN_ID&&anchors.havenResult){const cue=planHedgehogHaven(anchors.havenResult,anchors);return cue?[cue]:[];}
+  if(card.id===WILD_GATHERING_ID)return planWildGathering(cast.playerId,anchors);
+  if(card.id===NATURAL_SELECTION_ID)return planNaturalSelection(cast.playerId,anchors,anchors.naturalSelection??{tiers:[],enhanced:false});
+  if(card.id===HELL_SUN_ID){
+    const row=(side:PlayerId)=>anchors.board(side)??(anchors.hero(side)?{...anchors.hero(side)!,width:280}:null);
+    return planHellSun(row(cast.playerId),row(otherSide(cast.playerId)));
+  }
+  if(card.id===FROSTWATER_ID&&batch.some(e=>e.type==='FROSTWATER_SWORD_STRUCK'&&e.instanceId===cast.instanceId))return [];
+  if(card.id===INFERNAL_PILLARS_ID&&batch.some(e=>e.type==='INFERNAL_PILLAR_ERUPTED'&&e.instanceId===cast.instanceId))return [];
+  if(card.id===SOLAR_WALL_ID){
+    const own=anchors.board(cast.playerId), enemy=anchors.board(otherSide(cast.playerId));
+    return planSolarWall(own??anchors.hero(cast.playerId),enemy??anchors.hero(otherSide(cast.playerId)),Math.max(own?.width??0,enemy?.width??0,280));
+  }
+  if(card.id===FATE_SUN_ID){
+    const result=batch.find((e):e is Extract<GameEvent,{type:'FATE_SUN_RESOLVED'}>=>e.type==='FATE_SUN_RESOLVED'&&e.instanceId===cast.instanceId&&e.playerId===cast.playerId);
+    if(!result)return [];
+    const own=anchors.board(cast.playerId),foe=anchors.board(otherSide(cast.playerId));
+    return [planFateSun(result,own??anchors.hero(cast.playerId),foe??anchors.hero(otherSide(cast.playerId)),Math.max(own?.width??0,foe?.width??0,280))];
+  }
+  if(card.id===SUN_DICE_ID){
+    const rolled=batch.find((e):e is Extract<GameEvent,{type:'SUN_DICE_ROLLED'}>=>e.type==='SUN_DICE_ROLLED'&&e.instanceId===cast.instanceId&&e.playerId===cast.playerId);
+    if(!rolled)return [];
+    const own=anchors.board(cast.playerId),foe=anchors.board(otherSide(cast.playerId));
+    return [planSunDiceRoll(rolled,own??anchors.hero(cast.playerId),foe??anchors.hero(otherSide(cast.playerId)),Math.max(own?.width??0,foe?.width??0,280))];
+  }
+
   const gbr=gbrSpellShowcase(card,cast,anchors,batch);if(gbr!==undefined)return gbr;
   if (card.id === ASHES_AFTER_BATTLEFIELD || card.id === TIME_FIELD_ID || card.id === COSMIC_RESET_ID) return [];
   if(card.id===LEDGER_ID){const cue=planSevenCities(cast,anchors,batch);return cue?[cue]:[];}

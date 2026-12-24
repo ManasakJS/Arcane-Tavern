@@ -1,3 +1,8 @@
+import { grayV2ActingSeat,isGrayV2AutoTurn } from './grayV2Timeline';
+import { mirror,unmirror } from './botPerspective';
+import { computeNextAiAction } from './ai';
+import type { BotReplayProfile } from './botReplayProfile';
+import type { AiDifficulty } from './types';
 import { chooseEndTurnDiscards } from './endTurnHandLimit';
 import { createEmptyManaPool, findCardDef, withInstanceManaCost, MANA_COLOR_ORDER,
   getEffectiveXCost, getMinimumX, type GameState, type GameAction, type PlayerId, type ManaColor } from './index';
@@ -6,16 +11,17 @@ export type PveMove = GameAction | 'bot' | 'timeout-choice' | 'timeout-end';
 export interface PveTicket { runId: string; seed: number; colors: ManaColor[] }
 
 export function isAiPriority(state: GameState): boolean {
-  if (state.phase !== 'PLAYING') return false;
-  if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'ai';
-  if (state.pendingDrawHandChoice) return state.pendingDrawHandChoice.playerId === 'ai';
-  if (state.turnStep === 'DECLARE_BLOCKERS') {
-    return state.combat?.defendingPlayer === 'ai';
-  }
-  if (state.turnStep === 'COMBAT_TRICKS') {
-    return state.combat?.priorityPlayer === 'ai';
-  }
-  return state.activePlayer === 'ai';
+  if(state.phase!=='PLAYING')return false;
+  const seat=grayV2ActingSeat(state);
+  return seat==='ai'||isGrayV2AutoTurn(state,seat);
+}
+
+/** Run the very same AI policy from the selected seat's own perspective. */
+export function computeAutoSeatAction(state:GameState,seat:PlayerId,difficulty?:AiDifficulty,profile?:BotReplayProfile):GameAction|null {
+  if(state.phase!=='PLAYING'||grayV2ActingSeat(state)!==seat)return null;
+  const view=seat==='player'?mirror(state):state;
+  const action=computeNextAiAction(view,difficulty,seat==='ai'?profile:undefined);
+  return action&&seat==='player'?unmirror(action):action;
 }
 
 export function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId): ManaColor {
@@ -54,7 +60,7 @@ export function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId)
   return bestScore > 0 ? best : fallback;
 }
 
-export const buildSafeAiFallback = (state: GameState): GameAction => {
+const buildAiFallbackForPerspective = (state: GameState): GameAction => {
     if (state.pendingDrawHandChoice?.destination === 'END_TURN_DISCARD' &&
         state.pendingDrawHandChoice.playerId === 'ai') {
       const ids = chooseEndTurnDiscards(state, 'ai');
@@ -77,3 +83,15 @@ export const buildSafeAiFallback = (state: GameState): GameAction => {
         return { type: 'END_TURN', playerId: 'ai' };
     }
   };
+
+/** Safe fallback for either automated seat, with legal choice/turn actions. */
+export function buildSafeAiFallback(state:GameState,seat:PlayerId=grayV2ActingSeat(state)):GameAction{
+  const view=seat==='player'?mirror(state):state;
+  const p=view.pendingBoardKeepChoice;
+  if(p?.playerId==='ai'&&p.outcome==='GRAY_V2_TIMELINE_SETUP'){
+    const action:GameAction={type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.eligibleInstanceIds??[]).slice(0,1)};
+    return seat==='player'?unmirror(action):action;
+  }
+  const action=buildAiFallbackForPerspective(view);
+  return seat==='player'?unmirror(action):action;
+}

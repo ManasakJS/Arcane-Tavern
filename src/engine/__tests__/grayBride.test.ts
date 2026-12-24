@@ -1,110 +1,126 @@
 import { describe, expect, it } from 'vitest';
 import { getCardDef } from '../cardRegistry';
 import { placeMinionInSlot } from '../effects';
-import { createMatch, dispatchAction } from '../reducer';
+import { resolveGrayBrideEndTurn } from '../grayBride';
+import { advanceGrayTempo } from '../grayTempo';
+import { createMatch, dispatchAction, endTurnOnTimeout } from '../reducer';
 import { nextInt } from '../rng';
+import type { GameEvent } from '../events';
 import type { GameState, PlayerId } from '../types';
 
-const BRIDE='dec12-gray-058', CHAOS='dec12-gray-059';
-function seedFor(first:number,second:number):number {
-  const pool=[1,2,3,4,5,6].filter(mode=>mode!==first);
-  for(let seed=1;seed<10000;seed++){
-    const a=nextInt(seed,6);
-    if(a.value+1===first && pool[nextInt(a.nextState,5).value]===second) return seed;
+const BRIDE='dec12-gray-058', CHAOS='dec12-gray-059', BOUQUET='gray-v2-141', WORK='gray-v2-142';
+function seedForModes(wanted:number[]):number {
+  for(let seed=1;seed<1_000_000;seed++){
+    const a=nextInt(seed,4);
+    if(a.value+2!==wanted.length)continue;
+    const pool=[1,2,3,4,5,6,7]; let cursor=a.nextState;
+    const modes=wanted.map(()=>{const r=nextInt(cursor,pool.length);cursor=r.nextState;return pool.splice(r.value,1)[0];});
+    if(modes.every((n,i)=>n===wanted[i]))return seed;
   }
   throw new Error('No reproducible seed');
 }
-const add=(s:GameState,owner:PlayerId,id:string,slot:number,card='dawn_squire') =>
-  placeMinionInSlot(s,owner,getCardDef(card),id,slot);
-function setup(first:number,second:number, place=true) {
+const add=(s:GameState,owner:PlayerId,id:string,slot:number,card='dawn_squire') => {
+  const m=placeMinionInSlot(s,owner,getCardDef(card),id,slot);
+  m.summoningSickness=false;
+  return m;
+};
+function setup(modes:number[], place=true) {
   const s=createMatch({playerDeckId:'gray_deck',aiDeckId:'blue_deck',aiDifficulty:'normal',seed:42}).state;
-  Object.assign(s,{phase:'PLAYING',turnStep:'MAIN_1',activePlayer:'player',turnNumber:8,rngState:seedFor(first,second)});
+  Object.assign(s,{phase:'PLAYING',turnStep:'MAIN_1',activePlayer:'player',turnNumber:8});
   for(const p of Object.values(s.players)){
     p.board.fill(null);p.hand=[];p.graveyard=[];p.manaPool.GRAY=35;p.manaPool.WHITE=20;p.resources.GRAY=20;
     p.deck=Array.from({length:6},(_,i)=>({instanceId:p.id+'-d'+i,cardId:'dawn_squire'}));
   }
   if(place)add(s,'player','bride',3,BRIDE);
-  s.rngState=seedFor(first,second);
+  s.rngState=seedForModes(modes);
   return s;
 }
 const end=(s:GameState,playerId:PlayerId='player') =>dispatchAction(s,{type:'END_TURN',playerId});
+function trigger(s:GameState):GameEvent[]{
+  const e:GameEvent[]=[];s.players.player.grayV2LastOwnTurnWasAfk=true;
+  resolveGrayBrideEndTurn(s,'player',e);return e;
+}
 
-describe('Gray #58 AFK Bride',()=>{
-  it('is a collectible 6 Gray 0/6 Legendary and grants two different seeded outcomes only to friendly creatures',()=>{
-    const s=setup(1,3), a=add(s,'player','ally',1), b=add(s,'ai','enemy',1);
-    const out=end(s);
-    expect(getCardDef(BRIDE)).toMatchObject({name:'เจ้าสาว AFK',attack:0,health:6,rarity:'LEGENDARY',collectible:true,manaCost:{colored:{GRAY:6},generic:0}});
-    const p=out.state.players.player;
-    expect(p.board[1]).toMatchObject({health:a.health+4,maxHealth:a.maxHealth+4});
+describe('Gray V2 AFK Bride',()=>{
+  it('gains 30s and seeded distinct +0/+4 and permanent Flying; actual random attack damages enemy',()=>{
+    const s=setup([1,3]), a=add(s,'player','ally',1), b=add(s,'ai','enemy',1);
+    // The ally is the only valid attacker; the Bride cannot attack while asleep.
+    s.players.player.board[3]!.statuses.sleep=1;
+    a.attack=6;
+    const priorClock=s.clock.remainingMs.player, priorHp=s.players.ai.hero.hp;
+    const out=trigger(s);
+    expect(getCardDef(BRIDE)).toMatchObject({attack:0,health:6,rarity:'LEGENDARY',collectible:true,manaCost:{colored:{GRAY:6},generic:0}});
+    expect(s.clock.remainingMs.player).toBe(priorClock+30_000);
+    const p=s.players.player;
+    // Dawn Squire has real Combat Wear (-1 HP on attack), proving combat was not fake damage.
+    expect(p.board[1]?.maxHealth).toBe(a.baseHealth+4-1);
     expect(p.board[3]?.maxHealth).toBe(10);
-    expect(p.board[1]?.keywords).toEqual(expect.arrayContaining(['FLYING','HASTE']));
-    expect(out.state.players.ai.board[1]?.maxHealth).toBe(b.maxHealth);
-    expect(out.state.players.ai.board[1]?.keywords).not.toContain('FLYING');
-    expect(end(s)).toEqual(out);
-    expect(s.players.player.board[3]?.maxHealth).toBe(6);
+    expect(p.board[1]?.keywords).toContain('FLYING');
+    expect(p.board[1]?.keywords).not.toContain('HASTE');
+    expect(s.players.ai.board[1]?.maxHealth).toBe(b.maxHealth);
+    expect(s.players.ai.board[1]?.keywords).not.toContain('FLYING');
+    expect(out).toContainEqual(expect.objectContaining({type:'ATTACKERS_CONFIRMED',attackerInstanceIds:['ally']}));
+    expect(s.players.ai.hero.hp).toBeLessThan(priorHp);
   });
-  it('exiles exactly four distinct other allies without death or final triggers',()=>{
-    const s=setup(2,4);
+  it('phases 1–4 other allies, never enemies; return uses both sides global turn boundaries',()=>{
+    const s=setup([2,7]);
     for(const i of [0,1,2,4,5]) add(s,'player','ally'+i,i);
     add(s,'ai','enemy',1);
-    const out=end(s), p=out.state.players.player;
-    const exiledIds=out.events.flatMap(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE'?[e.instanceId]:[]);
-    expect(exiledIds).toHaveLength(4);
-    expect(new Set(exiledIds).size).toBe(4);
-    expect(exiledIds).not.toContain('bride');
-    expect(p.board[3]?.tapped).toBe(true);
-    expect(p.board.filter(Boolean)).toHaveLength(2);
-    expect(out.state.players.ai.board[1]?.instanceId).toBe('enemy');
+    const out=trigger(s), p=s.players.player;
+    const phases=out.filter(e=>e.type==='CREATURE_PHASED_OUT');
+    expect(phases.length).toBeGreaterThanOrEqual(1);expect(phases.length).toBeLessThanOrEqual(4);
+    expect(new Set(phases.map(e=>e.instanceId)).size).toBe(phases.length);
+    expect(phases.every(e=>e.ownerId==='player'&&e.instanceId!=='bride'&&e.turns>=1&&e.turns<=4)).toBe(true);
+    expect(p.phasedOut.every(e=>e.grayTempoDueTurn===s.turnNumber+e.turnsRemaining)).toBe(true);
+    expect(s.players.ai.board[1]?.instanceId).toBe('enemy');
     expect(p.graveyard).toHaveLength(0);
-    expect(out.events.some(e=>e.type==='MINION_DIED'||e.type==='FINAL_TRIGGER_FIRED')).toBe(false);
+    for(let t=1;t<=4;t++){
+      const expected=p.phasedOut.filter(e=>e.grayTempoDueTurn===8+t).map(e=>e.minion.instanceId);
+      s.turnNumber=8+t;s.activePlayer=t%2?'ai':'player';
+      const e:GameEvent[]=[];advanceGrayTempo(s,e);
+      for(const instanceId of expected)expect(e).toContainEqual(expect.objectContaining({type:'CREATURE_PHASED_IN',instanceId}));
+    }
+    expect(p.phasedOut).toHaveLength(0);
+    expect(p.hand).toContainEqual(expect.objectContaining({cardId:WORK,createdToken:true}));
   });
-  it('modifies the bounced hand card permanently and resolves free Chaos as a separate cast without consuming own hand card or mana',()=>{
-    const s=setup(5,6);add(s,'player','ally',2);add(s,'ai','enemy',2);
+  it('per tap rolls exactly one 1–2 HP/armor reward; already-tapped allies cannot generate a reward',()=>{
+    const s=setup([4,7]);add(s,'player','ally',1);add(s,'player','already',2).tapped=true;
+    s.players.player.hero.hp=10;const hp=s.players.player.hero.hp, armor=s.players.player.hero.armor;
+    trigger(s);
+    expect(s.players.player.board[1]?.tapped).toBe(true);expect(s.players.player.board[3]?.tapped).toBe(true);
+    const gained=s.players.player.hero.hp-hp+s.players.player.hero.armor-armor;
+    expect(gained).toBeGreaterThanOrEqual(2);expect(gained).toBeLessThanOrEqual(4);
+  });
+  it('modifies bounced hand card permanently; Bouquet free-cast does not consume original Chaos card or mana',()=>{
+    const s=setup([5,6]);add(s,'player','ally',2);add(s,'ai','enemy',2);
     s.players.player.hand=[{instanceId:'actual-chaos',cardId:CHAOS}];
     const b=s.players.player.board[3]!;b.attack=5;b.maxHealth=10;b.health=3;b.tempAttackBonus=1;
-    const out=end(s), p=out.state.players.player;
+    const out=trigger(s),p=s.players.player;
     expect(p.hand).toContainEqual(expect.objectContaining({instanceId:'bride',cardId:BRIDE,handAttackBonus:8,handHealthBonus:8}));
     expect(p.hand.some(c=>c.instanceId==='actual-chaos')).toBe(true);
     expect(p.manaPool.GRAY).toBe(35);
-    expect(out.events).toContainEqual(expect.objectContaining({type:'SPELL_CAST',playerId:'player',cardId:CHAOS}));
-    expect(out.events.filter(e=>e.type==='CREATURE_LEFT_BOARD')).toHaveLength(2);
-    expect(p.board.every(m=>m?.cardId!==BRIDE)).toBe(true);
+    expect(out).toContainEqual(expect.objectContaining({type:'SPELL_CAST',playerId:'player',cardId:BOUQUET}));
+    expect(out.some(e=>e.type==='SPELL_CAST'&&e.cardId===CHAOS)).toBe(false);
+    expect(out.filter(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE')).toHaveLength(2);
   });
-  it('only watches active owner; playing a card (including Bride herself) disqualifies otherwise idle turn',()=>{
-    const s=setup(1,3,false);s.players.player.hand=[{instanceId:'new-bride',cardId:BRIDE}];
+  it('idle manual and guideline timeout qualify, played card does not',()=>{
+    for(const mode of ['manual','timeout','active-timeout'] as const){
+      const s=setup([1,7]),clock=s.clock.remainingMs.player;
+      s.players.player.hand=[{instanceId:'spell',cardId:'gray-v2-031'}];
+      let state=s;
+      if(mode==='active-timeout') state=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'spell'}).state;
+      const out=mode==='manual'?end(state):endTurnOnTimeout(state,'player');
+      const qualifies=mode!=='active-timeout';
+      expect(out.state.players.player.board[3]?.maxHealth).toBe(qualifies?10:6);
+      expect(out.state.players.player.hand.some(c=>c.cardId===WORK)).toBe(qualifies);
+      expect(out.state.clock.remainingMs.player>=clock+30_000).toBe(qualifies);
+    }
+  });
+  it('only watches active owner and does not reward the turn that played Bride',()=>{
+    const s=setup([1,7],false);s.players.player.hand=[{instanceId:'new-bride',cardId:BRIDE}];
     const played=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'new-bride',slotIndex:3});
     expect(end(played.state).state.players.player.board[3]?.health).toBe(6);
     const enemyEnd=end({...played.state,activePlayer:'ai'},'ai');
     expect(enemyEnd.state.players.player.board[3]?.maxHealth).toBe(6);
-    const again:GameState={...enemyEnd.state,turnNumber:10,activePlayer:'player',turnStep:'MAIN_1' as const,rngState:seedFor(1,3)};
-    expect(end(again).state.players.player.board[3]?.maxHealth).toBe(10);
-  });
-  it('does not reward a turn ended automatically by the game clock',()=>{
-    const s=setup(1,3);
-    s.clock.activeClockPlayer='player';s.clock.turnRemainingMs=5;s.clock.remainingMs.player=60_000;
-    const timed=dispatchAction(s,{type:'TICK_CLOCK',deltaMs:6});
-    expect(timed.state.activePlayer).toBe('ai');
-    expect(timed.state.players.player.board[3]?.maxHealth).toBe(6);
-  });
-
-  it('treats successful grave resource use as a deliberate turn action',()=>{
-    const s=setup(1,3);
-    const used=dispatchAction(s,{type:'USE_GRAVEYARD_RESOURCE',playerId:'player',color:'GRAY'});
-    expect(used.events.some(e=>e.type==='RESOURCE_USED')).toBe(true);
-    expect(end(used.state).state.players.player.board[3]?.maxHealth).toBe(6);
-  });
-
-  it('permits mana pick and confirming an empty attacker list; rejects a real declaration as idle',()=>{
-    const s=setup(1,3);s.turnStep='MANA_PICK';s.players.player.deckColors=['GRAY','WHITE'];
-    const mana=dispatchAction(s,{type:'PICK_TURN_MANA',playerId:'player',color:'GRAY'});
-    const entered=dispatchAction(mana.state,{type:'ENTER_COMBAT',playerId:'player'});
-    const noAttack=dispatchAction(entered.state,{type:'CONFIRM_ATTACKERS',playerId:'player',attackerInstanceIds:[]});
-    expect(end(noAttack.state).state.players.player.board[3]?.maxHealth).toBe(10);
-
-    const s2=setup(1,3),a=add(s2,'player','ally',1);a.summoningSickness=false;
-    const entered2=dispatchAction(s2,{type:'ENTER_COMBAT',playerId:'player'});
-    const attacked=dispatchAction(entered2.state,{type:'CONFIRM_ATTACKERS',playerId:'player',attackerInstanceIds:['ally']});
-    const afterCombat={...attacked.state,turnStep:'MAIN_2' as const,combat:null,rngState:seedFor(1,3)};
-    expect(end(afterCombat).state.players.player.board[3]?.maxHealth).toBe(6);
   });
 });

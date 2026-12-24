@@ -9,7 +9,7 @@ import './PackShop.css';
 const seals:Record<Pack,[string,string]>={
   STANDARD:['#f9bf6b','ex-neutral-033'],RED:['#ff634d','dec13-ember-013'],BLUE:['#46c9ff','dec13-frost-001'],
   GREEN:['#47e099','dec13-green-015'],WHITE:['#fff6df','dec13-eden-031'],BLACK:['#cf82ff','dec13-purple-018'],
-  YELLOW:['#ffe34e','dec13-midas-036'],GRAY:['#a2bdd7','dec12-gray-031']
+  YELLOW:['#ffe34e','dec13-midas-036'],GRAY:['#a2bdd7','dec13-time-007']
 };
 const glints={COMMON:'#c1d4da',RARE:'#52beff',EPIC:'#d078ff',LEGENDARY:'#ffb72f'};
 const css=(values:Record<string,string|number>)=>values as CSSProperties;

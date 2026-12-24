@@ -22,8 +22,7 @@ export function phaseGrayDragonBreath(draft:GameState,events:GameEvent[]):void {
     const side=draft.players[owner];
     for(const minion of getBoardMinions(side)){
       phaseCreature(draft,minion.instanceId,events,{turns:8,retryIfBoardFull:true});
-      const entry=side.phasedOut.find(x=>x.minion.instanceId===minion.instanceId);
-      if(entry)entry.grayDragonReturnTurn=draft.turnNumber+8;
+      // New casts count eight owner-turn starts via the common phase queue.
     }
   }
 }

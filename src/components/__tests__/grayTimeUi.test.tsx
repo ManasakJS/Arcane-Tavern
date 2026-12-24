@@ -15,8 +15,8 @@ function setup(id:string){
    practiceCardId:id,isAnimating:false,timeCastPicker:null,interaction:{mode:'IDLE'}});
  return {state,instanceId:state.players.player.hand.find(c=>c.cardId===id)!.instanceId,store:useGameStore.getState()};
 }
-it('requires both a face and a turn count before casting the time coin',()=>{
- const {state,instanceId,store}=setup('dec13-time-002');
+it('requires a face and valid seconds before casting the active time wager',()=>{
+ const {state,instanceId,store}=setup('gray-v2-154');
  act(()=>store.selectHandCard(instanceId));render(<TimeCastPicker state={state}/>);
  const confirm=screen.getByRole('button',{name:'ยืนยันและร่าย'}) as HTMLButtonElement;
  expect(confirm.disabled).toBe(true);
@@ -24,15 +24,15 @@ it('requires both a face and a turn count before casting the time coin',()=>{
  fireEvent.click(screen.getByRole('button',{name:'หัว'}));
  expect(confirm.disabled).toBe(false);
  fireEvent.click(confirm);
- const p=useGameStore.getState().gameState!.players.player;
- expect(p.hand.some(c=>c.instanceId===instanceId)).toBe(false);
- expect(p.timeJobs?.find(j=>j.kind==='COIN')).toMatchObject({guess:'HEADS',turnsInitial:7});
+ const next=useGameStore.getState().gameState!;
+ expect(next.players.player.hand.some(c=>c.instanceId===instanceId)).toBe(false);
+ expect(Math.abs(next.clock.remainingMs.player-state.clock.remainingMs.player)).toBe(7000);
 });
 it('accepts a watch prediction and never needs a number',()=>{
  const {state,instanceId,store}=setup('dec13-time-012');
  act(()=>store.selectHandCard(instanceId));render(<TimeCastPicker state={state}/>);
  expect(screen.queryByRole('spinbutton')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'45 วินาทีขึ้นไป'}));
+ fireEvent.click(screen.getByRole('button',{name:'มากกว่า 45 วินาที'}));
  fireEvent.click(screen.getByRole('button',{name:'ยืนยันและร่าย'}));
  expect(useGameStore.getState().gameState?.players.player.timeJobs?.find(j=>j.kind==='WATCH')).toMatchObject({guess:'OVER'});
 });

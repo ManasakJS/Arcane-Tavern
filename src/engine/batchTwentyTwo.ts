@@ -167,10 +167,15 @@ function resolveBlackV2PrivateChoice(s:GameState,side:PlayerId,choices:string[],
    if(!picked.length||!pending.blackV2TargetId)throw new Error('Choose at least one Skeleton creature');
    const target=findMinionOnBoard(s,pending.blackV2TargetId);
    if(!target||target.ownerId===side)throw new Error('Enemy target is unavailable');
+   const marker:Extract<GameEvent,{type:'SKELETON_SWORD_RESOLVED'}>={id:allocEventId(s),type:'SKELETON_SWORD_RESOLVED',
+     playerId:side,cardId:'black-v2-152',instanceId:pending.sourceInstanceId,target:{kind:'MINION',instanceId:pending.blackV2TargetId},exiled:picked.length,damage:0,armor:0};
+   events.push(marker);
    p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
    for(const c of picked)recordPermanentExile(s,side,c,false);
    events.push({id:allocEventId(s),type:'GRAVEYARD_UPDATED',playerId:side,count:p.graveyard.length,removedCardIds:picked.map(c=>c.cardId)});
+   const beforeDamage=events.length;
    applyDamage(s,side,pending.sourceInstanceId,pending.casterCardId,{kind:'MINION',instanceId:pending.blackV2TargetId},picked.length,events);
+   for(const e of events.slice(beforeDamage))if(e.type==='DAMAGE_DEALT'&&e.sourceCardId===pending.casterCardId&&e.target.kind==='MINION'&&e.target.instanceId===pending.blackV2TargetId){marker.damage+=e.amount;marker.armor+=e.armorAbsorbed??0;}
    resolveDeaths(s,events);
  }
  p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;

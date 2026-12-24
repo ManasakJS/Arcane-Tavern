@@ -236,6 +236,7 @@ export class ParticleEngine {
   private ambientCount = 0;
   private ambientSpawnAcc = 0;
   private hybrid3d = false;
+  private polished3dStatus = false;
   // R5 / A4: Optional soft screen flash governed by WCAG 2.3.1 rate limiter
   private flashAlpha = 0;
   private flashColor = '#ffffff';
@@ -256,6 +257,23 @@ export class ParticleEngine {
 
   isHybrid3d(): boolean {
     return this.hybrid3d;
+  }
+
+  /**
+   * Marks that the polished 4-stage 3D Status VFX pipelines (Freeze / Wet / Burn + RED fire)
+   * are active on Desktop High FX, without suppressing legacy 2D general combat VFX.
+   */
+  setPolished3dStatus(enabled: boolean): void {
+    this.polished3dStatus = enabled;
+    if (enabled && this.ambientCount > 0) {
+      this.particles = this.particles.filter((p) => p.kind !== 'ambient');
+      this.ambientCount = 0;
+      this.ambientSpawnAcc = 0;
+    }
+  }
+
+  isPolished3dStatus(): boolean {
+    return this.polished3dStatus;
   }
 
   setQuality(q: FxQuality): void {
@@ -282,6 +300,7 @@ export class ParticleEngine {
       this.quality === 'high' &&
       !this.compactCombat &&
       !this.hybrid3d &&
+      !this.polished3dStatus &&
       vfxClock.getPreset() !== 'minimal'
     );
   }
@@ -379,6 +398,7 @@ export class ParticleEngine {
         this.colorStrikes.push({ ...cmd, elapsed: 0 });
         break;
       case 'PROJECTILE':
+        if (this.polished3dStatus && cmd.element === 'fire') break;
         this.spawnProjectile(cmd.from, cmd.to, cmd.element, cmd.durationMs ?? 210);
         break;
       case 'LIGHTNING_BOLT':
@@ -402,6 +422,7 @@ export class ParticleEngine {
         this.spawnSlashArc(cmd.at, cmd.angleRad, cmd.element);
         break;
       case 'AOE_WAVE':
+        if (this.polished3dStatus && cmd.element === 'fire') break;
         this.spawnAoeWave(cmd.origin, cmd.side, cmd.element, Boolean(cmd.hasAtmosphere));
         break;
       case 'HEAL_MOTES':
@@ -423,10 +444,16 @@ export class ParticleEngine {
         this.spawnArmorShield(cmd.at, cmd.amount ?? 1);
         break;
       case 'STATUS_PROC':
+        if (
+          this.polished3dStatus &&
+          (cmd.status === 'freeze' || cmd.status === 'wet' || cmd.status === 'burn')
+        ) {
+          break;
+        }
         this.spawnStatusProc(cmd.at, cmd.status);
         break;
       case 'BLIZZARD_FREEZE': {
-        if (!this.hybrid3d) {
+        if (!this.polished3dStatus && !this.hybrid3d) {
           // 2D fallback on Low FX / mobile: crisp frost wave sweep
           this.spawnAoeWave(
             { x: this.viewportW * 0.15, y: this.viewportH * (cmd.side === 'player' ? 0.65 : 0.35) },
@@ -440,6 +467,51 @@ export class ParticleEngine {
           this.flashColor = '#38bdf8';
           this.flashLife = 0;
           this.flashMaxLife = 0.48;
+        }
+        break;
+      }
+      case 'DELUGE_WET': {
+        if (!this.polished3dStatus && !this.hybrid3d) {
+          // 2D fallback on Low FX / mobile: sweeping aqua deluge wave
+          this.spawnAoeWave(
+            { x: this.viewportW * 0.15, y: this.viewportH * (cmd.side === 'player' ? 0.65 : 0.35) },
+            cmd.side === 'BOTH' ? 'ALL_ENEMIES' : cmd.side,
+            'frost',
+            false,
+          );
+        } else if (vfxClock.canEmitFlash()) {
+          this.flashAlpha = 0.12;
+          this.flashColor = '#22d3ee';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.44;
+        }
+        break;
+      }
+      case 'INFERNO_BURN': {
+        if (!this.polished3dStatus && !this.hybrid3d) {
+          // 2D fallback on Low FX / mobile: sweeping firestorm wave
+          this.spawnAoeWave(
+            { x: this.viewportW * 0.15, y: this.viewportH * (cmd.side === 'player' ? 0.65 : 0.35) },
+            cmd.side === 'BOTH' ? 'ALL_ENEMIES' : cmd.side,
+            'fire',
+            false,
+          );
+        } else if (vfxClock.canEmitFlash()) {
+          this.flashAlpha = 0.14;
+          this.flashColor = '#f97316';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.46;
+        }
+        break;
+      }
+      case 'BURN_COMBUSTION': {
+        if (!this.polished3dStatus && !this.hybrid3d) {
+          this.spawnImpactBurst(cmd.at, 'fire', 'heavy');
+        } else if (vfxClock.canEmitFlash()) {
+          this.flashAlpha = 0.16;
+          this.flashColor = '#fb923c';
+          this.flashLife = 0;
+          this.flashMaxLife = 0.36;
         }
         break;
       }

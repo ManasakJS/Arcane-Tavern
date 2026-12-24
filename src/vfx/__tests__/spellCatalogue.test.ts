@@ -1,4 +1,16 @@
+import {GRAY_V2_CINEMATIC_IDS,planGrayV2ResolvedCinematic} from '../grayV2Cinematic';
+import {ARMORY_ID,FRIED_RICE_ID} from '../colorlessLegendary';
+import {LEDGER_ID} from '../sevenCities';
+import {EXCALIBUR_ID,planExcalibur} from '../excalibur';
+import {UNCLOTHED_KING_ID,planUnclothedKing} from '../unclothedKing';
+import {ROYAL_MOBILIZATION_ID} from '../royalMobilization';
+import {IMPERIAL_COMMAND_ID} from '../imperialCommand';
+import {NO_RETREAT_ID,noRetreatResult} from '../noRetreat';
+import {projectStateForSeat} from '../../../server/projection';
+import { INFERNAL_PILLARS_ID,planInfernalPillar } from '../infernalPillars';
+import { FATE_SUN_ID } from '../fateOfSun';
 import {prepareManorV2Practice} from '@/engine/manorV2Practice';
+import { SUN_DICE_ID } from '../sunDice';
 import { COSMIC_RESET_ID,planCosmicReset } from '../cosmicReset';
 import { TIME_CHAOS_ID } from '../timeChaos';
 import { TIME_FIELD_ID, planTimeFieldImpact } from '../timeField';
@@ -23,8 +35,9 @@ const haste=creatureCatalogue.find(c=>c.keywords.includes('HASTE'))!;
 
 function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = false): GameState {
   const {state} = createMatch({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', seed: 261 });
+  if(card.opponentTurnOnly)attackingPlayer="ai";
   const defendingPlayer = attackingPlayer === 'player' ? 'ai' : 'player';
-  const combatCast = card.castWindow || card.creatureTargetFilter?.declaredAttacker || card.creatureTargetFilter?.declaredBlocker;
+  const combatCast = card.opponentTurnOnly||card.castWindow || card.creatureTargetFilter?.declaredAttacker || card.creatureTargetFilter?.declaredBlocker;
   state.phase = 'PLAYING';
   state.timeOfDay = card.effects.some(effect => ('onlyAt' in effect) && effect.onlyAt === 'NIGHT') ? 'NIGHT' : 'DAY';
   state.activePlayer = combatCast ? attackingPlayer : 'player';
@@ -82,6 +95,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
     for(const cardId of fuel)for(let i=0;i<6;i++)state.players.player.hand.push({cardId,instanceId:`audit-${cardId}-${i}`});
   }
 
+  if(card.id==='gray-v2-120')state.players.player.graveyard=Array.from({length:4},(_,i)=>({instanceId:'gray-auction-'+i,cardId:'dawn_squire'}));
+  if(card.id==='gray-v2-153')state.stats.cardsPlayed.player=42;
   if(card.id==='ccr-green-118'){
     state.players.player.graveyard=Array.from({length:8},(_,i)=>({cardId:'ccr-green-023',instanceId:'infection-fuel-'+i}));
     state.players.player.hand.push({cardId:'ccr-green-084',instanceId:'infection-audit-target'});
@@ -139,8 +154,8 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
 function play(card: CardDefinition, state: GameState) {
   const instanceId = state.players.player.hand[0].instanceId;
   let slotIndex: number | undefined;
-  const xValue = card.id==='manor-v2-022'?7:card.id==='dec12-black-081'?4:card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
-  const timeMode=card.id==='dec13-time-002'?'HEADS':card.id==='dec13-time-012'?'OVER':undefined;
+  const xValue = card.id==='gray-v2-154'?30:card.id==='manor-v2-022'?7:card.id==='dec12-black-081'?4:card.id==='dec13-time-002'?3:card.id==='dec13-time-010'?5:card.manaCost.hasX || card.maxManaX ? 3 : undefined;
+  const timeMode=(card.id==='gray-v2-154'||card.id==='dec13-time-002')?'HEADS':card.id==='dec13-time-012'?'OVER':undefined;
   if (card.boardSlotPair?.scope==='TAPPED_FIELD') state.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   const check = canPlayCard(state, 'player', instanceId, xValue);
   if (!check.valid) throw Error(check.reason ?? 'Unplayable fixture');
@@ -188,6 +203,7 @@ function anchorsFor(state: GameState, mirrored: boolean): SpellAnchors {
   return {
     hero: side => ({ x: side === 'player' ? 680 : 82, y: side === 'player' ? 510 : 72 }),
     board: side => ({ ...anchor(side, 3), width }),
+    deck:side=>({x:side==='player'?720:45,y:side==='player'?395:190}),
     slot: (side,index)=>anchor(side,index),
     flanks: side => [0, 6].map(slot => ({ ...anchor(side, slot), width: 92 })),
     owner: ref => ref.kind === 'HERO' ? ref.playerId : (() => {
@@ -245,7 +261,27 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
         const freshSummon=['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id);
-        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084'].includes(card.id)) ? events : []);
+        let out = planSpellShowcase(card, cast, anchors, (GRAY_V2_CINEMATIC_IDS.has(card.id)||freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084',ROYAL_MOBILIZATION_ID,IMPERIAL_COMMAND_ID,ARMORY_ID,FRIED_RICE_ID,LEDGER_ID].includes(card.id)) ? events : []);
+        if(card.id===NO_RETREAT_ID){
+          const visualState=mirrored?projectStateForSeat(fixture,'ai'):fixture;
+          const result=noRetreatResult(visualState,cast.playerId,cast.instanceId,events);
+          expect(result).not.toBeNull();
+          out=planSpellShowcase(card,cast,{...anchors,noRetreatResult:result??undefined},events);
+        }
+        if(card.id===UNCLOTHED_KING_ID){
+          expect(out).toEqual([]);
+          const marker=events.find(e=>e.type==='KING_MANA_RESOLVED');
+          if(marker?.type!=='KING_MANA_RESOLVED')throw Error('Missing actual King mana event');
+          const cue=planUnclothedKing(marker,anchors);out=cue?[cue]:[];
+        }
+        if(card.id===EXCALIBUR_ID){
+          expect(out).toEqual([]);
+          const picked=resolveMandatoryChoiceOnTimeout(played.state);
+          const batch=mirrored?projectEventsForSeat(picked.events,'ai'):picked.events;
+          const marker=batch.find(e=>e.type==='EXCALIBUR_RESOLVED');
+          if(marker?.type!=='EXCALIBUR_RESOLVED')throw Error('Missing resolved Excalibur');
+          const cue=planExcalibur(marker,anchors);out=cue?[cue]:[];
+        }
         if(freshSummon){
           const placed=events.flatMap(e=>e.type==='MINION_SUMMONED'&&e.playerId===cast.playerId?[e]:[]);
           expect(out).toHaveLength(1+placed.length);
@@ -277,6 +313,44 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
           const event=batch.find(e=>e.type==='COSMIC_CLOCK_RESET_RESOLVED');
           const cue=event&&planCosmicReset(event,{...anchors,clock:()=>null});
           out=cue?[cue]:[];
+        }
+        if(card.id==='dec12-gray-032'||card.id==='gray-v2-156'){
+          expect(out).toEqual([]); // no contract result before all private choices
+          let selected=resolveMandatoryChoiceOnTimeout(played.state);
+          if(card.id==='gray-v2-156'){
+            expect(selected.events.some(e=>e.type==='GRAY_V2_CONTRACT_RESOLVED')).toBe(false);
+            selected=resolveMandatoryChoiceOnTimeout(selected.state);
+          }
+          const batch=mirrored?projectEventsForSeat(selected.events,'ai'):selected.events;
+          const marker=batch.find(e=>e.type==='GRAY_V2_CONTRACT_RESOLVED');
+          if(marker?.type!=='GRAY_V2_CONTRACT_RESOLVED')throw Error('Missing actual Gray contract result');
+          out=planGrayV2ResolvedCinematic(marker,anchors,batch);
+        }
+        if(card.id===FATE_SUN_ID){
+          expect(out).toEqual([]);
+          const first=resolveMandatoryChoiceOnTimeout(played.state);
+          expect(first.events.some(e=>e.type==='FATE_SUN_RESOLVED'||e.type==='DAMAGE_DEALT')).toBe(false);
+          const second=resolveMandatoryChoiceOnTimeout(first.state);
+          const resolved=mirrored?projectEventsForSeat(second.events,'ai'):second.events;
+          const marker=resolved.find(e=>e.type==='FATE_SUN_RESOLVED');
+          if(marker?.type!=='FATE_SUN_RESOLVED')throw Error('Missing actual coin result');
+          out=planSpellShowcase(card,cast,anchors,resolved);
+          expect(out[0]?.fateCoin).toEqual({result:marker.result,guesses:marker.guesses});
+        }
+        if(card.id===INFERNAL_PILLARS_ID){
+          expect(planSpellShowcase(card,cast,anchors,events)).toEqual([]);
+          const marks=events.filter(e=>e.type==='INFERNAL_PILLAR_ERUPTED');
+          expect(marks).toHaveLength(14);
+          const cues=marks.map(event=>planInfernalPillar(event,anchors)!);
+          expect(cues.every(c=>c?.cinematic==='infernalPillar')).toBe(true);
+          validateDraw(cues);
+          out=cues.slice(0,1); // one cue per emitted event, not one 14-cue batch
+        }
+        if(card.id===SUN_DICE_ID){
+          const roll=events.find(e=>e.type==='SUN_DICE_ROLLED');
+          if(roll?.type!=='SUN_DICE_ROLLED')throw Error('Missing actual dice roll');
+          out=planSpellShowcase(card,cast,anchors,events);
+          expect(out[0]?.sunDiceFace).toBe(roll.face);
         }
         if(card.id===TIME_CHAOS_ID) {
           out=planSpellShowcase(card,cast,anchors,events);

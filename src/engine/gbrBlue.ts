@@ -43,7 +43,15 @@ export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,sou
   const status=roll(s,2)===0?'wet':'freeze';
   for(let i=0;i<14;i++){
    const targets:TargetRef[]=[{kind:'HERO',playerId:side},{kind:'HERO',playerId:getOpponentId(side)},...[...getBoardMinions(p),...getBoardMinions(enemy)].filter(m=>m.diveState?.level!=='ABYSSAL'&&getEffectiveCreatureStats(s,m).health>0).map(ref)];
-   applyStatus(s,side,targets[roll(s,targets.length)]!,status,status==='wet'?2:1,events);
+   const target=targets[roll(s,targets.length)]!;
+   // Record the actual selected target before applying the existing rule. Immune targets
+   // still receive a sword animation, but no fabricated STATUS_APPLIED event.
+   const marker:Extract<GameEvent,{type:'FROSTWATER_SWORD_STRUCK'}>={id:allocEventId(s),type:'FROSTWATER_SWORD_STRUCK',playerId:side,cardId:card.id,instanceId:source,index:i,target,status};
+   events.push(marker);
+   const first=events.length;
+   applyStatus(s,side,target,status,status==='wet'?2:1,events);
+   const applied=events.slice(first).find(e=>e.type==='STATUS_APPLIED'&&e.status===status);
+   if(applied)marker.statusEventId=applied.id;
   }return;
  }
  if(mode==='SCHOOL'){

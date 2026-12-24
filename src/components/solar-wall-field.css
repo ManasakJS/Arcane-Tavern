@@ -1,0 +1,30 @@
+/* A state-driven divider, not a new Field slot. Remains readable without covering cards. */
+.solar-wall-presence {
+  position: absolute; pointer-events: none; transform: translate(-50%, -50%);
+  height: clamp(8px, 2.4vh, 23px); overflow: visible; isolation: isolate; opacity: .92;
+}
+.solar-wall-presence::before {
+  content: ""; position: absolute; inset: -70% 0 -40%;
+  background: linear-gradient(0deg,transparent,#ff641b66 38%,#ffba4a55 58%,transparent);
+  filter: blur(3px);
+}
+.solar-wall-presence::after {
+  content: ""; position: absolute; top: 47%; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg,transparent,#ff8525 8%,#fff9c0 50%,#ff851f 92%,transparent);
+  box-shadow: 0 0 5px #ff7921,0 0 12px #ffb23c;
+}
+.solar-wall-runes {
+  position: absolute; inset: 0 4%; display: flex; justify-content: space-between; align-items: center;
+  background: repeating-linear-gradient(100deg,transparent 0 7%,#ffc66c62 8%,transparent 9% 14%);
+  mask-image: linear-gradient(0deg,transparent,#000 48%,transparent);
+}
+.solar-wall-runes span {width: clamp(4px,1vw,10px);aspect-ratio: 1;transform: rotate(45deg);border: 1px solid #ffda8b;background:#7d270b70;box-shadow:0 0 6px #ffab39;}
+.solar-wall-presence .solar-wall-core {
+  position: absolute; left: 50%; top: 50%; width: clamp(16px,2.6vw,32px);aspect-ratio:1;
+  transform: translate(-50%,-50%);object-fit:contain;
+  filter:drop-shadow(0 0 4px #ffad52);z-index:1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .solar-wall-presence::before {animation: solar-wall-breathe 1.5s ease-in-out infinite alternate;}
+  @keyframes solar-wall-breathe {from {opacity:.5;transform:scaleY(.83)} to {opacity:1;transform:scaleY(1.13)}}
+}

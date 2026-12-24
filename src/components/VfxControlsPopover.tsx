@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from '@/components/ArcaneIcons';
 import { sfx } from '@/audio/sfx';
 import { useLocale } from '@/i18n/Locale';
-import { useGameStore } from '@/store/useGameStore';
+import { useGameStore, type ArenaCameraAngle } from '@/store/useGameStore';
+import { ARENA_CAMERA_MIN_VIEWPORT_HEIGHT } from '@/components/arena3d/ArenaGroundLayout';
 import type { VfxPreset } from '@/vfx/types';
 
 interface VfxControlsPopoverProps {
@@ -16,6 +17,17 @@ const PRESET_OPTIONS: Array<{ value: VfxPreset; labelTh: string; labelEn: string
   { value: 'cinematic', labelTh: 'จัดเต็ม', labelEn: 'Cinematic' },
 ];
 
+const CAMERA_ANGLE_OPTIONS: Array<{ value: ArenaCameraAngle; labelTh: string; labelEn: string }> = [
+  { value: 'cinematic', labelTh: 'มุมกว้าง', labelEn: 'Cinematic' },
+  { value: 'balanced', labelTh: 'สมดุล', labelEn: 'Balanced' },
+  { value: 'tactical', labelTh: 'มุมสูง', labelEn: 'Tactical' },
+];
+
+function isDesktopCameraViewport(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.innerHeight >= ARENA_CAMERA_MIN_VIEWPORT_HEIGHT;
+}
+
 /** Compact HUD VFX popover: Minimal / Balanced / Cinematic + Reduce Flashes + Reduce Shake + 3D Quality. */
 export const VfxControlsPopover: React.FC<VfxControlsPopoverProps> = ({
   buttonClassName,
@@ -25,7 +37,15 @@ export const VfxControlsPopover: React.FC<VfxControlsPopoverProps> = ({
   const settings = useGameStore((s) => s.settings);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const [open, setOpen] = useState(false);
+  const [canChooseCamera, setCanChooseCamera] = useState<boolean>(isDesktopCameraViewport);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleResize = () => setCanChooseCamera(isDesktopCameraViewport());
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -134,6 +154,42 @@ export const VfxControlsPopover: React.FC<VfxControlsPopoverProps> = ({
               })}
             </div>
           </div>
+
+          {settings.fxQuality === 'high' && canChooseCamera && (
+            <div className="space-y-1.5 pt-1 border-t border-tavern-gold/20">
+              <div className="text-[11px] font-semibold text-tavern-parchment/80">
+                {t('มุมกล้องอารีน่า', 'Arena Camera')}
+              </div>
+              <div
+                className="grid grid-cols-3 gap-1"
+                role="radiogroup"
+                aria-label={t('มุมกล้องอารีน่า', 'Arena Camera Angle')}
+              >
+                {CAMERA_ANGLE_OPTIONS.map((opt) => {
+                  const active = settings.arenaCameraAngle === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        sfx.play('click');
+                        updateSettings({ arenaCameraAngle: opt.value });
+                      }}
+                      className={`px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${
+                        active
+                          ? 'border-sky-300 bg-sky-500/20 text-sky-100'
+                          : 'border-tavern-gold/25 bg-black/30 text-tavern-parchment/75 hover:border-tavern-gold/55'
+                      }`}
+                    >
+                      {t(opt.labelTh, opt.labelEn)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1.5 pt-1 border-t border-tavern-gold/20">
             <label className="flex items-center justify-between gap-2 cursor-pointer">

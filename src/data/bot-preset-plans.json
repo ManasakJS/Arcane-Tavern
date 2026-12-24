@@ -81,11 +81,11 @@
     ],
     "keyCards": [
       "dec12-gray-001",
-      "dec12-gray-035",
-      "dec12-gray-017",
+      "gray-v2-012",
+      "gray-v2-021",
       "dec12-gray-026"
     ],
-    "roster": "e0300bee"
+    "roster": "99402572"
   },
   "yw_bastion": {
     "styles": [
@@ -157,11 +157,11 @@
     ],
     "keyCards": [
       "glo-ctl-yel-05",
-      "ex-multi-018",
+      "scrap_forgemaster",
       "dec12-gray-001",
       "dec12-gray-026"
     ],
-    "roster": "2569f986"
+    "roster": "d4dbe1b9"
   },
   "wu_aegis": {
     "styles": [
@@ -220,12 +220,12 @@
       "heal"
     ],
     "keyCards": [
-      "time_investment",
+      "gray-v2-033",
       "dec12-gray-008",
       "dec11-white-040",
-      "ex-gray-027"
+      "gray-v2-115"
     ],
-    "roster": "9d38ffa7"
+    "roster": "ee2ea290"
   },
   "ub_abyss": {
     "styles": [
@@ -275,11 +275,11 @@
     ],
     "keyCards": [
       "dec12-gray-008",
-      "temporal_return",
+      "gray-v2-089",
       "ccr-blue-072",
       "dec11-blue-043"
     ],
-    "roster": "89fbc20b"
+    "roster": "7ddc86c0"
   },
   "br_bloodflame": {
     "styles": [
@@ -314,10 +314,10 @@
     ],
     "keyCards": [
       "dec12-gray-008",
-      "temporal_return",
+      "gray-v2-089",
       "ex-neutral-018"
     ],
-    "roster": "c3ebf21a"
+    "roster": "c5a7d0e3"
   },
   "rg_wildfire": {
     "styles": [
@@ -339,13 +339,13 @@
       "tempo"
     ],
     "keyCards": [
-      "ex-multi-014",
-      "dec12-gray-006",
+      "gray-v2-063",
+      "gray-v2-089",
       "gbr-v2-red-069",
       "gbr-v2-red-034",
       "gbr-v2-red-071"
     ],
-    "roster": "e187e165"
+    "roster": "4cd3ece3"
   },
   "gg_primordial": {
     "styles": [
@@ -355,10 +355,10 @@
     "keyCards": [
       "venomfang_stalker",
       "dec12-gray-001",
-      "dec12-gray-031",
+      "dec13-time-007",
       "stampede_rhino"
     ],
-    "roster": "77069424"
+    "roster": "72c9620f"
   },
   "variant_white_bellkeep": {
     "styles": [
@@ -573,11 +573,12 @@
     ],
     "keyCards": [
       "dec12-gray-003",
+      "gray-v2-018",
       "dec12-gray-008",
       "dec12-gray-022",
-      "ex-gray-027"
+      "gray-v2-103"
     ],
-    "roster": "8243bca9"
+    "roster": "7c6cb5f8"
   },
   "variant_blue_green_bulwark": {
     "styles": [
@@ -629,7 +630,7 @@
       "dec11-blue-043",
       "ex-blue-016"
     ],
-    "roster": "b10d83a0"
+    "roster": "304e13d2"
   },
   "variant_white_tofu": {
     "styles": [
@@ -784,12 +785,12 @@
       "guard"
     ],
     "keyCards": [
-      "dec12-gray-009",
-      "dec12-gray-021",
-      "dec12-gray-029",
-      "dec12-gray-031"
+      "gray-v2-127",
+      "gray-v2-013",
+      "dec13-time-001",
+      "dec12-gray-032"
     ],
-    "roster": "09b27855"
+    "roster": "7adc026a"
   },
   "variant_gray_train": {
     "styles": [
@@ -797,12 +798,12 @@
       "armor"
     ],
     "keyCards": [
-      "dec12-gray-036",
-      "dec12-gray-017",
-      "dec12-gray-006",
+      "gray-v2-125",
+      "gray-v2-103",
+      "gray-v2-021",
       "dec12-gray-003"
     ],
-    "roster": "83be3b08"
+    "roster": "f7db566f"
   },
   "variant_black_gray_hourglass_rites": {
     "styles": [
@@ -810,12 +811,12 @@
       "grave"
     ],
     "keyCards": [
-      "dec12-gray-021",
+      "dec12-gray-054",
       "dec12-black-022",
-      "dec12-gray-034",
+      "dec13-time-012",
       "ccr-black-075"
     ],
-    "roster": "8f4ef226"
+    "roster": "48bdc1db"
   },
   "variant_yellow_muster": {
     "styles": [
@@ -908,14 +909,14 @@
       "tempo"
     ],
     "keyCards": [
-      "dec12-gray-035",
-      "dec12-gray-002",
-      "dec13-time-005",
-      "dec13-time-009",
-      "dec12-gray-009",
-      "time_investment"
+      "gray-v2-015",
+      "gray-v2-017",
+      "gray-v2-033",
+      "dec12-gray-001",
+      "gray-v2-013",
+      "dec13-time-007"
     ],
-    "roster": "26790c1f"
+    "roster": "7f6f2007"
   },
   "variant_yellow_green_canopy": {
     "styles": [
@@ -1012,13 +1013,13 @@
       "guard"
     ],
     "keyCards": [
-      "time_investment",
-      "dec12-gray-009",
+      "gray-v2-115",
+      "gray-v2-033",
       "dec11-white-011",
       "dec13-eden-044",
       "dec11-white-012",
-      "time_extension_edict"
+      "dec13-time-010"
     ],
-    "roster": "77b3f852"
+    "roster": "98821a14"
   }
 }

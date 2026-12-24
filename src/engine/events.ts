@@ -204,6 +204,38 @@ export type GameEvent =
       maxHp: number;
       clockMs: number;
     }
+  | {id:string;type:'MONUMENT_VFX';playerId:PlayerId;instanceId?:string;mode:'point'|'arm'|'discount'|'buff'|'reward'|'double';points:number;cost?:number;sourceSlot?:number;buffs?:{slot:number;attack:number;health:number}[];discounts?:number[];armor?:number;cardCount?:number}
+  | {id:string;type:'MIDAS_CASTLE_RESOLVED';playerId:PlayerId;cardId:string;instanceId:string;small:number;large:number;odds:number;success:boolean;slots:number[]}
+  | {id:string; type:'EXCALIBUR_RESOLVED'; playerId:PlayerId; cardId:string; mode:'wave'|'legendary'; destroyed:number[]}
+  | {id:string; type:'ROYAL_MOBILIZATION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; summons:number[]; missed:number; buffs:{slot:number;attack:number;health:number}[]}
+  | {id:string; type:'IMPERIAL_COMMAND_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; drawn:number; discounts:number[]}
+  | {id:string;type:'GRAY_V2_LUCK_ROLLED';playerId:PlayerId;sourceInstanceId:string;kind:'DICE_CAT'|'TICKET_LUCK';face?:number;odds?:number;success:boolean}
+  | {id:string;type:'GRAY_V2_TIMELINE_TRIGGER';playerId:PlayerId;power:import('./grayV2Timeline').GrayV2TimelinePower;stage:number}
+  | {id:string;type:'GRAY_V2_CONTRACT_RESOLVED';playerId:PlayerId;cardId:string;choices:readonly string[]}
+  | {id:string;type:'GRAY_V2_AFK_COMPLETED';playerId:PlayerId;mode:'manual'|'timeout'|'forced'}
+  | {id:string;type:'LEDGER_RESOLVED';playerId:PlayerId;instanceId:string;armor:{side:PlayerId;amount:number}[];drawn:number}
+  | {id:string;type:'ARMORY_RETURN_RESOLVED';playerId:PlayerId;instanceId:string;ownerId:PlayerId;slot:number;returned:boolean;drawn:number}
+  | {id:string;type:'FRIED_RICE_RESOLVED';playerId:PlayerId;instanceId:string;color:ManaColor|null;amount:number}
+  | {id:string; type:'KING_MANA_RESOLVED'; playerId:PlayerId; cardId:string; mode:'max'|'temporary'; amount:number}
+  | { id:string; type:'RESTLESS_DEAD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; returned:{slot:number;attack:number;health:number}[]; overflow:number; buffs:{slot:number;attack:number;health:number}[] }
+  | { id:string; type:'BLOOD_ARMY_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; hpPaid:number; refund:number; summons:{slot:number;attack:number;health:number}[] }
+  | { id:string; type:'SKELETON_SWORD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; target:TargetRef; exiled:number; damage:number; armor:number }
+  | { id:string; type:'VAMPIRE_MANOR_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; choice:'valerian'|'evangeline'; hpPaid:number; summonSlots:number[]; rewardCount:number }
+  | { id:string; type:'NECROPOLIS_ZONE_TRANSFER'; playerId:PlayerId; cardId:string; instanceId:string; mode:'mill'|'draw'|'recycle'; count:number }
+  | { id:string; type:'SKELETON_ARMY_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; summons:{slot:number}[]; buffs:{slot:number;attack:number;health:number}[] }
+  | { id:string; type:'MADNESS_INFUSION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; stage:number; hpPaid:number; outcome:'paid'|'empty'|'ended'; buffs:{slot:number;amount:number}[] }
+  | { id:string; type:'FROSTWATER_SWORD_STRUCK'; playerId:PlayerId; cardId:string; instanceId:string; index:number; target:TargetRef; status:'wet'|'freeze'; statusEventId?:string }
+  | { id: string; type: 'INFERNAL_PILLAR_ERUPTED'; playerId: PlayerId; ownerId: PlayerId; cardId: string; instanceId: string; slotIndex: number; index:number; power:number }
+  | {id:string;type:'GRAY_V2_OUTSIDE_FIELD_PHASED';playerId:PlayerId;instanceId:string;cardId:string}
+  | {id:string;type:'GRAY_V2_BRIDE_WORK_PROGRESS';playerId:PlayerId;remaining:number;received:number;initial:boolean}
+  | {id:string;type:'GRAY_V2_OUTSIDE_RETURNED';playerId:PlayerId;cardId:string;instanceId:string}
+  | {id:string;type:'GRAY_V2_MALL_ROLLED';playerId:PlayerId;face:number;points:number;destroyed:boolean}
+  | {id:string;type:'GRAY_V2_JACKPOT_RESOLVED';playerId:PlayerId;order:number[]}
+  | {id:string;type:'GRAY_V2_FATE_ROLLED';playerId:PlayerId;outcome:number;pips:number}
+  | {id:string;type:'GRAY_V2_WAGER_ROLLED';playerId:PlayerId;seconds:number;guess:'HEADS'|'TAILS';result:'HEADS'|'TAILS'}
+  | {id:string;type:'GRAY_V2_SLOTS_ROLLED';playerId:PlayerId;symbols:[number,number,number]}
+  | { id: string; type: 'SUN_DICE_ROLLED'; playerId: PlayerId; cardId: string; instanceId: string; face: 1|2|3|4|5|6 }
+  | { id: string; type: 'FATE_SUN_RESOLVED'; playerId: PlayerId; cardId: string; instanceId: string; result: 'heads'|'tails'; guesses: Record<PlayerId,'heads'|'tails'> }
   | { id: string; type: 'EXILE_TIMELINE_RESTORED'; returned: Record<PlayerId,number> }
   | {
       id: string;
@@ -432,6 +464,8 @@ export type GameEvent =
       newMaxHealth: number;
       grantedKeywords?: Keyword[];
       temporary?: boolean;
+      /** Actual penalty source, only emitted for Solar Wall combat declarations. */
+      solarWall?: {canceled:boolean};
     }
   | {
       id: string;

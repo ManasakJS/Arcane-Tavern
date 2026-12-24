@@ -1,10 +1,12 @@
 import { useLocale } from '../../i18n/Locale';
 import React, { useId, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import hellSunArt from '@/vfx/hell-sun.webp';
 import type { ArenaTimeOfDay } from './FieldBiomeTerrain3D';
 
 export interface SunMoonDialProps {
   timeOfDay: ArenaTimeOfDay;
+  hellSunActive?: boolean;
   turnsUntilShift: number;
   cycleProgress: number;
   className?: string;
@@ -291,6 +293,7 @@ const PhaseBead: React.FC<PhaseBeadProps> = ({
 
 export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   timeOfDay,
+  hellSunActive=false,
   turnsUntilShift,
   cycleProgress,
   className = '',
@@ -303,6 +306,8 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
   const tooltipId = useId();
 
   const isDay = timeOfDay === 'DAY';
+  const infernal=hellSunActive&&isDay;
+  const infernalTitle=t('แสงตะวันแห่งนรก','Sunlight of Hell');
   const clampedTurns = Math.max(0, Math.min(TOTAL_CYCLE_TURNS, Math.round(turnsUntilShift)));
   const isUrgent = clampedTurns <= 2;
   const clampedProgress = Math.max(0, Math.min(1, cycleProgress));
@@ -328,7 +333,7 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
     >
       <button
         type="button"
-        aria-label={t(`สถานะเวลา ${currentPhaseTh} เหลืออีก ${clampedTurns} เทิร์นก่อนสลับเวลา`, `${currentPhaseEn}, ${clampedTurns} turns until the next phase`)}
+        aria-label={t(`สถานะเวลา ${currentPhaseTh} เหลืออีก ${clampedTurns} เทิร์นก่อนสลับเวลา`, `${currentPhaseEn}, ${clampedTurns} turns until the next phase`) + (infernal ? ` • ${infernalTitle}` : "")}
         aria-describedby={isOpen ? tooltipId : undefined}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
@@ -363,8 +368,9 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
         {docked ? (
           <>
             <div className="relative flex items-center justify-center w-6 h-6">
-              {isDay ? <SunHeroSvg size={24} /> : <MoonHeroSvg size={24} />}
+              {infernal ? <img data-hell-sun-dial src={hellSunArt} alt={infernalTitle} className="w-6 h-6 object-contain drop-shadow-[0_0_8px_#ff5a20]"/> : isDay ? <SunHeroSvg size={24} /> : <MoonHeroSvg size={24} />}
             </div>
+            {infernal && <span data-hell-sun-active-badge className="shrink-0 rounded border border-orange-400/70 bg-red-950/85 px-1 py-0.5 text-center text-[8px] font-extrabold leading-none text-orange-100">Burn<br/>Lock</span>}
             <span
               className={`text-[11px] font-display font-extrabold tabular-nums ${
                 isDay ? 'text-amber-200' : 'text-cyan-200'
@@ -377,8 +383,9 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
           <>
             {/* Top Celestial Hero Emblem (Sunburst or Crescent Moon) */}
             <div className="relative flex items-center justify-center w-[54px] h-[54px]">
-              {isDay ? <SunHeroSvg size={54} /> : <MoonHeroSvg size={54} />}
+              {infernal ? <img data-hell-sun-dial src={hellSunArt} alt={infernalTitle} className="w-[54px] h-[54px] object-contain drop-shadow-[0_0_10px_#ff5a20]"/> : isDay ? <SunHeroSvg size={54} /> : <MoonHeroSvg size={54} />}
             </div>
+            {infernal && <span data-hell-sun-active-badge className="relative z-10 -mt-1 mb-1 rounded border border-orange-400/70 bg-red-950/90 px-1 py-0.5 text-[9px] font-extrabold leading-none text-orange-100">Burn Lock</span>}
 
             {/* Vertical Filigree Thread & 5 Celestial Phase Nodes */}
             <div className="relative flex flex-col items-center -mt-1 py-1.5">
@@ -482,6 +489,10 @@ export const SunMoonDial: React.FC<SunMoonDialProps> = ({
               : t(`อีก ${clampedTurns} เทิร์น เวลาในอารีนาจะสลับเป็น ${nextPhaseTh}`, `${nextPhaseEn} begins in ${clampedTurns} turns.`)}
           </p>
 
+          {infernal && <div data-hell-sun-info className="rounded-lg bg-red-950/70 border border-orange-400/60 px-2.5 py-2 mb-2 text-[11px] leading-relaxed text-orange-100">
+            <strong className="text-orange-200">{infernalTitle}</strong>
+            <p>{t('ครีเชอร์ทั้งสองฝ่าย รวมถึงตัวที่ดำน้ำ ได้รับ Burn ที่ลบไม่ได้เมื่อเข้าสนามและเริ่มเทิร์นเจ้าของ จนถึงกลางคืน','Both sides, including submerged creatures, gain locked Burn on entry and each owner turn until night.')}</p>
+          </div>}
           <div className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-2 text-[11px] leading-relaxed text-slate-200">
             <p className="font-semibold text-cyan-200 mb-0.5">{t("กฎการสลับวัน/คืน & สถานะหลับ (Sleep)")}</p>
             <p className="text-slate-300">{t("ทุกๆ 10 เทิร์น สนามรบจะสลับระหว่างกลางวันและกลางคืน มอนสเตอร์บางใบอาจเข้าสู่สถานะ") + " "}<strong>{t("หลับ (Sleep)")}</strong>{' '}{t("(ไม่สามารถโจมตีหรือป้องกันได้ชั่วคราว) หรือปลุกพลังเฉพาะช่วงเวลานั้นๆ")}</p>

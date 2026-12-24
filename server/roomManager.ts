@@ -1,7 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { getMidasPvpGold } from './midasPvpGold';
-import { computeAiMulligan, computeNextAiAction } from '../src/engine/ai';
-import { getAllDecks, getCardDefView, isGeneralPoolCard } from '../src/engine/cardRegistry';
+import { computeAiMulligan } from '../src/engine/ai';
+import { computeAutoSeatAction,buildSafeAiFallback } from '../src/engine/pveActions';
+import { isGrayV2AutoTurn } from '../src/engine/grayV2Timeline';
+import { getAllDecks } from '../src/engine/cardRegistry';
 import { createCardPractice } from '../src/engine/cardPractice';
 import { createPveNpcMatch, PVE_NPC_MATCHES } from '../src/engine/pveNpcMatches';
 import { createMatch, dispatchAction, endTurnOnTimeout, resolveMandatoryChoiceOnTimeout } from '../src/engine/reducer';
@@ -182,6 +184,7 @@ function canSeatExecuteAction(
   }
 
   const actingSeat = getActingSeat(state);
+  if(isGrayV2AutoTurn(state,seat))return {allowed:false,reason:'AI is controlling this seat until the end of its turn'};
   if (actingSeat !== seat) {
     return { allowed: false, reason: 'It is not your turn or priority' };
   }
@@ -576,8 +579,6 @@ export class RoomManager {
     let validatedDeck: ValidatedDeck;
     try {
       validatedDeck = validateDeckSubmission(msg.deck);
-      if (this.rankedOnly && validatedDeck.cardIds.some(id => !isGeneralPoolCard(getCardDefView(id))))
-        throw new Error('Campaign cards are available in playtest decks, not Ranked yet.');
     } catch (err) {
       this.sendError(
         client.clientId,
@@ -1793,19 +1794,18 @@ export class RoomManager {
     });
   }
 
+  private automatedActingSeat(match:MatchSession):PlayerId|undefined {
+    if(match.state.phase!=='PLAYING')return;
+    const seat=getActingSeat(match.state);
+    return (seat==='ai'&&match.isBotMatch)||isGrayV2AutoTurn(match.state,seat)?seat:undefined;
+  }
+
   private scheduleBotStepIfNeeded(match: MatchSession): void {
     if (match.botTimer) {
       clearTimeout(match.botTimer);
       match.botTimer = null;
     }
-    if (
-      this.disposed ||
-      !match.isBotMatch ||
-      match.state.phase !== 'PLAYING' ||
-      getActingSeat(match.state) !== 'ai'
-    ) {
-      return;
-    }
+    if(this.disposed||!this.automatedActingSeat(match))return;
     match.botTimer = setTimeout(() => {
       this.runNextBotStep(match.matchId);
     }, 380);
@@ -1814,56 +1814,31 @@ export class RoomManager {
   private runNextBotStep(matchId: string): void {
     if (this.disposed) return;
     const match = this.matches.get(matchId);
-    if (
-      !match ||
-      !match.isBotMatch ||
-      match.state.phase !== 'PLAYING' ||
-      getActingSeat(match.state) !== 'ai'
-    ) {
-      return;
-    }
+    if(!match||!this.automatedActingSeat(match))return;
     match.botTimer = null;
-
     this.syncMatchClock(match);
-    if (match.state.phase !== 'PLAYING' || getActingSeat(match.state) !== 'ai') return;
-
-    let action = computeNextAiAction(match.state, match.aiDifficulty ?? 'hard');
+    const acting=this.automatedActingSeat(match);if(!acting)return;
+    let action = computeAutoSeatAction(match.state,acting, match.aiDifficulty ?? 'hard');
     if (!action) {
       const settled = resolveMandatoryChoiceOnTimeout(match.state);
       if (settled.state !== match.state) {
         this.applyMatchTransition(match, settled.state, settled.events);
         return;
       }
-      switch (match.state.turnStep) {
-        case 'MANA_PICK': {
-          const aiPlayer = match.state.players.ai;
-          action = { type: 'PICK_TURN_MANA', playerId: 'ai', color: aiPlayer.deckColors[0] ?? aiPlayer.hero.color };
-          break;
-        }
-        case 'DECLARE_ATTACKERS':
-          action = { type: 'CONFIRM_ATTACKERS', playerId: 'ai', attackerInstanceIds: [] };
-          break;
-        case 'DECLARE_BLOCKERS':
-          action = { type: 'CONFIRM_BLOCKERS', playerId: 'ai', assignments: {} };
-          break;
-        case 'COMBAT_TRICKS':
-          action = { type: 'PASS_COMBAT_TRICKS', playerId: 'ai' };
-          break;
-        default:
-          action = { type: 'END_TURN', playerId: 'ai' };
-          break;
-      }
+      action=buildSafeAiFallback(match.state,acting);
     }
-
     try {
       const res = dispatchAction(match.state, action);
       this.applyMatchTransition(match, res.state, res.events);
     } catch {
       try {
-        const res = dispatchAction(match.state, { type: 'END_TURN', playerId: 'ai' });
-        this.applyMatchTransition(match, res.state, res.events);
+        const settled=resolveMandatoryChoiceOnTimeout(match.state);
+        const res=settled.state!==match.state?settled:dispatchAction(match.state,buildSafeAiFallback(match.state,acting));
+        this.applyMatchTransition(match,res.state,res.events);
       } catch {
-        // Ignore if match transitioned concurrently
+        // A concurrent state transition or impossible choice should not allow
+        // the human to regain control mid-turn. Re-evaluate on the next
+        // authoritative turn timeout, or a gameplay-bearing clock transition.
       }
     }
   }

@@ -141,6 +141,12 @@ export function applyGbrRedModeChoice(s:GameState,owner:PlayerId,id:string,mode:
  if(n===134){
   if(pending?.damage===undefined){offer(s,foe(owner),id,source,['gbr-heads','gbr-tails'],e,{damage:mode==='gbr-heads'?0:1,casterId:owner});return;}
   const guess=mode==='gbr-heads'?0:1,roll=randomInt(s,2);
+  // Both guesses are private until locked. Emit the real shared flip once, before any damage.
+  const faces=['heads','tails'] as const;
+  const guesses:Record<PlayerId,'heads'|'tails'>={player:'heads',ai:'heads'};
+  guesses[owner]=faces[pending.damage===0?0:1];guesses[foe(owner)]=faces[guess];
+  e.push({id:allocEventId(s),type:'FATE_SUN_RESOLVED',playerId:owner,cardId:id,instanceId:source,result:faces[roll as 0|1],guesses});
+
   for(const [side,g] of [[owner,pending.damage],[foe(owner),guess]] as const){
    for(const m of live(s,g===roll?foe(side):side))hit(s,side,source,id,r(m),9,e);
   }
@@ -203,10 +209,21 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
  case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
- case 132:{const first=phase==='OWN'?owner:foe(owner);for(const [side,pattern,order] of [[first,[1,3,6,12,6,3,1],[3,2,4,1,5,0,6]],[foe(first),[12,6,3,1,3,6,12],[0,6,1,5,2,4,3]]] as const)for(const i of order){const m=s.players[side].board[i];if(m)h(r(m),pattern[i]!);}return;}
+ case 132:{
+  const first=phase==='OWN'?owner:foe(owner);let index=0;
+  // The marker is emitted for every slot, even an empty or immune slot; damage remains authoritative.
+  for(const [side,pattern,order] of [[first,[1,3,6,12,6,3,1],[3,2,4,1,5,0,6]],[foe(first),[12,6,3,1,3,6,12],[0,6,1,5,2,4,3]]] as const){
+   for(const i of order){
+    const power=pattern[i]!;
+    e.push({id:allocEventId(s),type:'INFERNAL_PILLAR_ERUPTED',playerId:owner,ownerId:side,cardId:c.id,instanceId:source,slotIndex:i,index:index++,power});
+    const m=s.players[side].board[i];if(m)h(r(m),power);
+   }
+  }
+  return;}
  case 133:s.gbrRedSolarWallUntil=s.turnNumber+2;return;
  case 134:offer(s,owner,c.id,source,['gbr-heads','gbr-tails'],e);return;
- case 135:{const k=randomInt(s,6)+1;
+ case 135:{const k=(randomInt(s,6)+1) as 1|2|3|4|5|6;
+  e.push({id:allocEventId(s),type:'SUN_DICE_ROLLED',playerId:owner,cardId:c.id,instanceId:source,face:k});
   if(k===1)for(const side of seats){const seat=s.players[side];while(seat.deck.length&&getCardDef(seat.deck[0]!.cardId).rarity==='LEGENDARY')drawCards(s,side,1,e);const top=seat.deck.shift();if(top)addCardToGraveyard(s,side,top,e,!!findCardDef(top.cardId)?.collectible);}
   else if(k===2)for(const side of seats)for(const t of sample(s,s.players[side].hand,2)){t.gbrRedExpiryTurn=s.turnNumber+4;t.gbrRedExpiryDamage=0;}
   else if(k===3){for(const side of seats)if(s.clock.remainingMs[side]>=180000)s.clock.remainingMs[side]-=180000;emitClockUpdated(s,e);}
@@ -325,8 +342,12 @@ export function gbrRedPlayed(s:GameState,side:PlayerId,c:CardInstance){
 }
 export function gbrRedCombatAllowed(s:GameState,m:MinionInstance,e:GameEvent[]):boolean{
  if(s.gbrRedSolarWallUntil===undefined||s.turnNumber>s.gbrRedSolarWallUntil)return true;
- const hp=getEffectiveCreatureStats(s,m).health;boost(s,m,-4,-Math.min(4,Math.max(0,hp-1)),e);
- if(getEffectiveCreatureStats(s,m).health<=1){setCreatureTapped(s,m.ownerId,m,false,e);return false;}return true;
+ const hp=getEffectiveCreatureStats(s,m).health,start=e.length;boost(s,m,-4,-Math.min(4,Math.max(0,hp-1)),e);
+ const canceled=getEffectiveCreatureStats(s,m).health<=1;
+ // Mark only the real MINION_BUFFED event emitted by this wall, never infer from stat values.
+ const penalty=e.slice(start).find(ev=>ev.type==='MINION_BUFFED'&&ev.targetInstanceId===m.instanceId);
+ if(penalty?.type==='MINION_BUFFED')penalty.solarWall={canceled};
+ if(canceled){setCreatureTapped(s,m.ownerId,m,false,e);return false;}return true;
 }
 export function gbrRedPlayRequirement(s:GameState,side:PlayerId,card:CardDefinition):string|undefined{
  const p=s.players[side],n=card.id.startsWith('gbr-v2-red-')?Number(card.id.slice(-3)):0;

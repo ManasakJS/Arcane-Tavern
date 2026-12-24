@@ -55,6 +55,21 @@ describe('Board keep modal', () => {
     expect(resolve).toHaveBeenCalledWith(['g2']);
   });
 
+  it('shows distinct illustrated coin options and submits the chosen face unchanged', () => {
+    const resolve=vi.fn();
+    act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
+    const state=stateFor('player');
+    state.pendingBoardKeepChoice={playerId:'player',casterId:'player',sourceInstanceId:'coin',
+      casterCardId:'gbr-v2-red-134',outcome:'GRAY_MODE_CHOICE',limit:1,casterMustMaximize:true,opponentMustMaximize:true,eligibleInstanceIds:['gbr-heads','gbr-tails']};
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    const [head,tail,submit]=screen.getAllByRole('button') as HTMLButtonElement[];
+    expect(head.querySelector('img')?.getAttribute('src')).toContain('fate-coin-heads');
+    expect(tail.querySelector('img')?.getAttribute('src')).toContain('fate-coin-tails');
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(tail);fireEvent.click(submit);
+    expect(resolve).toHaveBeenCalledWith(['gbr-tails']);
+  });
+
   it('only exposes waiting copy when the other seat chooses', () => {
     render(<LocaleProvider><BoardKeepChoiceModal state={stateFor('ai')}/></LocaleProvider>);
     expect(screen.getByRole('dialog')).toBeTruthy();

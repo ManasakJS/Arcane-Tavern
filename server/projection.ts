@@ -115,6 +115,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   }
 
   if(seat==='ai') {
+    for(const p of Object.values(projected.players))if(p.grayV2OutsideFields)p.grayV2OutsideFields=p.grayV2OutsideFields.map(f=>({...f,ownerId:flipPlayerId(f.ownerId)}));
     if(projected.whiteCovenants) projected.whiteCovenants=projected.whiteCovenants.map(c=>({...c,caster:flipPlayerId(c.caster)}));
     for(const p of Object.values(projected.players)) if(p.whiteZones)
       p.whiteZones=p.whiteZones.map(z=>({...z,caster:flipPlayerId(z.caster)}));
@@ -128,6 +129,8 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   const pendingBoard = projected.pendingBoardKeepChoice;
   if (pendingBoard) {
     delete pendingBoard.casterKept;
+    delete pendingBoard.grayV2ContractSnapshot;
+    if(pendingBoard.outcome==='GRAY_V2_TIMELINE_SETUP'&&pendingBoard.playerId!==seat)delete pendingBoard.eligibleInstanceIds;
     if(pendingBoard.casterCardId==='gbr-v2-red-134')delete pendingBoard.damage;
     if(pendingBoard.playerId!==seat)delete pendingBoard.privateCards;
     delete pendingBoard.midasPaidCard;
@@ -207,7 +210,10 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
   const hiddenOpponent = projected.players.ai;
-  delete hiddenOpponent.timeJobs;delete hiddenOpponent.timeBellTarget;delete hiddenOpponent.timeManaSpent;
+  delete hiddenOpponent.grayV2Timeline;
+  delete hiddenOpponent.grayV2Boxes;delete hiddenOpponent.grayV2OrderGroups;
+  if(hiddenOpponent.grayV2Deliveries)hiddenOpponent.grayV2Deliveries=hiddenOpponent.grayV2Deliveries.map((j,i)=>({...j,card:{cardId:HIDDEN_CARD_ID,instanceId:"hidden-delivery-"+i}}));
+  if(hiddenOpponent.grayV2Luggage)hiddenOpponent.grayV2Luggage=hiddenOpponent.grayV2Luggage.map((j,i)=>({dueTurn:j.dueTurn,card:{cardId:HIDDEN_CARD_ID,instanceId:"hidden-luggage-"+i}}));delete hiddenOpponent.timeJobs;delete hiddenOpponent.timeBellTarget;delete hiddenOpponent.timeManaSpent;
   delete hiddenOpponent.midasCrownGrants;
   const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
   hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
@@ -346,6 +352,29 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ...(event.targets !== undefined ? { targets: event.targets.map((target) => mirrorTarget(target, seat)!) } : {}),
       };
 
+    case 'LEDGER_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),armor:event.armor.map(a=>({...a,side:mapPid(a.side)}))};
+    case 'ARMORY_RETURN_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
+    case 'GRAY_V2_OUTSIDE_FIELD_PHASED':
+    case 'GRAY_V2_BRIDE_WORK_PROGRESS':
+    case 'GRAY_V2_OUTSIDE_RETURNED':
+    case 'GRAY_V2_MALL_ROLLED':
+    case 'GRAY_V2_JACKPOT_RESOLVED':
+    case 'GRAY_V2_FATE_ROLLED':
+    case 'GRAY_V2_TIMELINE_TRIGGER':
+    case 'GRAY_V2_CONTRACT_RESOLVED':
+    case 'GRAY_V2_WAGER_ROLLED':
+    case 'GRAY_V2_SLOTS_ROLLED':
+    case 'GRAY_V2_LUCK_ROLLED':
+    case 'GRAY_V2_AFK_COMPLETED':
+    case 'FRIED_RICE_RESOLVED':
+    case 'MONUMENT_VFX':
+    case 'MIDAS_CASTLE_RESOLVED':
+    case 'EXCALIBUR_RESOLVED':
+    case 'ROYAL_MOBILIZATION_RESOLVED':
+    case 'IMPERIAL_COMMAND_RESOLVED':
+    case 'KING_MANA_RESOLVED':
     case 'METEOR_IMPACT':
     case 'SCHEDULED_SPELL_IMPACT':
     case 'FINAL_TRIGGER_FIRED':
@@ -395,6 +424,22 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
         ownerId: mapPid(event.ownerId),
       };
 
+    case 'FROSTWATER_SWORD_STRUCK':
+      return {...event,playerId:mapPid(event.playerId),target:mirrorTarget(event.target,seat)!};
+    case 'INFERNAL_PILLAR_ERUPTED':
+      return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
+    case 'FATE_SUN_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),guesses:seat==='ai'?{player:event.guesses.ai,ai:event.guesses.player}:{...event.guesses}};
+    case 'RESTLESS_DEAD_RESOLVED':
+    case 'BLOOD_ARMY_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId)};
+    case 'SKELETON_SWORD_RESOLVED':
+      return {...event,playerId:mapPid(event.playerId),target:mirrorTarget(event.target,seat)!};
+    case 'VAMPIRE_MANOR_RESOLVED':
+    case 'NECROPOLIS_ZONE_TRANSFER':
+    case 'SKELETON_ARMY_RESOLVED':
+    case 'MADNESS_INFUSION_RESOLVED':
+    case 'SUN_DICE_ROLLED':
     case 'COSMIC_CLOCK_RESET_RESOLVED':
       return {...event,playerId:mapPid(event.playerId)};
 

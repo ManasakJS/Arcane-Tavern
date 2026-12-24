@@ -7,6 +7,10 @@ import {
   vfxClock,
 } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
+import {
+  ENABLE_3D_COMBAT_EMBLEMS,
+  ENABLE_LEGACY_3D_COMBAT_VFX,
+} from '@/components/arena3d/arenaVfxFlags';
 
 afterEach(() => {
   vfxClock.reset();
@@ -212,5 +216,50 @@ describe('VFX Polish Plan — Phases 1 to 4 verification', () => {
       reduceFlashes: prev.reduceFlashes,
       reduceShake: prev.reduceShake,
     });
+  });
+
+  it('Legacy 2D fallback keeps general combat VFX active while handing polished 3D Status + RED fire to 3D pipelines', () => {
+    expect(ENABLE_LEGACY_3D_COMBAT_VFX).toBe(false);
+    expect(ENABLE_3D_COMBAT_EMBLEMS).toBe(false);
+
+    const engine = new ParticleEngine();
+    engine.setViewport(1280, 720);
+    engine.setQuality('high');
+    engine.setHybrid3d(false);
+    engine.setPolished3dStatus(true);
+
+    // Non-polished 2D combat effects still spawn at full legacy strength
+    engine.spawn({
+      type: 'PROJECTILE',
+      from: { x: 300, y: 500 },
+      to: { x: 700, y: 260 },
+      element: 'frost',
+    });
+    engine.spawn({ type: 'BUFF_RING', at: { x: 500, y: 400 }, element: 'gold' });
+    engine.spawn({ type: 'STATUS_PROC', at: { x: 500, y: 300 }, status: 'poison' });
+    expect(engine.getActiveCount()).toBeGreaterThan(10);
+
+    // Polished 3D pipelines (Freeze/Wet/Burn + RED fire spells) do not duplicate 2D particles/waves
+    engine.clear();
+    engine.spawn({
+      type: 'PROJECTILE',
+      from: { x: 300, y: 500 },
+      to: { x: 700, y: 260 },
+      element: 'fire',
+    });
+    engine.spawn({ type: 'AOE_WAVE', origin: { x: 640, y: 500 }, side: 'ai', element: 'fire' });
+    engine.spawn({ type: 'STATUS_PROC', at: { x: 500, y: 300 }, status: 'burn' });
+    engine.spawn({ type: 'STATUS_PROC', at: { x: 500, y: 300 }, status: 'freeze' });
+    engine.spawn({ type: 'STATUS_PROC', at: { x: 500, y: 300 }, status: 'wet' });
+    expect(engine.getActiveCount()).toBe(0);
+    expect(engine.getRingCount()).toBe(0);
+
+    // Full-board 3D status AoEs & combustion emit at most the subtle WCAG flash (no 2D waves/rings)
+    engine.spawn({ type: 'BLIZZARD_FREEZE', side: 'ai' });
+    engine.spawn({ type: 'DELUGE_WET', side: 'ai' });
+    engine.spawn({ type: 'INFERNO_BURN', side: 'ai' });
+    engine.spawn({ type: 'BURN_COMBUSTION', at: { x: 500, y: 300 } });
+    expect(engine.getRingCount()).toBe(0);
+    expect(engine.getActiveCount()).toBeLessThanOrEqual(1);
   });
 });

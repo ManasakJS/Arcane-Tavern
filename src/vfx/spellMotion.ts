@@ -1,3 +1,26 @@
+import {drawGrayV2Cinematic,grayV2Duration} from './grayV2Cinematic';
+import {drawArmory,drawFriedRice,ARMORY_MS,RICE_MS,COLORLESS_REDUCED_MS} from './colorlessLegendary';
+import{drawHeroicMonument,monumentDuration}from './heroicMonument';
+import {drawMidasCastle,castleDuration} from './midasCastle';
+import {drawExcalibur,EXCALIBUR_MS,EXCALIBUR_REDUCED_MS} from './excalibur';
+import {drawMobilize,MOBILIZE_MS,MOBILIZE_REDUCED_MS} from './royalMobilization';
+import {drawImperialCommand,IMPERIAL_MS,IMPERIAL_REDUCED_MS} from './imperialCommand';
+import {drawUnclothedKing,kingDuration} from './unclothedKing';
+import {drawNoRetreat,NO_RETREAT_MS,NO_RETREAT_REDUCED_MS} from './noRetreat';
+import {drawContractPulse,CONTRACT_PULSE_MS} from './bloodContract';
+import {drawRestlessDead,RESTLESS_DEAD_MS,RESTLESS_DEAD_REDUCED_MS} from './restlessDead';
+import {drawBloodArmy,BLOOD_ARMY_MS,BLOOD_ARMY_REDUCED_MS} from './bloodArmy';
+import {drawSkeletonSword,SKELETON_SWORD_MS,SKELETON_SWORD_REDUCED_MS} from './skeletonSword';
+import {drawVampireManor,manorDuration} from './vampireManor';
+import {drawNecropolis,necropolisDuration} from './forgottenNecropolis';
+import {drawSkeletonArmy,SKELETON_ARMY_MS,SKELETON_ARMY_REDUCED_MS} from './skeletonArmy';
+import {drawMadness,madnessDuration} from './madnessInfusion';
+import {drawEdenGarden,GARDEN_ENTER_MS,GARDEN_TAP_MS,GARDEN_BANK_MS,GARDEN_REDUCED_MS} from './edenGarden';
+import {drawTofuFarewell,FAREWELL_MS,FAREWELL_REDUCED_MS} from './tofuFarewell';
+import {drawEdenEdict,EDICT_MS,EDICT_REDUCED_MS} from './edenEdict';
+import {drawCathedralJudgment,drawJudgmentShot,JUDGMENT_INTRO_MS,JUDGMENT_REDUCED_MS} from './cathedralJudgment';
+import {drawWildWrath,WILD_WRATH_MS,WILD_WRATH_REDUCED_MS} from './wildWrath';
+import {drawForestWrath,WRATH_MS,WRATH_REDUCED_MS} from './forestWrath';
 import {ARMORY_SIGNATURE_MS,armorySignature,drawArmorySignature} from './armorySignature';
 import {armoryFxFor,drawArmorySpell} from './armorySpellFx';
 import {drawSpellParticles, SPELL_PARTICLE_LIFETIME, type ParticleBudget} from './spellParticles';
@@ -17,6 +40,17 @@ import { drawHydraOnslaught, HYDRA_ONSLAUGHT_MS } from './hydraOnslaught';
 import { greenLegendaryDuration } from './greenLegendaryNative';
 import { drawHydraFeast, HYDRA_FEAST_MS } from './hydraFeast';
 import { drawPurpleBlackHole, PURPLE_BLACK_HOLE_MS } from './purpleBlackHole';
+import {drawHedgehogHaven,drawHavenLaceration,HAVEN_MS,HAVEN_REDUCED_MS,HAVEN_LACERATION_MS} from './hedgehogHaven';
+import {drawAncientGrove,GROVE_MS,GROVE_REDUCED_MS} from './ancientGrove';
+import {drawAnimalBarrow,BARROW_MS,BARROW_REDUCED_MS} from './animalBarrow';
+import {drawWildGathering,WILD_GATHERING_MS,WILD_GATHERING_REDUCED_MS} from './wildGathering';
+import {drawNaturalSelection,NATURAL_SELECTION_MS,NATURAL_SELECTION_REDUCED_MS} from './naturalSelection';
+import {drawFrostwaterStorm,drawFrostwaterSword,FROSTWATER_STORM_MS,FROSTWATER_REDUCED_MS,FROSTWATER_SWORD_MS,FROSTWATER_SWORD_REDUCED_MS} from './frostwaterSwords';
+import { drawHellSun,HELL_SUN_MS,HELL_SUN_REDUCED_MS } from './hellSun';
+import { drawInfernalPillar, INFERNAL_PILLAR_MS, INFERNAL_PILLAR_REDUCED_MS } from './infernalPillars';
+import { drawSolarWall,drawSolarWallHit,SOLAR_WALL_MS,SOLAR_WALL_REDUCED_MS,SOLAR_WALL_HIT_MS } from './solarWall';
+import { drawFateSun,FATE_SUN_MS,FATE_SUN_REDUCED_MS } from './fateOfSun';
+import { drawSunDice, SUN_DICE_MS, SUN_DICE_REDUCED_MS } from './sunDice';
 import { drawDoomBlackHole, DOOM_BLACK_HOLE_MS } from './doomBlackHole';
 import { drawGrayTimeSpell, GRAY_TIME_FX_MS, TEMPORAL_DRAGON_BREATH_MS } from './grayTimeSpellFx';
 import { TEMPORAL_DRAGON_BREATH_ID } from './legendaryRefresh';
@@ -592,10 +626,13 @@ function castSignature(ctx:CanvasRenderingContext2D,c:SpellCue,t:number,r:number
 
 export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elapsed: number, quality: FxQuality,
   reduced: boolean, compact: boolean, particleBudget?:ParticleBudget, authoredBackground=false) {
+  if(c.cinematic==='grayV2'){drawGrayV2Cinematic(ctx,c,elapsed,compact||quality==='low',reduced);return;}
   if (c.green) {
     drawGreenSpell(ctx,c,elapsed,compact||quality==='low',reduced,authoredBackground);
     return;
   }
+  if(c.cinematic==='returnArmory'&&c.armoryMark){drawArmory(ctx,c.at,c.width??400,c.armoryMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='friedRice'&&c.riceMark){drawFriedRice(ctx,c.at,c.width??400,c.riceMark,elapsed,compact||quality==='low',reduced);return;}
   if (c.cinematic === 'sevenCities') {
     drawSevenCities(ctx,c,elapsed,reduced,compact||quality==='low');
     return;
@@ -650,6 +687,48 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
   }
   if (c.cinematic === 'purpleBlackHole') {
     drawPurpleBlackHole(ctx,c.at,c.width??400,c.doomInfall??[],elapsed,!compact&&quality!=='low',reduced,c.seed);
+    return;
+  }
+  if(c.cinematic==='contractPulse'&&c.contractMark){drawContractPulse(ctx,c.contractMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='restlessDead'&&c.restlessMark){drawRestlessDead(ctx,c.at,c.width??400,c.restlessMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='bloodArmy'&&c.bloodArmyMark){drawBloodArmy(ctx,c.at,c.width??400,c.bloodArmyMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='skeletonSword'&&c.swordMark){drawSkeletonSword(ctx,c.at,c.width??400,c.swordMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='vampireManor'&&c.manorMark){drawVampireManor(ctx,c.at,c.width??400,c.manorMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='forgottenNecropolis'&&c.necropolisMark){drawNecropolis(ctx,c.at,c.width??400,c.necropolisMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='heroicMonument'&&c.monumentMark){drawHeroicMonument(ctx,c.at,c.width??400,c.monumentMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='midasCastle'&&c.castleMark){drawMidasCastle(ctx,c.at,c.width??400,c.castleMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='excalibur'&&c.excaliburMark){drawExcalibur(ctx,c.at,c.width??400,c.excaliburMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='royalMobilization'&&c.mobilizeMark){drawMobilize(ctx,c.at,c.width??400,c.mobilizeMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='imperialCommand'&&c.imperialMark){drawImperialCommand(ctx,c.at,c.width??400,c.imperialMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='unclothedKing'&&c.kingMark){drawUnclothedKing(ctx,c.at,c.width??400,c.kingMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='noRetreat'&&c.noRetreatMark){drawNoRetreat(ctx,c.at,c.width??400,c.noRetreatMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='skeletonArmy'&&c.armyMark){drawSkeletonArmy(ctx,c.at,c.width??400,c.armyMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='madnessInfusion'&&c.madnessMark){drawMadness(ctx,c.at,c.width??400,c.madnessMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='edenGarden'&&c.gardenMark){drawEdenGarden(ctx,c.at,c.width??400,c.gardenMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='tofuFarewell'&&c.farewellMark){drawTofuFarewell(ctx,c.at,c.width??400,c.farewellMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='edenEdict'&&c.edictMark){drawEdenEdict(ctx,c.at,c.width??400,c.edictMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='cathedralJudgment'&&c.judgmentMark){drawCathedralJudgment(ctx,c.at,c.width??400,c.judgmentMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='judgmentShot'&&c.judgmentShot&&c.from){drawJudgmentShot(ctx,c.from,c.at,c.judgmentShot,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='wildWrath'&&c.wildWrathMark){drawWildWrath(ctx,c.at,c.width??400,c.wildWrathMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='forestWrath'&&c.wrathMark){drawForestWrath(ctx,c.at,c.width??400,c.wrathMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='hedgehogHaven'&&c.havenMark){drawHedgehogHaven(ctx,c.at,c.width??400,c.havenMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='havenLaceration'){drawHavenLaceration(ctx,c.at,elapsed,reduced);return;}
+  if(c.cinematic==='ancientGrove'&&c.groveMark){drawAncientGrove(ctx,c.at,c.width??400,c.groveMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='animalBarrow'&&c.barrowMark){drawAnimalBarrow(ctx,c.at,c.width??400,c.barrowMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='wildGathering'&&c.wildGathering){drawWildGathering(ctx,c.at,c.width??400,c.wildGathering,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='naturalSelection'&&c.naturalSelection){drawNaturalSelection(ctx,c.at,c.width??400,c.naturalSelection,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='frostwaterStorm'&&c.frostwaterMark){drawFrostwaterStorm(ctx,c.at,c.width??400,c.frostwaterMark.status,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='frostwaterSword'&&c.frostwaterMark){const m=c.frostwaterMark;drawFrostwaterSword(ctx,c.at,c.from??c.at,m.status,m.index,m.applied,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='hellSun'){drawHellSun(ctx,c.at,c.width??400,c.hellSunRows??[],elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='infernalPillar'&&c.pillarMark){drawInfernalPillar(ctx,c.at,c.width??70,c.pillarMark,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='solarWall'){drawSolarWall(ctx,c.at,c.width??400,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='solarWallHit'&&c.solarWallPenalty){drawSolarWallHit(ctx,c.at,c.from,c.solarWallPenalty,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='fateSun'&&c.fateCoin){
+    drawFateSun(ctx,c.at,c.width??400,c.fateCoin,elapsed,compact||quality==='low',reduced);
+    return;
+  }
+  if(c.cinematic==='sunDice'&&c.sunDiceFace!==undefined){
+    drawSunDice(ctx,c.at,c.width??400,c.sunDiceFace,elapsed,compact||quality==='low',reduced);
     return;
   }
   if (c.cinematic === 'doomBlackHole') {
@@ -719,4 +798,4 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
 
 export const SPELL_MOTION_LIFETIME = SPELL_PARTICLE_LIFETIME;
 
-export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => reduced ? 390 : cue.green ? (cue.green.kind==='sanctuary'?greenLegendaryDuration('sanctuary-arrival',greenMotionLifetime('sanctuary')):greenMotionLifetime(cue.green.kind)) : cue.cinematic === 'sevenCities' ? LEDGER_DURATION_MS : cue.cinematic === 'timeDuel' ? TIME_DUEL_MS : cue.cinematic === 'cosmicReset' ? COSMIC_RESET_MS : cue.cinematic === 'timeChaos' ? (cue.chaosWaves ? TIME_CHAOS_MS : 390) : cue.cinematic === 'timeField' ? TIME_FIELD_MS : cue.cinematic === 'forestReclaim' ? (cue.forestMarks?.length ? FOREST_RECLAIM_MS : 390) : cue.cinematic === 'primevalForest' ? PRIMEVAL_FOREST_MS : cue.cinematic === 'sinJudge' ? SIN_JUDGE_MS : cue.cinematic === 'arcaneCodex' ? ARCANE_CODEX_MS : cue.cinematic === 'arcaneSphere' ? ARCANE_SPHERE_MS : cue.cinematic === 'hydraOnslaught' ? (cue.hydraStrikes?.length ? HYDRA_ONSLAUGHT_MS : 390) : cue.cinematic === 'hydraFeast' ? (cue.hydraConsumed ? greenLegendaryDuration('hydra-feast',HYDRA_FEAST_MS) : 390) : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'purpleBlackHole' ? PURPLE_BLACK_HOLE_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? (cue.cardId===TEMPORAL_DRAGON_BREATH_ID ? TEMPORAL_DRAGON_BREATH_MS : GRAY_TIME_FX_MS) : SPELL_MOTION_LIFETIME;
+export const spellMotionLifetime = (cue: SpellCue, reduced:boolean) => cue.cinematic==='grayV2'?grayV2Duration(cue.grayV2Mark,reduced):cue.cinematic==='returnArmory' ? (reduced?COLORLESS_REDUCED_MS:ARMORY_MS) : cue.cinematic==='friedRice' ? (reduced?COLORLESS_REDUCED_MS:RICE_MS) : cue.cinematic==='heroicMonument' ? monumentDuration(cue.monumentMark?.mode??'enter',reduced) : cue.cinematic==='midasCastle' ? castleDuration(cue.castleMark?.mode??'enter',reduced) : cue.cinematic==='excalibur' ? (reduced?EXCALIBUR_REDUCED_MS:EXCALIBUR_MS) : cue.cinematic==='royalMobilization' ? (reduced?MOBILIZE_REDUCED_MS:MOBILIZE_MS) : cue.cinematic==='imperialCommand' ? (reduced?IMPERIAL_REDUCED_MS:IMPERIAL_MS) : cue.cinematic==='unclothedKing' ? kingDuration(cue.kingMark?.mode??'max',reduced) : cue.cinematic==='noRetreat' ? (reduced?NO_RETREAT_REDUCED_MS:NO_RETREAT_MS) : cue.cinematic==='contractPulse' ? (reduced?430:CONTRACT_PULSE_MS) : cue.cinematic==='restlessDead' ? (reduced?RESTLESS_DEAD_REDUCED_MS:RESTLESS_DEAD_MS) : cue.cinematic==='bloodArmy' ? (reduced?BLOOD_ARMY_REDUCED_MS:BLOOD_ARMY_MS) : cue.cinematic==='skeletonSword' ? (reduced?SKELETON_SWORD_REDUCED_MS:SKELETON_SWORD_MS) : cue.cinematic==='vampireManor' ? manorDuration(cue.manorMark?.mode??'enter',reduced) : cue.cinematic==='forgottenNecropolis' ? necropolisDuration(cue.necropolisMark?.mode??'enter',reduced) : cue.cinematic==='skeletonArmy' ? (reduced?SKELETON_ARMY_REDUCED_MS:SKELETON_ARMY_MS) : cue.cinematic==='madnessInfusion' ? madnessDuration(cue.madnessMark?.outcome??'empty',reduced) : cue.cinematic==='edenGarden' ? (cue.gardenMark?.mode==='bank'?GARDEN_BANK_MS:reduced?GARDEN_REDUCED_MS:cue.gardenMark?.mode==='enter'?GARDEN_ENTER_MS:GARDEN_TAP_MS) : cue.cinematic==='tofuFarewell' ? (reduced?FAREWELL_REDUCED_MS:FAREWELL_MS) : cue.cinematic==='edenEdict' ? (reduced?EDICT_REDUCED_MS:EDICT_MS) : cue.cinematic==='cathedralJudgment' ? (reduced?JUDGMENT_REDUCED_MS:JUDGMENT_INTRO_MS) : cue.cinematic==='judgmentShot' ? (cue.judgmentShot?.flight??240)+360 : cue.cinematic==='wildWrath' ? (reduced?WILD_WRATH_REDUCED_MS:WILD_WRATH_MS) : cue.cinematic==='forestWrath' ? (reduced?WRATH_REDUCED_MS:WRATH_MS) : cue.cinematic==='hedgehogHaven' ? (reduced?HAVEN_REDUCED_MS:HAVEN_MS) : cue.cinematic==='havenLaceration' ? HAVEN_LACERATION_MS : cue.cinematic==='ancientGrove' ? (reduced?GROVE_REDUCED_MS:GROVE_MS) : cue.cinematic==='animalBarrow' ? (reduced?BARROW_REDUCED_MS:BARROW_MS) : cue.cinematic==='wildGathering' ? (reduced?WILD_GATHERING_REDUCED_MS:WILD_GATHERING_MS) : cue.cinematic==='naturalSelection' ? (reduced?NATURAL_SELECTION_REDUCED_MS:NATURAL_SELECTION_MS) : cue.cinematic==='frostwaterStorm' ? (reduced?FROSTWATER_REDUCED_MS:FROSTWATER_STORM_MS) : cue.cinematic==='frostwaterSword' ? (reduced?FROSTWATER_SWORD_REDUCED_MS:FROSTWATER_SWORD_MS) : cue.cinematic==='hellSun' ? (reduced?HELL_SUN_REDUCED_MS:HELL_SUN_MS) : cue.cinematic==='infernalPillar' ? (reduced?INFERNAL_PILLAR_REDUCED_MS:INFERNAL_PILLAR_MS) : cue.cinematic==='solarWall' ? (reduced?SOLAR_WALL_REDUCED_MS:SOLAR_WALL_MS) : cue.cinematic==='solarWallHit' ? SOLAR_WALL_HIT_MS : cue.cinematic==='fateSun' ? (reduced?FATE_SUN_REDUCED_MS:FATE_SUN_MS) : cue.cinematic==='sunDice' ? (reduced?SUN_DICE_REDUCED_MS:SUN_DICE_MS) : reduced ? 390 : cue.green ? (cue.green.kind==='sanctuary'?greenLegendaryDuration('sanctuary-arrival',greenMotionLifetime('sanctuary')):greenMotionLifetime(cue.green.kind)) : cue.cinematic === 'sevenCities' ? LEDGER_DURATION_MS : cue.cinematic === 'timeDuel' ? TIME_DUEL_MS : cue.cinematic === 'cosmicReset' ? COSMIC_RESET_MS : cue.cinematic === 'timeChaos' ? (cue.chaosWaves ? TIME_CHAOS_MS : 390) : cue.cinematic === 'timeField' ? TIME_FIELD_MS : cue.cinematic === 'forestReclaim' ? (cue.forestMarks?.length ? FOREST_RECLAIM_MS : 390) : cue.cinematic === 'primevalForest' ? PRIMEVAL_FOREST_MS : cue.cinematic === 'sinJudge' ? SIN_JUDGE_MS : cue.cinematic === 'arcaneCodex' ? ARCANE_CODEX_MS : cue.cinematic === 'arcaneSphere' ? ARCANE_SPHERE_MS : cue.cinematic === 'hydraOnslaught' ? (cue.hydraStrikes?.length ? HYDRA_ONSLAUGHT_MS : 390) : cue.cinematic === 'hydraFeast' ? (cue.hydraConsumed ? greenLegendaryDuration('hydra-feast',HYDRA_FEAST_MS) : 390) : cue.cinematic === 'legendaryMeteor' ? LEGENDARY_METEOR_MS : cue.cinematic === 'purpleBlackHole' ? PURPLE_BLACK_HOLE_MS : cue.cinematic === 'doomBlackHole' ? DOOM_BLACK_HOLE_MS : cue.cinematic === 'grayTime' ? (cue.cardId===TEMPORAL_DRAGON_BREATH_ID ? TEMPORAL_DRAGON_BREATH_MS : GRAY_TIME_FX_MS) : SPELL_MOTION_LIFETIME;

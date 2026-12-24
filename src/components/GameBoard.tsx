@@ -1,4 +1,7 @@
+import {isGrayV2AutoTurn} from '@/engine/grayV2Timeline';
+import {BloodContractIntro} from './BloodContractIntro';
 import {FreeCargoReturn} from './SalvageControls';
+import {ConditionTracker} from './ConditionTracker';
 import {TimeBellReadout} from './TimeWaveReadouts';
 import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
 import {TimeCastPicker} from './TimeCastPicker';
@@ -49,7 +52,9 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
+import {hellSunActive} from '@/vfx/hellSun';
 import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { ENABLE_3D_COMBAT_EMBLEMS } from './arena3d/arenaVfxFlags';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { VfxControlsPopover } from './VfxControlsPopover';
 import { vfxClock } from '@/vfx/vfxClock';
@@ -75,6 +80,7 @@ import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
 import { VfxCanvas } from './VfxCanvas';
+import { CardCutsceneOverlay } from './CardCutsceneOverlay';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
 import './arena-lanterns.css';
@@ -278,9 +284,10 @@ export const GameBoard: React.FC = () => {
       ? state.combat.priorityPlayer
       : state.activePlayer;
 
-  const afkTurns = state.players.player.grayAfkOwnerTurnsRemaining ?? 0;
-  const isHumanPriority = !afkTurns && isPlaying && priorityPlayer === 'player' && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice;
-  const canPickMana = !afkTurns && isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
+  const afkTurns = Math.max(state.players.player.grayAfkOwnerTurnsRemaining??0,state.players.player.grayV2BrideAfkTurnsRemaining??0);
+  const aiTakeover=isGrayV2AutoTurn(state,'player');
+  const isHumanPriority = !aiTakeover && !afkTurns && isPlaying && priorityPlayer === 'player' && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice;
+  const canPickMana = !aiTakeover && !afkTurns && isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
     && !state.players.player.manaPickedThisTurn;
 
   const validTargets =
@@ -344,6 +351,7 @@ export const GameBoard: React.FC = () => {
     : 'min-h-[44px] px-5 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm';
 
   const renderActionButtons = () => {
+    if(aiTakeover)return <button type="button" disabled className={`mtga-action-btn ${actionBtnSize} font-display font-bold border border-amber-500/45 bg-stone-900 text-tavern-parchment`}>🤖 {t('AI กำลังเล่นแทน','AI controls this turn')}</button>;
     if (afkTurns && isPlayerTurn && !isAnimating && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice) {
       return (
         <button type="button" onClick={endTurn}
@@ -565,6 +573,7 @@ export const GameBoard: React.FC = () => {
         playerBiome={fieldScene.player}
         aiBiome={fieldScene.ai}
         fxQuality={settings.fxQuality}
+        cameraAngle={settings.arenaCameraAngle}
         turnsUntilShift={turnsUntilShift}
         cycleProgress={cycleProgress}
       />
@@ -634,11 +643,6 @@ export const GameBoard: React.FC = () => {
               </div>
             )}
             {(['player','ai'] as const).map(side=>{const w7=state.players[side].w7;return w7?<div key={side} role="status" aria-label={side==='player'?'Faith and Ring':'Opponent Faith and Ring'} className="rounded-lg bg-slate-950/95 border border-amber-400/70 px-2 py-0.5 text-[11px] font-bold text-amber-100"><span>{side==='ai'?'⚔ ':''}Faith {w7.faith}/10</span><span className="ml-2 text-sky-200">Ring {w7.ring}/7</span></div>:null;})}
-            {(['player','ai'] as const).flatMap(side=>(state.players[side].coreWhitePacts??[]).map((pact,index)=>{
-              const turns=Math.max(0,Math.floor((pact.throughTurn-state.turnNumber)/2)+1);
-              const text=pact.kind==='VIRTUE_HEAL'?t('Virtue: ฮีลคู่แข่ง','Virtue: heal enemy')+' '+pact.progress+'/12':pact.kind==='VIRTUE_DRAW'?t('Virtue: งดจั่วเพิ่ม','Virtue: no extra draws'):pact.kind==='VIRTUE_DAMAGE'?t('Virtue: งดทำดาเมจฮีโร่','Virtue: no hero HP damage'):pact.kind==='HEAL_ENEMY'?t('Virtue: ฮีลคู่แข่ง','Virtue: heal enemy')+' '+pact.progress+'/3':pact.kind==='LIGHT'?t('Sin: ห้ามใช้แสง','Sin: no Light spend'):pact.kind==='BUFF_ENEMY'?t('Virtue: เพิ่ม ATK ศัตรู','Virtue: raise enemy ATK')+' '+pact.progress+'/3':pact.kind==='PEACEFUL_NEXT'?t('Virtue: งดโจมตีเทิร์นหน้า','Virtue: no attack next turn'):pact.kind==='PEACE_WARD'?t('Sin: งดโจมตี','Sin: no attack'):pact.kind==='NO_ENEMY_HERO_HP'?t('Virtue: ไม่ทำดาเมจฮีโร่','Virtue: no hero HP damage'):pact.kind==='CHURCH_OATH'?t('Oath: งดโจมตี ATK สูงสุด','Oath: highest ATK no attack'):pact.kind==='NO_EXTRA_DRAW'?t('Sin: ห้ามจั่วเพิ่ม','Sin: no extra draws'):pact.kind==='WATCH_HIGH'?t('Sin: จับตา ATK สูงสุด','Sin: watch highest ATK'):pact.kind==='NO_COMBAT'?t('Sin: งดโจมตีและบล็อก','Sin: no attack or block'):t('Sin: ห้ามมานาขาวหมด','Sin: keep White mana');
-              return <div key={side+'-'+pact.sourceId+'-'+index} role="status" title={text+' · '+turns+'T'} className="rounded-lg bg-slate-950/95 border border-amber-400/70 px-2 py-0.5 text-[10px] font-bold text-amber-100">{side==='ai'?'⚔ ':''}{text} · {turns}T</div>;
-            }))}
             {/* Day / Night Sun/Moon Badge */}
             <div
               title={
@@ -848,6 +852,7 @@ export const GameBoard: React.FC = () => {
           </div>
         )}
       </header>
+      <ConditionTracker state={state}/>
 
       {/* Online Opponent Disconnected Countdown Banner */}
       {isOnlineMode && !online.opponentConnected && state.phase !== 'GAME_OVER' && (
@@ -911,7 +916,7 @@ export const GameBoard: React.FC = () => {
               <Layers className="w-3.5 h-3.5" />
               <span>{state.players.ai.graveyard.length}</span>
             </button>
-            <SunMoonDial docked timeOfDay={state.timeOfDay} turnsUntilShift={turnsUntilShift} cycleProgress={cycleProgress} />
+            <SunMoonDial docked timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)} turnsUntilShift={turnsUntilShift} cycleProgress={cycleProgress} />
           </div>
         </div>
       )}
@@ -1060,7 +1065,7 @@ export const GameBoard: React.FC = () => {
                     </div>
                     <div className="phone-compact-dial"><SunMoonDial
                       docked
-                      timeOfDay={state.timeOfDay}
+                      timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)}
                       turnsUntilShift={turnsUntilShift}
                       cycleProgress={cycleProgress}
                     /></div>
@@ -1267,7 +1272,7 @@ export const GameBoard: React.FC = () => {
               {!isMobilePortrait && (
                 <SunMoonDial
                   anchored
-                  timeOfDay={state.timeOfDay}
+                  timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)}
                   turnsUntilShift={turnsUntilShift}
                   cycleProgress={cycleProgress}
                   style={{
@@ -1286,7 +1291,7 @@ export const GameBoard: React.FC = () => {
         {/* Floating SunMoonDial in 2D Fallback Mode (Desktop) */}
         {!is3DHybridActive && !useSideHud && !isMobilePortrait && (
           <SunMoonDial
-            timeOfDay={state.timeOfDay}
+            timeOfDay={state.timeOfDay} hellSunActive={hellSunActive(state)}
             turnsUntilShift={turnsUntilShift}
             cycleProgress={cycleProgress}
           />
@@ -1511,7 +1516,9 @@ export const GameBoard: React.FC = () => {
       {/* Overlays & Modals (Upright outside 3D plane) */}
       <CombatLinksOverlay />
       {!pveSettled && <VfxCanvas />}
-      {!pveSettled && <CombatEmblem3DOverlay />}
+      {!pveSettled && <BloodContractIntro state={state} practiceCardId={practiceCardId} />}
+      {!pveSettled && <CardCutsceneOverlay />}
+      {!pveSettled && ENABLE_3D_COMBAT_EMBLEMS && <CombatEmblem3DOverlay />}
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />
       <FloatingEffects />
@@ -1538,7 +1545,7 @@ export const GameBoard: React.FC = () => {
 
       {gameState?.phase === 'PLAYING' && gameState.pendingBoardKeepChoice &&
         (!isAnimating || displayState?.pendingBoardKeepChoice?.sourceInstanceId === gameState.pendingBoardKeepChoice.sourceInstanceId) && (
-        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}:${gameState.pendingBoardKeepChoice.pansaMask??0}`} state={gameState} />
+        <BoardKeepChoiceModal key={`${gameState.pendingBoardKeepChoice.sourceInstanceId}:${gameState.pendingBoardKeepChoice.playerId}:${gameState.pendingBoardKeepChoice.outcome}:${gameState.pendingBoardKeepChoice.midasSecondMove??false}:${gameState.pendingBoardKeepChoice.pansaMask??0}:${gameState.pendingBoardKeepChoice.grayV2GachaPaid??0}:${gameState.pendingBoardKeepChoice.eligibleInstanceIds?.length??0}`} state={gameState} />
       )}
       {gameState?.phase === 'PLAYING' && gameState.pendingDrawHandChoice &&
         (!isAnimating || displayState?.pendingDrawHandChoice?.sourceInstanceId === gameState.pendingDrawHandChoice.sourceInstanceId) && (

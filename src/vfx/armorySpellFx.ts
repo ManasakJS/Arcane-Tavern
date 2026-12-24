@@ -38,7 +38,6 @@ const groups:ReadonlyArray<readonly [Style,Role,readonly string[]]>=[
  ['rail','formation',['ex-neutral-031']],
  ['rail','target',['ex-white-019']],
  ['tool','shatter',['ex-neutral-010','ex-neutral-020']],
- ['tool','device',['ex-neutral-035']],
  ['vessel','protect',['ex-multi-007','ex-multi-019']],
  ['vessel','device',['dec11-blue-044']],
  ['vessel','target',['red-rework-explosive-collar','ex-red-015']],

@@ -88,9 +88,10 @@ export function getLegendarySummon(cardId: string) {
   const blackV2Legendary=cardId==='black-v2-158'||cardId==='manor-v2-005';
   const gbrV2Legendary=/^gbr-v2-(blue-(151|154)|red-(124|125|126))$/.test(cardId);
   const whiteCoreLegendary=/^core-white-v2-(146|152)$/.test(cardId);
-  const greenDissolve=whiteCoreLegendary||gbrV2Legendary||w7Legendary||blackV2Legendary||cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
+  const grayV2Legendary=['dec12-gray-026','dec12-gray-031','dec12-gray-058','dec13-time-007'].includes(baseSummonId(cardId));
+  const greenDissolve=grayV2Legendary||whiteCoreLegendary||gbrV2Legendary||w7Legendary||blackV2Legendary||cardId==='dec11-blue-038'||cardId==='dec13-time-007'||EDEN_CREATURE_IDS.has(cardId)||EMBER_CREATURE_CINEMATICS.has(cardId)||cardId==='dec13-frost-001'||cardId==='dec13-green-001'||cardId==='dec13-green-015'||cardId==='dec13-green-016';
   const nativeId=MIDAS_NATIVE_SUMMON_IDS.has(baseSummonId(cardId))?baseSummonId(cardId):undefined;
-  return { ...(whiteCoreLegendary||gbrV2Legendary||w7Legendary||blackV2Legendary||baseSummonId(cardId)==='dec11-blue-038')&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
+  return { ...(grayV2Legendary||whiteCoreLegendary||gbrV2Legendary||w7Legendary||blackV2Legendary||baseSummonId(cardId)==='dec11-blue-038')&&{duration:4}, url: getLegendarySummonArtwork(cardId), spriteScale: cardId === VAMPIRE_MANOR_MAID_ID ? .86 : 1,
     nativeId, greenDissolve, styles: manorStyle ? [manorStyle] : (hues.length ? hues : ['COLORLESS'] as Key[]).map(h => styles[h]), ...timeAccent && { timeAccent } };
 }
 export type LegendarySummon = NonNullable<ReturnType<typeof getLegendarySummon>>;

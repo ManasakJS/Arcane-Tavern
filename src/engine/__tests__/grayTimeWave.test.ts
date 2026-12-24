@@ -9,13 +9,13 @@ describe('Gray Time source contract',()=>{
   expect(getAllCards().filter(c=>c.id.startsWith('dec13-time-')&&c.collectible&&c.color==='GRAY')).toHaveLength(21);
   for(const name of ['dec12-gray-011','dec12-gray-056','glo-dr-07'])expect(getCardDef(name).effects[0]?.type).toBe('GRAY_TIME_WAVE');
  });
- it('cannot set a Coin or Watcher prediction outside its author choices',()=>{
-  const s=createCardPractice(id(2),412)!;
-  expect(()=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId,xValue:11,timeMode:'HEADS'})).toThrow();
+ it('retired timer cards keep their IDs but cannot open Collection practice',()=>{
+  for(const c of getAllCards().filter(c=>c.id.startsWith('dec13-time-')&&c.retired))expect(createCardPractice(c.id,412)).toBeNull();
  });
 });
 
-import {placeMinionInSlot,resolveEffects} from '../effects';
+import {placeMinionInSlot,resolveEffects,returnPhasedCreatures} from '../effects';
+import {finishGrayV2Afk} from '../grayV2';
 import {canActivateAbility,canAttackCreature,canPlayCard} from '../validation';
 import {spendGrayCardTime} from '../grayCore';
 import {isGrayAfk} from '../grayClockControl';
@@ -32,7 +32,7 @@ describe('Clock forecasts and state ownership',()=>{
   const s=setup(),p=own(s);p.deck=Array.from({length:9},(_,i)=>({instanceId:'safe-'+i,cardId:id(5)}));
   resolveEffects(s,'player',getCardDef('glo-dr-07'),'notes',undefined,[]);
   for(let i=0;i<3;i++){start(s,'ai');expect(p.hand).toHaveLength(0);start(s,'player');}
-  expect(p.hand).toHaveLength(4);
+  expect(p.hand).toHaveLength(3);
  });
  it('Station free arrival can fill three slots without charging/refunding, while a paid failed full arrival refunds 15s',()=>{
   const s=setup(),p=own(s),d=getCardDef('dec12-gray-011');
@@ -44,12 +44,12 @@ describe('Clock forecasts and state ownership',()=>{
   p.timeJobs=[{kind:'TRAIN',turns:1,count:0,refund:true}];start(s,'player');
   expect(s.clock.remainingMs.player-before).toBe(15_000);
  });
- it('Fish never generates itself or Legendary, giving one mana even with repeated deterministic rolls',()=>{
+ it('Fish never generates itself or Legendary, reducing colored cost by three with floor one',()=>{
   for(let seed=0;seed<10;seed++){
     const s=setup(),p=own(s);s.rngState=seed;
     resolveEffects(s,'player',getCardDef('dec12-gray-056'),'fish',undefined,[]);
     expect(p.hand).toHaveLength(10);
-    expect(p.hand.every(c=>c.cardId!=='dec12-gray-056'&&getCardDef(c.cardId).rarity!=='LEGENDARY'&&c.fixedManaPip)).toBe(true);
+    expect(p.hand.every(c=>c.cardId!=='dec12-gray-056'&&getCardDef(c.cardId).rarity!=='LEGENDARY'&&(c.fixedManaPip||c.coloredManaDiscount))).toBe(true);
   }
  });
  it.each([[89,'exiled'],[90,'stays']] as const)('Time Thief roll %i means it %s and charges 30s only once',(value,outcome)=>{
@@ -92,7 +92,7 @@ describe('Clock forecasts and state ownership',()=>{
   const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:give(s,12),timeMode:guess}).state;
   start(r,'ai');r.clock.ownerTurnElapsedMs!.ai+=elapsed;
   const before=r.clock.remainingMs.player;timeTurnEnd(r,'ai',true,[]);
-  expect(r.clock.remainingMs.player-before).toBe(90_000);expect(own(r).hand[0]?.instanceId).toBe('prize');
+  expect(r.clock.remainingMs.player-before).toBe(elapsed===45000?0:45_000);expect(own(r).hand[0]?.instanceId).toBe('prize');
  });
  it('Pawner locks one owner turn and gives two discounted Epic cards only on the next owner start',()=>{
   const s=setup();
@@ -124,10 +124,10 @@ describe('Clock forecasts and state ownership',()=>{
   const s=setup(),e:GameEvent[]=[];
   const m=placeMinionInSlot(s,'player',getCardDef(id(7)),'dragon',3);
   const winningSeed=Array.from({length:10_000},(_,seed)=>seed).find(seed=>nextInt(seed,10_000).value<50)!;
-  m.timeDragonFailedAttempts=2;s.rngState=winningSeed;
+  m.timeDragonFailedAttempts=2;s.rngState=winningSeed;const before=s.clock.remainingMs.player;
   start(s,'ai',e);expect(s.rngState).toBe(winningSeed);expect(m.timeDragonAwake).not.toBe(true);
   expect(m.timeDragonFailedAttempts).toBe(2);
-  start(s,'player',e);expect(m.timeDragonAwake).toBe(true);
+  start(s,'player',e);expect(m.timeDragonAwake).toBe(true);expect(s.clock.remainingMs.player-before).toBe(10_000);
   start(s,'ai',e);start(s,'player',e);expect(m.statuses.sleep).toBe(0);
   expect(e.filter(x=>x.type==='TIME_DRAGON_AWAKENED')).toHaveLength(1);
  });
@@ -138,7 +138,7 @@ describe('Clock forecasts and state ownership',()=>{
   expect(canAttackCreature(s,'player','dragon').valid).toBe(false);
   m.timeDragonAttemptCount=2;m.timeDragonFailedAttempts=150;
   const out=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'dragon',abilityId:id(7)+'-ability'});
-  expect(out.state.players.player.board[3]?.timeDragonAwake).toBe(true);
+  expect(out.state.players.player.board[3]?.timeDragonAwake).toBe(true);expect(out.state.clock.remainingMs.player-s.clock.remainingMs.player).toBe(151*5000-20000);
   expect(out.events.filter(x=>x.type==='TIME_DRAGON_AWAKENED')).toHaveLength(1);
   expect(projectEventsForSeat(out.events,'ai').find(x=>x.type==='TIME_DRAGON_AWAKENED')).toMatchObject({playerId:'ai',instanceId:'dragon',slotIndex:3});
  });
@@ -163,19 +163,18 @@ describe('Clock forecasts and state ownership',()=>{
   const s=setup();const state=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:give(s,18)}).state;
   expect(canPlayCard(state,'player',give(state,18)).valid).toBe(false);
  });
- it('Frog only phases after manually ending an otherwise idle future own turn',()=>{
+ it('Frog phases once after an idle later own turn, including turn timeout',()=>{
   const s=setup(),m=placeMinionInSlot(s,'player',getCardDef(id(16)),'frog',0);
-  timeTurnEnd(s,'player',true,[]);expect(own(s).board[0]?.instanceId).toBe('frog');
-  start(s,'player');timeTurnEnd(s,'player',false,[]);expect(own(s).board[0]?.instanceId).toBe('frog');
-  timeTurnEnd(s,'player',true,[]);expect(own(s).board[0]).toBeNull();
-  start(s,'player');expect(own(s).board[0]).toBeNull();
-  start(s,'player');expect(own(s).board[0]).toMatchObject({attack:7,health:7});expect(m.timeFrogDone).toBe(true);
+  finishGrayV2Afk(s,'player',true,[]);expect(own(s).board[0]?.instanceId).toBe('frog');
+  s.turnNumber+=2;finishGrayV2Afk(s,'player',false,[]);expect(own(s).board[0]).toBeNull();
+  s.turnNumber+=2;returnPhasedCreatures(s,'player',[],'START');expect(own(s).board[0]).toBeNull();
+  s.turnNumber+=2;returnPhasedCreatures(s,'player',[],'START');expect(own(s).board[0]).toMatchObject({attack:7,health:7});expect(m.grayV2AfkUses).toBe(1);
  });
 });
-it.each(getAllCards().filter(c=>c.id.startsWith('dec13-time-')).map(c=>[c.id,c] as const))('%s casts through its legal authoritative path',(_,c)=>{
+it.each(getAllCards().filter(c=>c.id.startsWith('dec13-time-')&&!c.retired).map(c=>[c.id,c] as const))('%s casts through its legal authoritative path',(_,c)=>{
  const s=createCardPractice(c.id,48)!;const p=own(s);const instanceId=p.hand[0]!.instanceId;
  p.manaPool.GRAY=p.maxManaPool.GRAY=20;
  const opts=c.id===id(2)?{xValue:3,timeMode:'HEADS' as const}:c.id===id(10)?{xValue:5}:c.id===id(12)?{timeMode:'OVER' as const}:c.id===id(13)?{xValue:3}:{};
- const out=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId,...opts,...(c.type==='CREATURE'?{slotIndex:3}:{})});
+ const out=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId,...opts,...(c.id===id(4)?{target:{kind:'MINION' as const,instanceId:p.board.find(m=>m?.cardId==='dec12-gray-053')!.instanceId}}:{}),...(c.type==='CREATURE'?{slotIndex:3}:{})});
  expect(out.events.some(e=>e.type==='CARD_PLAYED'&&e.cardId===c.id)).toBe(true);
 });

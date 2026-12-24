@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getCardDef,dispatchAction,type GameEvent,type TargetRef } from '@/engine';
-import { createCardPractice } from '@/engine/cardPractice';
+import { buildCardScenario,createCardPractice } from '@/engine/cardPractice';
 import { projectEventsForSeat } from '../../../server/projection';
 import { planSpellShowcase } from '../spellShowcase';
 import { spellMotionLifetime } from '../spellMotion';
@@ -11,7 +11,8 @@ const target=(ref:TargetRef)=>ref.kind==='MINION'?{x:Number(ref.instanceId.slice
 const anchors={target,hero:()=>null,board:(s:'player'|'ai')=>({x:400,y:s==='player'?420:210,width:570})};
 describe('Out of Time Battlefield',()=>{
   it.each([false,true])('opens only on both choices, keeps chosen cards unmarked and preserves return (mirror %s)',mirror=>{
-    const state=createCardPractice(card.id,12)!;
+    expect(createCardPractice(card.id,12)).toBeNull(); // retired; historical replay rendering remains supported
+    const state=buildCardScenario(card,12);
     const played=dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:state.players.player.hand[0].instanceId});
     const cast=played.events.find((e):e is Extract<GameEvent,{type:'SPELL_CAST'}>=>e.type==='SPELL_CAST')!;
     expect(planSpellShowcase(card,cast,anchors,played.events)).toEqual([]);

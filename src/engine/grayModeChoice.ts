@@ -1,3 +1,6 @@
+import {GRAY_V2_HOURGLASS, pickGrayV2HourglassMode, resolveGrayV2Hourglass, resolveGrayV2Treaty, snapshotGrayV2Hourglass} from './grayV2Contracts';
+import {settleGrayV2PhaseChoice,settleGrayV2Mode} from './grayV2';
+import {TIME_GACHA,GACHA_STOP,GACHA_PAY,settleGrayV2Gacha} from './grayV2Future';
 import {GBR_XINGLING} from './gbrBlueIds';
 import {availableXinglingModes,resolveXingling} from './gbrBlue';
 import {findMinionOnBoard} from './effects';
@@ -27,6 +30,14 @@ import {emberQueenPay} from './redEmber';
 type Option = {id:string;th:string;en:string};
 export const GRAY_RESET='dec12-gray-029', GRAY_VESPER='dec12-gray-030', GRAY_TREATY='dec12-gray-032';
 const modes:Record<string,readonly Option[]>={
+  [TIME_GACHA]:[{id:GACHA_STOP,th:'หยุด · สุ่มเรียก Rare',en:'Stop · summon a random Rare'},{id:GACHA_PAY,th:'จ่าย 10 วิ · เพิ่มโอกาส 10% แล้วสุ่ม',en:'Pay 10s · raise chance 10% and roll'}],
+  'gray-v2-127':[{id:'gray-bank-draw',th:'ถอน 20 วิ จั่ว 1 ใบ',en:'Withdraw 20s, draw 1'},{id:'gray-bank-damage',th:'ถอน 20 วิ เลือกศัตรูรับ 2 ดาเมจเทิร์นถัดไป',en:'Withdraw 20s, choose enemy for 2 damage next turn'}],
+  'gray-v2-125':[6,12,18,24,30].map((n,i)=>({id:'gray-mall-'+n,th:[`6 แต้ม: จั่วสุ่ม 1 ใบ`,`12 แต้ม: ดาเมจสุ่ม 6 ครั้ง`,`18 แต้ม: บัฟสุ่ม 6 ครั้ง`,`24 แต้ม: รับการ์ด 3 ระดับ`,`30 แต้ม: ลุ้นรถไฟ 5%`][i],en:[`6: Draw one random card`,`12: Six random damage hits`,`18: Six random buffs`,`24: Generate three rarities`,`30: 5% Time Train`][i]})),
+  'gray-v2-081':[{id:'gray-wheel-keep',th:'ยืนยันเป้าหมาย',en:'Keep target'},{id:'gray-wheel-reroll',th:'จ่าย 20 วิ สุ่มใหม่',en:'Pay 20s to reroll'}],
+  'gray-v2-087':[['GRAY','เทา'],['WHITE','ขาว'],['BLUE','ฟ้า'],['BLACK','ดำ'],['RED','แดง'],['GREEN','เขียว'],['YELLOW','เหลือง']].map(([c,th])=>({id:'gray-order-'+c,th,en:c})),
+  'dec12-gray-026':[1,2,3,4,5,6].map(n=>({id:'gray-v2-phase-'+n,th:'เฟสออก '+n+' เทิร์นเรา',en:'Phase out '+n+' owner turns'})),
+  'gray-v2-018':[1,2,3].map(n=>({id:'gray-v2-phase-'+n,th:'เฟสออก '+n+' เทิร์นเรา',en:'Phase out '+n+' owner turns'})),
+  'gray-v2-019':[1,2,3].map(n=>({id:'gray-v2-phase-'+n,th:'เฟสออก '+n+' เทิร์นเรา',en:'Phase out '+n+' owner turns'})),
   'dec12-black-047':[{id:'manor-chef-soup',th:'ซุปเลือด: รอ 1 เทิร์นเรา',en:'Blood Soup: one owner turn'},{id:'manor-chef-special',th:'สุ่มอาหารพิเศษ: รอ 2 เทิร์นเรา',en:'Random special dish: two owner turns'}],
   'black-v2-126':[{id:'grave-deal-accept',th:'ตกลง: ให้เลือก 4 ใบและฟื้น HP 8',en:'Accept: give four cards and heal 8 HP'},{id:'grave-deal-refuse',th:'ปฏิเสธ: สุ่มเสียสูงสุด 8 ใบ อีกฝ่ายรับดาเมจ',en:'Refuse: lose up to eight random cards; caster takes damage'}],
   'dec12-blue-016':[{id:'water-master-draw',th:'รับมีดวารี 4 ใบ',en:'Create four Water Knives'},{id:'water-master-cast',th:'ร่ายมีดวารีสูงสุด 4 ใบ',en:'Cast up to four Water Knives'}],
@@ -86,9 +97,14 @@ const modes:Record<string,readonly Option[]>={
     {id:'gray-12',th:'เพิ่ม Max Mana เทา +12',en:'Gain +12 maximum Gray mana'},
     {id:'gray-balanced',th:'เพิ่มเวลา 2 นาที 30 วินาที และ Max Mana เทา +6',en:'Gain 2 min 30 sec and +6 maximum Gray mana'},
   ],
+  [GRAY_V2_HOURGLASS]:[
+    {id:'gray-hourglass-life',th:'เสียเวลาครึ่งหนึ่ง ตั้ง HP เป็น 40 ให้อีกฝ่ายเวลา +6 นาที',en:'Lose half your time; set HP to 40; opponent gains 6 minutes'},
+    {id:'gray-hourglass-time',th:'เสีย HP ครึ่งหนึ่ง ตั้งเวลาเป็น 15 นาที ให้อีกฝ่ายฟื้น 15 HP',en:'Lose half HP; set time to 15 minutes; opponent heals 15 HP'},
+  ],
   [GRAY_TREATY]:[
     {id:'gray-treaty-self-clock',th:'คุณฟื้น 12 HP ผู้ร่ายได้เวลาเพิ่ม 5 นาที',en:'You heal 12 HP; the caster gains 5 minutes'},
-    {id:'gray-treaty-enemy-clock',th:'คุณได้เวลาเพิ่ม 5 นาที ผู้ร่ายฟื้น 24 HP',en:'You gain 5 minutes; the caster heals 24 HP'},
+    {id:'gray-treaty-enemy-clock',th:'คุณได้เวลาเพิ่ม 5 นาที ผู้ร่ายฟื้น 24 HP (ถ้าเต็มได้เกราะ 24)',en:'You gain 5 minutes; the caster heals 24 HP (24 armor if full)'},
+    {id:'gray-treaty-refuse',th:'ปฏิเสธทั้งคู่ ผู้ร่ายรับโครนอสขึ้นมือ',en:'Reject both; the caster receives Chronos in hand'},
   ],
 };
 export function grayModeOptions(id?:string):readonly Option[]{return id?.startsWith('gbr-v2-red-')?getGbrRedModeOptions(id):id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??[];}
@@ -100,13 +116,19 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
     casterId:caster,playerId:other?getOpponentId(caster):caster,sourceInstanceId:source,casterCardId:id,
     limit:1,outcome:'GRAY_MODE_CHOICE',casterMustMaximize:true,opponentMustMaximize:true,
     eligibleInstanceIds:options.map(o=>o.id),
+    ...(id===GRAY_V2_HOURGLASS&&{grayV2ContractSnapshot:snapshotGrayV2Hourglass(draft)}),
   };
-  if(other)draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
+  if(other||id===GRAY_V2_HOURGLASS)draft.clock.turnRemainingMs=TURN_GUIDELINE_MS;
   syncActiveClockPlayer(draft);
   emitClockUpdated(draft,events);
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(id===GRAY_V2_HOURGLASS){if(!pending)throw new Error('Cosmic Hourglass choice missing');resolveGrayV2Hourglass(draft,pending,mode,events);return;}
+  if(id===GRAY_TREATY){resolveGrayV2Treaty(draft,caster,mode,events);return;}
+  if(id===TIME_GACHA){settleGrayV2Gacha(draft,caster,mode,pending,events);return;}
+  if(id==='gray-v2-081'||id==='gray-v2-087'||id==='gray-v2-125'||id==='gray-v2-127'){settleGrayV2Mode(draft,caster,id,mode,pending,events);return;}
+  if(id==='gray-v2-018'||id==='gray-v2-019'||id==='dec12-gray-026'){settleGrayV2PhaseChoice(draft,id,source??'',mode,events);return;}
   if(id.startsWith('gbr-v2-red-')){applyGbrRedModeChoice(draft,caster,id,mode,events,source??'',pending);return;}
   if(id==='dec12-black-047'){
     const def=getCardDef(id);
@@ -119,21 +141,23 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
     if(!choice||field?.instanceId!==source)throw new Error('Invalid Heroism option');
     if(!field)throw new Error('Heroic Monument missing');
     field.heroicPoints=(field.heroicPoints??0)-choice.cost;
-    if(mode==='monument-double') owner.doubleNextHeroArmor=true;
+    if(mode==='monument-double'){owner.doubleNextHeroArmor=true;events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:caster,instanceId:field.instanceId,mode:'arm',points:field.heroicPoints,cost:choice.cost});}
     else if(mode==='monument-discount'){
       const privateCards=monumentDiscountCards(draft,caster).map(c=>({instanceId:c.instanceId,cardId:c.cardId}));
       draft.pendingBoardKeepChoice={playerId:caster,casterId:caster,sourceInstanceId:field.instanceId,
         casterCardId:id,outcome:'HEROIC_DISCOUNT',limit:2,casterMustMaximize:true,privateCards};
     }else if(mode==='monument-buff'){
-      for(const m of getBoardMinions(owner))buffCreature(draft,m,2,2,true,undefined,events);
+      const buffs:{slot:number;attack:number;health:number}[]=[];for(const m of getBoardMinions(owner)){const start=events.length;buffCreature(draft,m,2,2,true,undefined,events);const b=events.slice(start).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===m.instanceId);if(b?.type==='MINION_BUFFED'&&(b.attackDelta||b.healthDelta))buffs.push({slot:m.slotIndex,attack:b.attackDelta,health:b.healthDelta});}
+      events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:caster,instanceId:field.instanceId,mode:'buff',points:field.heroicPoints,cost:choice.cost,buffs});
     }else{
-      gainArmor(draft,caster,{kind:'HERO',playerId:caster},12,events);
+      const beforeArmor=owner.hero.armor,beforeHand=owner.hand.length;gainArmor(draft,caster,{kind:'HERO',playerId:caster},12,events);
       const rarity=nextInt(draft.rngState,100);draft.rngState=rarity.nextState;
       const pool=getRandomCollectibleCards().filter(c=>isMonoYellow(c)&&c.rarity===weightedYellow(rarity.value,true));
       if(pool.length){
         const roll=nextInt(draft.rngState,pool.length);draft.rngState=roll.nextState;
         owner.hand.push({instanceId:allocInstanceId(draft),cardId:pool[roll.value]!.id});
       }
+      events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:caster,instanceId:field.instanceId,mode:'reward',points:field.heroicPoints,cost:choice.cost,armor:owner.hero.armor-beforeArmor,cardCount:owner.hand.length-beforeHand});
     }
     return;
   }
@@ -154,7 +178,7 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
     return;
   }
   if(id==='ccr-blue-038'){settleOceanDive(draft,caster,mode,events);return;}
-  const self=draft.players[caster],opponent=getOpponentId(caster);
+  const self=draft.players[caster];
   if(id==='dec13-ember-012'){emberQueenPay(draft,caster,mode==='ember-queen-pay',events);return;}
   if(id===EDEN_LETTER){
     if(mode==='eden-letter-heal')healTarget(draft,caster,id,{kind:'HERO',playerId:caster},2,events);
@@ -198,12 +222,6 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
     addMana(12);
   }else if(mode==='gray-balanced'){
     addTime(caster,150_000);addMana(6);
-  }else if(mode==='gray-treaty-self-clock'){
-    healTarget(draft,caster,id,{kind:'HERO',playerId:opponent},12,events);
-    addTime(caster,300_000);
-  }else if(mode==='gray-treaty-enemy-clock'){
-    addTime(opponent,300_000);
-    healTarget(draft,caster,id,{kind:'HERO',playerId:caster},24,events);
   }
   if(id===GRAY_RESET&&(mode==='gray-life'||mode==='gray-time')){
     events.push({type:'COSMIC_CLOCK_RESET_RESOLVED',id:allocEventId(draft),playerId:caster,mode,
@@ -212,6 +230,12 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   emitClockUpdated(draft,events);
 }
 export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId,chooser:PlayerId):string|undefined{
+  if(id===GRAY_V2_HOURGLASS)return pickGrayV2HourglassMode(state,chooser);
+  if(id===TIME_GACHA){const canPay=state.pendingBoardKeepChoice?.eligibleInstanceIds?.includes(GACHA_PAY)&&state.clock.remainingMs[chooser]>=90_000;return canPay?GACHA_PAY:GACHA_STOP;}
+  if(id==='gray-v2-127')return 'gray-bank-draw';
+  if(id==='gray-v2-125')return state.pendingBoardKeepChoice?.eligibleInstanceIds?.slice(-1)[0];
+  if(id==='gray-v2-081')return 'gray-wheel-keep';
+  if(id==='gray-v2-087')return 'gray-order-'+(state.players[caster].deckColors[0]??'GRAY');
   if(id?.startsWith('gbr-v2-red-'))return state.pendingBoardKeepChoice?.eligibleInstanceIds?.[0]??getGbrRedModeOptions(id)[0]?.id;
   if(id===HEROIC_MONUMENT)return allowedMonumentOptions(state,caster).slice(-1)[0]?.id;
   const options=grayModeOptions(id).filter(o=>id!==GBR_XINGLING||state.pendingBoardKeepChoice?.eligibleInstanceIds?.includes(o.id));
@@ -230,7 +254,8 @@ export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId
       case 'gray-12':return Math.min(12,40-c.maxManaPool.GRAY)*2.5;
       case 'gray-balanced':return 15*costOfClock+Math.min(6,40-c.maxManaPool.GRAY)*2.5;
       case 'gray-treaty-self-clock':return actualHeal(p.hero.hp,p.hero.maxHp,12)*healthWeight(p.hero.hp)-30*costOfClock;
-      case 'gray-treaty-enemy-clock':return 30*timeWeight(pTime)-actualHeal(c.hero.hp,c.hero.maxHp,24)*healthWeight(c.hero.hp);
+      case 'gray-treaty-enemy-clock':return 30*timeWeight(pTime)-(c.hero.hp>=c.hero.maxHp?24:actualHeal(c.hero.hp,c.hero.maxHp,24))*healthWeight(c.hero.hp);
+      case 'gray-treaty-refuse':return -12;
       default:return 0;
     }
   };
