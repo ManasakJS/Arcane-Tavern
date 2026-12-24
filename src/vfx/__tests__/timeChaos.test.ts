@@ -25,7 +25,8 @@ describe('Great Temporal Chaos imagery',()=>{
     expect(cue).toMatchObject({cinematic:'timeChaos',at:{x:410,y:295},chaosWaves:marker.waves.length});
     expect(cue.chaosMarks?.filter(m=>!m.grave).map(m=>m.at)).toEqual(left.map(x=>target({kind:'MINION',instanceId:x.instanceId})));
     expect(cue.chaosMarks?.filter(m=>m.grave).every(m=>m.at.x===graveyard(mirror?'player':'ai').x)).toBe(true);
-    expect(spellMotionLifetime(cue,true)).toBe(390);
+    expect(spellMotionLifetime(cue,true)).toBeGreaterThan(2000);
+    expect(cue.grayResult?.length).toBeGreaterThan(0);
     expect(events.some(e=>e.type==='MINION_DIED'||e.type==='DAMAGE_DEALT')).toBe(false);
     expect(state.players.ai.board.filter(Boolean)).toEqual(s.players.ai.board.filter(Boolean));
   });
@@ -34,6 +35,7 @@ describe('Great Temporal Chaos imagery',()=>{
     const [cue]=planSpellShowcase(card,cast,anchors,[cast]);
     expect(cue.chaosWaves).toBe(0);
     expect(cue.chaosMarks).toEqual([]);
-    expect(spellMotionLifetime(cue,false)).toBe(390);
+    expect(spellMotionLifetime(cue,false)).toBeGreaterThan(2000);
+    expect(cue.grayResult?.[1]?.[1]).toContain('0 creatures');
   });
 });

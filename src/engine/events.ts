@@ -230,7 +230,7 @@ export type GameEvent =
   | {id:string;type:'GRAY_V2_BRIDE_WORK_PROGRESS';playerId:PlayerId;remaining:number;received:number;initial:boolean}
   | {id:string;type:'GRAY_V2_OUTSIDE_RETURNED';playerId:PlayerId;cardId:string;instanceId:string}
   | {id:string;type:'GRAY_V2_MALL_ROLLED';playerId:PlayerId;face:number;points:number;destroyed:boolean}
-  | {id:string;type:'GRAY_V2_JACKPOT_RESOLVED';playerId:PlayerId;order:number[]}
+  | {id:string;type:'GRAY_V2_JACKPOT_RESOLVED';playerId:PlayerId;order:number[];results?:{result:number;count:number;decrease?:number}[]}
   | {id:string;type:'GRAY_V2_FATE_ROLLED';playerId:PlayerId;outcome:number;pips:number}
   | {id:string;type:'GRAY_V2_WAGER_ROLLED';playerId:PlayerId;seconds:number;guess:'HEADS'|'TAILS';result:'HEADS'|'TAILS'}
   | {id:string;type:'GRAY_V2_SLOTS_ROLLED';playerId:PlayerId;symbols:[number,number,number]}

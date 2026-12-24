@@ -1,3 +1,4 @@
+import {drawGrayResult,type GrayResultLine} from './grayResultSummary';
 import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors, SpellCue } from './spellShowcase';
@@ -33,14 +34,17 @@ export function planTimeChaos(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,anchor
       if(p)chaosMarks.push({at:p,wave,grave});
     }
   });
-  return {kind:'wave',cardId:TIME_CHAOS_ID,cinematic:'timeChaos',at,width:Math.max(a?.width??0,b?.width??0)||445,
+  const boardCount=waves.flat().filter(t=>t.zone==='BOARD').length,graveCount=waves.flat().filter(t=>t.zone==='GRAVE').length;
+  const grayResult:GrayResultLine[]=[[`เกิด ${waves.length} ระลอก`,`${waves.length} waves resolved`],[`นำออกจากสนาม ${boardCount} ตัว · สุสาน ${graveCount} ใบ`,`Exile ${boardCount} creatures · ${graveCount} grave cards`]];
+  return {grayResult,kind:'wave',cardId:TIME_CHAOS_ID,cinematic:'timeChaos',at,width:Math.max(a?.width??0,b?.width??0)||445,
     chaosMarks,chaosWaves:waves.length,signature:'rift',motif:'time',glow:'#a9b8f2',accent:'#c8b8ee',
     core:'#f4f5ff',delay:0,scale:1,seed:34901};
 }
 
 export function drawTimeChaos(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:number,reduced:boolean,compact:boolean){
-  const waves=cue.chaosWaves??0, t=elapsed/(reduced||!waves?390:TIME_CHAOS_MS);
-  if(t<0||t>=1)return;
+  const waves=cue.chaosWaves??0,motion=reduced||!waves?390:TIME_CHAOS_MS,t=elapsed/motion;
+  if(t<0)return;
+  if(t>=1){drawGrayResult(ctx,cue.grayResult,elapsed,motion,reduced);return;}
   const vw=ctx.canvas?.clientWidth||ctx.canvas?.width||960,vh=ctx.canvas?.clientHeight||ctx.canvas?.height||540;
   const w=Math.min(vw*.96,vh*1.25,Math.max(260,(cue.width??445)*1.04)),h=w*H/W;
   const x=Math.max(w*.5,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.51,Math.min(vh-h*.51,cue.at.y));
@@ -72,4 +76,5 @@ export function drawTimeChaos(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:
     const head=curve(a);drawGrayV2Sprite(ctx,grave?'ticket':'portal',head.x,head.y,r*.16*(1-a*.7),a*TAU*.65,1,Math.sin(Math.PI*q)*fade);
   }
   ctx.restore();
+  drawGrayResult(ctx,cue.grayResult,elapsed,motion,reduced);
 }
