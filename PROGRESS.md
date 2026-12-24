@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-24): Manor Employment Contract (`manor-v2-052`) Summoned Vampire Attendant ETB Fix
+
+- Enabled `"resolveEntryEffects": true` on `manor-v2-052` (`สัญญาจ้างจากคฤหาสน์แวมไพร์`) in [black-manor-v2-cards.json](file:///d:/Arcane-Tavern/src/data/black-manor-v2-cards.json#L1609-L1614).
+- Updated `SUMMON_TOKEN` entry-effect resolution in [effects.ts](file:///d:/Arcane-Tavern/src/engine/effects.ts#L5050-L5058) so each summoned `ccr-black-022` (`คนรับใช้แวมไพร์`) queues a mandatory 1-target `MANOR_MARK_THREE` choice (`limit: 1`, `casterMustMaximize: true`) via `queueW7Choice` whenever valid enemy creatures exist (allowing stacking or splitting Blood Mark 1 per actually summoned servant, skipping cleanly on empty enemy board, and staying compatible with AI & PvP seat mirroring).
+- Updated 1-target `MANOR_MARK_THREE` modal titles in [BoardKeepChoiceModal.tsx](file:///d:/Arcane-Tavern/src/components/BoardKeepChoiceModal.tsx#L93) and [playOptions.ts](file:///d:/Arcane-Tavern/server/playOptions.ts#L539,L565).
+- Added unit tests covering stacking, single-slot cap, AI resolution, and PvP seat projection in [blackManorV2CampaignFirst.test.ts](file:///d:/Arcane-Tavern/src/engine/__tests__/blackManorV2CampaignFirst.test.ts#L52-L109) (all 8 Manor V2 test suites: **268/268 passed**).
+
+---
+
 ## Web update (2026-12-24): 3D Abandoned Temple Arena Final Polish Pass (Card Readability, Deeper Night Contrast, Twinkling Atmospheric Motes & Ivy Wind Sway)
 
 - **Board Card Readability ([ArenaCards3D.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/ArenaCards3D.tsx#L73-L80,L684-L690,L948-L954,L1018-L1024,L1086-L1092)):** Added shared `BOARD_CARD_FACE_MATERIAL_TUNING` (`roughness: 0.78`, `metalness: 0.0`, `envMapIntensity: 0.36`; graveyard `roughness: 0.80`) on board creature, field, deck, and graveyard card faces while preserving metallic rarity edges (`edgeMat`), eliminating bluish-white moonlight glare across card art at Night.

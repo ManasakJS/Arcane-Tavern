@@ -5048,8 +5048,13 @@ export function resolveEffects(
             events,
           );
           if (effect.resolveEntryEffects) {
-            const nested = resolveEffects(draft,sourcePlayerId,tokenDef,tokenId,undefined,events);
-            for (const id of nested) destroyMarked.add(id);
+            if (tokenDef.id === 'ccr-black-022') {
+              const ids = getBoardMinions(enemy).filter(m => !m.diveState && m.health > 0).map(m => m.instanceId);
+              queueW7Choice(draft, sourcePlayerId, tokenDef.id, tokenId, ids, 1, 'MANOR_MARK_THREE', { casterMustMaximize: true });
+            } else {
+              const nested = resolveEffects(draft,sourcePlayerId,tokenDef,tokenId,undefined,events);
+              for (const id of nested) destroyMarked.add(id);
+            }
           }
           preferredSlot = slot + 1;
         }

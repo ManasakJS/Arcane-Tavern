@@ -2,7 +2,9 @@ import {describe,it,expect} from 'vitest';
 import {getCardDef,getRandomCollectibleCards} from '../cardRegistry';
 import {createCardPractice} from '../cardPractice';
 import {dispatchAction} from '../reducer';
+import {computeNextAiAction} from '../ai';
 import {placeMinionInSlot,resolveEffects,resolveDeaths,startTurn} from '../effects';
+import {projectStateForSeat} from '../../../server/projection';
 const id=(n:number)=>'manor-v2-'+String(n).padStart(3,'0');
 const fixture=(n:number)=>{
  const d=getCardDef(id(n)),s=createCardPractice(d.id,42)!;
@@ -50,7 +52,59 @@ describe('Vampire Manor V2 first campaign group',()=>{
  it('hiring and hounds pay strict HP and summon only as space allows',()=>{
   for(const [n,cost,cardId] of [[52,2,'ccr-black-022'],[53,4,id(61)]] as const){
    const {p,play}=fixture(n);p.hero.hp=10;const q=play();expect(q.players.player.hero.hp).toBe(10-cost);expect(q.players.player.board.filter(m=>m?.cardId===cardId)).toHaveLength(2);
+   expect(q.pendingBoardKeepChoice).toBeUndefined();
   }
+ });
+ it('hiring contract triggers each summoned Vampire Attendant ETB to apply Blood Mark 1 (supports stacking, splitting, single-slot cap, AI, and PvP seat projection)',()=>{
+  // 1) Two open slots + two enemy creatures -> two sequential 1-target Blood Mark choices (can stack or split)
+  const {s,p,play}=fixture(52);p.hero.hp=10;
+  placeMinionInSlot(s,'ai',getCardDef('dec12-black-043'),'foe0',0);
+  placeMinionInSlot(s,'ai',getCardDef('dec12-black-043'),'foe1',1);
+  let q=play();
+  expect(q.players.player.board.filter(m=>m?.cardId==='ccr-black-022')).toHaveLength(2);
+  expect(q.pendingBoardKeepChoice?.outcome).toBe('MANOR_MARK_THREE');
+  expect(q.pendingBoardKeepChoice?.limit).toBe(1);
+  expect(q.pendingBoardKeepChoice?.casterMustMaximize).toBe(true);
+  expect(q.w7QueuedChoices).toHaveLength(1);
+  // Stack both Blood Marks on foe0
+  q=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe0']}).state;
+  expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(1);
+  expect(q.pendingBoardKeepChoice?.outcome).toBe('MANOR_MARK_THREE');
+  q=dispatchAction(q,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe0']}).state;
+  expect(q.players.ai.board[0]?.statuses.bloodMark).toBe(2);
+  expect(q.players.ai.board[1]?.statuses.bloodMark??0).toBe(0);
+  expect(q.pendingBoardKeepChoice).toBeUndefined();
+
+  // 2) Only 1 open board slot -> summons 1 servant and queues only 1 Blood Mark choice
+  const oneSlot=fixture(52);oneSlot.p.hero.hp=10;
+  for(let i=0;i<6;i++)placeMinionInSlot(oneSlot.s,'player',getCardDef('dec12-black-002'),'ally'+i,i);
+  placeMinionInSlot(oneSlot.s,'ai',getCardDef('dec12-black-043'),'foe0',0);
+  let q1=oneSlot.play();
+  expect(q1.players.player.board.filter(m=>m?.cardId==='ccr-black-022')).toHaveLength(1);
+  expect(q1.pendingBoardKeepChoice?.outcome).toBe('MANOR_MARK_THREE');
+  expect(q1.w7QueuedChoices).toBeUndefined();
+  q1=dispatchAction(q1,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe0']}).state;
+  expect(q1.players.ai.board[0]?.statuses.bloodMark).toBe(1);
+  expect(q1.pendingBoardKeepChoice).toBeUndefined();
+
+  // 3) AI caster + PvP seat projection mirrors both active and queued Blood Mark choices cleanly
+  const aiCase=fixture(52);
+  aiCase.s.activePlayer='ai';
+  aiCase.s.players.ai.hero.hp=10;
+  aiCase.s.players.ai.hand=[{cardId:id(52),instanceId:'ai-cast'}];
+  placeMinionInSlot(aiCase.s,'player',getCardDef('dec12-black-043'),'pfoe0',0);
+  let qa=dispatchAction(aiCase.s,{type:'PLAY_CARD',playerId:'ai',instanceId:'ai-cast'}).state;
+  const mirrored=projectStateForSeat(qa,'ai');
+  expect(mirrored.pendingBoardKeepChoice?.playerId).toBe('player');
+  expect(mirrored.w7QueuedChoices?.[0]?.playerId).toBe('player');
+  const step1=computeNextAiAction(qa,'hard');
+  expect(step1?.type).toBe('RESOLVE_BOARD_KEEP_CHOICE');
+  qa=dispatchAction(qa,step1!).state;
+  const step2=computeNextAiAction(qa,'hard');
+  expect(step2?.type).toBe('RESOLVE_BOARD_KEEP_CHOICE');
+  qa=dispatchAction(qa,step2!).state;
+  expect(qa.players.player.board[0]?.statuses.bloodMark).toBe(2);
+  expect(qa.pendingBoardKeepChoice).toBeUndefined();
  });
  it('surveillance pays four once and marks immediately and only next two owner turns',()=>{
   const {s,p,play}=fixture(51);p.hero.hp=20;
