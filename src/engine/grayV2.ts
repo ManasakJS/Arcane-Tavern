@@ -107,7 +107,7 @@ export function resolveGrayV2(s:GameState,owner:PlayerId,def:CardDefinition,sour
        phaseCreature(s,m.instanceId,events,{turns:1,retryIfBoardFull:true});
        const entry=p.phasedOut.find(c=>c.minion.instanceId===m.instanceId);if(entry){entry.grayV2Outside=true;entry.turnsRemaining=0;}
      }
-     if(p.field){(p.grayV2OutsideFields??=[]).push(p.field);p.field=null;}
+     if(p.field){events.push({id:allocEventId(s),type:'GRAY_V2_OUTSIDE_FIELD_PHASED',playerId:side,instanceId:p.field.instanceId,cardId:p.field.cardId});(p.grayV2OutsideFields??=[]).push(p.field);p.field=null;}
    }return;
   }
   case 'BANK_WITHDRAW':{
@@ -129,7 +129,7 @@ export function resolveGrayV2(s:GameState,owner:PlayerId,def:CardDefinition,sour
   }
   case 'BOUQUET':resolveGrayV2Bouquet(s,owner,events);return;
   case 'BRIDE_WORK':{
-   const p=s.players[owner];p.grayV2BrideAfkTurnsRemaining=Math.max(p.grayV2BrideAfkTurnsRemaining??0,getBoardMinions(p).some(m=>m.cardId==='dec12-gray-058')?2:3);return;
+   const p=s.players[owner];p.grayV2BrideAfkTurnsRemaining=Math.max(p.grayV2BrideAfkTurnsRemaining??0,getBoardMinions(p).some(m=>m.cardId==='dec12-gray-058')?2:3);events.push({id:allocEventId(s),type:'GRAY_V2_BRIDE_WORK_PROGRESS',playerId:owner,remaining:p.grayV2BrideAfkTurnsRemaining,received:0,initial:true});return;
   }
   case 'JACKPOT':resolveGrayV2Jackpot(s,owner,events);return;
   case 'FATE_WHEEL':{

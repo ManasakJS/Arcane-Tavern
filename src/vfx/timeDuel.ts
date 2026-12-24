@@ -2,10 +2,12 @@ import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
 import type { SpellAnchors,SpellCue } from './spellShowcase';
 import type { Point } from './types';
+import {magicRibbon,magicCurve,magicArrival,temporalVortex,softStep} from './grayMagicMotion';
+import {drawGrayV2Sprite,warmGrayV2Cinematic} from './grayV2Cinematic';
 
 export const TIME_DUEL_ID='dec12-gray-033';
-export const TIME_DUEL_MS=1850;
-export const TIME_DUEL_IMPACT_MS=595;
+export const TIME_DUEL_MS=2850;
+export const TIME_DUEL_IMPACT_MS=915;
 export type DuelDeckMark={at:Point;count:number};
 const W=448,H=320,TAU=2*Math.PI;
 export function warmTimeDuel(){}
@@ -48,25 +50,27 @@ export function drawTimeDuel(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:n
     ctx.beginPath();ctx.moveTo(x-w*.06,y+h*.12);ctx.lineTo(x+w*.024,y+h*.011);
     ctx.lineTo(x-w*.026,y-h*.043);ctx.lineTo(x+w*.045,y-h*.14);ctx.stroke();
   }
-  const q=reduced?t:(t-.32)/.60;
+  const r=Math.min(w*.31,h*.46),fade=Math.min(1,t*7,(1-t)*6);
+  warmGrayV2Cinematic();
+  if(!reduced){
+    ctx.save();ctx.translate(x,y);ctx.globalAlpha=fade*.8;temporalVortex(ctx,r,t,fade*.9,compact,false);
+    drawGrayV2Sprite(ctx,'hourglass',0,0,r*.87,Math.PI*softStep(t/.43),1,.94);ctx.restore();
+  }
+  const q=reduced?t:(t-.23)/.69;
   if(q>0&&q<1){
-    const alpha=Math.sin(Math.PI*q);
-    for(const p of cue.duelHeroMarks??[]){
-      const r=(compact?21:29)*(reduced?1:.77+q*.38);
-      ctx.globalAlpha=alpha*.8;ctx.strokeStyle='#e1e5fb';ctx.lineWidth=1.5;
-      for(let j=0;j<4;j++){
-        const a=j*TAU/4+Math.PI/4;
-        ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.76,0,a,a+.53);ctx.stroke();
-      }
+    for(const [i,p] of (cue.duelHeroMarks??[]).entries()){
+      const a=softStep(q),path=magicCurve({x,y},p,(i%2?1:-1)*r*.55);
+      if(!reduced){magicRibbon(ctx,path,Math.max(0,a-.39),a,r*.042,fade*Math.sin(Math.PI*q),'#a9dfff',compact?14:22);const head=path(a);drawGrayV2Sprite(ctx,'clock',head.x,head.y,r*.19,a*TAU,1,Math.sin(Math.PI*q)*fade);}
+      magicArrival(ctx,p,r*.35,q,fade,'#a7d7fa',compact);
+      if(q>.52){ctx.save();ctx.globalAlpha=fade*Math.sin(Math.PI*q);ctx.fillStyle='#e4f8ff';ctx.font=`bold ${Math.max(14,r*.14)}px sans-serif`;ctx.textAlign='center';ctx.shadowColor='#102045';ctx.shadowBlur=5;ctx.fillText('HP → 40',p.x,Math.max(25,p.y-r*.35));ctx.restore();}
     }
     if(!reduced)for(const {at:p,count} of cue.duelDeckMarks??[]){
-      for(let j=0;j<Math.min(compact?3:5,count);j++){
-        const k=Math.max(0,Math.min(1,q*1.18-j*.052)),b=4*k*(1-k);
-        const px=x+(p.x-x)*k+b*(j%2?1:-1)*(7+j*4),py=y+(p.y-y)*k-b*(16+j*5);
-        ctx.globalAlpha=alpha*.77;ctx.strokeStyle=j%2?'#bfa5f3':'#c5e6ff';ctx.lineWidth=1.25;
-        ctx.beginPath();ctx.moveTo(px-4,py-5);ctx.lineTo(px+3,py-6);
-        ctx.lineTo(px+4,py+4);ctx.lineTo(px-3,py+5);ctx.closePath();ctx.stroke();
+      for(let j=0;j<Math.min(compact?5:9,count);j++){
+        const k=softStep((q-j*.036)/.82),bend=(j%2?1:-1)*r*(.25+j*.06),path=magicCurve({x,y},p,bend);
+        magicRibbon(ctx,path,Math.max(0,k-.3),k,r*.026,fade*Math.sin(Math.PI*k),j%2?'#c2a9ef':'#a5deff',compact?12:20);
+        const head=path(k);drawGrayV2Sprite(ctx,'ticket',head.x,head.y,r*.14*(.8+.3*Math.sin(Math.PI*k)),k*TAU*.7,1,Math.sin(Math.PI*k)*fade);
       }
+      magicArrival(ctx,p,r*.32,q,fade,'#d9c18e',compact);
     }
   }
   ctx.restore();
