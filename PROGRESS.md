@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-24): Colorless Legendary V2 (pending release)
+
+- Three active Colorless Legendary spells only; no Legendary Colorless Field. Return to the Armory (ex-neutral-035) now has an articulated gate/weapon crest, tapered card-return and draw trails to the actual owner's hand. Authoritative outcome contains only public slot/owner, returned flag and draw count, including exile and empty deck cases.
+- Ledger of the Seven Cities (ex-neutral-036): retains existing HD/mobile atlas and adds animated seven-jewel ledger page curl, curved ward flight, actual armor gain (including doubled armor) and actual anonymous deck-to-hand draws. No private card identity is carried in new outcome.
+- Fried Rice (dec13-eden-029): wok, spatula, airborne rice and plated food with exact resolved temporary mana crystals (color, 1–4 or zero). No new mechanic or balance change; old overlay replaced to avoid duplicate visuals. All three use full legendary duration in balanced mode and reduced-motion mode.
+- 12 generated transparent WebP assets; deterministic engine resolves original outcomes, server seat mirroring for new public presentation events. Await explicit release instruction; web only.
+
+---
+
 ## Web update (2026-12-24): Legacy 2D Combat VFX Fallback (Preserving Polished 3D Freeze/Wet/Burn + RED Fire & Cutscenes)
 
 - Added feature flags `ENABLE_LEGACY_3D_COMBAT_VFX = false` and `ENABLE_3D_COMBAT_EMBLEMS = false` in [arenaVfxFlags.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/arenaVfxFlags.ts#L1-L10) to cleanly unmount `ArenaCombatVfx3D` in [Arena3DCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L428) and `CombatEmblem3DOverlay` in [GameBoard.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/GameBoard.tsx#L1515) while retaining their source files and tests for future incremental polish.

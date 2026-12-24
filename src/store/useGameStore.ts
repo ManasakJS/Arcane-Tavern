@@ -3300,6 +3300,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               field: getFieldCenter,
               graveyard: getGraveyardCenter,
               deck:getDeckCenter,
+              resource:(side,color)=>{if(side==='player'){const box=document.querySelector('[data-resource-color='+color+']')?.getBoundingClientRect();if(box&&box.width>0&&box.height>0)return {x:box.left+box.width/2,y:box.top+box.height/2};}return getTargetCenter({kind:'HERO',playerId:side});},
               draw:(side,localId)=>{
                 if(side==='player' && localId){const p=codexHandCardPoint(localId);if(p)return p;}
                 const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();

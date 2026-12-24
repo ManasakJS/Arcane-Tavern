@@ -209,6 +209,9 @@ export type GameEvent =
   | {id:string; type:'EXCALIBUR_RESOLVED'; playerId:PlayerId; cardId:string; mode:'wave'|'legendary'; destroyed:number[]}
   | {id:string; type:'ROYAL_MOBILIZATION_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; summons:number[]; missed:number; buffs:{slot:number;attack:number;health:number}[]}
   | {id:string; type:'IMPERIAL_COMMAND_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; drawn:number; discounts:number[]}
+  | {id:string;type:'LEDGER_RESOLVED';playerId:PlayerId;instanceId:string;armor:{side:PlayerId;amount:number}[];drawn:number}
+  | {id:string;type:'ARMORY_RETURN_RESOLVED';playerId:PlayerId;instanceId:string;ownerId:PlayerId;slot:number;returned:boolean;drawn:number}
+  | {id:string;type:'FRIED_RICE_RESOLVED';playerId:PlayerId;instanceId:string;color:ManaColor|null;amount:number}
   | {id:string; type:'KING_MANA_RESOLVED'; playerId:PlayerId; cardId:string; mode:'max'|'temporary'; amount:number}
   | { id:string; type:'RESTLESS_DEAD_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; returned:{slot:number;attack:number;health:number}[]; overflow:number; buffs:{slot:number;attack:number;health:number}[] }
   | { id:string; type:'BLOOD_ARMY_RESOLVED'; playerId:PlayerId; cardId:string; instanceId:string; hpPaid:number; refund:number; summons:{slot:number;attack:number;health:number}[] }

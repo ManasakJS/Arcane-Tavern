@@ -1,3 +1,5 @@
+import {ARMORY_ID,FRIED_RICE_ID} from '../colorlessLegendary';
+import {LEDGER_ID} from '../sevenCities';
 import {EXCALIBUR_ID,planExcalibur} from '../excalibur';
 import {UNCLOTHED_KING_ID,planUnclothedKing} from '../unclothedKing';
 import {ROYAL_MOBILIZATION_ID} from '../royalMobilization';
@@ -254,7 +256,7 @@ describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s
         if (!cast || cast.type !== 'SPELL_CAST') throw Error('Missing spell event');
         const anchors = anchorsFor(fixture, mirrored);
         const freshSummon=['ccr-black-036','ccr-black-038','ccr-black-080','ccr-black-081'].includes(card.id);
-        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084',ROYAL_MOBILIZATION_ID,IMPERIAL_COMMAND_ID].includes(card.id)) ? events : []);
+        let out = planSpellShowcase(card, cast, anchors, (freshSummon || ['ccr-yellow-078','ccr-green-085','ccr-blue-084',ROYAL_MOBILIZATION_ID,IMPERIAL_COMMAND_ID,ARMORY_ID,FRIED_RICE_ID,LEDGER_ID].includes(card.id)) ? events : []);
         if(card.id===NO_RETREAT_ID){
           const visualState=mirrored?projectStateForSeat(fixture,'ai'):fixture;
           const result=noRetreatResult(visualState,cast.playerId,cast.instanceId,events);

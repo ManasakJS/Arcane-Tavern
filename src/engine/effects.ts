@@ -2184,6 +2184,7 @@ export function resolveEffects(
   if(cardDef.type==='CREATURE'&&edenBlocksCard(draft,sourcePlayerId,cardDef.id))return destroyMarked;
   const priorTofuAttack=new Map(getBoardMinions(player).filter(m=>isTofu(m.cardId)).map(m=>[m.instanceId,getEffectiveCreatureStats(draft,m).attack]));
   const effectsList = effectsOverride ?? cardDef.effects;
+  const ledgerArmor:{side:PlayerId;amount:number}[]=[];let ledgerDrawn=0;
   const strictHpCost=effectsList.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(strictHpCost>0&&player.hero.hp<=strictHpCost)return destroyMarked;
   const fromEvent = events.length;
@@ -4842,7 +4843,8 @@ export function resolveEffects(
       case 'DRAW_CARDS': {
         if (effect.minMaxMana && player.maxManaPool[effect.minMaxMana.color] < effect.minMaxMana.amount) break;
         if (effect.minGraveResource && player.resources[effect.minGraveResource.color] < effect.minGraveResource.amount) break;
-        drawCards(draft, sourcePlayerId, effect.count, events, effect.fromBottom ? 'BOTTOM' : 0);
+        const drawn=drawCards(draft, sourcePlayerId, effect.count, events, effect.fromBottom ? 'BOTTOM' : 0);
+        if(cardDef.id==='ex-neutral-036')ledgerDrawn+=drawn.length;
         break;
       }
 
@@ -5332,8 +5334,11 @@ export function resolveEffects(
 
       case 'BOUNCE_MINION': {
         if (target && target.kind === 'MINION') {
-          const owner = findMinionOnBoard(draft, target.instanceId)?.ownerId;
+          const found = findMinionOnBoard(draft, target.instanceId);
+          const owner = found?.ownerId;
+          const beforeBounce = events.length;
           bounceCreature(draft, target.instanceId, events);
+          const returned = events.slice(beforeBounce).some(e=>e.type==='CREATURE_BOUNCED' && e.instanceId===target.instanceId && !e.burned);
           if (owner && effect.permanentColoredDiscount) {
             const returned = draft.players[owner].hand.find(c => c.instanceId === target.instanceId);
             if (returned) {
@@ -5352,7 +5357,9 @@ export function resolveEffects(
               if (Object.keys(discounts).length) returned.coloredManaDiscount = discounts;
             }
           }
-          if (owner && effect.ownerDraws) drawCards(draft, owner, effect.ownerDraws, events);
+          const drawn = owner && effect.ownerDraws ? drawCards(draft, owner, effect.ownerDraws, events).length : 0;
+          if(cardDef.id==='ex-neutral-035' && found && owner)
+            events.push({id:allocEventId(draft),type:'ARMORY_RETURN_RESOLVED',playerId:sourcePlayerId,instanceId:sourceInstanceId,ownerId:owner,slot:found.index,returned,drawn});
         }
         break;
       }
@@ -5400,7 +5407,9 @@ export function resolveEffects(
       case 'GAIN_ARMOR': {
         if (effect.target === 'BOTH_HEROES') {
           for (const playerId of ['player', 'ai'] as const) {
+            const prior=draft.players[playerId].hero.armor;
             gainArmor(draft, sourcePlayerId, { kind: 'HERO', playerId }, effect.amount, events);
+            if(cardDef.id==='ex-neutral-036'){const amount=draft.players[playerId].hero.armor-prior;if(amount>0)ledgerArmor.push({side:playerId,amount});}
           }
           break;
         }
@@ -5986,6 +5995,7 @@ export function resolveEffects(
     }
   }
 
+  if(cardDef.id==='ex-neutral-036')events.push({id:allocEventId(draft),type:'LEDGER_RESOLVED',playerId:sourcePlayerId,instanceId:sourceInstanceId,armor:ledgerArmor,drawn:ledgerDrawn});
   emberBurnExtra(draft,sourcePlayerId,cardDef.id,events,fromEvent);
   for(const m of getBoardMinions(player)){
     const before=priorTofuAttack.get(m.instanceId);
