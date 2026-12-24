@@ -256,6 +256,34 @@ const FX_QUALITY_STORAGE_KEY = 'arcane-tcg-fx-quality';
 const VFX_PRESET_STORAGE_KEY = 'arcane-tcg-vfx-preset';
 const REDUCE_FLASHES_STORAGE_KEY = 'arcane-tcg-reduce-flashes';
 const REDUCE_SHAKE_STORAGE_KEY = 'arcane-tcg-reduce-shake';
+const ARENA_CAMERA_ANGLE_STORAGE_KEY = 'arcane-tcg-arena-camera-angle';
+
+export type ArenaCameraAngle = 'cinematic' | 'balanced' | 'tactical';
+
+export const DEFAULT_ARENA_CAMERA_ANGLE: ArenaCameraAngle = 'balanced';
+
+function loadArenaCameraAngle(): ArenaCameraAngle {
+  try {
+    const raw =
+      typeof window === 'undefined'
+        ? null
+        : window.localStorage.getItem(ARENA_CAMERA_ANGLE_STORAGE_KEY);
+    if (raw === 'cinematic' || raw === 'balanced' || raw === 'tactical') return raw;
+  } catch {
+    // Fallback to default balanced angle when storage is restricted.
+  }
+  return DEFAULT_ARENA_CAMERA_ANGLE;
+}
+
+function saveArenaCameraAngle(angle: ArenaCameraAngle): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(ARENA_CAMERA_ANGLE_STORAGE_KEY, angle);
+    }
+  } catch {
+    // Session-only preference when storage is unavailable.
+  }
+}
 
 function loadFxQuality(): FxQuality {
   try {
@@ -323,6 +351,7 @@ export interface GameSettings {
   aiDeckId: string;
   fxQuality: FxQuality;
   vfxPreset: VfxPreset;
+  arenaCameraAngle: ArenaCameraAngle;
   reduceFlashes: boolean;
   reduceShake: boolean;
   autoPickPrimaryMana: boolean;
@@ -4592,6 +4621,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       aiDeckId: 'random',
       fxQuality: loadFxQuality(),
       vfxPreset: initialVfxPreset,
+      arenaCameraAngle: loadArenaCameraAngle(),
       reduceFlashes: initialReduceFlashes,
       reduceShake: initialReduceShake,
       autoPickPrimaryMana: false,
@@ -4907,6 +4937,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const nextSettings = { ...state.settings, ...synced };
         if (partial.fxQuality !== undefined) saveFxQuality(partial.fxQuality);
         if (partial.vfxPreset !== undefined) saveVfxPreset(partial.vfxPreset);
+        if (partial.arenaCameraAngle !== undefined) {
+          saveArenaCameraAngle(partial.arenaCameraAngle);
+        }
         if (partial.reduceFlashes !== undefined) {
           saveBoolPref(REDUCE_FLASHES_STORAGE_KEY, partial.reduceFlashes);
         }

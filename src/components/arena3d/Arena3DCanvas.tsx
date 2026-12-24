@@ -10,7 +10,7 @@ import { DayNightLighting3D } from './DayNightLighting3D';
 import { ArenaFoliage3D } from './ArenaFoliage3D';
 import { ArenaFieldAssembly3D } from './ArenaFieldAssembly3D';
 import { FieldTransitionFallback, type FieldShift } from './FieldTransition';
-import { ArenaGroundLayout } from './ArenaGroundLayout';
+import { ArenaGroundLayout, type ArenaCameraAngle } from './ArenaGroundLayout';
 import { startMobileArenaFrames } from './mobileArenaFrames';
 import { ArenaCards3D } from './ArenaCards3D';
 import { BiomeStage25D } from './BiomeStage25D';
@@ -56,6 +56,7 @@ export interface Arena3DCanvasProps {
   fieldShift?: FieldShift | null;
   onFieldShiftComplete?: (id: string) => void;
   fxQuality: ArenaFxQuality;
+  cameraAngle?: ArenaCameraAngle;
   turnsUntilShift: number;
   cycleProgress: number;
 }
@@ -469,6 +470,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   fieldShift = null,
   onFieldShiftComplete,
   fxQuality,
+  cameraAngle = 'balanced',
   turnsUntilShift,
   cycleProgress,
 }) => {
@@ -589,7 +591,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               stageRef={stageRef}
               fitToBoard={compactGpu || enable3DCards}
               enable3DCards={enable3DCards}
-              vistaHeadroom={enable3DCards}
+              cameraAngle={enable3DCards ? cameraAngle : 'tactical'}
               timeOfDay={timeOfDay}
               hideOuterBorder={true}
               onAnchorsChange={onAnchorsChange}

@@ -4,6 +4,16 @@
 
 ---
 
+## Web update (2026-12-24): Arena Camera Angle Settings (Cinematic / Balanced / Tactical + Smooth Glide)
+
+- Added user-configurable 3D arena camera angle setting `arenaCameraAngle: 'cinematic' | 'balanced' | 'tactical'` (default `'balanced'`, persisted to `localStorage` key `arcane-tcg-arena-camera-angle`) in [useGameStore.ts](file:///d:/CardGame/Arcane-Tavern/src/store/useGameStore.ts#L254-L285,L350-L362,L4620-L4630,L4940-L4952).
+- Upgraded [ArenaGroundLayout.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/ArenaGroundLayout.tsx#L40-L120,L215-L345) `resolveBoardFitRect` to support 3 presets (`cinematic` 28.5% top floor, `balanced` 18.5% top floor, `tactical` 0% extra headroom; preserving legacy boolean `vistaHeadroom` compatibility), automatic tactical lock on compact viewports (`< 540px` height) or 2D Low mode, and ease-out cubic smooth glide (`280ms`, instant snap under `prefers-reduced-motion`) syncing both 3D camera and projected DOM anchors without flash.
+- Wired `cameraAngle` through [GameBoard.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/GameBoard.tsx#L570-L574) and [Arena3DCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L58-L62,L466-L473,L590-L598).
+- Added `มุมกล้องอารีน่า` / `Arena Camera` 3-option radio selector inside [VfxControlsPopover.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/VfxControlsPopover.tsx#L18-L32,L140-L176) (auto-hidden on `2D Low` or viewports `< 540px` tall).
+- Added unit tests in [arenaGroundLayout.test.ts](file:///d:/CardGame/Arcane-Tavern/src/components/__tests__/arenaGroundLayout.test.ts#L1-L82).
+
+---
+
 ## Web update (2026-12-23): 3D Abandoned Ancient Temple Arena (Procedural PBR + Custom GLSL Sky Dome + Smooth Day/Night Lighting)
 
 - Added feature flag `ABANDONED_TEMPLE_THEME = true` in [abandonedTempleConfig.ts](file:///d:/Arcane-Tavern/src/components/arena3d/abandonedTempleConfig.ts#L1-L22) and flipped `CHRISTMAS_ARENA_THEME = false` in [christmasArenaConfig.ts](file:///d:/Arcane-Tavern/src/components/arena3d/christmasArenaConfig.ts#L6) (preserving Christmas assets/code for seasonal toggle).

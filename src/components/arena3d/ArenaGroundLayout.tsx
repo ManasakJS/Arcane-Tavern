@@ -39,6 +39,17 @@ function resetCamera(camera: PerspectiveCamera) {
   camera.updateProjectionMatrix();
 }
 
+export type ArenaCameraAngle = 'cinematic' | 'balanced' | 'tactical';
+
+export const ARENA_CAMERA_MIN_VIEWPORT_HEIGHT = 540;
+export const CAMERA_GLIDE_DURATION_MS = 280;
+
+const CAMERA_TOP_FLOOR_RATIO: Record<ArenaCameraAngle, number> = {
+  cinematic: 0.285,
+  balanced: 0.185,
+  tactical: 0,
+};
+
 export interface BoardFitRect {
   left: number;
   top: number;
@@ -46,29 +57,60 @@ export interface BoardFitRect {
   height: number;
 }
 
+function normalizeCameraAngle(cameraAngleOrVista: ArenaCameraAngle | boolean): ArenaCameraAngle {
+  if (typeof cameraAngleOrVista === 'boolean') {
+    return cameraAngleOrVista ? 'cinematic' : 'tactical';
+  }
+  return cameraAngleOrVista;
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function easeOutCubic(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  const inv = 1 - clamped;
+  return 1 - inv * inv * inv;
+}
+
+function lerpBoardFitRect(from: BoardFitRect, to: BoardFitRect, alpha: number): BoardFitRect {
+  return {
+    left: from.left + (to.left - from.left) * alpha,
+    top: from.top + (to.top - from.top) * alpha,
+    width: from.width + (to.width - from.width) * alpha,
+    height: from.height + (to.height - from.height) * alpha,
+  };
+}
+
 /**
  * Computes the target screen rectangle for fitGroundCamera().
- * When cinematic vista framing is active on desktop viewports (viewport.height >= 540),
- * anchors the top edge of the board to ~28.5% of viewport height (locking the beloved ~30-32 deg
- * Concept Art low-angle perspective on 1920x912) while keeping the board bottom untouched.
+ * Supports 3 camera angle presets on desktop viewports (viewport.height >= 540):
+ * - 'cinematic' (~28.5% top anchor): wide low-angle vista showing full ruins & sky.
+ * - 'balanced'  (~18.5% top anchor): default middle ground between vista and larger board cards.
+ * - 'tactical'  (0% extra headroom): steep top-down focus maximizing board & card size.
  * Using a viewport-floor anchor guarantees ZERO camera jump whenever top HUD condition banners
  * (e.g. Legendary spell trackers) appear or disappear mid-match!
  */
 export function resolveBoardFitRect(
   frameRect: { left: number; top: number; width: number; height: number },
   viewport: { width: number; height: number },
-  vistaHeadroom: boolean,
+  cameraAngleOrVista: ArenaCameraAngle | boolean = 'balanced',
 ): BoardFitRect {
   const insetX = Math.min(frameRect.width * 0.017, 16);
   const insetY = Math.min(frameRect.height * 0.025, 10);
   const baseTop = frameRect.top + insetY;
   const baseBottom = frameRect.top + frameRect.height - insetY;
 
+  const angle = normalizeCameraAngle(cameraAngleOrVista);
+  const topFloorRatio = CAMERA_TOP_FLOOR_RATIO[angle] ?? 0;
+
   let effectiveTop = baseTop;
-  if (vistaHeadroom && viewport.height >= 540) {
+  if (topFloorRatio > 0 && viewport.height >= ARENA_CAMERA_MIN_VIEWPORT_HEIGHT) {
     const minBoardHeight = Math.min(baseBottom - baseTop, Math.max(210, viewport.height * 0.34));
-    const cinematicTopFloor = viewport.height * 0.285;
-    effectiveTop = Math.max(baseTop, Math.min(cinematicTopFloor, baseBottom - minBoardHeight));
+    const anchoredTopFloor = viewport.height * topFloorRatio;
+    effectiveTop = Math.max(baseTop, Math.min(anchoredTopFloor, baseBottom - minBoardHeight));
   }
 
   return {
@@ -175,6 +217,7 @@ export interface ArenaGroundLayoutProps {
   enable3DCards?: boolean;
   fitToBoard?: boolean;
   vistaHeadroom?: boolean;
+  cameraAngle?: ArenaCameraAngle;
   timeOfDay?: 'DAY' | 'NIGHT';
   hideOuterBorder?: boolean;
   onAnchorsChange?: (anchors: ArenaProjectedAnchors | null) => void;
@@ -186,14 +229,30 @@ export function ArenaGroundLayout({
   enable3DCards = true,
   fitToBoard = enable3DCards,
   vistaHeadroom = false,
+  cameraAngle,
   timeOfDay = 'DAY',
   hideOuterBorder = false,
   onAnchorsChange,
 }: ArenaGroundLayoutProps) {
   const { camera, size, gl, invalidate } = useThree();
   const lastAnchorsRef = useRef<ArenaProjectedAnchors | null>(null);
+  const currentFitRectRef = useRef<BoardFitRect | null>(null);
+  const effectiveAngle: ArenaCameraAngle =
+    !enable3DCards
+      ? 'tactical'
+      : cameraAngle ?? (vistaHeadroom ? 'cinematic' : 'tactical');
+  const prevAngleRef = useRef<ArenaCameraAngle>(effectiveAngle);
   const onAnchorsChangeRef = useRef(onAnchorsChange);
   onAnchorsChangeRef.current = onAnchorsChange;
+
+  useEffect(() => {
+    return () => {
+      if (camera instanceof PerspectiveCamera) {
+        resetCamera(camera);
+      }
+      currentFitRectRef.current = null;
+    };
+  }, [camera]);
 
   useLayoutEffect(() => {
     const emitAnchors = (next: ArenaProjectedAnchors | null) => {
@@ -208,12 +267,47 @@ export function ArenaGroundLayout({
       if (camera instanceof PerspectiveCamera) {
         resetCamera(camera);
       }
+      currentFitRectRef.current = null;
       emitAnchors(null);
       return;
     }
 
     const canvas = gl.domElement;
-    const align = () => {
+    let raf = 0;
+    let glideRaf = 0;
+
+    const cancelGlide = () => {
+      if (glideRaf) {
+        cancelAnimationFrame(glideRaf);
+        glideRaf = 0;
+      }
+    };
+
+    const applyFitRect = (
+      fitRect: BoardFitRect,
+      stageBox: DOMRect,
+      surface: DOMRect,
+    ) => {
+      currentFitRectRef.current = fitRect;
+      fitGroundCamera(camera, size, fitRect);
+
+      const anchors = enable3DCards
+        ? projectArenaAnchors(
+            camera,
+            size,
+            {
+              left: stageBox.left - surface.left,
+              top: stageBox.top - surface.top,
+            },
+            { width: stageBox.width, height: stageBox.height },
+          )
+        : null;
+      emitAnchors(anchors);
+      invalidate();
+    };
+
+    const align = (animateGlide: boolean) => {
+      cancelGlide();
       if (!size.width || !size.height) return;
       const frameBox = frame.getBoundingClientRect();
       const stageBox = stage.getBoundingClientRect();
@@ -222,43 +316,66 @@ export function ArenaGroundLayout({
       const height = frameBox.height;
       if (width < 200 || height < 135) {
         resetCamera(camera);
+        currentFitRectRef.current = null;
         emitAnchors(null);
         return;
       }
 
       const left = frameBox.left - surface.left;
       const top = frameBox.top - surface.top;
-      const fitRect = resolveBoardFitRect({ left, top, width, height }, size, vistaHeadroom);
-
-      fitGroundCamera(camera, size, fitRect);
-
-      const anchors = enable3DCards ? projectArenaAnchors(
-        camera,
+      const targetRect = resolveBoardFitRect(
+        { left, top, width, height },
         size,
-        {
-          left: stageBox.left - surface.left,
-          top: stageBox.top - surface.top,
-        },
-        { width: stageBox.width, height: stageBox.height },
-      ) : null;
-      emitAnchors(anchors);
-      invalidate();
+        effectiveAngle,
+      );
+
+      const fromRect = currentFitRectRef.current;
+      const shouldGlide =
+        animateGlide &&
+        fromRect !== null &&
+        !prefersReducedMotion() &&
+        (Math.abs(fromRect.top - targetRect.top) > 1 ||
+          Math.abs(fromRect.height - targetRect.height) > 1);
+
+      if (!shouldGlide) {
+        applyFitRect(targetRect, stageBox, surface);
+        return;
+      }
+
+      const startRect = { ...fromRect };
+      const startTime = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - startTime) / CAMERA_GLIDE_DURATION_MS);
+        const eased = easeOutCubic(progress);
+        const nextRect =
+          progress >= 1 ? targetRect : lerpBoardFitRect(startRect, targetRect, eased);
+        applyFitRect(nextRect, stageBox, surface);
+        if (progress < 1) {
+          glideRaf = requestAnimationFrame(step);
+        } else {
+          glideRaf = 0;
+        }
+      };
+      glideRaf = requestAnimationFrame(step);
     };
 
-    let raf = requestAnimationFrame(align);
+    const angleChanged = prevAngleRef.current !== effectiveAngle;
+    prevAngleRef.current = effectiveAngle;
+
+    raf = requestAnimationFrame(() => align(angleChanged));
     const resize = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(align);
+      raf = requestAnimationFrame(() => align(false));
     });
     resize.observe(stage);
     resize.observe(frame);
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelGlide();
       resize.disconnect();
-      resetCamera(camera);
     };
-  }, [camera, enable3DCards, fitToBoard, frameRef, gl, invalidate, size.height, size.width, stageRef, vistaHeadroom]);
+  }, [camera, effectiveAngle, enable3DCards, fitToBoard, frameRef, gl, invalidate, size.height, size.width, stageRef]);
 
   const borderColor = timeOfDay === 'NIGHT' ? '#8295bd' : '#d6b06b';
 
