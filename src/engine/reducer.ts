@@ -1842,7 +1842,10 @@ function handleResolveBoardKeepChoice(
   }
   if(pending.outcome==='MANOR_MARK_THREE'){
     delete draft.pendingBoardKeepChoice;
-    for(const id of choices)applyStatus(draft,action.playerId,{kind:'MINION',instanceId:id},'bloodMark',1,events);
+    for(const id of choices){
+      if(pending.casterCardId==='ccr-black-022')events.push({id:allocEventId(draft),type:'BATTLECRY_TRIGGERED',playerId:action.playerId,sourceInstanceId:pending.sourceInstanceId,cardId:pending.casterCardId,target:{kind:'MINION',instanceId:id}});
+      applyStatus(draft,action.playerId,{kind:'MINION',instanceId:id},'bloodMark',1,events);
+    }
     promoteW7Choice(draft);
     if(!draft.pendingBoardKeepChoice&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
     syncActiveClockPlayer(draft);return {state:draft,events};

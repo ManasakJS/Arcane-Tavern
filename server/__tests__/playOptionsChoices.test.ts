@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { createAppServer } from '../index';
 import { computeProjectedPlayOptions } from '../playOptions';
 import { EXCALIBUR_WAVE } from '../../src/engine/midasQueen';
-import { createMatch } from '../../src/engine/reducer';
+import { createMatch, dispatchAction } from '../../src/engine/reducer';
+import { createCardPractice } from '../../src/engine/cardPractice';
+import { placeMinionInSlot } from '../../src/engine/effects';
+import { getCardDef } from '../../src/engine/cardRegistry';
 import { createEmptyStatuses } from '../../src/engine/status';
 import type { MinionInstance } from '../../src/engine/types';
 
@@ -38,6 +41,24 @@ function makeTestMinion(
 }
 
 describe('computeProjectedPlayOptions choice specs', () => {
+  it('projects both Attendant ETB selections independently and only to the acting seat', () => {
+    let state=createCardPractice('manor-v2-052',42)!;
+    for(const p of Object.values(state.players)){p.board.fill(null);p.hand=[];p.manaPool.BLACK=40;p.maxManaPool.BLACK=40;}
+    state.players.player.hand=[{cardId:'manor-v2-052',instanceId:'contract'}];
+    state.players.player.hero.hp=10;
+    placeMinionInSlot(state,'ai',getCardDef('dec12-black-002'),'enemy',0);
+    state=dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:'contract'}).state;
+    for(let i=0;i<2;i++){
+      const opts=computeProjectedPlayOptions(state,'player').boardKeepChoice!;
+      expect(opts).toMatchObject({min:1,max:1,titleTh:'ETB คนรับใช้แวมไพร์: เลือกศัตรู 1 ตัว'});
+      expect(opts.cardCandidates.map(c=>c.instanceId)).toEqual(['enemy']);
+      expect(computeProjectedPlayOptions(state,'ai').boardKeepChoice).toBeUndefined();
+      state=dispatchAction(state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['enemy']}).state;
+    }
+    expect(computeProjectedPlayOptions(state,'player').boardKeepChoice).toBeUndefined();
+    expect(state.players.ai.board[0]?.statuses.bloodMark).toBe(2);
+  });
+
   it('projects EXCALIBUR_CHOICE with EXCALIBUR_WAVE modeOption and enemy Legendary candidates only for acting seat', () => {
     const { state } = createMatch({
       playerDeckId: 'white_deck',
