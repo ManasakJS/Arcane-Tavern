@@ -19,6 +19,7 @@ import { ChristmasArena3D, disposeChristmasModelCache } from './ChristmasArena3D
 import { AbandonedTempleArena3D } from './AbandonedTempleArena3D';
 import { isAbandonedTempleStarterActive } from './abandonedTempleConfig';
 import { ArenaCombatVfx3D } from './ArenaCombatVfx3D';
+import { ENABLE_LEGACY_3D_COMBAT_VFX } from './arenaVfxFlags';
 import { FreezeVfx3D } from './FreezeVfx3D';
 import { WetVfx3D } from './WetVfx3D';
 import { BurnVfx3D } from './BurnVfx3D';
@@ -426,7 +427,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
           />
         </>
       )}
-      <ArenaCombatVfx3D fxQuality={fxQuality} />
+      {ENABLE_LEGACY_3D_COMBAT_VFX && <ArenaCombatVfx3D fxQuality={fxQuality} />}
     </>
   );
 };

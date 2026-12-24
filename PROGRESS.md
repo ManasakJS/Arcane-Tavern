@@ -4,6 +4,16 @@
 
 ---
 
+## Web update (2026-12-24): Legacy 2D Combat VFX Fallback (Preserving Polished 3D Freeze/Wet/Burn + RED Fire & Cutscenes)
+
+- Added feature flags `ENABLE_LEGACY_3D_COMBAT_VFX = false` and `ENABLE_3D_COMBAT_EMBLEMS = false` in [arenaVfxFlags.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/arenaVfxFlags.ts#L1-L10) to cleanly unmount `ArenaCombatVfx3D` in [Arena3DCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L428) and `CombatEmblem3DOverlay` in [GameBoard.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/GameBoard.tsx#L1515) while retaining their source files and tests for future incremental polish.
+- Separated `ParticleEngine.setPolished3dStatus()` from `setHybrid3d()` in [particleEngine.ts](file:///d:/CardGame/Arcane-Tavern/src/vfx/particleEngine.ts#L238-L295,L380-L505) and [VfxCanvas.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/VfxCanvas.tsx#L69-L73,L118-L162,L520-L530):
+  - Restores full original 2D `ParticleEngine` + `GuardCrestFx` for all general combat VFX (`COLOR_STRIKE`, non-fire `PROJECTILE`/`AOE_WAVE`, `LIGHTNING_BOLT`, `BUFF_RING`, `HEAL_MOTES`, `ARMOR_SHIELD`, `DEATH_SHATTER`, `REANIMATE_RISE`, non-polished statuses).
+  - Keeps newly polished 4-stage 3D Status VFX (`FreezeVfx3D`, `WetVfx3D`, `BurnVfx3D` + RED fire spells + `Card*Shell3D`), `CardCutsceneOverlay`, Legendary V2 Showcases, and Phase 1–4 Game Feel/Readability polish (`vfxClock` hit-stop, trauma shake, `LETHAL_CLIMAX`, stat badge safe-zone, `VfxControlsPopover`) 100% active without 2D overlap.
+- Added fallback & ownership verification test in [vfxPolish.test.ts](file:///d:/CardGame/Arcane-Tavern/src/vfx/__tests__/vfxPolish.test.ts#L214-L259).
+
+---
+
 ## Web update (2026-12-24): Arena Camera Angle Settings (Cinematic / Balanced / Tactical + Smooth Glide)
 
 - Added user-configurable 3D arena camera angle setting `arenaCameraAngle: 'cinematic' | 'balanced' | 'tactical'` (default `'balanced'`, persisted to `localStorage` key `arcane-tcg-arena-camera-angle`) in [useGameStore.ts](file:///d:/CardGame/Arcane-Tavern/src/store/useGameStore.ts#L254-L285,L350-L362,L4620-L4630,L4940-L4952).

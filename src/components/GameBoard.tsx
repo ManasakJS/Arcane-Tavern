@@ -53,6 +53,7 @@ import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
 import {hellSunActive} from '@/vfx/hellSun';
 import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { ENABLE_3D_COMBAT_EMBLEMS } from './arena3d/arenaVfxFlags';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { VfxControlsPopover } from './VfxControlsPopover';
 import { vfxClock } from '@/vfx/vfxClock';
@@ -1514,7 +1515,7 @@ export const GameBoard: React.FC = () => {
       {!pveSettled && <VfxCanvas />}
       {!pveSettled && <BloodContractIntro state={state} practiceCardId={practiceCardId} />}
       {!pveSettled && <CardCutsceneOverlay />}
-      {!pveSettled && <CombatEmblem3DOverlay />}
+      {!pveSettled && ENABLE_3D_COMBAT_EMBLEMS && <CombatEmblem3DOverlay />}
       <OpponentCardReveal />
       <TargetingArrow dragArrow={dragStatus.spellArrow} />
       <FloatingEffects />

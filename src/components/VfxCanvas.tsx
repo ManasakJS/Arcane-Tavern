@@ -67,6 +67,10 @@ import {
 import type { FxQuality, VfxPreset } from '@/vfx';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { drawGuardCrests, type GuardCrest } from './GuardCrestFx';
+import {
+  ENABLE_3D_COMBAT_EMBLEMS,
+  ENABLE_LEGACY_3D_COMBAT_VFX,
+} from './arena3d/arenaVfxFlags';
 import { getSlotCenter, getTargetCenter } from '@/vfx/domCoords';
 import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
@@ -117,7 +121,9 @@ export function VfxCanvas() {
     engineRef.current?.setQuality(fxQuality);
     const compact = readViewportMode().isMobile;
     const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    engineRef.current?.setHybrid3d(fxQuality === 'high' && !compact && !reduced);
+    const desktop3dActive = fxQuality === 'high' && !compact && !reduced && vfxPreset !== 'minimal';
+    engineRef.current?.setPolished3dStatus(desktop3dActive);
+    engineRef.current?.setHybrid3d(ENABLE_LEGACY_3D_COMBAT_VFX && desktop3dActive);
     wakeRef.current?.();
   }, [fxQuality, vfxPreset, reduceFlashes, reduceShake]);
 
@@ -147,7 +153,13 @@ export function VfxCanvas() {
       const compact = readViewportMode().isMobile;
       engine.setCompactCombat(compact);
       const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-      engine.setHybrid3d(qualityRef.current === 'high' && !compact && !reduced);
+      const desktop3dActive =
+        qualityRef.current === 'high' &&
+        !compact &&
+        !reduced &&
+        presetRef.current !== 'minimal';
+      engine.setPolished3dStatus(desktop3dActive);
+      engine.setHybrid3d(ENABLE_LEGACY_3D_COMBAT_VFX && desktop3dActive);
       const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1 : 2);
       viewportW = canvas.clientWidth || window.innerWidth;
       viewportH = canvas.clientHeight || window.innerHeight;
@@ -518,8 +530,12 @@ export function VfxCanvas() {
 
     const unsubscribeGuard = useGameStore.subscribe((next, previous) => {
       if (next.gameState?.matchId !== previous.gameState?.matchId) crests.length = 0;
-      // On Desktop High FX, CombatEmblem3DOverlay replaces the old 20px 2D GuardCrestFx with a 3D Aegis Shield
-      if (document.hidden || engine.isHybrid3d() || next.damagedTargets === previous.damagedTargets) return;
+      // Restore legacy 2D GuardCrestFx unless 3D Combat Emblems are explicitly enabled.
+      if (
+        document.hidden ||
+        (ENABLE_3D_COMBAT_EMBLEMS && engine.isHybrid3d()) ||
+        next.damagedTargets === previous.damagedTargets
+      ) return;
       for (const event of next.damagedTargets) {
         if (event.kind !== 'guard' || previous.damagedTargets.some(({ id }) => id === event.id)) continue;
         const at = getGuardAnchor(event.target);
