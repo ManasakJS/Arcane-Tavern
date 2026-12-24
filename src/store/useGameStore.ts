@@ -18,6 +18,7 @@ import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } fro
 import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
+import { computeAiActionAsync } from '@/workers/aiWorkerClient';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
 import {
@@ -3552,7 +3553,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           break;
         }
 
-        const nextAction = computeNextAiAction(latest, latest.aiDifficulty, matchReplayProfile(latest));
+        const nextAction = await computeAiActionAsync(latest, latest.aiDifficulty, matchReplayProfile(latest));
+        if (sessionId !== activeSessionId || get().gameState !== latest) return;
         const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
 
         let result: ReturnType<typeof dispatchAction>;

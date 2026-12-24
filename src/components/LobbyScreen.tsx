@@ -631,7 +631,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
               <div className="space-y-1.5">
                 <span className="block text-xs font-semibold text-tavern-parchment/80">{t("ระดับความยาก (Difficulty)")}</span>
                 <div className="grid grid-cols-2 gap-2">
-                  {(['normal', 'hard', 'nightmare'] as AiDifficulty[]).map((diff) => {
+                  {(['normal', 'hard', 'master', 'nightmare'] as AiDifficulty[]).map((diff) => {
                     const isSelected = settings.aiDifficulty === diff;
                     return (
                       <button
@@ -639,13 +639,19 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => updateSettings({ aiDifficulty: diff })}
-                        className={`${diff === 'nightmare' ? 'col-span-2' : ''} min-h-[44px] py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
+                        className={`min-h-[44px] py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
                           isSelected
                             ? 'border-tavern-gold-bright bg-tavern-wood-light text-tavern-gold-bright shadow-tavern-glow'
                             : 'border-tavern-gold/25 bg-tavern-wood/60 text-tavern-parchment/75 hover:border-tavern-gold/50'
                         }`}
                       >
-                        {diff === 'normal' ? t("ปกติ (Normal)") : diff === 'nightmare' ? t("ฝันร้าย (Nightmare)", "Nightmare") : t("ท้าทาย (Hard)")}
+                        {diff === 'normal'
+                          ? t("ปกติ (Normal)")
+                          : diff === 'master'
+                            ? t("มาสเตอร์ (Master)", "Master")
+                            : diff === 'nightmare'
+                              ? t("ฝันร้าย (Nightmare)", "Nightmare")
+                              : t("ท้าทาย (Hard)")}
                       </button>
                     );
                   })}

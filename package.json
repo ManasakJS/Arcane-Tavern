@@ -15,7 +15,9 @@
     "test": "vitest",
     "bot:replay:curate": "tsx scripts/bot-replay-curate.ts",
     "bot:replay:train": "node scripts/bot-replay-learning.mjs",
-    "bot:tournament": "node scripts/bot-tournament/run.mjs"
+    "bot:tournament": "node scripts/bot-tournament/run.mjs",
+    "bot:master:train": "node scripts/master-selfplay-run.mjs train",
+    "bot:master:bench": "node scripts/master-selfplay-run.mjs bench"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

@@ -10,6 +10,10 @@ export * from './effects';
 export * from './combat';
 export * from './reducer';
 export * from './ai';
+export * from './masterWeights';
+export * from './masterEvaluator';
+export * from './masterChoices';
+export * from './masterAi';
 export {
   MANA_COLORS,
   RESOURCE_META,

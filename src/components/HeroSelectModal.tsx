@@ -239,7 +239,7 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {(['normal', 'hard', 'nightmare'] as AiDifficulty[]).map((diff) => (
+                {(['normal', 'hard', 'master', 'nightmare'] as AiDifficulty[]).map((diff) => (
                   <button
                     key={diff}
                     type="button"
@@ -251,7 +251,13 @@ export const HeroSelectModal: React.FC<HeroSelectModalProps> = ({
                         : 'border-tavern-gold/25 bg-black/30 text-tavern-parchment/75'
                     }`}
                   >
-                    {diff === 'normal' ? 'Normal' : diff === 'nightmare' ? t('ฝันร้าย', 'Nightmare') : 'Hard'}
+                    {diff === 'normal'
+                      ? 'Normal'
+                      : diff === 'master'
+                        ? t('มาสเตอร์', 'Master')
+                        : diff === 'nightmare'
+                          ? t('ฝันร้าย', 'Nightmare')
+                          : 'Hard'}
                   </button>
                 ))}
               </div>
