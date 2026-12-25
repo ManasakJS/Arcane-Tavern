@@ -1,6 +1,5 @@
 import { addFieldFlowShaders, useFieldFlowShader, type FlowUniforms } from './fieldFlowMaterial';
 import { createPainterlyTexture, PAINTERLY_ARENA_URLS } from './painterlyAssets';
-import { CHRISTMAS_ARENA_THEME, CHRISTMAS_REAR_CLIFF_Z } from './christmasArenaConfig';
 import { StarterArenaInlay } from './StarterArenaDetails';
 import type { ManaColor } from '@/engine/types';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -912,7 +911,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
       uStoneHalfOffset: { value: side === 'top' ? 1.0 : 0.5 },
       uTime: { value: 0 },
       uIsStarter: { value: isStarter ? 1.0 : 0.0 },
-      uChristmasTheme: { value: CHRISTMAS_ARENA_THEME ? 1.0 : 0.0 },
+      uChristmasTheme: { value: 0.0 },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [isStarter, stonePair, side],
@@ -944,7 +943,7 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
         uDayFactor: { value: dayFactorRef.current },
         uOpenSkyAlpha: { value: dioramaSurround ? 0.0 : 1.0 },
         uChristmasTheme: { value: 0.0 },
-        uRearCliffZ: { value: CHRISTMAS_REAR_CLIFF_Z },
+        uRearCliffZ: { value: -4.2 },
       },
     });
   }, [isStarter, courtyardPair, dayFactorRef, flow, dioramaSurround]);
@@ -1236,8 +1235,8 @@ const BiomeHalfTerrain: React.FC<BiomeHalfProps> = ({
               }}
               customProgramCacheKey={() =>
                 flow
-                  ? `arena-flow-stone-${isStarter ? 'temple' : 'std'}${CHRISTMAS_ARENA_THEME ? '-xmas' : ''}`
-                  : `arena-stone-${isStarter ? 'temple' : 'std'}${CHRISTMAS_ARENA_THEME ? '-xmas' : ''}`
+                  ? `arena-flow-stone-${isStarter ? 'temple' : 'std'}`
+                  : `arena-stone-${isStarter ? 'temple' : 'std'}`
               }
             />
           </mesh>
@@ -1378,8 +1377,8 @@ export const FieldBiomeTerrain3D: React.FC<FieldBiomeTerrain3DProps> = ({
         uTime: { value: 0 },
         uDayFactor: { value: dayFactorRef.current },
         uOpenSkyAlpha: { value: 0.0 },
-        uChristmasTheme: { value: CHRISTMAS_ARENA_THEME ? 1.0 : 0.0 },
-        uRearCliffZ: { value: CHRISTMAS_REAR_CLIFF_Z },
+        uChristmasTheme: { value: 0.0 },
+        uRearCliffZ: { value: -4.2 },
       },
     });
   }, [unifiedCourtyardPair, dayFactorRef]);

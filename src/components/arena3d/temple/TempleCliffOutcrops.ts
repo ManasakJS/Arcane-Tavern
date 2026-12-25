@@ -8,6 +8,8 @@ import {
 import { createAngularRubbleGeometry } from './TempleRuinsKit';
 import { TERRACE_FLANK_X } from './TempleTerraceBorder';
 import { mulberry32, type TempleResourceTracker } from './types';
+import type { TempleMaterialsThemeSpec } from './themes/types';
+import { applyMaterialPatch, applySurfaceOverlayToMaterial } from './themes/surfaceShaders';
 
 export interface TempleCliffOutcropsOptions {
   /** Deterministic seed for left/right asymmetric rock stratification & scree scatter (default 711). */
@@ -16,6 +18,8 @@ export interface TempleCliffOutcropsOptions {
   highFx?: boolean;
   /** Optional shared pillar limestone material reused for angular scree stones. */
   pillarMaterials?: TemplePillarMaterials;
+  /** Optional Theme Pack material & surface-overlay overrides. */
+  materialsSpec?: TempleMaterialsThemeSpec;
   /** Optional resource tracker for unified arena disposal. */
   tracker?: TempleResourceTracker;
 }
@@ -685,6 +689,11 @@ export function createTempleCliffOutcrops(
   const cliffMat = createStratifiedCliffMaterial(highFx, tracker);
   const mossMat = createCliffMossMaterial(tracker);
   const dryGrassMat = createDryGrassMaterial(tracker);
+  if (options.materialsSpec) {
+    applyMaterialPatch(cliffMat, options.materialsSpec.cliffOutcrops);
+    applyMaterialPatch(mossMat, options.materialsSpec.courtyardMoss);
+    applySurfaceOverlayToMaterial(cliffMat, options.materialsSpec.surfaceOverlay, 'cliff');
+  }
   const pillarMats = options.pillarMaterials ?? createTemplePillarMaterials(highFx, tracker);
 
   const root = new THREE.Group();

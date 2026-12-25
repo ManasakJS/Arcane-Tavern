@@ -48,31 +48,40 @@ import {
   createTaperedVineTubeGeometry,
 } from './temple/IvyVineBuilder';
 import { TempleResourceTracker } from './temple/types';
-import { CHRISTMAS_ARENA_THEME } from './christmasArenaConfig';
+import {
+  ACTIVE_TEMPLE_THEME,
+  LOCK_PRIMARY_TEMPLE_ARENA,
+  resolveActiveTempleThemeId,
+  TEMPLE_THEME_IDS,
+} from './templeThemeConfig';
 import {
   createTempleArena,
+  getTempleThemePack,
   isOutsidePlayableBoard,
   TEMPLE_BRAZIER_CORNERS,
   TEMPLE_RUIN_PLACEMENTS,
+  TEMPLE_THEMES,
+  WINTER_TEMPLE_PROP_PLACEMENTS,
 } from './TempleArenaManager';
 
 describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
-  it('ships all panoramic Day/Night vistas and temple PBR assets on disk', () => {
+  it('ships all panoramic Day/Night vistas on disk', () => {
     const publicRoot = path.resolve(process.cwd(), 'public');
     for (const rel of [
       'textures/temple_vista_day.jpeg',
       'textures/temple_vista_night.jpeg',
-      'vfx/temple/tarnished-bronze.jpg',
-      'vfx/temple/tarnished-bronze-normal.png',
     ]) {
       const full = path.join(publicRoot, rel);
       expect(fs.existsSync(full), `${rel} must exist`).toBe(true);
       expect(fs.statSync(full).size).toBeGreaterThan(50_000);
     }
   });
-  it('activates Abandoned Temple starter theme and disables Christmas starter theme', () => {
+  it('locks primary Abandoned Temple starter arena and activates christmas theme in central config', () => {
     expect(ABANDONED_TEMPLE_THEME).toBe(true);
-    expect(CHRISTMAS_ARENA_THEME).toBe(false);
+    expect(LOCK_PRIMARY_TEMPLE_ARENA).toBe(true);
+    expect(ACTIVE_TEMPLE_THEME).toBe('christmas');
+    expect(TEMPLE_THEME_IDS).toContain('default');
+    expect(TEMPLE_THEME_IDS).toContain('christmas');
     expect(isAbandonedTempleStarterActive('STONE', 'STONE', false)).toBe(true);
     expect(isAbandonedTempleStarterActive('VOLCANO', 'STONE', false)).toBe(false);
     expect(isAbandonedTempleStarterActive('STONE', 'STONE', true)).toBe(false);
@@ -89,7 +98,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   });
 
   it('builds modular 6-part scene, transitions Day <-> Night smoothly, and disposes cleanly', () => {
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     expect(manager.root.name).toBe('AbandonedTempleArena3D');
     const childNames = manager.root.children.map((c) => c.name);
     expect(childNames).toEqual([
@@ -126,7 +135,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   });
 
   it('supports lightweight Low FX / Mobile tier without errors', () => {
-    const mobileManager = createTempleArena({ highFx: false, initialMode: 'night' });
+    const mobileManager = createTempleArena({ highFx: false, initialMode: 'night', themeId: 'default' });
     expect(mobileManager.getTimeOfDay()).toBe('night');
     expect(() => {
       mobileManager.update(0.016, 1.2);
@@ -135,7 +144,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   });
 
   it('keeps central elemental ring & inlaid gems strictly flush below 3D card top surface (zero occlusion)', () => {
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     manager.root.updateMatrixWorld(true);
     let checkedRingMeshes = 0;
     const wp = manager.root.position.clone();
@@ -154,7 +163,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   });
 
   it('builds Honed Creamy White Marble board PBR, Brushed Gold border frame, and Harmonized Alabaster/Gold rune ring', () => {
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     const board = manager.root.getObjectByName('PlayableBoardSlab') as THREE.Mesh<
       THREE.BoxGeometry,
       THREE.MeshStandardMaterial
@@ -188,7 +197,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   });
 
   it('locks flat PanoramicVistaPlane strictly perpendicular to camera with full 1.08x frustum coverage (zero curved seams)', () => {
-    const manager = createTempleArena({ highFx: true, initialMode: 'night' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'night', themeId: 'default' });
     const plane = manager.root.getObjectByName('PanoramicVistaPlane') as THREE.Mesh<
       THREE.PlaneGeometry,
       THREE.ShaderMaterial
@@ -268,7 +277,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   });
 
   it('extends outer courtyard floor far past foreground bottom cutoff and keeps ambient particles outside center board', () => {
-    const manager = createTempleArena({ highFx: true, initialMode: 'night' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'night', themeId: 'default' });
     manager.root.updateMatrixWorld(true);
 
     const yard = manager.root.getObjectByName('OuterCourtyardTerrace') as THREE.Mesh;
@@ -543,7 +552,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(box.max.y).toBeLessThan(4.0);
 
     // Full arena integration mounts both opposite-ruin archways sharing the exact same pillar & ivy materials
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     const leftMounted = manager.root.getObjectByName('TempleArchway_right');
     const rightMounted = manager.root.getObjectByName('TempleArchway_left');
     const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
@@ -733,7 +742,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(embers.material.uniforms.uTime.value).toBeCloseTo(2.5, 3);
 
     // 3. Full arena check: ALL 4 corners (including bottom_right) are lit, animated, and share geometries & pillar materials
-    const manager = createTempleArena({ highFx: true, initialMode: 'night' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'night', themeId: 'default' });
     manager.update(0.016, 1.5);
 
     const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
@@ -972,7 +981,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(box.max.y).toBeLessThan(1.05);
 
     // Full arena integration mounts both rear balustrades sharing exact pillar & ivy materials
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     manager.root.updateMatrixWorld(true);
     const rearLeft = manager.root.getObjectByName('TempleBalustrade_rear_left') as THREE.Group;
     const rearRight = manager.root.getObjectByName('TempleBalustrade_rear_right') as THREE.Group;
@@ -1144,7 +1153,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     }
 
     // 5. Full Arena integration: all 3 placements sit strictly outside the gold border & share pillar materials
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     manager.root.updateMatrixWorld(true);
     const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
     const mountedKit = manager.root.getObjectByName('TempleRuinsKit') as THREE.Group;
@@ -1343,7 +1352,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     }
 
     // 7. Full Arena integration: mounted cleanly, rear flush with courtyard, flanks strictly outside gold board & monuments
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     manager.root.updateMatrixWorld(true);
     const anyPillarStone = manager.root.getObjectByName('TemplePillarStone') as THREE.Mesh;
     const mountedBorder = manager.root.getObjectByName('TempleTerraceBorder') as THREE.Group;
@@ -1466,7 +1475,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(rightCliff.geometry.boundingBox!.max.y).toBeLessThanOrEqual(0.141);
 
     // 5. Full Arena integration: mounted cleanly, asymmetric left/right, Day <-> Night & dispose
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     manager.root.updateMatrixWorld(true);
     const mountedOutcrops = manager.root.getObjectByName('TempleCliffOutcrops') as THREE.Group;
     expect(mountedOutcrops).toBeDefined();
@@ -1493,7 +1502,7 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity).toBeLessThanOrEqual(0.45);
 
     // 2. Deeper Night lighting contrast + boosted 4-corner brazier compensation
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     const fxGroup = manager.root.getObjectByName('TempleLightingAndFX') as THREE.Group;
     const hemi = fxGroup.children.find((c) => c instanceof THREE.HemisphereLight) as THREE.HemisphereLight;
     const amb = fxGroup.children.find((c) => c instanceof THREE.AmbientLight) as THREE.AmbientLight;
@@ -1577,5 +1586,245 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
 
     tracker.dispose();
     manager.dispose();
+  });
+
+  it('resolves central Temple Theme config and restricts ?templeTheme URL preview strictly to Dev mode', () => {
+    // Production strictly ignores URL query parameters
+    expect(
+      resolveActiveTempleThemeId({ devMode: false, search: '?templeTheme=default' }),
+    ).toBe(ACTIVE_TEMPLE_THEME);
+
+    // Dev mode honors valid ?templeTheme=<id> overrides and falls back cleanly on invalid values
+    expect(
+      resolveActiveTempleThemeId({ devMode: true, search: '?templeTheme=christmas' }),
+    ).toBe('christmas');
+    expect(
+      resolveActiveTempleThemeId({ devMode: true, search: '?templeTheme=default' }),
+    ).toBe('default');
+    expect(
+      resolveActiveTempleThemeId({ devMode: true, search: '?templeTheme=unknown_theme' }),
+    ).toBe(ACTIVE_TEMPLE_THEME);
+    expect(
+      resolveActiveTempleThemeId({ devMode: true, search: '', fallback: 'default' }),
+    ).toBe('default');
+
+    expect(getTempleThemePack('default').id).toBe('default');
+    expect(getTempleThemePack('christmas').id).toBe('christmas');
+    expect(Object.keys(TEMPLE_THEMES).sort()).toEqual(['christmas', 'default']);
+  });
+
+  it('layers Festive Winter Temple (christmas) Theme Pack onto the Abandoned Temple base with Snow Cap shader, snowfall, procedural trees, and pine garlands', () => {
+    // 1. Both procedural hero Christmas trees sit cleanly inside main camera framing & strictly outside playable board
+    expect(WINTER_TEMPLE_PROP_PLACEMENTS.length).toBe(2);
+    for (const prop of WINTER_TEMPLE_PROP_PLACEMENTS) {
+      expect(prop.kind).toBe('procedural_tree');
+      expect(Math.abs(prop.position[0])).toBeLessThanOrEqual(7.6);
+      expect(
+        isOutsidePlayableBoard(prop.position[0], prop.position[2], prop.radius),
+        `${prop.key} at (${prop.position[0]}, ${prop.position[2]}) must stay outside playable board`,
+      ).toBe(true);
+    }
+
+    // 2. Build christmas Theme Pack on the upgraded Temple base (Day -> Night)
+    const winter = createTempleArena({
+      highFx: true,
+      compactGpu: false,
+      initialMode: 'day',
+      themeId: 'christmas',
+    });
+    expect(winter.themeId).toBe('christmas');
+    expect(winter.root.userData.templeThemeId).toBe('christmas');
+
+    // All 6 base modules remain intact + 1 seasonal prop layer mounted cleanly
+    const childNames = winter.root.children.map((c) => c.name);
+    expect(childNames).toEqual([
+      'TempleVistaBackdrop',
+      'TempleFloorAndCliff',
+      'TempleClassicalRuins',
+      'TempleCornerBraziers',
+      'TempleDebrisAndFoliage',
+      'TempleLightingAndFX',
+      'TempleSeasonalProps_christmas',
+    ]);
+
+    // 3. World-Normal Snow Cap shader injected without clobbering existing courtyard/board hooks
+    const boardMesh = winter.root.getObjectByName('PlayableBoardSlab') as THREE.Mesh;
+    const boardMat = boardMesh.material as THREE.MeshStandardMaterial;
+    expect(boardMat.userData.surfaceOverlayKind).toBe('snow_cap');
+    expect(boardMat.userData.surfaceOverlayTarget).toBe('board');
+
+    const flagstones = winter.root.getObjectByName('TempleCourtyardFlagstones') as THREE.InstancedMesh;
+    const flagMat = flagstones.material as THREE.MeshStandardMaterial;
+    expect(flagMat.userData.surfaceOverlayKind).toBe('snow_cap');
+    expect(flagMat.customProgramCacheKey?.()).toContain('courtyard-flagstone-uv-offset');
+    expect(flagMat.customProgramCacheKey?.()).toContain('temple-overlay-snow_cap-courtyard');
+
+    const cliffLeft = winter.root.getObjectByName('TempleCliffOutcrops_left') as THREE.Mesh;
+    const cliffMat = cliffLeft.material as THREE.MeshStandardMaterial;
+    expect(cliffMat.userData.surfaceOverlayKind).toBe('snow_cap');
+    expect(cliffMat.userData.surfaceOverlayTarget).toBe('cliff');
+
+    // 4. Multi-depth gentle snowfall (300-500 flakes, varied sizes, soft opacity 0.5-0.7, Day #ffffff <-> Night #c8e0ff)
+    const snowfall = winter.root.getObjectByName('TempleSnowfall') as THREE.Points;
+    expect(snowfall).toBeDefined();
+    expect(winter.root.getObjectByName('TempleAutumnLeaves')).toBeUndefined();
+    expect(snowfall.visible).toBe(true);
+    expect(snowfall.geometry.attributes.position.count).toBe(420);
+    expect(snowfall.geometry.attributes.aFlakeSize).toBeDefined();
+    const snowMat = snowfall.material as THREE.PointsMaterial;
+    expect(snowMat.opacity).toBeGreaterThanOrEqual(0.5);
+    expect(snowMat.opacity).toBeLessThanOrEqual(0.7);
+    expect(snowMat.color.getHexString()).toBe('ffffff');
+    const snowPosBeforeY = snowfall.geometry.attributes.position.getY(0);
+    winter.update(0.05, 0.5);
+    expect(snowfall.geometry.attributes.position.getY(0)).toBeLessThan(snowPosBeforeY);
+
+    // 5. Winter Warm vs. Cool Lighting, Fog, Brazier Reach/Flicker & Glare-Free Center Marble (isolated from default)
+    const winterLighting = winter.root.getObjectByName('TempleLightingAndFX') as THREE.Group;
+    let winterDir!: THREE.DirectionalLight;
+    let winterHemi!: THREE.HemisphereLight;
+    winterLighting.traverse((obj) => {
+      if ((obj as THREE.DirectionalLight).isDirectionalLight && !winterDir) {
+        winterDir = obj as THREE.DirectionalLight;
+      }
+      if ((obj as THREE.HemisphereLight).isHemisphereLight) {
+        winterHemi = obj as THREE.HemisphereLight;
+      }
+    });
+
+    // Day Mode: cool crisp winter sun (#e6f2ff), blue-gray snow shadows (#b8d8f8 / #7a8fa6), light mist (#cfe0f5)
+    expect(winterDir.color.getHexString()).toBe('e6f2ff');
+    expect(winterHemi.color.getHexString()).toBe('b8d8f8');
+    expect(winterHemi.groundColor.getHexString()).toBe('7a8fa6');
+    expect(winter.fog.color.getHexString()).toBe('cfe0f5');
+    expect(winter.fog.density).toBeCloseTo(0.0115, 4);
+    expect(boardMat.envMapIntensity).toBeLessThanOrEqual(0.65);
+
+    // Warm Braziers: #ff9d3b, extended distance > 7, boosted Night intensity & lively flicker
+    const sampleBrazier = winter.root.getObjectByName('brazier_top_left') as THREE.Group;
+    const sampleLight = sampleBrazier.getObjectByName('TempleBrazierLight') as THREE.PointLight;
+    expect(sampleLight.color.getHexString()).toBe('ff9d3b');
+    expect(sampleLight.distance).toBeCloseTo(8.8, 2);
+
+    // Night Mode: calm snowy moon (#6b92c9), winter night hemi (#1e3150 / #0f172a), deep navy fog (#101b2d), icy snow (#c8e0ff)
+    winter.setTimeOfDay('night', 0);
+    winter.update(0.016, 1.5);
+    expect(snowfall.visible).toBe(true);
+    expect(snowMat.color.getHexString()).toBe('c8e0ff');
+    expect(snowMat.opacity).toBeGreaterThanOrEqual(0.5);
+    expect(snowMat.opacity).toBeLessThanOrEqual(0.7);
+    expect(winterDir.color.getHexString()).toBe('6b92c9');
+    expect(winterDir.intensity).toBeCloseTo(1.15, 2);
+    expect(winterHemi.color.getHexString()).toBe('1e3150');
+    expect(winterHemi.groundColor.getHexString()).toBe('0f172a');
+    expect(winter.fog.color.getHexString()).toBe('101b2d');
+    expect(winter.fog.density).toBeCloseTo(0.0175, 4);
+    const nightIntensityT1 = sampleLight.intensity;
+    expect(nightIntensityT1).toBeGreaterThan(4.0);
+    winter.update(0.016, 1.9);
+    expect(sampleLight.intensity).not.toBeCloseTo(nightIntensityT1, 4);
+
+    // 6. Procedural Christmas trees (zero GLB) + Spiral Column & Archway Pine Garlands (no red bows, open center sky)
+    const fullPropsGrp = winter.root.getObjectByName('TempleSeasonalProps_christmas') as THREE.Group;
+    const leftTree = fullPropsGrp.getObjectByName('winter-tree-left') as THREE.Group;
+    const rightTree = fullPropsGrp.getObjectByName('winter-tree-right') as THREE.Group;
+    expect(leftTree).toBeDefined();
+    expect(rightTree).toBeDefined();
+
+    const foliage = leftTree.getObjectByName('ChristmasTreeFoliage') as THREE.Mesh;
+    const foliageMat = foliage.material as THREE.MeshStandardMaterial;
+    expect(foliageMat.vertexColors).toBe(true);
+    expect(foliageMat.roughness).toBeCloseTo(0.85, 2);
+    expect(foliageMat.emissive.getHex()).toBe(0x000000);
+
+    const snowTips = leftTree.getObjectByName('ChristmasTreeSnowTips') as THREE.Mesh;
+    expect((snowTips.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('e8f1f8');
+
+    const ribbon = leftTree.getObjectByName('ChristmasTreeGoldRibbon') as THREE.Mesh;
+    const ribbonMat = ribbon.material as THREE.MeshStandardMaterial;
+    expect(ribbonMat.color.getHexString()).toBe('d4af37');
+    expect(ribbonMat.metalness).toBeGreaterThanOrEqual(0.7);
+
+    const baubles = leftTree.getObjectByName('ChristmasTreeBaubles') as THREE.InstancedMesh;
+    const fairyLights = leftTree.getObjectByName('ChristmasTreeFairyLights') as THREE.InstancedMesh;
+    expect(baubles.isInstancedMesh).toBe(true);
+    expect(baubles.count).toBeGreaterThanOrEqual(20);
+    expect(fairyLights.isInstancedMesh).toBe(true);
+    expect(fairyLights.count).toBeGreaterThanOrEqual(40);
+    expect((fairyLights.material as THREE.MeshStandardMaterial).emissive.getHexString()).toBe('ffd97d');
+    expect(fairyLights.geometry.attributes.aTwinklePhase).toBeDefined();
+
+    const star = leftTree.getObjectByName('ChristmasTreeStarTopper') as THREE.Mesh;
+    expect((star.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('ffe066');
+    expect(star.position.y).toBeCloseTo(2.52, 2);
+    expect(leftTree.getObjectByName('ChristmasTreeStarMount')).toBeDefined();
+    expect(leftTree.getObjectByName('ChristmasTreeGiftsBody')).toBeDefined();
+    expect(leftTree.getObjectByName('ChristmasTreeGiftsRibbon')).toBeDefined();
+
+    // Foreground Snow Drifts: low-profile wind-carved snow mesh (#d8e6f2 in Day, roughness ~0.94, metalness 0, center stone open)
+    const snowDrifts = fullPropsGrp.getObjectByName('TempleForegroundSnowDrifts') as THREE.Mesh;
+    expect(snowDrifts).toBeDefined();
+    expect(snowDrifts.castShadow).toBe(false);
+    expect(snowDrifts.receiveShadow).toBe(true);
+    const driftMat = snowDrifts.material as THREE.MeshStandardMaterial;
+    expect(driftMat.roughness).toBeGreaterThanOrEqual(0.92);
+    expect(driftMat.metalness).toBe(0);
+    // Keep foreground center stone under player hand cards (|x| < 3.8) completely clear of drifts
+    const dPos = snowDrifts.geometry.attributes.position;
+    let minDriftAbsX = Infinity;
+    for (let i = 0; i < dPos.count; i += 1) {
+      if (dPos.getY(i) > 0.01) {
+        minDriftAbsX = Math.min(minDriftAbsX, Math.abs(dPos.getX(i)));
+      }
+    }
+    expect(minDriftAbsX).toBeGreaterThan(3.5);
+
+    // Night-only tree PointLight shines warmly at Night and turns off cleanly during Day; canopy sways gently
+    const treeNightLight = leftTree.getObjectByName('ChristmasTreeNightLight') as THREE.PointLight;
+    expect(treeNightLight).toBeDefined();
+    expect(treeNightLight.intensity).toBeGreaterThan(1.5);
+
+    const canopy = leftTree.getObjectByName('ChristmasTreeCanopy') as THREE.Group;
+    const swayAtT1 = canopy.rotation.z;
+    winter.update(0.016, 2.75);
+    expect(canopy.rotation.z).not.toBeCloseTo(swayAtT1, 4);
+
+    // Garlands wrap rear columns + side archways with InstancedMesh warm-white lights (#ffdf9e) & open center gap
+    const garlands = fullPropsGrp.getObjectByName('TempleWinterGarlands') as THREE.Group;
+    expect(garlands).toBeDefined();
+    const garlandFoliage = garlands.getObjectByName('TempleGarlandFoliage') as THREE.Mesh;
+    const garlandLights = garlands.getObjectByName('TempleGarlandLights') as THREE.InstancedMesh;
+    expect(garlandLights.isInstancedMesh).toBe(true);
+    expect(garlandLights.count).toBeGreaterThanOrEqual(100);
+    expect((garlandLights.material as THREE.MeshStandardMaterial).emissive.getHexString()).toBe('ffdf9e');
+    const gPos = garlandFoliage.geometry.attributes.position;
+    let minAbsX = Infinity;
+    for (let i = 0; i < gPos.count; i += 1) {
+      minAbsX = Math.min(minAbsX, Math.abs(gPos.getX(i)));
+    }
+    // Center rear skyline stays strictly open (no overhead bridge across center gap)
+    expect(minAbsX).toBeGreaterThan(4.2);
+
+    // Switch back to Day -> Night-only tree PointLight turns completely off & foreground snow uses softened Day tone #d8e6f2
+    winter.setTimeOfDay('day', 0);
+    winter.update(0.016, 3.0);
+    expect(treeNightLight.intensity).toBe(0);
+    expect(driftMat.color.getHexString()).toBe('d8e6f2');
+
+    // 7. compactGpu omits extra per-tree PointLights and reduces foliage/light instance counts cleanly
+    const compactWinter = createTempleArena({
+      highFx: false,
+      compactGpu: true,
+      initialMode: 'night',
+      themeId: 'christmas',
+    });
+    const compactPropsGrp = compactWinter.root.getObjectByName('TempleSeasonalProps_christmas') as THREE.Group;
+    const compactTree = compactPropsGrp.getObjectByName('winter-tree-left') as THREE.Group;
+    const compactLights = compactTree.getObjectByName('ChristmasTreeFairyLights') as THREE.InstancedMesh;
+    expect(compactTree.getObjectByName('ChristmasTreeNightLight')).toBeUndefined();
+    expect(compactLights.count).toBeLessThan(fairyLights.count);
+
+    compactWinter.dispose();
+    winter.dispose();
   });
 });

@@ -55,6 +55,7 @@ import { useFieldTransition } from './arena3d/FieldTransition';
 import {hellSunActive} from '@/vfx/hellSun';
 import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { ENABLE_3D_COMBAT_EMBLEMS } from './arena3d/arenaVfxFlags';
+import { LOCK_PRIMARY_TEMPLE_ARENA } from './arena3d/templeThemeConfig';
 import { AudioControlsPopover } from './AudioControlsPopover';
 import { VfxControlsPopover } from './VfxControlsPopover';
 import { vfxClock } from '@/vfx/vfxClock';
@@ -85,8 +86,7 @@ import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
 import './arena-lanterns.css';
 
-/** Keep all matches locked to the primary STONE temple arena until elemental 3D dioramas are complete. */
-export const LOCK_PRIMARY_TEMPLE_ARENA = true;
+export { LOCK_PRIMARY_TEMPLE_ARENA };
 
 function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolean {
   return validTargets.some((t) => t.kind === 'HERO' && t.playerId === playerId);

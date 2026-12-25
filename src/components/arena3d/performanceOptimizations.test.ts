@@ -77,7 +77,7 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
   });
 
   it('hides Day-only god rays & autumn leaves at night and skips redundant particle color uploads', () => {
-    const manager = createTempleArena({ highFx: true, initialMode: 'day' });
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     const fxGroup = manager.root.getObjectByName('TempleLightingAndFX') as THREE.Group;
     const leaves = fxGroup.getObjectByName('TempleAutumnLeaves') as THREE.Points;
     const ambient = fxGroup.getObjectByName('TempleAmbientParticles') as THREE.Points;

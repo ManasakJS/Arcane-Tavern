@@ -5,6 +5,8 @@ import { createTemplePillarMaterials, type TemplePillarMaterials } from './Templ
 import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
 import { createTempleRuinsKit } from './TempleRuinsKit';
 import { mulberry32, type TempleResourceTracker, type TempleSharedMaterials } from './types';
+import type { TempleMaterialsThemeSpec } from './themes/types';
+import { applyMaterialPatch } from './themes/surfaceShaders';
 
 // Bright sunlit tint multipliers (instanceColor multiplies the already olive-painted leaf texture -> avoids double-darkening!)
 const IVY_LEAF_SHADES = [
@@ -26,6 +28,7 @@ export function buildDebrisAndFoliage(
   highFx: boolean,
   sharedPillarMats?: TemplePillarMaterials,
   sharedIvyMats?: IvyMaterials,
+  materialsSpec?: TempleMaterialsThemeSpec,
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = 'TempleDebrisAndFoliage';
@@ -60,6 +63,7 @@ export function buildDebrisAndFoliage(
       side: THREE.DoubleSide,
     }),
   );
+  applyMaterialPatch(ivyMat, materialsSpec?.hangingIvy);
 
   interface IvySpot {
     x: number;

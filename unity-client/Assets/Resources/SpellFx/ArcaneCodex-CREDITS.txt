@@ -1,1 +1,0 @@
-Supreme Arcane Codex (dec11-blue-019): the original Unity grimoire and generated-card trails use grain-tide from public/fx/effekseer/CREDITS.txt, baked with Effekseer. Existing SpellFx/arcane supplies the atmospheric backdrop. No new paid package or runtime dependency.

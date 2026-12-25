@@ -14,6 +14,8 @@ import {
   type TempleSharedMaterials,
   type TempleTimeMode,
 } from './types';
+import type { TempleBrazierThemeSpec, TempleMaterialsThemeSpec } from './themes/types';
+import { applyMaterialPatch } from './themes/surfaceShaders';
 
 export interface BrazierPropsRig {
   group: THREE.Group;
@@ -36,6 +38,8 @@ export function buildBrazierProps(
   pillarMaterials?: TemplePillarMaterials,
   ivyMaterials?: IvyMaterials,
   initialMode: TempleTimeMode = 'day',
+  brazierSpec?: TempleBrazierThemeSpec,
+  materialsSpec?: TempleMaterialsThemeSpec,
 ): BrazierPropsRig {
   const group = new THREE.Group();
   group.name = 'TempleCornerBraziers';
@@ -47,6 +51,7 @@ export function buildBrazierProps(
     ivyMaterials,
     tracker,
   );
+  applyMaterialPatch(sharedAssets.materials.oxidizedBronze, materialsSpec?.brazierBronze);
 
   const braziers: TempleBrazierInstance[] = [];
 
@@ -56,8 +61,13 @@ export function buildBrazierProps(
       name: corner.name,
       seed: CORNER_SEEDS[i % CORNER_SEEDS.length],
       highFx,
-      includeIvy: true,
+      includeIvy: brazierSpec?.includeIvy ?? true,
       initialMode,
+      lightColor: brazierSpec?.lightColor,
+      dayLightIntensity: brazierSpec?.dayLightIntensity,
+      nightLightIntensity: brazierSpec?.nightLightIntensity,
+      lightDistance: brazierSpec?.lightDistance,
+      flickerStrength: brazierSpec?.flickerStrength,
       sharedAssets,
       tracker,
     });

@@ -17,6 +17,14 @@ import {
   type TempleSharedMaterials,
   type TempleTimeMode,
 } from './types';
+import {
+  applyMaterialPatch,
+  applySurfaceOverlayToMaterial,
+  getTempleThemePack,
+  type TempleSeasonalPropsRig,
+  type TempleThemeId,
+  type TempleThemePack,
+} from './themes';
 
 export {
   isOutsidePlayableBoard,
@@ -27,15 +35,26 @@ export {
   type TempleTimeMode,
 } from './types';
 export { VISTA_PANORAMA_PATHS } from './VistaBackdrop';
+export {
+  disposeTempleThemeModelCache,
+  getTempleThemePack,
+  TEMPLE_THEMES,
+  WINTER_TEMPLE_PROP_PLACEMENTS,
+  type TempleThemeId,
+  type TempleThemePack,
+} from './themes';
 
 /**
  * Final Assembly Orchestrator: coordinates all 6 modular Temple Arena builders
  * (VistaBackdrop, TempleFloorAndCliff, ClassicalRuins, BrazierProps, DebrisAndFoliage,
- * TempleLightingAndFX) with synchronized Day <-> Night smooth transitions and clean disposal.
+ * TempleLightingAndFX) plus optional Theme Pack surface overlays & seasonal props
+ * with synchronized Day <-> Night smooth transitions and clean disposal.
  */
 export class TempleArenaManager {
   public readonly root = new THREE.Group();
   public readonly fog: THREE.FogExp2;
+  public readonly themeId: TempleThemeId;
+  public readonly theme: TempleThemePack;
 
   private readonly tracker = new TempleResourceTracker();
   private readonly textures: TempleTextureBundle;
@@ -45,6 +64,7 @@ export class TempleArenaManager {
   private readonly lightingAndFx: TempleLightingAndFxRig;
   private readonly sharedIvyMats: IvyMaterials;
   private readonly inlaidAstrolabeGold: THREE.MeshStandardMaterial;
+  private readonly seasonalProps?: TempleSeasonalPropsRig;
 
   private mode: TempleTimeMode;
   private currentDayFactor: number;
@@ -55,12 +75,16 @@ export class TempleArenaManager {
 
   constructor(options: TempleArenaOptions) {
     const highFx = options.highFx;
+    const compactGpu = options.compactGpu ?? false;
+    this.theme = getTempleThemePack(options.themeId);
+    this.themeId = this.theme.id;
     this.mode = options.initialMode ?? 'day';
     this.currentDayFactor = this.mode === 'day' ? 1 : 0;
     this.startDayFactor = this.currentDayFactor;
     this.targetDayFactor = this.currentDayFactor;
 
     this.root.name = 'AbandonedTempleArena3D';
+    this.root.userData.templeThemeId = this.themeId;
     this.textures = createTempleTextureBundle(highFx);
 
     // Cohesive shared PBR materials across all 6 modules (Honed Calacatta Marble + Luminous Brushed Gold centerpiece)
@@ -173,8 +197,49 @@ export class TempleArenaManager {
     const sharedIvyMats = createIvyMaterials(this.tracker);
     this.sharedIvyMats = sharedIvyMats;
 
+    // Apply Theme Pack material patches, optional custom board map, and GPU surface overlays
+    const matSpec = this.theme.materials;
+    if (
+      matSpec.boardCustomMapUrl &&
+      typeof window !== 'undefined' &&
+      typeof Image !== 'undefined' &&
+      !(typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent))
+    ) {
+      const customBoardTex = this.tracker.tex(
+        new THREE.TextureLoader().load(matSpec.boardCustomMapUrl),
+      );
+      customBoardTex.colorSpace = THREE.SRGBColorSpace;
+      customBoardTex.anisotropy = highFx ? 8 : 2;
+      sharedMats.boardLimestone.map = customBoardTex;
+    }
+
+    applyMaterialPatch(sharedMats.boardLimestone, matSpec.boardLimestone);
+    applyMaterialPatch(sharedMats.ruinLimestone, matSpec.ruinLimestone);
+    applyMaterialPatch(sharedMats.cliffRock, matSpec.cliffRock);
+    applyMaterialPatch(sharedMats.ringSlate, matSpec.ringSlate);
+    applyMaterialPatch(sharedMats.ringInnerStone, matSpec.ringInnerStone);
+    applyMaterialPatch(sharedMats.brushedGold, matSpec.brushedGold);
+    applyMaterialPatch(sharedMats.goldGroovePatina, matSpec.goldGroovePatina);
+    applyMaterialPatch(sharedMats.inlaidAstrolabeGold, matSpec.inlaidAstrolabeGold);
+    applyMaterialPatch(sharedPillarMats.limestone, matSpec.pillarLimestone);
+    applyMaterialPatch(sharedPillarMats.antiqueGold, matSpec.pillarGold);
+    applyMaterialPatch(sharedIvyMats.leafMaterial, matSpec.ivyLeaf);
+    applyMaterialPatch(sharedIvyMats.stemMaterial, matSpec.ivyStem);
+
+    if (matSpec.surfaceOverlay) {
+      applySurfaceOverlayToMaterial(sharedMats.boardLimestone, matSpec.surfaceOverlay, 'board');
+      applySurfaceOverlayToMaterial(sharedMats.ruinLimestone, matSpec.surfaceOverlay, 'architecture');
+      applySurfaceOverlayToMaterial(sharedMats.cliffRock, matSpec.surfaceOverlay, 'cliff');
+      applySurfaceOverlayToMaterial(sharedPillarMats.limestone, matSpec.surfaceOverlay, 'architecture');
+    }
+
     // Assemble all 6 dedicated modules cleanly in order
-    this.vista = buildVistaBackdrop(this.tracker, highFx, 1 - this.currentDayFactor);
+    this.vista = buildVistaBackdrop(
+      this.tracker,
+      highFx,
+      1 - this.currentDayFactor,
+      this.theme.vista,
+    );
     this.floorAndCliff = buildTempleFloorAndCliff(
       this.tracker,
       sharedMats,
@@ -182,6 +247,7 @@ export class TempleArenaManager {
       highFx,
       sharedPillarMats,
       sharedIvyMats,
+      matSpec,
     );
     const ruins = buildClassicalRuins(
       this.tracker,
@@ -199,6 +265,8 @@ export class TempleArenaManager {
       sharedPillarMats,
       sharedIvyMats,
       this.mode,
+      this.theme.braziers,
+      matSpec,
     );
     const debrisAndFoliage = buildDebrisAndFoliage(
       this.tracker,
@@ -207,12 +275,15 @@ export class TempleArenaManager {
       highFx,
       sharedPillarMats,
       sharedIvyMats,
+      matSpec,
     );
     this.lightingAndFx = buildTempleLightingAndFX(
       this.tracker,
       this.textures,
       highFx,
       this.currentDayFactor,
+      this.theme.lighting,
+      this.theme.particles,
     );
 
     this.fog = this.lightingAndFx.fog;
@@ -225,6 +296,16 @@ export class TempleArenaManager {
       debrisAndFoliage,
       this.lightingAndFx.group,
     );
+
+    if (this.theme.buildSeasonalProps) {
+      this.seasonalProps = this.theme.buildSeasonalProps({
+        tracker: this.tracker,
+        highFx,
+        compactGpu,
+        initialDayFactor: this.currentDayFactor,
+      });
+      this.root.add(this.seasonalProps.group);
+    }
 
     // Sync initial lighting, panorama crossfade, braziers & runes immediately
     this.syncFrame(0, 0);
@@ -274,6 +355,7 @@ export class TempleArenaManager {
   }
 
   public dispose(): void {
+    this.seasonalProps?.dispose?.();
     this.tracker.dispose();
     this.textures.dispose();
   }
@@ -292,6 +374,7 @@ export class TempleArenaManager {
       this.floorAndCliff.gemGlowMaterials,
       this.inlaidAstrolabeGold,
     );
+    this.seasonalProps?.update(dt, elapsedTime, df);
   }
 }
 

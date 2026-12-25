@@ -1,8 +1,20 @@
 /**
  * Central feature flag and layout constants for the 3D Abandoned Ancient Temple starter arena.
- * Replaces the seasonal Christmas theme when enabled while keeping all playable board
- * coordinates (`ARENA_HALF_WIDTH`, `ARENA_HALF_DEPTH`, `ARENA_SURFACE_Y`) 100% intact.
+ * Keeps all playable board coordinates (`ARENA_HALF_WIDTH`, `ARENA_HALF_DEPTH`, `ARENA_SURFACE_Y`)
+ * 100% intact across every Theme Pack.
+ *
+ * Theme switching and arena locking are configured in `./templeThemeConfig.ts`.
  */
+export {
+  ACTIVE_TEMPLE_THEME,
+  isValidTempleThemeId,
+  LOCK_PRIMARY_TEMPLE_ARENA,
+  resolveActiveTempleThemeId,
+  TEMPLE_THEME_IDS,
+  type ResolveTempleThemeOptions,
+  type TempleThemeId,
+} from './templeThemeConfig';
+
 export const ABANDONED_TEMPLE_THEME = true;
 
 /** World Z coordinate of the rear cliff drop-off tightly behind the top board border to open the panoramic vista. */

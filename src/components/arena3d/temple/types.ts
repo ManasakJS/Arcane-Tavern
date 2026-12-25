@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH } from '../arenaSlotCoords';
+import type { TempleThemeId } from '../templeThemeConfig';
 
 export type TempleTimeMode = 'day' | 'night';
 
 export interface TempleArenaOptions {
   highFx: boolean;
+  compactGpu?: boolean;
   initialMode?: TempleTimeMode;
+  themeId?: TempleThemeId;
 }
 
 export interface TemplePlacementCheck {

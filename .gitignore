@@ -41,6 +41,7 @@ ui-debug.log*
 # Tauri
 src-tauri/
 
-# AI Agent skills & local Unity builds
+# AI Agent skills & local Unity project/builds
 .skilldb/
 builds/
+unity-client/

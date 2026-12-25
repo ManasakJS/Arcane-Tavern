@@ -11,6 +11,8 @@ import {
   TEMPLE_RUIN_PLACEMENTS,
   type TempleResourceTracker,
 } from './types';
+import type { TempleMaterialsThemeSpec } from './themes/types';
+import { applyMaterialPatch, applySurfaceOverlayToMaterial } from './themes/surfaceShaders';
 
 export interface TempleCourtyardFloorOptions {
   /** Deterministic seed for running-bond stone widths, micro-tilt, colors, and sparse grass tufts. */
@@ -19,6 +21,8 @@ export interface TempleCourtyardFloorOptions {
   highFx?: boolean;
   /** Optional shared limestone & antique gold materials from TemplePillar.ts. */
   pillarMaterials?: TemplePillarMaterials;
+  /** Optional Theme Pack material & surface-overlay overrides. */
+  materialsSpec?: TempleMaterialsThemeSpec;
   /** Optional resource tracker for unified arena disposal. */
   tracker?: TempleResourceTracker;
 }
@@ -391,6 +395,7 @@ export function createTempleCourtyardMaterials(
   });
 
   // Inject per-instance UV offset so no two flagstones repeat the same grain/cracks
+  courtyardLimestone.customProgramCacheKey = () => 'courtyard-flagstone-uv-offset';
   courtyardLimestone.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -681,6 +686,27 @@ export function createTempleCourtyardFloor(
   const highFx = options.highFx ?? true;
   const tracker = options.tracker;
   const mats = createTempleCourtyardMaterials(highFx, options.pillarMaterials, tracker);
+  if (options.materialsSpec) {
+    applyMaterialPatch(mats.courtyardLimestone, options.materialsSpec.courtyardLimestone);
+    applyMaterialPatch(mats.copingLimestone, options.materialsSpec.courtyardCoping);
+    applyMaterialPatch(mats.mortarSand, options.materialsSpec.courtyardMortar);
+    applyMaterialPatch(mats.grassTuft, options.materialsSpec.courtyardMoss);
+    applySurfaceOverlayToMaterial(
+      mats.courtyardLimestone,
+      options.materialsSpec.surfaceOverlay,
+      'courtyard',
+    );
+    applySurfaceOverlayToMaterial(
+      mats.copingLimestone,
+      options.materialsSpec.surfaceOverlay,
+      'courtyard',
+    );
+    applySurfaceOverlayToMaterial(
+      mats.mortarSand,
+      options.materialsSpec.surfaceOverlay,
+      'courtyard',
+    );
+  }
   const rand = mulberry32(Math.floor(Math.abs(seed) * 1000) + 1777);
 
   const group = new THREE.Group();

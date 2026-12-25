@@ -42,6 +42,16 @@ export interface TempleBrazierOptions {
   includeIvy?: boolean;
   /** Initial time of day calibrating PointLight intensity (default 'day'). */
   initialMode?: TempleTimeMode;
+  /** Optional Theme Pack PointLight color override (default '#ff8c2b'). */
+  lightColor?: string;
+  /** Optional Theme Pack Day PointLight intensity override (default 1.05). */
+  dayLightIntensity?: number;
+  /** Optional Theme Pack Night PointLight intensity override (default 4.45). */
+  nightLightIntensity?: number;
+  /** Optional Theme Pack PointLight distance override (default 7). */
+  lightDistance?: number;
+  /** Optional Theme Pack flame light flicker multiplier (default 1.0). */
+  flickerStrength?: number;
   /** Optional prebuilt shared geometries & materials reused across all 4 corners. */
   sharedAssets?: TempleBrazierSharedAssets;
   /** Optional shared limestone & antique gold materials from TemplePillar.ts. */
@@ -1073,18 +1083,23 @@ export function createTempleBrazier(options: TempleBrazierOptions = {}): TempleB
   const embers = createRisingEmbersPoints(sparkCount, seed, tracker);
   group.add(embers.points);
 
-  // 8. Calibrated PointLight (#ff8c2b, distance: 7, decay: 2, castShadow = false ALWAYS)
+  // 8. Calibrated PointLight (#ff8c2b default, distance: 7 default, decay: 2, castShadow = false ALWAYS)
+  const lightColor = options.lightColor ? new THREE.Color(options.lightColor) : BRAZIER_LIGHT_COLOR;
+  const dayLightIntensity = options.dayLightIntensity ?? DAY_LIGHT_INTENSITY;
+  const nightLightIntensity = options.nightLightIntensity ?? NIGHT_LIGHT_INTENSITY;
+  const lightDistance = options.lightDistance ?? 7;
+  const flickerStrength = options.flickerStrength ?? 1.0;
   let dayFactor = (options.initialMode ?? 'day') === 'day' ? 1 : 0;
   let intensityScale = 1.0;
-  const initialIntensity = THREE.MathUtils.lerp(NIGHT_LIGHT_INTENSITY, DAY_LIGHT_INTENSITY, dayFactor);
-  const light = new THREE.PointLight(BRAZIER_LIGHT_COLOR, initialIntensity, 7, 2);
+  const initialIntensity = THREE.MathUtils.lerp(nightLightIntensity, dayLightIntensity, dayFactor);
+  const light = new THREE.PointLight(lightColor, initialIntensity, lightDistance, 2);
   light.name = 'TempleBrazierLight';
   light.castShadow = false;
   light.position.set(0, 1.38, 0);
   group.add(light);
 
   const applyLight = (flicker: number) => {
-    const base = THREE.MathUtils.lerp(NIGHT_LIGHT_INTENSITY, DAY_LIGHT_INTENSITY, dayFactor);
+    const base = THREE.MathUtils.lerp(nightLightIntensity, dayLightIntensity, dayFactor);
     light.intensity = base * intensityScale * flicker;
   };
 
@@ -1107,10 +1122,10 @@ export function createTempleBrazier(options: TempleBrazierOptions = {}): TempleB
     innerFlameMat.uniforms.uTime.value = elapsedTime * 1.12;
     embers.material.uniforms.uTime.value = elapsedTime;
 
-    const flicker =
-      0.90 +
+    const flickerWave =
       0.065 * Math.sin(elapsedTime * 7.8 + phase) +
       0.045 * Math.sin(elapsedTime * 14.3 + phase * 1.7);
+    const flicker = Math.max(0.72, 0.90 + flickerWave * flickerStrength);
 
     const baseEmber = THREE.MathUtils.lerp(2.65, 1.75, dayFactor);
     coalMat.emissiveIntensity = baseEmber * flicker;

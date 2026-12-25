@@ -1,1 +1,0 @@
-Forest Reclaim (glo-ctl-grn-15): original tapered root meshes and forest soil shader, with named-roots and grain-thorn from the Effekseer bakes credited in public/fx/effekseer/CREDITS.txt. No additional paid assets or plugin dependency.

@@ -265,6 +265,8 @@ function buildMidEdgeFiligreeMedallion(
  * Border Frame, 3D Central Elemental Rune Ring Medallion & Stepped Natural Cliff Edges.
  * Preserves 100% of playable board bounds, slot coordinates, and zero-occlusion card clearance.
  */
+import type { TempleMaterialsThemeSpec } from './themes/types';
+
 export function buildTempleFloorAndCliff(
   tracker: TempleResourceTracker,
   mats: TempleSharedMaterials,
@@ -272,6 +274,7 @@ export function buildTempleFloorAndCliff(
   highFx: boolean,
   sharedPillarMats?: TemplePillarMaterials,
   sharedIvyMats?: IvyMaterials,
+  materialsSpec?: TempleMaterialsThemeSpec,
 ): TempleFloorAndCliffRig {
   const group = new THREE.Group();
   group.name = 'TempleFloorAndCliff';
@@ -296,6 +299,7 @@ export function buildTempleFloorAndCliff(
     seed: 307,
     highFx,
     pillarMaterials: sharedPillarMats,
+    materialsSpec,
     tracker,
   });
   group.add(courtyardFloor);
@@ -338,6 +342,7 @@ export function buildTempleFloorAndCliff(
     seed: 711,
     highFx,
     pillarMaterials: sharedPillarMats,
+    materialsSpec,
     tracker,
   });
   group.add(cliffOutcrops);

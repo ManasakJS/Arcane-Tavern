@@ -1,32 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Vector2 } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createMatch } from '@/engine';
 import { LOCK_PRIMARY_TEMPLE_ARENA } from '../GameBoard';
 import {
-  ARENA_DIORAMA_ASSETS,
   Arena3DCanvas,
   ArenaCssFallback,
-  BiomeBoardToys,
-  BiomeStage25D,
-  MAX_DIORAMA_INSTANCED_TRIANGLES,
-  STONE_DIORAMA_PLACEMENTS,
   SunMoonDial,
-  disposeArenaModelCache,
-  getTotalInstancedTriangleBudget,
-  subscribeBiomeToy,
-  triggerBiomeToy,
 } from '../arena3d';
-import {
-  ARENA_HALF_DEPTH,
-  ARENA_HALF_WIDTH,
-  ARENA_SURFACE_Y,
-  BACK_ROW_Z,
-  DECK_X,
-  FIELD_X,
-  GRAVEYARD_X,
-} from '../arena3d/arenaSlotCoords';
-import { loadArenaModel } from '../arena3d/arenaModelLoader';
 import { shouldUseTransparentStarterSurround } from '../arena3d/FieldBiomeTerrain3D';
 import type { FlowUniforms } from '../arena3d/fieldFlowMaterial';
 import { PAINTERLY_ARENA_URLS } from '../arena3d/painterlyAssets';
@@ -35,37 +16,34 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
-  it('exposes all 24 painterly stone, sunlit temple, 2D backdrop, astrolabe, foliage, and sky-sanctuary assets', () => {
+describe('Painterly Arena Assets & Reactive Fallback', () => {
+  it('exposes all active painterly stone, sunlit temple, 2D backdrop, astrolabe, foliage, and winter vista assets', () => {
     expect(PAINTERLY_ARENA_URLS.stoneDay).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.stoneNight).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.astrolabeSeal).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.foliageDayCorner).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.foliageNightBlossom).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.foliageNightTree).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.skyCastleDay).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.skyCastleNight).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.monumentDayStatue).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.monumentNightCrystal).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.treeDaySanctuary).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.treeNightArcane).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.sunlitTabletopDay).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.sunlitTabletopNight).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.sunlitCourtyardDay).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.sunlitCourtyardNight).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.templeColumnPillar).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.templeBannerLeft).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.templeWildflowersDay).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.templeWildflowersNight).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.templeDistantSpireDay).toBeTruthy();
-    expect(PAINTERLY_ARENA_URLS.templeDistantSpireNight).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.sunlitTempleBackdropDay).toBeTruthy();
     expect(PAINTERLY_ARENA_URLS.sunlitTempleBackdropNight).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.christmasVistaDay).toBeTruthy();
+    expect(PAINTERLY_ARENA_URLS.christmasVistaNight).toBeTruthy();
   });
 
-  it('renders painterly 2D sunlit temple backdrop and astrolabe in DAY and NIGHT fallback modes', () => {
+  it('renders theme-matched 2D temple backdrop and astrolabe in DAY and NIGHT fallback modes', () => {
     const { container, rerender } = render(
-      <ArenaCssFallback timeOfDay="DAY" playerBiome="STONE" aiBiome="STONE" />,
+      <ArenaCssFallback
+        timeOfDay="DAY"
+        playerBiome="STONE"
+        aiBiome="STONE"
+        templeThemeId="default"
+      />,
     );
     const dayImgs = Array.from(container.querySelectorAll('img')).map((img) =>
       img.getAttribute('src'),
@@ -73,12 +51,33 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
     expect(dayImgs).toContain(PAINTERLY_ARENA_URLS.sunlitTempleBackdropDay);
     expect(dayImgs).toContain(PAINTERLY_ARENA_URLS.astrolabeSeal);
 
-    rerender(<ArenaCssFallback timeOfDay="NIGHT" playerBiome="STONE" aiBiome="STONE" />);
+    rerender(
+      <ArenaCssFallback
+        timeOfDay="NIGHT"
+        playerBiome="STONE"
+        aiBiome="STONE"
+        templeThemeId="default"
+      />,
+    );
     const nightImgs = Array.from(container.querySelectorAll('img')).map((img) =>
       img.getAttribute('src'),
     );
     expect(nightImgs).toContain(PAINTERLY_ARENA_URLS.sunlitTempleBackdropNight);
     expect(nightImgs).toContain(PAINTERLY_ARENA_URLS.astrolabeSeal);
+
+    // Active default theme (christmas) swaps 2D fallback imagery cleanly
+    rerender(
+      <ArenaCssFallback
+        timeOfDay="DAY"
+        playerBiome="STONE"
+        aiBiome="STONE"
+      />,
+    );
+    const xmasDayImgs = Array.from(container.querySelectorAll('img')).map((img) =>
+      img.getAttribute('src'),
+    );
+    expect(xmasDayImgs).toContain(PAINTERLY_ARENA_URLS.christmasVistaDay);
+    expect(container.firstElementChild?.getAttribute('data-temple-theme')).toBe('christmas');
   });
 
   it('renders Arena3DCanvas in low-FX mode with 7-color gameState and sky/split biomes', () => {
@@ -200,7 +199,6 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
       uFieldFlowLift: { value: 0 },
     });
 
-    // Pure STONE with ArenaFieldAssembly3D's default inactive flow (uFieldFlowSide = 0)
     expect(
       shouldUseTransparentStarterSurround({
         topBiome: 'STONE',
@@ -210,7 +208,6 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
       }),
     ).toBe(true);
 
-    // Active field transition (first render before useLayoutEffect: transparentBackdrop = false)
     expect(
       shouldUseTransparentStarterSurround({
         topBiome: 'STONE',
@@ -220,7 +217,6 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
       }),
     ).toBe(false);
 
-    // Active field transition (uFieldFlowSide = 1 or -1)
     expect(
       shouldUseTransparentStarterSurround({
         topBiome: 'STONE',
@@ -229,7 +225,6 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
       }),
     ).toBe(false);
 
-    // Split biome board (STONE + VOLCANO) keeps opaque 3D surround
     expect(
       shouldUseTransparentStarterSurround({
         topBiome: 'STONE',
@@ -238,7 +233,6 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
       }),
     ).toBe(false);
 
-    // Previous terrain overlay (hideInlay = true) keeps opaque 3D surround
     expect(
       shouldUseTransparentStarterSurround({
         topBiome: 'STONE',
@@ -249,153 +243,7 @@ describe('Painterly Sunlit Temple Arena & Reactive Fallback', () => {
     ).toBe(false);
   });
 
-  it('renders BiomeStage25D 2.5D parallax planes safely in jsdom for DAY and NIGHT', () => {
-    const { container, rerender } = render(
-      <BiomeStage25D biome="STONE" timeOfDay="DAY" fxQuality="high" />,
-    );
-    expect(container.querySelector('[data-biome-stage-25d="STONE"]')).toBeTruthy();
-    expect(container.querySelector('[data-parallax-plane="base"]')).toBeTruthy();
-    expect(container.querySelector('[data-parallax-plane="banner"]')).toBeTruthy();
-    expect(container.querySelector('[data-parallax-plane="wildflowers-left"]')).toBeTruthy();
-    expect(container.querySelector('[data-parallax-plane="wildflowers-right"]')).toBeTruthy();
-    expect(container.querySelector('[data-parallax-plane="foreground"]')).toBeTruthy();
-    expect(container.querySelector('canvas')).toBeTruthy();
-
-    // Low-FX mode disables animated patches & overlay canvas cleanly
-    rerender(<BiomeStage25D biome="STONE" timeOfDay="NIGHT" fxQuality="low" />);
-    expect(container.querySelector('[data-parallax-plane="base"]')).toBeTruthy();
-    expect(container.querySelector('[data-parallax-plane="foreground"]')).toBeNull();
-    expect(container.querySelector('canvas')).toBeNull();
-
-    // Unconfigured elemental biome returns null cleanly without breaking
-    rerender(<BiomeStage25D biome="VOLCANO" timeOfDay="DAY" fxQuality="high" />);
-    expect(container.firstElementChild).toBeNull();
-  });
-
-  it('renders 4 interactive BiomeBoardToys on static STONE only and dispatches clicks safely', () => {
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
-    const { container, rerender } = render(
-      <>
-        <BiomeStage25D biome="STONE" timeOfDay="DAY" fxQuality="high" />
-        <BiomeBoardToys playerBiome="STONE" aiBiome="STONE" isFieldShifting={false} />
-      </>,
-    );
-
-    const toys = container.querySelectorAll('[data-board-toy]');
-    expect(toys).toHaveLength(4);
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-
-    toys.forEach((toyEl) => {
-      fireEvent.click(toyEl);
-    });
-
-    // Hidden while shifting Field or on non-STONE biomes
-    rerender(<BiomeBoardToys playerBiome="STONE" aiBiome="STONE" isFieldShifting={true} />);
-    expect(container.querySelectorAll('[data-board-toy]')).toHaveLength(0);
-
-    rerender(<BiomeBoardToys playerBiome="VOLCANO" aiBiome="STONE" isFieldShifting={false} />);
-    expect(container.querySelectorAll('[data-board-toy]')).toHaveLength(0);
-
-    rafSpy.mockRestore();
-  });
-
-  it('defines all 12 LoR diorama GLB assets within the 80,000 instanced triangle budget', () => {
-    const expectedIds = [
-      'temple_column_tall',
-      'temple_pillar_broken',
-      'temple_balustrade',
-      'heraldic_compass_banner',
-      'wildflower_vine_cluster',
-      'angel_sanctuary_cliff',
-      'astrolabe_compass_ring',
-      'board_corner_ornament',
-      'deck_pedestal_cradle',
-      'graveyard_crypt_tray',
-      'field_shrine_pedestal',
-      'sun_obelisk_marker',
-    ] as const;
-
-    const assets = Object.values(ARENA_DIORAMA_ASSETS);
-    expect(assets).toHaveLength(12);
-    for (const id of expectedIds) {
-      const def = ARENA_DIORAMA_ASSETS[id];
-      expect(def.id).toBe(id);
-      expect(def.url).toBe(`/models/arena/${id}.glb`);
-      expect(def.targetWorldBounds.width).toBeGreaterThan(0);
-      expect(def.targetWorldBounds.height).toBeGreaterThan(0);
-      expect(def.targetWorldBounds.depth).toBeGreaterThan(0);
-    }
-
-    expect(STONE_DIORAMA_PLACEMENTS).toHaveLength(35);
-    expect(MAX_DIORAMA_INSTANCED_TRIANGLES).toBe(80_000);
-    expect(getTotalInstancedTriangleBudget()).toBeLessThanOrEqual(MAX_DIORAMA_INSTANCED_TRIANGLES);
-    expect(getTotalInstancedTriangleBudget()).toBe(78_000);
-  });
-
-  it('anchors deck, graveyard, and field diorama pedestals to arenaSlotCoords.ts without blocking card slots', () => {
-    const deckCradles = STONE_DIORAMA_PLACEMENTS.filter((p) => p.assetId === 'deck_pedestal_cradle');
-    const graveTrays = STONE_DIORAMA_PLACEMENTS.filter((p) => p.assetId === 'graveyard_crypt_tray');
-    const fieldShrines = STONE_DIORAMA_PLACEMENTS.filter((p) => p.assetId === 'field_shrine_pedestal');
-
-    expect(deckCradles.map((p) => [p.position[0], p.position[2]])).toEqual([
-      [DECK_X, BACK_ROW_Z.ai],
-      [DECK_X, BACK_ROW_Z.player],
-    ]);
-    expect(graveTrays.map((p) => [p.position[0], p.position[2]])).toEqual([
-      [GRAVEYARD_X, BACK_ROW_Z.ai],
-      [GRAVEYARD_X, BACK_ROW_Z.player],
-    ]);
-    expect(fieldShrines.map((p) => [p.position[0], p.position[2]])).toEqual([
-      [FIELD_X, BACK_ROW_Z.ai],
-      [FIELD_X, BACK_ROW_Z.player],
-    ]);
-
-    for (const p of [...deckCradles, ...graveTrays, ...fieldShrines]) {
-      const topY = p.position[1] + ARENA_DIORAMA_ASSETS[p.assetId].targetWorldBounds.height;
-      expect(topY).toBeCloseTo(ARENA_SURFACE_Y, 5);
-    }
-
-    // All tall/perimeter diorama props must remain outside the playable board bounds
-    const perimeterProps = STONE_DIORAMA_PLACEMENTS.filter(
-      (p) =>
-        p.assetId !== 'astrolabe_compass_ring' &&
-        p.assetId !== 'deck_pedestal_cradle' &&
-        p.assetId !== 'graveyard_crypt_tray' &&
-        p.assetId !== 'field_shrine_pedestal',
-    );
-    for (const prop of perimeterProps) {
-      const outsideX = Math.abs(prop.position[0]) > ARENA_HALF_WIDTH;
-      const outsideZ = Math.abs(prop.position[2]) > ARENA_HALF_DEPTH;
-      expect(outsideX || outsideZ).toBe(true);
-    }
-  });
-
-  it('supports subscribeBiomeToy and BiomeStage25D skyOnly mode without 2D pillar images', () => {
-    const received: string[] = [];
-    const unsubscribe = subscribeBiomeToy((id) => received.push(id));
-    triggerBiomeToy('banner');
-    triggerBiomeToy('column-right');
-    unsubscribe();
-    triggerBiomeToy('wildflowers-left');
-    expect(received).toEqual(['banner', 'column-right']);
-
-    const { container } = render(
-      <BiomeStage25D biome="STONE" timeOfDay="DAY" fxQuality="high" skyOnly />,
-    );
-    expect(container.querySelector('[data-biome-stage-25d="STONE"]')).toBeTruthy();
-    expect(container.querySelector('[data-biome-sky="day"]')).toBeTruthy();
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('[data-parallax-plane="foreground"]')).toBeNull();
-    expect(container.querySelector('canvas')).toBeTruthy();
-  });
-
-  it('gracefully returns null when loading missing GLBs and disposes cache cleanly', async () => {
-    const loaded = await loadArenaModel(ARENA_DIORAMA_ASSETS.temple_column_tall);
-    expect(loaded).toBeNull();
-    expect(() => disposeArenaModelCache()).not.toThrow();
-  });
-
-  it('locks the visual arena to the primary STONE temple until elemental dioramas are complete', () => {
+  it('locks the visual arena to the primary STONE temple', () => {
     expect(LOCK_PRIMARY_TEMPLE_ARENA).toBe(true);
   });
 });

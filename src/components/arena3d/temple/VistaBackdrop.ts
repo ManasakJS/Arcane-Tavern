@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { TempleResourceTracker } from './types';
+import type { TempleVistaThemeSpec } from './themes/types';
 
 const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
@@ -40,6 +41,10 @@ const VISTA_FRAGMENT = /* glsl */ `
   uniform float uOffsetX;
   uniform float uOffsetY;
   uniform float uOverscan;
+  uniform vec3 uDayZenith;
+  uniform vec3 uNightZenith;
+  uniform vec3 uDayMist;
+  uniform vec3 uNightMist;
 
   varying vec2 vUv;
 
@@ -63,20 +68,16 @@ const VISTA_FRAGMENT = /* glsl */ `
 
     // Seamless top zenith extension whenever computed uv.y > 1.0 (zero sharp seam)
     float topOver = smoothstep(0.985, 1.08, texUv.y);
-    vec3 dayZenith = vec3(0.29, 0.38, 0.53);   // Sunset slate-blue zenith
-    vec3 nightZenith = vec3(0.035, 0.06, 0.14); // Deep midnight-indigo zenith
-    col = mix(col, mix(dayZenith, nightZenith, uNightMix), topOver);
+    col = mix(col, mix(uDayZenith, uNightZenith, uNightMix), topOver);
 
     // Seamless bottom misty canyon fog extension whenever computed uv.y < 0.0 (zero cut or dark void)
     float mistWave = 0.012 * sin(safeUv.x * 12.0 + uTime * 0.22) + 0.008 * cos(safeUv.x * 21.0 - uTime * 0.16);
     float bottomMist = 1.0 - smoothstep(-0.04, 0.10 + mistWave, texUv.y);
-    vec3 dayMistCol = vec3(0.84, 0.72, 0.60);
-    vec3 nightMistCol = vec3(0.09, 0.15, 0.27);
-    col = mix(col, mix(dayMistCol, nightMistCol, uNightMix), bottomMist * 0.92);
+    col = mix(col, mix(uDayMist, uNightMist, uNightMix), bottomMist * 0.92);
 
     // Defensive horizontal edge fade in case of extreme aspect ratios
     float sideOut = max(smoothstep(0.004, -0.04, texUv.x), smoothstep(0.996, 1.04, texUv.x));
-    col = mix(col, mix(dayMistCol, nightMistCol, uNightMix) * 0.85, sideOut * 0.65);
+    col = mix(col, mix(uDayMist, uNightMist, uNightMix) * 0.85, sideOut * 0.65);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -112,17 +113,31 @@ export function buildVistaBackdrop(
   tracker: TempleResourceTracker,
   highFx: boolean,
   initialNightMix: number,
+  vistaSpec?: TempleVistaThemeSpec,
 ): VistaBackdropRig {
   const group = new THREE.Group();
   group.name = 'TempleVistaBackdrop';
+
+  const dayPath = vistaSpec?.dayPath ?? VISTA_PANORAMA_PATHS.day;
+  const nightPath = vistaSpec?.nightPath ?? VISTA_PANORAMA_PATHS.night;
+  const texAspect = vistaSpec?.texAspect ?? TEX_ASPECT;
+  const zoom = vistaSpec?.zoom ?? 1.22;
+  const offsetX = vistaSpec?.offsetX ?? 0.082;
+  const offsetY = vistaSpec?.offsetY ?? -0.22;
+  const dayZenith = vistaSpec?.dayZenith ?? [0.29, 0.38, 0.53];
+  const nightZenith = vistaSpec?.nightZenith ?? [0.035, 0.06, 0.14];
+  const dayMist = vistaSpec?.dayMist ?? [0.84, 0.72, 0.60];
+  const nightMist = vistaSpec?.nightMist ?? [0.09, 0.15, 0.27];
+  const fbDay = vistaSpec?.fallbackDayRgb ?? [238, 182, 134];
+  const fbNight = vistaSpec?.fallbackNightRgb ?? [20, 32, 62];
 
   let dayMap: THREE.Texture;
   let nightMap: THREE.Texture;
 
   if (isBrowserWithImages()) {
     const loader = new THREE.TextureLoader();
-    dayMap = tracker.tex(loader.load(VISTA_PANORAMA_PATHS.day));
-    nightMap = tracker.tex(loader.load(VISTA_PANORAMA_PATHS.night));
+    dayMap = tracker.tex(loader.load(dayPath));
+    nightMap = tracker.tex(loader.load(nightPath));
     for (const tex of [dayMap, nightMap]) {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -132,8 +147,8 @@ export function buildVistaBackdrop(
       tex.magFilter = THREE.LinearFilter;
     }
   } else {
-    dayMap = tracker.tex(createFallbackSkyTex(238, 182, 134));
-    nightMap = tracker.tex(createFallbackSkyTex(20, 32, 62));
+    dayMap = tracker.tex(createFallbackSkyTex(fbDay[0], fbDay[1], fbDay[2]));
+    nightMap = tracker.tex(createFallbackSkyTex(fbNight[0], fbNight[1], fbNight[2]));
   }
 
   const planeGeo = tracker.geo(new THREE.PlaneGeometry(1, 1));
@@ -145,13 +160,15 @@ export function buildVistaBackdrop(
         uNightMix: { value: initialNightMix },
         uTime: { value: 0 },
         uScreenAspect: { value: 16 / 9 },
-        uTexAspect: { value: TEX_ASPECT },
-        // Tuned framing: Full Moon / Sun sits clear in upper-left sky beside left arch,
-        // jagged mountain peaks & misty canyon gorge rise cleanly above rear balustrade & center gap.
-        uZoom: { value: 1.22 },
-        uOffsetX: { value: 0.082 },
-        uOffsetY: { value: -0.22 },
+        uTexAspect: { value: texAspect },
+        uZoom: { value: zoom },
+        uOffsetX: { value: offsetX },
+        uOffsetY: { value: offsetY },
         uOverscan: { value: PLANE_OVERSCAN },
+        uDayZenith: { value: new THREE.Vector3(dayZenith[0], dayZenith[1], dayZenith[2]) },
+        uNightZenith: { value: new THREE.Vector3(nightZenith[0], nightZenith[1], nightZenith[2]) },
+        uDayMist: { value: new THREE.Vector3(dayMist[0], dayMist[1], dayMist[2]) },
+        uNightMist: { value: new THREE.Vector3(nightMist[0], nightMist[1], nightMist[2]) },
       },
       vertexShader: VISTA_VERTEX,
       fragmentShader: VISTA_FRAGMENT,

@@ -14,18 +14,18 @@ import { FieldTransitionFallback, type FieldShift } from './FieldTransition';
 import { ArenaGroundLayout, type ArenaCameraAngle } from './ArenaGroundLayout';
 import { startMobileArenaFrames } from './mobileArenaFrames';
 import { ArenaCards3D } from './ArenaCards3D';
-import { BiomeStage25D } from './BiomeStage25D';
-import { SunlitTempleDiorama3D } from './SunlitTempleDiorama3D';
-import { ChristmasArena3D, disposeChristmasModelCache } from './ChristmasArena3D';
 import { AbandonedTempleArena3D } from './AbandonedTempleArena3D';
 import { isAbandonedTempleStarterActive } from './abandonedTempleConfig';
+import { resolveActiveTempleThemeId, type TempleThemeId } from './templeThemeConfig';
+import {
+  disposeTempleThemeModelCache,
+  getTempleThemePack,
+} from './TempleArenaManager';
 import { ArenaCombatVfx3D } from './ArenaCombatVfx3D';
 import { ENABLE_LEGACY_3D_COMBAT_VFX } from './arenaVfxFlags';
 import { FreezeVfx3D } from './FreezeVfx3D';
 import { WetVfx3D } from './WetVfx3D';
 import { BurnVfx3D } from './BurnVfx3D';
-import { CHRISTMAS_ARENA_THEME, isChristmasStarterActive } from './christmasArenaConfig';
-import { disposeArenaModelCache } from './arenaModelLoader';
 import { disposeCardTextureCache } from './cardTextureCache';
 import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
 import type { ArenaProjectedAnchors } from './arenaSlotCoords';
@@ -192,18 +192,21 @@ interface FallbackBackdropProps {
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
+  templeThemeId?: TempleThemeId;
 }
 
 export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
   timeOfDay,
   playerBiome,
   aiBiome,
+  templeThemeId,
 }) => {
   const isDay = timeOfDay === 'DAY';
   const { topBiome, bottomBiome, hasRift } = resolveEffectiveBiomes(playerBiome, aiBiome);
   const topPalette = BIOME_PALETTES[topBiome];
   const bottomPalette = BIOME_PALETTES[bottomBiome];
   const isStarter = topBiome === 'STONE' && bottomBiome === 'STONE';
+  const activeTheme = getTempleThemePack(templeThemeId ?? resolveActiveTempleThemeId());
 
   const topTint = isDay ? topPalette.surroundDay : topPalette.surroundNight;
   const bottomTint = isDay ? bottomPalette.surroundDay : bottomPalette.surroundNight;
@@ -212,14 +215,13 @@ export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
   return (
     <div
       aria-hidden="true"
+      data-temple-theme={isStarter ? activeTheme.id : undefined}
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden transition-all duration-1000"
       style={{
         background: isStarter
           ? isDay
-            ? `radial-gradient(ellipse 85% 65% at 82% 10%, rgba(255, 246, 208, 0.65), transparent 62%),
-               linear-gradient(180deg, #efe4ca 0%, #f7f0de 48%, #d6c59f 100%)`
-            : `radial-gradient(ellipse 85% 65% at 78% 12%, rgba(167, 139, 250, 0.28), transparent 60%),
-               linear-gradient(180deg, #070d24 0%, #101d47 48%, #1d2d63 100%)`
+            ? activeTheme.fallback2d.dayGradient
+            : activeTheme.fallback2d.nightGradient
           : isDay
             ? `radial-gradient(ellipse 80% 55% at 78% 12%, rgba(255, 216, 155, 0.24), transparent 62%),
                linear-gradient(180deg, ${topTint} 0%, #1d1510 50%, ${bottomTint} 100%)`
@@ -227,14 +229,10 @@ export const ArenaCssFallback: React.FC<FallbackBackdropProps> = ({
                linear-gradient(180deg, ${topTint} 0%, #0b1024 50%, ${bottomTint} 100%)`,
       }}
     >
-      {/* Sunlit Ancient Temple / Christmas Vista 2D painted backdrop in Starter Stone Low-FX / Fallback */}
+      {/* Active Temple Theme Pack 2D painted backdrop in Starter Stone Low-FX / Fallback */}
       {isStarter && (
         <img
-          src={
-            CHRISTMAS_ARENA_THEME
-              ? (isDay ? PAINTERLY_ARENA_URLS.christmasVistaDay : PAINTERLY_ARENA_URLS.christmasVistaNight)
-              : (isDay ? PAINTERLY_ARENA_URLS.sunlitTempleBackdropDay : PAINTERLY_ARENA_URLS.sunlitTempleBackdropNight)
-          }
+          src={isDay ? activeTheme.fallback2d.dayImage : activeTheme.fallback2d.nightImage}
           alt=""
           className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 pointer-events-none"
         />
@@ -271,6 +269,7 @@ interface ArenaSceneContentProps {
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
+  templeThemeId: TempleThemeId;
   fieldShift?: FieldShift | null;
   flowHalves?: FieldHalves;
   onFieldShiftComplete?: (id: string) => void;
@@ -287,6 +286,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   timeOfDay,
   playerBiome,
   aiBiome,
+  templeThemeId,
   fieldShift = null,
   flowHalves,
   onFieldShiftComplete,
@@ -367,6 +367,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
   const abandonedTempleActive =
     transparentBackdrop &&
     isAbandonedTempleStarterActive(playerBiome, aiBiome, Boolean(fieldShift));
+  const activeTheme = useMemo(() => getTempleThemePack(templeThemeId), [templeThemeId]);
 
   return (
     <>
@@ -383,28 +384,24 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
         <>
           {!compactGpu && (
             <Environment resolution={64} frames={1}>
-              <Lightformer
-                form="rect"
-                intensity={timeOfDay === 'DAY' ? 1.15 : 0.45}
-                color={timeOfDay === 'DAY' ? '#fff5e4' : '#3a5a9c'}
-                position={[-8, 12, -6]}
-                rotation={[Math.PI / 3, 0.3, 0]}
-                scale={[22, 12, 1]}
-              />
-              <Lightformer
-                form="rect"
-                intensity={timeOfDay === 'DAY' ? 0.65 : 0.75}
-                color={timeOfDay === 'DAY' ? '#a3d5ff' : '#8ab4f8'}
-                position={[6, 11, 2]}
-                rotation={[Math.PI / 2, 0, 0]}
-                scale={[20, 14, 1]}
-              />
+              {activeTheme.environmentLightformers.map((lf, idx) => (
+                <Lightformer
+                  key={`${activeTheme.id}-lf-${idx}`}
+                  form={lf.form}
+                  intensity={timeOfDay === 'DAY' ? lf.dayIntensity : lf.nightIntensity}
+                  color={timeOfDay === 'DAY' ? lf.dayColor : lf.nightColor}
+                  position={lf.position}
+                  rotation={lf.rotation}
+                  scale={lf.scale}
+                />
+              ))}
             </Environment>
           )}
           <AbandonedTempleArena3D
             timeOfDay={timeOfDay}
             fxQuality={fxQuality}
             compactGpu={compactGpu}
+            themeId={templeThemeId}
           />
           {fxQuality === 'high' && !compactGpu && vfxPreset === 'cinematic' && (
             <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
@@ -419,61 +416,6 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
         </>
       ) : (
         <>
-          {transparentBackdrop && (
-            isChristmasStarterActive(playerBiome, aiBiome, Boolean(fieldShift)) ? (
-              <>
-                {!compactGpu && (
-                  <Environment resolution={64} frames={1}>
-                    <Lightformer
-                      form="rect"
-                      intensity={timeOfDay === 'DAY' ? 0.85 : 0.65}
-                      color={timeOfDay === 'DAY' ? '#cce8ff' : '#4a7cc9'}
-                      position={[0, 12, -4]}
-                      rotation={[Math.PI / 2, 0, 0]}
-                      scale={[24, 14, 1]}
-                    />
-                    <Lightformer
-                      form="ring"
-                      intensity={timeOfDay === 'DAY' ? 0.65 : 0.95}
-                      color={timeOfDay === 'DAY' ? '#ffeec4' : '#3ee0a8'}
-                      position={[10, 6, -8]}
-                      scale={8}
-                    />
-                    <Lightformer
-                      form="rect"
-                      intensity={timeOfDay === 'DAY' ? 0.45 : 1.05}
-                      color="#ffd08a"
-                      position={[-10, 4, 4]}
-                      rotation={[0, Math.PI / 2, 0]}
-                      scale={[10, 6, 1]}
-                    />
-                  </Environment>
-                )}
-                <ChristmasArena3D
-                  dayFactorRef={dayFactorRef}
-                  fxQuality={fxQuality}
-                />
-                {fxQuality === 'high' && !compactGpu && vfxPreset === 'cinematic' && (
-                  <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
-                    <Bloom
-                      mipmapBlur
-                      luminanceThreshold={1.35}
-                      intensity={0.35}
-                      radius={0.55}
-                    />
-                  </EffectComposer>
-                )}
-              </>
-            ) : (
-              <SunlitTempleDiorama3D
-                dayFactorRef={dayFactorRef}
-                playerBiome={playerBiome}
-                aiBiome={aiBiome}
-                isFieldShifting={Boolean(fieldShift)}
-                fxQuality={fxQuality}
-              />
-            )
-          )}
           <ArenaFieldAssembly3D
             shift={fieldShift}
             halves={flowHalves}
@@ -602,19 +544,23 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     }
   }, [webglOff, enable3DCards, onAnchorsChange]);
 
+  const activeTempleThemeId = useMemo(() => resolveActiveTempleThemeId(), []);
+  const activeTempleTheme = useMemo(
+    () => getTempleThemePack(activeTempleThemeId),
+    [activeTempleThemeId],
+  );
+
   useEffect(() => {
     if (webglOff) {
       disposeCardTextureCache();
-      disposeArenaModelCache();
-      disposeChristmasModelCache();
+      disposeTempleThemeModelCache();
     }
   }, [webglOff]);
 
   useEffect(() => {
     return () => {
       disposeCardTextureCache();
-      disposeArenaModelCache();
-      disposeChristmasModelCache();
+      disposeTempleThemeModelCache();
     };
   }, []);
 
@@ -622,7 +568,10 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     (fieldShift.side === 'player' ? playerBiome : aiBiome) === fieldShift.biome
     ? fieldShift : null;
   const currentFallback = <ArenaCssFallback
-    timeOfDay={timeOfDay} playerBiome={playerBiome} aiBiome={aiBiome} />;
+    timeOfDay={timeOfDay}
+    playerBiome={playerBiome}
+    aiBiome={aiBiome}
+    templeThemeId={activeTempleThemeId} />;
   const affectedHalves = assembling ? changedFieldHalves(
     assembling.from.player, assembling.from.ai, playerBiome, aiBiome,
   ) : undefined;
@@ -632,8 +581,11 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     halves={affectedHalves}
     onFinish={onFieldShiftComplete}
     current={currentFallback}
-    previous={<ArenaCssFallback timeOfDay={timeOfDay} playerBiome={flowing.from.player}
-      aiBiome={flowing.from.ai} />}
+    previous={<ArenaCssFallback
+      timeOfDay={timeOfDay}
+      playerBiome={flowing.from.player}
+      aiBiome={flowing.from.ai}
+      templeThemeId={activeTempleThemeId} />}
   /> : currentFallback;
 
   if (webglOff) {
@@ -650,14 +602,6 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
       >
-        {isStarterBackdropActive && !isAbandonedTempleStarterActive(playerBiome, aiBiome, Boolean(flowing)) && (
-          <BiomeStage25D
-            biome="STONE"
-            timeOfDay={timeOfDay}
-            fxQuality={sceneQuality}
-            skyOnly={true}
-          />
-        )}
         <Canvas
           frameloop={isPaused || compactGpu ? 'never' : 'always'}
           key="arena-webgl-alpha"
@@ -706,6 +650,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             timeOfDay={timeOfDay}
             playerBiome={playerBiome}
             aiBiome={aiBiome}
+            templeThemeId={activeTempleThemeId}
             fieldShift={flowing}
             flowHalves={affectedHalves}
             onFieldShiftComplete={onFieldShiftComplete}
@@ -731,17 +676,19 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           <WetVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
           <BurnVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
         </Canvas>
-        {/* Subtle cinematic edge vignette on Desktop High FX (preserves WebGL alpha transparency) */}
-        {isStarterBackdropActive && CHRISTMAS_ARENA_THEME && fxQuality === 'high' && !compactGpu && (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(ellipse 82% 78% at 50% 52%, transparent 64%, rgba(6, 14, 34, 0.34) 100%)',
-            }}
-          />
-        )}
+        {/* Subtle theme-driven edge vignette on Desktop High FX (preserves WebGL alpha transparency) */}
+        {isStarterBackdropActive &&
+          activeTempleTheme.fallback2d.desktopHighFxVignette &&
+          fxQuality === 'high' &&
+          !compactGpu && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: activeTempleTheme.fallback2d.desktopHighFxVignette,
+              }}
+            />
+          )}
       </div>
     </Arena3DErrorBoundary>
   );

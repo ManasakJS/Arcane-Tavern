@@ -1,6 +1,0 @@
-Holiday Kit 3D Models (.glb)
-Source: Kenney.nl (https://kenney.nl/assets/holiday-kit)
-License: Creative Commons Zero (CC0 1.0 Universal - Public Domain)
-https://creativecommons.org/publicdomain/zero/1.0/
-
-These 3D models are free to use in personal, educational, and commercial projects with no attribution required.

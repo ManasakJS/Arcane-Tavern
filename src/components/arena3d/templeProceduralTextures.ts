@@ -1,19 +1,5 @@
 import * as THREE from 'three';
 
-const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
-
-export const TEMPLE_TEXTURE_PATHS = {
-  limestoneBoard: `${PUBLIC_BASE}vfx/temple/limestone-board.jpg`,
-  limestoneBoardNormal: `${PUBLIC_BASE}vfx/temple/limestone-board-normal.png`,
-  ruinedStone: `${PUBLIC_BASE}vfx/temple/ruined-stone.png`,
-  ruinedStoneNormal: `${PUBLIC_BASE}vfx/temple/ruined-stone-normal.png`,
-  tarnishedBronze: `${PUBLIC_BASE}vfx/temple/tarnished-bronze.jpg`,
-  tarnishedBronzeNormal: `${PUBLIC_BASE}vfx/temple/tarnished-bronze-normal.png`,
-  ivyLeafCluster: `${PUBLIC_BASE}vfx/temple/ivy-leaf-cluster.png`,
-  vistaDay: `${PUBLIC_BASE}vfx/temple/temple-vista-day.jpg`,
-  vistaNight: `${PUBLIC_BASE}vfx/temple/temple-vista-night.jpg`,
-} as const;
-
 export interface TemplePbrSet {
   map: THREE.Texture;
   normalMap: THREE.Texture;
