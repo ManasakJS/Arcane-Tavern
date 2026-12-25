@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {Point} from './types';
 import type {SpellCue} from './spellShowcase';
 import flameArt from './solar-wall-flame.webp';
@@ -94,6 +95,7 @@ export function drawSolarWall(ctx:CanvasRenderingContext2D,at:Point,boardWidth:n
   const shade=ctx.createRadialGradient(0,0,0,0,0,w*.66);
   shade.addColorStop(0,'#220807dc');shade.addColorStop(.52,'#41130ac0');shade.addColorStop(1,'#14060600');
   ctx.fillStyle=shade;ctx.fillRect(-w*.66,-h*1.6,w*1.32,h*3.2);
+  drawGrokMotion(ctx,'wall',{x:0,y:-h*.12},w,elapsed,duration,reduced,.86);
   const baseY=h*.25;
   ctx.save();ctx.translate(0,baseY);ctx.scale(w*.55,h*.45);
   const glow=ctx.createRadialGradient(0,0,0,0,0,1);

@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import bookSrc from './ledger-book.webp';
 import wardSrc from './ledger-ward.webp';
 import cardSrc from './armory-card.webp';
@@ -120,12 +121,13 @@ export function drawSevenCities(ctx:CanvasRenderingContext2D,cue:SpellCue,ms:num
   ctx.save();
   const fade=smooth(ms/250)*(1-smooth((ms-(lifetime-450))/450)),r=Math.min(vw*.36,vh*.40);
   if(!reduced){ctx.globalAlpha=fade;const dark=ctx.createRadialGradient(at.x,at.y,r*.05,at.x,at.y,Math.max(vw,vh)*.75);dark.addColorStop(0,'#88724b50');dark.addColorStop(.6,'#433a32b9');dark.addColorStop(1,'#0b101ced');ctx.fillStyle=dark;ctx.fillRect(0,0,vw,vh);}
+  const grok=drawGrokMotion(ctx,'ledger',at,w,ms,lifetime,reduced);
   const f=Math.floor(ms*.015);
   const high = !reduced && !compact;
   const ready = high ? hdAtlases?.map(img => img.complete && img.naturalWidth === TILE_W * 2 * HD_COLS) ?? [] : [];
   const tile = ledgerFrame(f, high, ready);
   const sprite = tile.page < 0 ? atlas : hdAtlases?.[tile.page];
-  if(!reduced&&f<FRAMES&&sprite?.complete&&sprite.naturalWidth){
+  if(!grok&&!reduced&&f<FRAMES&&sprite?.complete&&sprite.naturalWidth){
     const atlasOpacity=clamp((FRAMES-f)/5,0,1)*.74,bookBlend=smooth((ms-450)/620);
     // Preserve the original city seals and moving outer ring, cross-fade the
     // old book out separately so the articulated new book is not doubled.
@@ -144,10 +146,10 @@ export function drawSevenCities(ctx:CanvasRenderingContext2D,cue:SpellCue,ms:num
         const mask=ring.createRadialGradient(0,0,0,0,0,1);mask.addColorStop(0,'#000');mask.addColorStop(.72,'#000');mask.addColorStop(1,'#0000');ring.fillStyle=mask;ring.fillRect(-1,-1,2,2);ring.restore();
         ctx.globalAlpha=atlasOpacity*bookBlend;ctx.drawImage(ringCanvas,at.x-w/2,at.y-h/2,w,h);}
     }
-  } else if(!reduced&&f<FRAMES) {
+  } else if(!grok&&!reduced&&f<FRAMES) {
     filigree(ctx,at,w*.16,Math.sin(Math.PI*f/FRAMES)*.7);
   }
-  if(!reduced){
+  if(!grok&&!reduced){
     const open=smooth((ms-450)/620),turn=smooth((ms-1020)/540),fadeBook=fade*open*(1-smooth((ms-2600)/650)),bookAt={x:at.x,y:at.y+r*.12};
     ctx.globalAlpha=fadeBook;light(ctx,bookAt,r*1.22,'#eac88880');
     // Separate page slices curl around the book spine rather than sliding a static rectangle.

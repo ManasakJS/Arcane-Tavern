@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId,ManaColor} from '@/engine/types';
 import {findCardDef} from '@/engine/cardRegistry';
@@ -99,6 +100,7 @@ export function drawEdenEdict(c:CanvasRenderingContext2D,at:Point,width:number,m
  const scrollP={x:p.x+r*.55,y:p.y-r*.04+Math.sin(elapsed*.004)*r*.035};
  c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.76);bg.addColorStop(0,'#c5dfff64');bg.addColorStop(.40,'#243f65c1');bg.addColorStop(1,'#080e22f0');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'edict',p,Math.min(w*.98,r*3.4),elapsed,life,reduced,0.77);
  const portal={x:p.x,y:p.y-r*.19};glow(c,portal,r*1.46,'#aad3ff62');
  // Heavenly aperture resolves in several rotating layers; the luminous opening
  // widens and emits feather-like comets that move out from its circumference.

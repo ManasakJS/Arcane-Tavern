@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import {ANIMAL_GRAVE,FOREST_WRATH,WILD_WRATH} from '@/engine/batchTwenty';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -115,10 +116,11 @@ export function drawAnimalBarrow(ctx:CanvasRenderingContext2D,at:Point,width:num
  const from=bounded(mark.origin),goal=bounded(mark.destination),gate={x,y:y+th*.14};
  ctx.save();ctx.globalAlpha=fade;
  const shade=ctx.createRadialGradient(x,y,r*.12,x,y,Math.max(w,h)*.74);shade.addColorStop(0,'#4e946530');shade.addColorStop(.5,'#163b2a9e');shade.addColorStop(1,'#020b0bd0');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ const grok=drawGrokMotion(ctx,'barrow',{x,y},Math.min(w*.98,tw*1.65),elapsed,duration,reduced,1);
  glow(ctx,x,y,r*1.25,'#8bffac65',rise);
  for(let i=0;i<3;i++){const rad=r*(.55+i*.18)*rise;ctx.globalAlpha=fade*(.7-i*.16);ctx.strokeStyle=i===0?'#d8ffa8':'#79e2ae';ctx.lineWidth=compact?1.5:3;ctx.beginPath();ctx.ellipse(x,bottom-th*.06,Math.max(1,rad),Math.max(1,rad*.23),0,-t*tau+i*.6,-t*tau+i*.6+tau*.9);ctx.stroke();}
  ctx.globalAlpha=fade;
- if(tomb?.complete&&tomb.naturalWidth){const scale=.65+.35*rise+(reduced?0:Math.sin(elapsed*.005)*.012*rise);const lift=reduced?0:Math.sin(elapsed*.0048)*th*.016*rise;ctx.drawImage(tomb,x-tw*scale/2,bottom-th*scale+th*.19*(1-rise)+lift,tw*scale,th*scale);}
+ if(!grok&&tomb?.complete&&tomb.naturalWidth){const scale=.65+.35*rise+(reduced?0:Math.sin(elapsed*.005)*.012*rise);const lift=reduced?0:Math.sin(elapsed*.0048)*th*.016*rise;ctx.drawImage(tomb,x-tw*scale/2,bottom-th*scale+th*.19*(1-rise)+lift,tw*scale,th*scale);}
  let landed=0;const step=mark.count>16?34:mark.count>8?48:80;
  for(let i=0;i<mark.count;i++){
   const start=450+i*step,flight=670,size=Math.max(10,Math.min(compact?17:26,tw*.044));const group=Math.floor(i/8),hue=['#cafddd','#e3ffb4','#b6efef'][group]!;

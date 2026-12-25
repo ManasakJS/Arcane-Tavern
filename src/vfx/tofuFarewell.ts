@@ -1,3 +1,5 @@
+import {drawGrokMotion,warmGrokMotion} from './grokMotion';
+import flapUrl from './tofu-flap-atlas.webp';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -42,9 +44,9 @@ export function planTofuFarewell(result:FarewellResult,a:Pick<SpellAnchors,'boar
  return {cardId:TOFU_FAREWELL_ID,cinematic:'tofuFarewell',kind:'ritual',motif:'light',signature:'rift',at,width,delay:0,seed:17,glow:'#ffc96f',accent:'#a4dbff',core:'#fff6d5',scale:1.2,
  farewellMark:{count:result.count,maxGain:result.maxGain,heal:result.heal,banned:result.banned,hero:a.hero(result.side),spirits}};
 }
-let portal:HTMLImageElement|undefined,poses:(HTMLImageElement|undefined)[]=[];
+let flap:HTMLImageElement|undefined,portal:HTMLImageElement|undefined,poses:(HTMLImageElement|undefined)[]=[];
 const load=(src:string)=>{if(typeof Image==='undefined')return;const i=new Image();i.decoding='async';i.src=src;return i;};
-export function warmTofuFarewell(){portal??=load(portalUrl);if(!poses.length)poses=[load(oneUrl),load(twoUrl),load(threeUrl)];}
+export function warmTofuFarewell(){warmGrokMotion('tofu-dynamic-portal');flap??=load(flapUrl);portal??=load(portalUrl);if(!poses.length)poses=[load(oneUrl),load(twoUrl),load(threeUrl)];}
 const tau=Math.PI*2,clamp=(v:number)=>Math.max(0,Math.min(1,v)),ease=(v:number)=>{const f=clamp(v);return f*f*(3-2*f);};
 function aura(c:CanvasRenderingContext2D,p:Point,r:number,color:string){const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,Math.max(1,r));g.addColorStop(0,color);g.addColorStop(1,'#fff5ce00');c.fillStyle=g;c.beginPath();c.arc(p.x,p.y,Math.max(1,r),0,tau);c.fill();}
 function label(c:CanvasRenderingContext2D,s:string,p:Point,z:number,color='#fff2b4'){c.font='bold '+z+'px system-ui,sans-serif';c.textBaseline='middle';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#171e36';c.fillStyle=color;c.strokeText(s,p.x,p.y);c.fillText(s,p.x,p.y);}
@@ -55,6 +57,10 @@ function sprite(c:CanvasRenderingContext2D,img:HTMLImageElement|undefined,p:Poin
 // Three separately generated stepping/waving poses, plus a continuing gait in
 // overlapping lower-body bands. The head/crown is never stretched or chopped.
 function walk(c:CanvasRenderingContext2D,p:Point,h:number,phase:number,face:number,reduced:boolean,compact:boolean){
+ if(!reduced&&flap?.complete&&flap.naturalWidth>=192*8){
+  const tick=(Math.floor(phase*2)%14+14)%14,frame=tick<=7?tick:14-tick;
+  c.save();c.translate(p.x,p.y);c.scale(face,1);c.drawImage(flap,frame*192,0,192,192,-h/2,-h/2,h,h);c.restore();return;
+ }
  const cycle=Math.floor(phase/Math.PI*2)%4,idx=reduced?1:[0,1,2,1][(cycle+4)%4],img=poses[idx]??poses[1];
  if(!img?.complete||!img.naturalWidth)return;
  c.save();c.translate(p.x,p.y);c.scale(face,1);c.translate(0,reduced?0:-Math.abs(Math.sin(phase))*h*.055);
@@ -77,7 +83,7 @@ export function drawTofuFarewell(c:CanvasRenderingContext2D,at:Point,width:numbe
  // tumble into the vortex, and the generated arch builds upward from the floor.
  if(open>0){aura(c,p,r*.84*open,'#f9efb5ca');circlePortal(c,p,r*.53*open,elapsed,reduced,compact);}
  c.save();c.beginPath();const archH=Math.max(70,Math.min(r*1.70,floor.y-43));c.rect(0,floor.y-archH*build,w,archH*build+4);c.clip();
- sprite(c,portal,{x:p.x,y:floor.y-archH/2},archH);c.restore();
+ if(!drawGrokMotion(c,'tofu-dynamic-portal',{x:p.x,y:floor.y-archH/2},archH*1.85,elapsed,life,reduced))sprite(c,portal,{x:p.x,y:floor.y-archH/2},archH);c.restore();
  petals(c,p,r*1.22,t*2.3,44,compact);
  // The count comes only from real exile rewards. Public board spirits start
  // from their real slots; other spirits are anonymous, never show hidden zones.
@@ -88,7 +94,7 @@ export function drawTofuFarewell(c:CanvasRenderingContext2D,at:Point,width:numbe
   const pos=curve(f),prev=curve(Math.max(0,f-.035)),size=Math.max(42,r*(.46-.13*f))*Math.min(1,(1-f)*7);
   if(q<1){c.globalAlpha=fade;
    ribbon(c,curve,f,.42,r*.023,i%2?'#f7d186':'#a6e2ff',compact);aura(c,pos,Math.max(9,size*.38),'#fff2be75');
-   walk(c,pos,size,elapsed*.018+i*1.8,pos.x>=prev.x?1:-1,reduced,compact);
+   for(let j=0;j<spirit.count;j++){const offset=(j-(spirit.count-1)/2)*Math.min(size*.30, r*.7/Math.max(1,spirit.count));walk(c,{x:pos.x+offset,y:pos.y+Math.sin(j*2.4)*size*.13},size,elapsed*.018+i*1.8+j*.64,pos.x>=prev.x?1:-1,reduced,compact);}
    if(spirit.count>1)label(c,'×'+spirit.count,{x:pos.x,y:pos.y-size*.52},compact?12:15);
   }else{arrived+=spirit.count;const age=clamp((t-start-.30)/.16);c.globalAlpha=fade*(1-age);aura(c,p,r*(.12+age*.38),'#fff6bbbf');petals(c,p,r*.37,age,15,compact);}
  }

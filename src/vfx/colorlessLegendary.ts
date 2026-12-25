@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type { GameEvent } from '@/engine/events';
 import type { ManaColor } from '@/engine/types';
 import type { Point } from './types';
@@ -54,9 +55,11 @@ export function drawArmory(c:CanvasRenderingContext2D,at:Point,width:number,m:Ar
  const reveal=reduced?1:stage(ms,80,820),open=reduced?1:stage(ms,550,1380),close=reduced?0:stage(ms,2650,3330),angle=(open-close)*1.46;
  c.globalAlpha=alpha*reveal;glow(c,p,r*1.2,'#a1ddfca5');if(!reduced)orbit(c,p,r,ms,'#9edaff',compact);
  const centre={x:p.x,y:p.y+r*.08},hh=r*1.48*reveal;
+ const grok=drawGrokMotion(c,'armory',p,Math.min(w*.95,r*3.4),ms,life,reduced);
+ if(!grok){
  sprite(c,0,centre,hh,Math.sin(ms*.003)*.008);
  for(const sign of [-1,1]){const d=r*.24*Math.sin(angle),dp={x:p.x+sign*(r*.185+d),y:p.y+r*.13};sprite(c,1,dp,r*.96*reveal,sign*.025*Math.sin(angle),sign*Math.max(.09,Math.cos(angle)));}
- c.globalAlpha=alpha*open*(1-close);const cp={x:p.x,y:p.y-r*.47};sprite(c,2,cp,r*.47,-.07*Math.sin(ms*.004));
+ c.globalAlpha=alpha*open*(1-close);const cp={x:p.x,y:p.y-r*.47};sprite(c,2,cp,r*.47,-.07*Math.sin(ms*.004));}
  if(m.returned){const q=reduced?1:stage(ms,960,1840);c.globalAlpha=alpha;transfer(c,m.origin,centre,q,r,3,'#a4defe',compact,alpha);if(q>.8)glow(c,centre,r*.44,'#d8f8ffbf');}
  const dest=m.hand();if(reduced&&dest&&(m.returned||m.drawn)){glow(c,dest,r*.33,'#c7e4ffd0');if(m.returned)glow(c,m.origin,r*.27,'#c7e4ffa0');}
  if(dest&&m.returned)transfer(c,centre,dest,reduced?1:stage(ms,1840,2530),r,3,'#a6d7ff',compact,alpha);
@@ -70,12 +73,14 @@ export function drawFriedRice(c:CanvasRenderingContext2D,at:Point,width:number,m
  const spin=reduced?0:Math.sin((ms-460)*.016)*lift,base={x:p.x,y:p.y+r*.26};c.globalAlpha=alpha*reveal;glow(c,base,r*1.15,'#ffbe647d');
  if(!reduced)orbit(c,p,r,ms,'#ffc76c',compact);
  c.globalAlpha=alpha*reveal*(1-serve);
+ const grok=drawGrokMotion(c,'rice',p,Math.min(w*.95,r*3.4),ms,life,reduced);
+ if(!grok){
  sprite(c,4,{x:base.x,y:base.y+lift*r*.16},r*.73,spin*.12);
  const spat={x:p.x+r*.44-spin*r*.36,y:p.y-r*.21-lift*r*.12};sprite(c,5,spat,r*.97,-.45-spin*.65);
  const count=compact?4:8;
  for(let i=0;i<count;i++){const q=clamp((ms-500-i*55)/950),arc=Math.sin(Math.PI*q),a=q*3.9+i*.82;
    if(q<=0||q>=1||reduced)continue;const x=p.x+Math.cos(a)*r*.48*arc,y=base.y-r*.84*arc; c.globalAlpha=alpha*arc*(1-serve);sprite(c,7,{x,y},r*.16+.12*r*(i%3),a*.3);glow(c,{x,y},r*.07,'#ffcb687a'); }
- c.globalAlpha=alpha*reveal*(1-serve);sprite(c,6,{x:p.x,y:base.y-r*.18-lift*r*.54},r*.47,spin*.19);
+ c.globalAlpha=alpha*reveal*(1-serve);sprite(c,6,{x:p.x,y:base.y-r*.18-lift*r*.54},r*.47,spin*.19);}
  c.globalAlpha=alpha*serve;const dish={x:p.x,y:p.y+r*.25};sprite(c,9,dish,r*.43);sprite(c,6,{x:dish.x,y:dish.y-r*.18},r*.55*serve,Math.sin(ms*.004)*.02);
  const ink=m.color?manaInk[m.color]:'#fff4d6';
  if(reduced&&m.amount){glow(c,m.destination,r*.33,ink+'c0');sprite(c,8,m.destination,r*.28);}

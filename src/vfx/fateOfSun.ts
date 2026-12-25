@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -191,6 +192,7 @@ export function drawFateSun(ctx:CanvasRenderingContext2D,at:Point,boardWidth:num
   const bg=ctx.createRadialGradient(0,-w*.08,field*.10,0,-w*.08,field*1.22);
   bg.addColorStop(0,'#1d0b09ee');bg.addColorStop(.53,'#2f0e0ee6');bg.addColorStop(.81,'#68271266');bg.addColorStop(1,'#450f0000');
   ctx.fillStyle=bg;ctx.fillRect(-field*1.4,-field*1.2,field*2.8,field*2.6);
+  drawGrokMotion(ctx,'fate',{x:0,y:-w*.08},w,elapsed,duration,reduced,.88);
   ctx.save();ctx.translate(0,-w*.08);
   const eclipse=ctx.createRadialGradient(0,0,r*.92,0,0,field*.98);
   eclipse.addColorStop(0,'#13080a00');eclipse.addColorStop(.22,'#ff6a1b50');eclipse.addColorStop(.44,'#ffd073b0');eclipse.addColorStop(.68,'#fd5d2050');eclipse.addColorStop(1,'#ff6b1200');

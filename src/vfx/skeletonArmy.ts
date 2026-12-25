@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -78,6 +79,7 @@ export function drawSkeletonArmy(c:CanvasRenderingContext2D,at:Point,width:numbe
  const p={x:Math.max(r*.7,Math.min(w-r*.7,at.x)),y:Math.max(r*.78,Math.min(h-r*.78,at.y))};
  c.save();c.globalAlpha=fade;
  const g=c.createRadialGradient(p.x,p.y,r*.12,p.x,p.y,Math.max(w,h)*.8);g.addColorStop(0,'#6041a94d');g.addColorStop(.52,'#1e124397');g.addColorStop(1,'#0b071ad9');c.fillStyle=g;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'skeleton',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const open=reduced?1:ease((ms-200)/760),swirlAt={x:p.x,y:p.y+r*.22},source=m.grave??swirlAt;
  glow(c,p,r*1.55,'#6a32c18c');
  if(!reduced){

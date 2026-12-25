@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -79,6 +80,7 @@ export function drawNecropolis(c:CanvasRenderingContext2D,at:Point,width:number,
  }
  const r=Math.min(w*.38,h*.43,Math.max(105,width*.34)),p={x:Math.max(r*.65,Math.min(w-r*.65,at.x)),y:Math.max(r*.76,Math.min(h-r*.74,at.y))};
  const g=c.createRadialGradient(p.x,p.y,r*.06,p.x,p.y,Math.max(w,h)*.76);g.addColorStop(0,'#71349955');g.addColorStop(.44,'#240d409b');g.addColorStop(1,'#080514da');c.fillStyle=g;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'necro',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const rise=reduced?1:ease(ms/730),opening=reduced?1:ease((ms-510)/850)*(1-ease((ms-3000)/650));
  const gate={x:p.x,y:p.y+r*.02},base={x:p.x,y:p.y+r*.58};light(c,p,r*1.65,'#6c25a7a2');
  c.globalAlpha=fade*rise;

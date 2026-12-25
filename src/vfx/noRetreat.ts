@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -58,6 +59,7 @@ export function drawNoRetreat(c:CanvasRenderingContext2D,at:Point,width:number,m
  const grow=reduced?1:ease(ms/730),open=reduced?1:ease((ms-380)/910),swing=reduced?0:Math.sin(ms*.006)*.026;
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,r*.08,p.x,p.y,Math.max(w,h)*.7);bg.addColorStop(0,'#c69a3e40');bg.addColorStop(.48,'#362308b5');bg.addColorStop(1,'#0d0805ee');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'retreat',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const staff={x:p.x-r*.28,y:p.y+(1-grow)*r*.50};glow(c,p,r*1.45,'#ffb83046');
  c.globalAlpha=alpha*grow;swirl(c,{x:p.x,y:p.y+r*.64},r*.93,ms,compact);
  // A planted standard anticipates the silk release; the flag follows with a
