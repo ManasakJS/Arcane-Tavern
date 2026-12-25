@@ -79,6 +79,17 @@ const GROK_CREATURES = {
   'dec13-green-001': { titleTh: 'เต่ายักษ์สันโลก', titleEn: 'WORLDSPINE COLOSSUS TURTLE', accentColor: '#b7d88a', titleRevealSec: 1.1, climaxBeatSec: 3.3 },
   'dec13-green-015': { titleTh: 'เอลฟ์ร่างจุติราชินีไฮดร้า', titleEn: 'HYDRA QUEEN INCARNATE', accentColor: '#a3e6ac', titleRevealSec: 1.2, climaxBeatSec: 3.04 },
   'dec13-green-016': { titleTh: 'เอลฟ์โดนสิ่งสู่', titleEn: 'POSSESSED ELF', accentColor: '#a5d5b1', titleRevealSec: 1.1, climaxBeatSec: 3.35 },
+  "core-white-v2-146": { titleTh: "ออเรเลีย มารดาแห่งวิหารศักดิ์สิทธิ์", titleEn: "AURELIA, MOTHER OF THE SACRED CATHEDRAL", accentColor: "#f6e8bc", titleRevealSec: 1.10, climaxBeatSec: 2.90 },
+  "core-white-v2-152": { titleTh: "อัสราเอล ผู้ตัดสินสุดท้ายแห่งวิหารศักดิ์สิทธิ์", titleEn: "ASRAEL, FINAL ARBITER OF THE SACRED CATHEDRAL", accentColor: "#f4d480", titleRevealSec: 1.15, climaxBeatSec: 3.05 },
+  "dec11-white-044": { titleTh: "โดมแก้วแห่งวิหารศักดิ์สิทธิ์", titleEn: "GLASS DOME OF THE CATHEDRAL", accentColor: "#d2a9fc", titleRevealSec: 1.20, climaxBeatSec: 3.20 },
+  "dec11-white-051": { titleTh: "มหาเทวทูตออเรเลีย แห่งวิหารศักดิ์สิทธิ์", titleEn: "AURELIA, ARCHANGEL OF THE CATHEDRAL", accentColor: "#e0b3e7", titleRevealSec: 1.10, climaxBeatSec: 3.35 },
+  "dec11-white-053": { titleTh: "เรมีเอลมหาเทวทูตแห่งอีเดน", titleEn: "REMIEL, ARCHANGEL OF EDEN", accentColor: "#e7e2ff", titleRevealSec: 1.15, climaxBeatSec: 2.90 },
+  "dec11-white-055": { titleTh: "อาเรล ผู้พิทักษ์คำปฏิญาณ", titleEn: "AREL, GUARDIAN OF THE OATH", accentColor: "#ead8b5", titleRevealSec: 1.20, climaxBeatSec: 3.05 },
+  "dec13-eden-025": { titleTh: "เมนูเต้าหู้ตุ๋นโลหิตมังกร", titleEn: "DRAGONBLOOD-BRAISED TOFU", accentColor: "#e76d59", titleRevealSec: 1.10, climaxBeatSec: 3.20 },
+  "dec13-eden-026": { titleTh: "เมนูเต้าหู้ทองคำทรงเครื่อง", titleEn: "GOLDEN TOFU SUPREME", accentColor: "#f5dc81", titleRevealSec: 1.15, climaxBeatSec: 3.35 },
+  "dec13-eden-027": { titleTh: "เมนูเต้าหู้เห็ดทรัฟเฟิล", titleEn: "TRUFFLE TOFU", accentColor: "#b8d3a5", titleRevealSec: 1.20, climaxBeatSec: 2.90 },
+  "dec13-eden-028": { titleTh: "เมนูเต้าหู้ตุ๋นจักรพรรดิ", titleEn: "EMPEROR’S STEWED TOFU", accentColor: "#f4daa1", titleRevealSec: 1.10, climaxBeatSec: 3.05 },
+  "dec13-eden-031": { titleTh: "ราเกล ผู้ดูแลความยุติธรรม มหาเทวทูตแห่งอีเดน", titleEn: "RAQUEL, ARCHANGEL OF EDEN’S JUSTICE", accentColor: "#b8d4ff", titleRevealSec: 1.15, climaxBeatSec: 3.20 },
 } as const;
 
 const CINEMATIC_FORM_PAIRS = [
