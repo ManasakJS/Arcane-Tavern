@@ -4,6 +4,23 @@
 
 ---
 
+## Web update (2026-12-25): Fixed Master/Nightmare Turn-1 & Async Worker Stall vs 250ms Clock Ticks
+
+- **Root Cause Fixed ([useGameStore.ts](file:///d:/Arcane-Tavern/src/store/useGameStore.ts#L585-L586,L4116-L4167,L6225-L6228)):**
+  - `GameBoard.tsx` invokes `tickClock(250)` every 250ms, producing a new `gameState` object reference on every pure clock tick (`onlyClockUpdate === true`). Previously, `runAiTurn` aborted silently (`if (get().gameState !== latest) return;`) whenever `computeAiActionAsync` took > 250ms (e.g., cold-downloading the 2.69 MB `aiWorker` bundle on GitHub Pages Turn 1 `MANA_PICK`, or thinking > 250ms on Master/Nightmare), stranding the bot until the 90-second turn timer expired.
+  - Added `WeakMap<GameState, GameState>` `clockTickOrigin` (`gameplayOriginOf`) linking pure clock ticks to their originating gameplay state: `runAiTurn` now dispatches the computed action against the latest ticked `currentAfterThink` (preserving elapsed chess/turn clock time), safely falls back on no-op actions, and cleanly re-evaluates (`continue`) instead of stalling if a real non-clock event (e.g. Burn death or timeout) occurred during thinking.
+- **Instant Turn-1 Fast-Path, Mulligan Worker Prewarming & Hung-Worker Recovery ([aiWorkerClient.ts](file:///d:/Arcane-Tavern/src/workers/aiWorkerClient.ts#L60-L195), [aiWorker.ts](file:///d:/Arcane-Tavern/src/workers/aiWorker.ts#L24-L32), [useGameStore.ts](file:///d:/Arcane-Tavern/src/store/useGameStore.ts#L5188-L5192,L5291-L5295)):**
+  - Added `prewarmAiWorker()` invoked on `startMatch` and `startPveMatch` for `master`/`nightmare` so the Web Worker downloads & boots in the background while the player completes Mulligan.
+  - Added `shouldRunSynchronously()` fast-path for mono-color `MANA_PICK` and immediate pending choices (`< 2ms` with zero Worker wait) while still prewarming the Worker for Main Phase.
+  - Tightened Worker timeouts (`6s` warm / `10s` cold boot), terminated hung workers on timeout so future moves never queue behind them, and bounded sync fallback with `timeBudgetMs`.
+- **Strict Wall-Clock `timeBudgetMs` Enforcement ([masterAi.ts](file:///d:/Arcane-Tavern/src/engine/masterAi.ts#L345-L980)):**
+  - Propagated `isOverTime` into `rolloutWorld`, `findFairMultiStepLethal`, `solveMasterBlocks`, `solveMasterAttacks`, and `solveMasterCombatTrick` (only active when `timeBudgetMs` is passed by the browser Worker — Node/test runs remain 100% deterministic), with Nightmare Worker cap tuned to `2000ms` (`850ms` Master).
+- **Regression Tests & Verification:**
+  - Added [aiTurnAsyncClock.test.ts](file:///d:/Arcane-Tavern/src/store/__tests__/aiTurnAsyncClock.test.ts) and [aiWorkerClient.test.ts](file:///d:/Arcane-Tavern/src/workers/__tests__/aiWorkerClient.test.ts).
+  - Verified: `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), 8 suites / **44/44 passed** (`0 Failed / 0 Skipped`), `npm.cmd run build:all` (0 errors).
+
+---
+
 ## Web update (2026-12-25): Unified Bot Match Setup Popup QoL & 100% Fair Multi-Tier Bot AI Overhaul
 
 - **Unified Bot Match Setup Modal ([HeroSelectModal.tsx](file:///d:/Arcane-Tavern/src/components/HeroSelectModal.tsx), [LobbyScreen.tsx](file:///d:/Arcane-Tavern/src/components/LobbyScreen.tsx), [GameOverModal.tsx](file:///d:/Arcane-Tavern/src/components/GameOverModal.tsx)):**

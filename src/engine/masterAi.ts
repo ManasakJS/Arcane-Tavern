@@ -364,12 +364,14 @@ function findFairMultiStepLethal(
   state: GameState,
   candidates: readonly GameAction[],
   defendPolicy: (s: GameState, diff: 'hard', side: PlayerId) => Record<string, string[]>,
+  isOverTime?: () => boolean,
 ): GameAction | null {
   if (state.activePlayer !== 'ai' || (state.turnStep !== 'MAIN_1' && state.turnStep !== 'MAIN_2')) {
     return null;
   }
   const world0 = buildFairDeterminizedWorld(state, 0);
   for (const move of candidates) {
+    if (isOverTime && isOverTime()) break;
     if (move.type === 'END_TURN' || move.type === 'ENTER_COMBAT') continue;
     try {
       const after = dispatchAction(world0, move).state;
@@ -402,6 +404,7 @@ function solveMasterBlocks(
   base: GameAction,
   model: MasterEvalModel,
   maxPlans = 18,
+  isOverTime?: () => boolean,
 ): GameAction {
   if (base.type !== 'CONFIRM_BLOCKERS' || !state.combat?.attackers.length) return base;
   const projected = buildFairDeterminizedWorld(state, 0);
@@ -429,7 +432,9 @@ function solveMasterBlocks(
 
   let bestAssign = baseAssign;
   let bestVal = -Infinity;
-  for (const assign of list) {
+  for (let i = 0; i < list.length; i += 1) {
+    if (i > 0 && isOverTime && isOverTime()) break;
+    const assign = list[i];
     try {
       const resolved = simulateBlocksFast(projected, assign);
       const val = evaluateMasterState(resolved, model);
@@ -454,6 +459,7 @@ function solveMasterAttacks(
   defendPolicy: (s: GameState, diff: 'hard', side: PlayerId) => Record<string, string[]>,
   model: MasterEvalModel,
   maxSets = 14,
+  isOverTime?: () => boolean,
 ): GameAction {
   if (base.type !== 'CONFIRM_ATTACKERS') return base;
   const ready = getBoardMinions(state.players.ai).filter(
@@ -548,7 +554,9 @@ function solveMasterAttacks(
   let bestIds = baseAttackers;
   let bestScore = -Infinity;
 
-  for (const ids of sets) {
+  for (let si = 0; si < sets.length; si += 1) {
+    if (si > 0 && isOverTime && isOverTime()) break;
+    const ids = sets[si];
     try {
       const battle = handleConfirmAttackers(projected, {
         type: 'CONFIRM_ATTACKERS',
@@ -600,6 +608,7 @@ function solveMasterCombatTrick(
   base: GameAction,
   model: MasterEvalModel,
   maxCandidates = 8,
+  isOverTime?: () => boolean,
 ): GameAction {
   const candidates: GameAction[] = [base];
   const seen = new Set<string>([actionKey(base)]);
@@ -641,7 +650,9 @@ function solveMasterCombatTrick(
   const world = buildFairDeterminizedWorld(state, 0);
   let best = base;
   let bestVal = -Infinity;
-  for (const move of candidates) {
+  for (let ci = 0; ci < candidates.length; ci += 1) {
+    if (ci > 0 && isOverTime && isOverTime()) break;
+    const move = candidates[ci];
     try {
       let s = dispatchAction(world, move).state;
       if (s === world) continue;
@@ -754,6 +765,7 @@ function rolloutWorld(
   fastPolicy: MasterFastPolicy,
   config: MasterSearchConfig,
   budget: { nodes: number },
+  isOverTime?: () => boolean,
 ): number {
   const initialScore = evaluateMasterState(world, config.model);
   const targetReturnTurn = world.turnNumber + 2;
@@ -776,7 +788,8 @@ function rolloutWorld(
   while (
     !s.winner &&
     steps < config.maxRolloutSteps &&
-    budget.nodes < config.maxTotalNodes
+    budget.nodes < config.maxTotalNodes &&
+    !(isOverTime && isOverTime())
   ) {
     // Stop cleanly once it returns to our MAIN_1 after opponent's turn (untapped & stable!)
     if (s.turnNumber >= targetReturnTurn && s.activePlayer === 'ai' && s.turnStep === 'MAIN_1') {
@@ -841,15 +854,22 @@ export function chooseMaster(
     return base;
   }
 
+  const deadlineMs =
+    config.timeBudgetMs && typeof performance !== 'undefined'
+      ? performance.now() + config.timeBudgetMs
+      : undefined;
+  const isOverTime =
+    deadlineMs !== undefined ? () => performance.now() >= deadlineMs : undefined;
+
   // Exact phase-specialized solvers for Combat & Tricks (fast, sharp, minimax!)
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {
-    return solveMasterBlocks(state, base, config.model, config.maxBlockerPlans ?? 18);
+    return solveMasterBlocks(state, base, config.model, config.maxBlockerPlans ?? 18, isOverTime);
   }
   if (state.turnStep === 'DECLARE_ATTACKERS' && state.activePlayer === 'ai') {
-    return solveMasterAttacks(state, base, defendPolicy, config.model, config.maxAttackSets ?? 14);
+    return solveMasterAttacks(state, base, defendPolicy, config.model, config.maxAttackSets ?? 14, isOverTime);
   }
   if (state.turnStep === 'COMBAT_TRICKS' && state.combat?.priorityPlayer === 'ai') {
-    return solveMasterCombatTrick(state, base, config.model, config.maxTrickCandidates ?? 8);
+    return solveMasterCombatTrick(state, base, config.model, config.maxTrickCandidates ?? 8, isOverTime);
   }
 
   // Fast public-board lethal check in MAIN_1
@@ -862,15 +882,9 @@ export function chooseMaster(
 
   // Multi-step fair lethal check: does playing a spell/removal/buff unlock immediate forced win?
   if (config.multiStepLethalSearch) {
-    const lethalLead = findFairMultiStepLethal(state, candidates, defendPolicy);
+    const lethalLead = findFairMultiStepLethal(state, candidates, defendPolicy, isOverTime);
     if (lethalLead) return lethalLead;
   }
-
-  const deadlineMs =
-    config.timeBudgetMs && typeof performance !== 'undefined'
-      ? performance.now() + config.timeBudgetMs
-      : undefined;
-  const isOverTime = () => deadlineMs !== undefined && performance.now() >= deadlineMs;
 
   // Build fair worlds strictly from public observables:
   // Keep strong weight on World 0 (exact public board = 0.72) so deep search presses advantages
@@ -900,9 +914,9 @@ export function chooseMaster(
 
   for (let ci = 0; ci < candidates.length; ci += 1) {
     const move = candidates[ci];
-    if (ci > 0 && (budget.nodes >= config.maxTotalNodes || isOverTime())) break;
+    if (ci > 0 && (budget.nodes >= config.maxTotalNodes || (isOverTime && isOverTime()))) break;
 
-    let val0 = rolloutWorld(world0, move, fastPolicy, config, budget);
+    let val0 = rolloutWorld(world0, move, fastPolicy, config, budget, isOverTime);
     if (!Number.isFinite(val0)) continue;
 
     // 2-step sequence refinement on World 0: when first action keeps us in Main Phase,
@@ -912,7 +926,7 @@ export function chooseMaster(
       ci < seqLeadCount &&
       Math.abs(val0) < 50000 &&
       budget.nodes + 12 < config.maxTotalNodes &&
-      !isOverTime() &&
+      !(isOverTime && isOverTime()) &&
       move.type !== 'END_TURN' &&
       move.type !== 'ENTER_COMBAT'
     ) {
@@ -929,8 +943,8 @@ export function chooseMaster(
         ) {
           const followUps = options(afterFirst).slice(0, seqBranchWidth);
           for (const follow of followUps) {
-            if (budget.nodes >= config.maxTotalNodes || isOverTime()) break;
-            const seqVal = rolloutWorld(afterFirst, follow, fastPolicy, config, budget);
+            if (budget.nodes >= config.maxTotalNodes || (isOverTime && isOverTime())) break;
+            const seqVal = rolloutWorld(afterFirst, follow, fastPolicy, config, budget, isOverTime);
             if (Number.isFinite(seqVal) && seqVal > val0) {
               val0 = seqVal;
             }
@@ -946,8 +960,8 @@ export function chooseMaster(
 
     if (Math.abs(val0) < 50000) {
       for (let w = 1; w < worlds.length; w += 1) {
-        if (budget.nodes >= config.maxTotalNodes || isOverTime()) break;
-        const vw = rolloutWorld(worlds[w], move, fastPolicy, config, budget);
+        if (budget.nodes >= config.maxTotalNodes || (isOverTime && isOverTime())) break;
+        const vw = rolloutWorld(worlds[w], move, fastPolicy, config, budget, isOverTime);
         if (Number.isFinite(vw)) {
           weightedSum += vw * worldWeights[w];
           weightTotal += worldWeights[w];

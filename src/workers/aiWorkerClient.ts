@@ -6,6 +6,7 @@ import type { AiWorkerRequest, AiWorkerResponse } from './aiWorker';
 const IDLE_TERMINATE_MS = 45_000;
 
 let workerInstance: Worker | null = null;
+let workerReady = false;
 let workerFailed = false;
 let nextRequestId = 1;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -48,6 +49,7 @@ export function terminateAiWorker(): void {
     }
     workerInstance = null;
   }
+  workerReady = false;
   if (pending.size > 0) {
     const err = new Error('AI Worker terminated');
     for (const entry of pending.values()) entry.reject(err);
@@ -62,6 +64,7 @@ function ensureWorker(): Worker | null {
   try {
     const worker = new Worker(new URL('./aiWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (event: MessageEvent<AiWorkerResponse>) => {
+      workerReady = true;
       const { id, action, error } = event.data;
       const entry = pending.get(id);
       if (!entry) return;
@@ -73,6 +76,7 @@ function ensureWorker(): Worker | null {
     worker.onerror = (err) => {
       clearIdleTimer();
       workerFailed = true;
+      workerReady = false;
       workerInstance = null;
       const error = new Error(err.message || 'AI Worker crashed');
       for (const entry of pending.values()) entry.reject(error);
@@ -82,8 +86,44 @@ function ensureWorker(): Worker | null {
     return worker;
   } catch {
     workerFailed = true;
+    workerReady = false;
     return null;
   }
+}
+
+/**
+ * Pre-downloads and boots the Master/Nightmare AI Web Worker in the background
+ * (e.g. while the player is inspecting their opening Mulligan hand) so Turn 1 responds immediately.
+ */
+export function prewarmAiWorker(): void {
+  const worker = ensureWorker();
+  if (worker && pending.size === 0) {
+    scheduleIdleTermination();
+  }
+}
+
+/**
+ * Trivial decisions that never benefit from multi-turn search (mono-color mana pick or
+ * immediate pending choice handlers) run synchronously in <2ms so Turn 1 never stalls waiting
+ * on a cold Web Worker download.
+ */
+function shouldRunSynchronously(state: GameState): boolean {
+  if (!state) return false;
+  if (state.pendingBoardKeepChoice || state.pendingDrawHandChoice) return true;
+  if (state.turnStep === 'MANA_PICK') {
+    const aiPlayer = state.players?.ai;
+    if (aiPlayer && Array.isArray(aiPlayer.deckColors)) {
+      if (aiPlayer.manaPickedThisTurn || aiPlayer.deckColors.length <= 1) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function syncFallbackBudget(difficulty: AiDifficulty): { timeBudgetMs: number } | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return difficulty === 'nightmare' ? { timeBudgetMs: 900 } : { timeBudgetMs: 500 };
 }
 
 /**
@@ -99,21 +139,36 @@ export async function computeAiActionAsync(
   if (difficulty !== 'master' && difficulty !== 'nightmare') {
     return computeNextAiAction(state, difficulty, profile);
   }
+  if (shouldRunSynchronously(state)) {
+    prewarmAiWorker();
+    return computeNextAiAction(state, difficulty, profile);
+  }
   const worker = ensureWorker();
   if (!worker) {
-    return computeNextAiAction(state, difficulty, profile);
+    return computeNextAiAction(state, difficulty, profile, syncFallbackBudget(difficulty));
   }
 
   clearIdleTimer();
   const id = nextRequestId++;
+  const timeoutMs = workerReady ? 6_000 : 10_000;
   try {
     return await new Promise<GameAction | null>((resolve, reject) => {
       const timer = setTimeout(() => {
         if (pending.delete(id)) {
+          // Recycle a hung worker so subsequent moves don't queue behind it.
+          if (workerInstance === worker) {
+            try {
+              worker.terminate();
+            } catch {
+              // Ignore already-terminated worker errors
+            }
+            workerInstance = null;
+            workerReady = false;
+          }
           reject(new Error('AI Worker timed out'));
           if (pending.size === 0) scheduleIdleTermination();
         }
-      }, 15000);
+      }, timeoutMs);
       pending.set(id, {
         resolve: (action) => {
           clearTimeout(timer);
@@ -128,7 +183,7 @@ export async function computeAiActionAsync(
       worker.postMessage(req);
     });
   } catch {
-    // Never stall a live match if a worker fails or times out; fall back synchronously.
-    return computeNextAiAction(state, difficulty, profile);
+    // Never stall a live match if a worker fails or times out; fall back synchronously with a safe budget.
+    return computeNextAiAction(state, difficulty, profile, syncFallbackBudget(difficulty));
   }
 }

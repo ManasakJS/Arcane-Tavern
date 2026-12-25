@@ -22,10 +22,10 @@ ctx.onmessage = (event: MessageEvent<AiWorkerRequest>) => {
   const { id, state, difficulty, profile } = event.data;
   try {
     // Wall-clock caps keep browser responsiveness crisp:
-    // Master ~0.6-1.0s max, Fair Nightmare ~1.5-2.5s max (purely deterministic in Node/tests)
+    // Master ~0.6-0.9s max, Fair Nightmare ~1.5-2.0s max (purely deterministic in Node/tests)
     const workerBudget =
       difficulty === 'nightmare'
-        ? { timeBudgetMs: 2100 }
+        ? { timeBudgetMs: 2000 }
         : difficulty === 'master'
           ? { timeBudgetMs: 850 }
           : undefined;

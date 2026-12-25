@@ -49,7 +49,7 @@ import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } fro
 import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
-import { computeAiActionAsync, terminateAiWorker } from '@/workers/aiWorkerClient';
+import { computeAiActionAsync, prewarmAiWorker, terminateAiWorker } from '@/workers/aiWorkerClient';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
 import {
@@ -582,6 +582,8 @@ const EMOTE_DURATION_MS = 2600;
 
 let activeSessionId = 0;
 let activeAiSessionId: number | null = null;
+const clockTickOrigin = new WeakMap<GameState, GameState>();
+const gameplayOriginOf = (state: GameState): GameState => clockTickOrigin.get(state) ?? state;
 let instantAnimationsMode = false;
 let opponentRevealPinned = false;
 let opponentRevealExpired = false;
@@ -4111,6 +4113,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           break;
         }
 
+        const latestOrigin = gameplayOriginOf(latest);
         const actingSeat = grayV2ActingSeat(latest);
         let thinkingTimer: ReturnType<typeof setTimeout> | null = null;
         let nextAction: GameAction | null = null;
@@ -4128,23 +4131,37 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           if (thinkingTimer !== null) clearTimeout(thinkingTimer);
           if (get().aiThinking) set({ aiThinking: false });
         }
-        if (sessionId !== activeSessionId || get().gameState !== latest) return;
-        const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
+        if (sessionId !== activeSessionId) return;
+        const currentAfterThink = get().gameState;
+        if (!currentAfterThink || currentAfterThink.phase !== 'PLAYING' || !isAiPriority(currentAfterThink)) {
+          break;
+        }
+        // Pure clock ticks (tickClock every 250ms) advance only the clock/burn timers and share
+        // the same gameplay origin, so we MUST continue dispatching against currentAfterThink.
+        // If a real gameplay event (e.g. burn death or timeout) occurred during thinking,
+        // re-evaluate against the fresh state instead of applying a stale action or stalling.
+        if (gameplayOriginOf(currentAfterThink) !== latestOrigin || get().isAnimating) {
+          continue;
+        }
+        const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(currentAfterThink);
 
         let result: ReturnType<typeof dispatchAction>;
         try {
-          result = dispatchAction(latest, actionToRun);
+          result = dispatchAction(currentAfterThink, actionToRun);
+          if (result.state === currentAfterThink && result.events.length === 0) {
+            result = dispatchAction(currentAfterThink, buildSafeAiFallback(currentAfterThink));
+          }
         } catch (err) {
           console.error('[AI] Action failed, falling back:', err);
           try {
-            result = dispatchAction(latest, buildSafeAiFallback(latest));
+            result = dispatchAction(currentAfterThink, buildSafeAiFallback(currentAfterThink));
           } catch (fallbackErr) {
             console.error('[AI] Fallback action failed:', fallbackErr);
             break;
           }
         }
 
-        await runEventQueue(latest, result.state, result.events, sessionId);
+        await runEventQueue(currentAfterThink, result.state, result.events, sessionId);
 
         if (sessionId !== activeSessionId) return;
 
@@ -5168,6 +5185,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         ? { uid:current.pveAccountId, runId:options.ticket.runId, matchId:match.state.matchId,npcId,moves:[] }
         : undefined;
       instantAnimationsMode = Boolean(options?.instantAnimations);
+      if (match.state.aiDifficulty === 'master' || match.state.aiDifficulty === 'nightmare') {
+        if (!instantAnimationsMode) prewarmAiWorker();
+      } else {
+        terminateAiWorker();
+      }
       set({
         gameMode: 'BOT',
         screen: 'GAME',
@@ -5266,7 +5288,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             : resolveDeckPrimaryColor(aiDeck, 'BLUE');
       }
 
-      if (settings.aiDifficulty !== 'master' && settings.aiDifficulty !== 'nightmare') {
+      if (settings.aiDifficulty === 'master' || settings.aiDifficulty === 'nightmare') {
+        if (!instantAnimationsMode) prewarmAiWorker();
+      } else {
         terminateAiWorker();
       }
       const { state, events } = createMatch({
@@ -6199,6 +6223,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         result.events.every((e) => e.type === 'CLOCK_UPDATED');
 
       if (onlyClockUpdate) {
+        clockTickOrigin.set(result.state, gameplayOriginOf(gameState));
         set((state) => ({
           gameState: result.state,
           displayState: state.displayState
