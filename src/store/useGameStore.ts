@@ -3243,7 +3243,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const cues=planFrostwaterStrike(event,{
               hero:side=>getTargetCenter({kind:'HERO',playerId:side}),target:getTargetCenter,
               board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.8,760)}:null;},
-            }).filter(c=>!reduced||c.cinematic==='frostwaterStorm');
+            },events).filter(c=>!reduced||c.cinematic==='frostwaterStorm');
             if(cues.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
             if(!reduced&&[0,4,8,13].includes(event.index)){sfx.play(event.status==='freeze'?'freeze':'tap');vfxClock.addBoardTrauma(event.index===13?.20:.10);}
             break;

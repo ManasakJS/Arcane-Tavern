@@ -40,8 +40,8 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - name: Check card filters
-        run: npx vitest run deckBuilderFilters
+      - name: Check card filters and Frostwater VFX
+        run: npx vitest run deckBuilderFilters frostwaterSwords frostwaterGrok
       - name: Build web app
         run: npm run build -- --base /Arcane-Tavern/
       - name: Smoke test compiled browser startup
