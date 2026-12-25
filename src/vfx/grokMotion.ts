@@ -1,4 +1,5 @@
 import type {Point} from './types';
+import {getGrokVideoFrame,warmGrokVideo} from './grokVideo';
 
 // Small, lazy-loaded keyed motion sheets. The video is decorative only:
 // gameplay cues, targets, counters and results remain in the native renderer.
@@ -12,7 +13,7 @@ export function grokMotionFrame(elapsed:number,duration:number){
  const t=elapsed/duration,index=Math.floor(t*FRAMES);
  return {index,x:(index%COLS)*W,y:Math.floor(index/COLS)*H,alpha:smooth(t/.08)*(1-smooth((t-.72)/.28))};
 }
-export function warmGrokMotion(key:string){
+function warmGrokAtlas(key:string){
  const url=art['./grok-motion/'+key+'.webp'];
  if(!url||typeof Image==='undefined')return undefined;
  let img=images.get(key);
@@ -22,6 +23,12 @@ export function warmGrokMotion(key:string){
  if(images.size>3){const first=images.keys().next().value;if(first!==undefined)images.delete(first);}
  return img;
 }
+/** Preload the appropriate device tier, retaining the small atlas for unsupported
+ * browsers. The actual high-res decoder is never shared with the fallback. */
+export function warmGrokMotion(key:string){
+ if(warmGrokVideo(key))return images.get(key);
+ return warmGrokAtlas(key);
+}
 // Feather the generated clip at the tile edges; a solid rectangular video
 // border must never look like a second panel pasted over the arena.
 let tileCanvas:HTMLCanvasElement|undefined;
@@ -29,20 +36,21 @@ let edgeMask:HTMLCanvasElement|undefined;
 let lastTile:{image:HTMLImageElement;index:number}|undefined;
 function featheredTile(img:HTMLImageElement,frame:{index:number;x:number;y:number;width?:number;height?:number}){
  if(typeof document==='undefined')return undefined;
- if(!tileCanvas){
-  tileCanvas=document.createElement('canvas');tileCanvas.width=W;tileCanvas.height=H;
-  edgeMask=document.createElement('canvas');edgeMask.width=W;edgeMask.height=H;
+ const fw=frame.width??W,fh=frame.height??H;
+ if(!tileCanvas||tileCanvas.width!==fw||tileCanvas.height!==fh){
+  tileCanvas=document.createElement('canvas');tileCanvas.width=fw;tileCanvas.height=fh;lastTile=undefined;
+  edgeMask=document.createElement('canvas');edgeMask.width=fw;edgeMask.height=fh;
   const m=edgeMask.getContext('2d');if(!m)return undefined;
-  const x=m.createLinearGradient(0,0,W,0);x.addColorStop(0,'#0000');x.addColorStop(.13,'#000');x.addColorStop(.87,'#000');x.addColorStop(1,'#0000');
-  m.fillStyle=x;m.fillRect(0,0,W,H);
+  const x=m.createLinearGradient(0,0,fw,0);x.addColorStop(0,'#0000');x.addColorStop(.13,'#000');x.addColorStop(.87,'#000');x.addColorStop(1,'#0000');
+  m.fillStyle=x;m.fillRect(0,0,fw,fh);
   m.globalCompositeOperation='destination-in';
-  const y=m.createLinearGradient(0,0,0,H);y.addColorStop(0,'#0000');y.addColorStop(.105,'#000');y.addColorStop(.895,'#000');y.addColorStop(1,'#0000');
-  m.fillStyle=y;m.fillRect(0,0,W,H);
+  const y=m.createLinearGradient(0,0,0,fh);y.addColorStop(0,'#0000');y.addColorStop(.105,'#000');y.addColorStop(.895,'#000');y.addColorStop(1,'#0000');
+  m.fillStyle=y;m.fillRect(0,0,fw,fh);
  }
  const c=tileCanvas.getContext('2d');if(!c||!edgeMask)return undefined;
  if(lastTile?.image!==img||lastTile.index!==frame.index){
-  c.globalCompositeOperation='source-over';c.clearRect(0,0,W,H);
-  c.drawImage(img,frame.x,frame.y,frame.width??W,frame.height??H,0,0,W,H);
+  c.globalCompositeOperation='source-over';c.clearRect(0,0,fw,fh);
+  c.drawImage(img,frame.x,frame.y,fw,fh,0,0,fw,fh);
   c.globalCompositeOperation='destination-in';c.drawImage(edgeMask,0,0);c.globalCompositeOperation='source-over';
   lastTile={image:img,index:frame.index};
  }
@@ -76,7 +84,7 @@ export function drawFeatheredMotionTile(ctx:CanvasRenderingContext2D,img:HTMLIma
 export function drawGrokMotion(ctx:CanvasRenderingContext2D,key:string,at:Point,width:number,elapsed:number,duration:number,reduced:boolean,opacity=1,primaryImage?:HTMLImageElement){
  if(reduced)return false;
  const frame=grokMotionFrame(elapsed,duration);if(!frame)return false;
- const img=primaryImage??warmGrokMotion(key);
+ const img=primaryImage??warmGrokAtlas(key);
  if(!img?.complete||img.naturalWidth!==W*COLS||img.naturalHeight!==H*Math.ceil(FRAMES/COLS))return false;
  const height=width*H/W;
  ctx.save();ctx.globalAlpha*=frame.alpha*opacity;
@@ -94,9 +102,21 @@ export function drawGrokMotion(ctx:CanvasRenderingContext2D,key:string,at:Point,
 const selectedPrimary=new WeakMap<object,HTMLImageElement|false>();
 export function drawGrokPrimary(ctx:CanvasRenderingContext2D,key:string,at:Point,width:number,elapsed:number,duration:number,reduced:boolean,mark:object,opacity=1){
  if(reduced)return false;
+ if(!selectedPrimary.has(mark)){
+  const video=getGrokVideoFrame(ctx,key,mark,elapsed,duration,reduced);
+  if(video){
+   const frame=grokMotionFrame(elapsed,duration);
+   if(video.frame&&frame){
+    const fitted=fitGrokScene(ctx,at,width,width*video.frame.height/video.frame.width,key==='meteor'||key==='pillars');
+    ctx.save();ctx.globalAlpha*=frame.alpha*opacity;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(video.frame,fitted.at.x-fitted.width/2,fitted.at.y-fitted.height/2,fitted.width,fitted.height);ctx.restore();
+   }
+   return true;
+  }
+ }
  let chosen=selectedPrimary.get(mark);
  if(chosen===undefined){
-  const img=warmGrokMotion(key);
+  const img=warmGrokAtlas(key);
   // Preload during cue planning. Allow a short empty lead-in instead of
   // briefly showing the old cinematic and cross-fading into the new one.
   if(img?.complete&&img.naturalWidth===W*COLS&&img.naturalHeight===H*Math.ceil(FRAMES/COLS)){chosen=img;selectedPrimary.set(mark,img);}

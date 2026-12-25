@@ -1,6 +1,6 @@
 import {grokResultLines} from '@/vfx/grokResult';
 import {drawGrayResult,grayResultDuration} from '@/vfx/grayResultSummary';
-import {drawGrokMotion,drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS as grokCueAsset} from '@/vfx/grokMotion';
+import {drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS as grokCueAsset} from '@/vfx/grokMotion';
 import {warmMillionYear} from '@/vfx/millionYearVfx';
 import {warmGrayV2Cinematic} from '@/vfx/grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID,warmColorless} from '@/vfx/colorlessLegendary';
@@ -245,7 +245,12 @@ export function VfxCanvas() {
       const high=narrativeWantsHD();
       if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
       const inspectedId=state.practiceCardId ?? state.inspectedCard?.cardId ?? state.hoveredCard?.cardId;
+      // Prepare only the inspected/practice spell or one immediately held Grok
+      // spell, not an entire catalogue (especially important on phones).
+      const preparedId=inspectedId&&grokCueAsset[inspectedId]?inspectedId:hand.find(card=>grokCueAsset[card.cardId])?.cardId;
+      if(preparedId)warmGrokMotion(grokCueAsset[preparedId]);
       if(!inspectedId||!hand.some(card=>card.cardId===inspectedId))return;
+      if(grokCueAsset[inspectedId])return; // one high-res primary, no legacy prop warm-up
       if(inspectedId===HEROIC_KNIGHT_ID)prepareLegendaryImage(getLegendarySummonArtwork(inspectedId));
       warmLegendaryIntro(inspectedId,high);
       warmGreenSpell(inspectedId,!high);
@@ -693,7 +698,7 @@ export function VfxCanvas() {
           if(fx.id==='gbr-v2-blue-162'){
             if(reduceMotion?.matches||age>=3400){midasProps.splice(i,1);continue;}
             fx.resolvedAt??=getSlotCenter(fx.side,0,'FIELD')??{x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
-            drawGrokMotion(ctx,'school',fx.resolvedAt,Math.min(viewportW*.92,viewportH*1.32,760),age,3400,false);
+            drawGrokPrimary(ctx,'school',fx.resolvedAt,Math.min(viewportW*.92,viewportH*1.32,760),age,3400,false,fx);
             continue;
           }
           if (fx.id===FROST_ACADEMY_ID) {
