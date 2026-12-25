@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type { GameEvent } from '@/engine/events';
 import type { ManaColor } from '@/engine/types';
 import type { Point } from './types';
@@ -53,10 +53,10 @@ export function drawArmory(c:CanvasRenderingContext2D,at:Point,width:number,m:Ar
  const life=reduced?COLORLESS_REDUCED_MS:ARMORY_MS;if(ms<0||ms>=life)return;warmColorless();
  const t=ms/life,{p,r,w,alpha}=setup(c,at,width,t,'#76b0d2');
  const reveal=reduced?1:stage(ms,80,820),open=reduced?1:stage(ms,550,1380),close=reduced?0:stage(ms,2650,3330),angle=(open-close)*1.46;
- c.globalAlpha=alpha*reveal;glow(c,p,r*1.2,'#a1ddfca5');if(!reduced)orbit(c,p,r,ms,'#9edaff',compact);
+ c.globalAlpha=alpha*reveal;
  const centre={x:p.x,y:p.y+r*.08},hh=r*1.48*reveal;
- const grok=drawGrokMotion(c,'armory',p,Math.min(w*.95,r*3.4),ms,life,reduced);
- if(!grok){
+ const grok=drawGrokPrimary(c,'armory',p,Math.min(w*.95,r*3.4),ms,life,reduced,m);
+ if(!grok){glow(c,p,r*1.2,'#a1ddfca5');if(!reduced)orbit(c,p,r,ms,'#9edaff',compact);
  sprite(c,0,centre,hh,Math.sin(ms*.003)*.008);
  for(const sign of [-1,1]){const d=r*.24*Math.sin(angle),dp={x:p.x+sign*(r*.185+d),y:p.y+r*.13};sprite(c,1,dp,r*.96*reveal,sign*.025*Math.sin(angle),sign*Math.max(.09,Math.cos(angle)));}
  c.globalAlpha=alpha*open*(1-close);const cp={x:p.x,y:p.y-r*.47};sprite(c,2,cp,r*.47,-.07*Math.sin(ms*.004));}
@@ -70,11 +70,10 @@ const manaInk:Record<ManaColor,string>={WHITE:'#fff7da',BLUE:'#4fb8ff',RED:'#ff5
 export function drawFriedRice(c:CanvasRenderingContext2D,at:Point,width:number,m:RiceMark,ms:number,compact:boolean,reduced:boolean){
  const life=reduced?COLORLESS_REDUCED_MS:RICE_MS;if(ms<0||ms>=life)return;warmColorless();const t=ms/life,{p,r,w,alpha}=setup(c,at,width,t,'#cf9444');
  const reveal=reduced?1:stage(ms,50,650),serve=reduced?1:stage(ms,1690,2390),lift=reduced?0:Math.sin(Math.PI*clamp((ms-580)/1090));
- const spin=reduced?0:Math.sin((ms-460)*.016)*lift,base={x:p.x,y:p.y+r*.26};c.globalAlpha=alpha*reveal;glow(c,base,r*1.15,'#ffbe647d');
- if(!reduced)orbit(c,p,r,ms,'#ffc76c',compact);
+ const spin=reduced?0:Math.sin((ms-460)*.016)*lift,base={x:p.x,y:p.y+r*.26};c.globalAlpha=alpha*reveal;
  c.globalAlpha=alpha*reveal*(1-serve);
- const grok=drawGrokMotion(c,'rice',p,Math.min(w*.95,r*3.4),ms,life,reduced);
- if(!grok){
+ const grok=drawGrokPrimary(c,'rice',p,Math.min(w*.95,r*3.4),ms,Math.min(life,1690),reduced,m);
+ if(!grok){glow(c,base,r*1.15,'#ffbe647d');if(!reduced)orbit(c,p,r,ms,'#ffc76c',compact);
  sprite(c,4,{x:base.x,y:base.y+lift*r*.16},r*.73,spin*.12);
  const spat={x:p.x+r*.44-spin*r*.36,y:p.y-r*.21-lift*r*.12};sprite(c,5,spat,r*.97,-.45-spin*.65);
  const count=compact?4:8;

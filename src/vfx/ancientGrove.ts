@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {GIANT_PANSA,PANSA_GROVE,pansaPrice} from '@/engine/pansaGrove';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -117,7 +117,8 @@ export function drawAncientGrove(ctx:CanvasRenderingContext2D,at:Point,width:num
  const bound=(p:Point)=>({x:Math.max(12,Math.min(w-12,p.x)),y:Math.max(12,Math.min(h-12,p.y))}),origin=bound(mark.origin),goal=bound(mark.destination),hue=hues[mark.kind];
  ctx.save();ctx.globalAlpha=fade;
  const shade=ctx.createRadialGradient(x,y,r*.10,x,y,Math.max(w,h)*.76);shade.addColorStop(0,'#70b13d40');shade.addColorStop(.65,'#16482e88');shade.addColorStop(1,'#06170fbd');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
- const grok=drawGrokMotion(ctx,'grove',{x,y},Math.min(w*.98,aw*1.65),elapsed,duration,reduced,1);
+ const grok=drawGrokPrimary(ctx,'grove',{x,y},Math.min(w*.98,aw*1.65),elapsed,duration,reduced,mark,1);
+ if(!grok){
  halo(ctx,x,y,r*(1.12+(reduced?0:.08*Math.sin(seconds*5))),'#9af47775',rise);
  for(let i=0;i<3;i++){const radius=r*(.57+i*.17)*rise;ctx.globalAlpha=fade*(.75-i*.14);ctx.strokeStyle=i===0?'#ffe6a5':'#8cf398';ctx.lineWidth=compact?1.7:3;ctx.beginPath();ctx.ellipse(x,bottom-ah*.07,Math.max(1,radius),Math.max(1,radius*.26),0,t*tau+i*.6,t*tau+i*.6+tau*.9);ctx.stroke();}
  // Roots draw outward from the ground, then the doorway fills with spinning filaments.
@@ -125,6 +126,7 @@ export function drawAncientGrove(ctx:CanvasRenderingContext2D,at:Point,width:num
  ctx.globalAlpha=fade;
  if(!grok&&arch?.complete&&arch.naturalWidth){const s=.68+.32*rise,lean=reduced?0:Math.sin(seconds*3.2)*.012*rise;ctx.save();ctx.translate(x,bottom+ah*.18*(1-rise));ctx.rotate(lean);ctx.drawImage(arch,-aw*s/2,-ah*s,aw*s,ah*s);ctx.restore();}
  if(!reduced)portalFilaments(ctx,x,y+ah*.035,aw*.19,ah*.30,seconds+.4,fade*.72,rise,compact);
+ }
  // Distinct payment magic carries the actual resource/life/exile cost to the portal.
  // The number of decorative motes is art budget, not a new game effect or count.
  if(mark.kind!=='free'&&!reduced){const n=compact?8:14;for(let i=0;i<n;i++){

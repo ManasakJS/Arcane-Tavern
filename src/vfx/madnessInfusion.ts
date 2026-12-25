@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -86,12 +86,12 @@ export function drawMadness(c:CanvasRenderingContext2D,at:Point,width:number,mar
   c.restore();return;
  }
  const bg=c.createRadialGradient(center.x,center.y,r*.15,center.x,center.y,Math.max(w,h)*.73);bg.addColorStop(0,'#72139144');bg.addColorStop(.5,'#290835a0');bg.addColorStop(1,'#0c0312d6');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'madness',center,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'madness',center,Math.min(w*.98,r*3.4),ms,Math.min(life,1840),reduced,mark);
  const pose=ritualPose(center,r,ms,reduced),{bottle,inject,tilt,angle,k,unseal,tiltPulse,release,retreat}=pose;
  const bottleH=r*1.15,stopH=bottleH*.30,injectH=r*1.52;
  const mouth={x:bottle.x+Math.sin(tilt)*bottleH*.46,y:bottle.y-Math.cos(tilt)*bottleH*.46};
  const tip={x:inject.x-Math.sin(angle)*injectH*.48,y:inject.y+Math.cos(angle)*injectH*.48};
- const ringAt={x:center.x,y:center.y+r*.48};glow(c,center,r*1.55,'#8700ba80');seal(c,ringAt,r*.94*k,ms,compact);
+ const ringAt={x:center.x,y:center.y+r*.48};if(!grok){glow(c,center,r*1.55,'#8700ba80');seal(c,ringAt,r*.94*k,ms,compact);
  c.globalAlpha=fade*k;
  if(!reduced){
   // Moving cauldron-like vortex, not a static picture behind the props.
@@ -134,6 +134,8 @@ export function drawMadness(c:CanvasRenderingContext2D,at:Point,width:number,mar
   spiral(c,filling,r*.32,ms*1.28,.6*tiltPulse,compact);
  }
  if(ms>1450||reduced){glow(c,tip,r*.36*(.55+.45*Math.sin(ms*.014)**2),'#f239ffac');if(!reduced)spiral(c,tip,r*.33,ms*1.6,.87*release,compact);}
+ }
+ if(grok&&mark.hero&&!reduced&&ms>=65&&ms<=1030){const q=clamp((ms-65)/670);stream(c,path(mark.hero,center,r*.37,r*.44),q,Math.max(4,r*.044),compact,'#ed305b',ms,.56);}
  // Fan out distinct arcs from the same injector to actual, public buff recipients.
  for(let i=0;i<mark.buffs.length;i++){
   const b=mark.buffs[i]!,launch=1840+i*140,q=reduced?1:clamp((ms-launch)/780);
@@ -141,7 +143,7 @@ export function drawMadness(c:CanvasRenderingContext2D,at:Point,width:number,mar
   // Keep the travel origin fixed to the plunger release position; moving camera/prop cannot snap the trail.
   const launched=ritualPose(center,r,launch,false),origin={x:launched.inject.x-Math.sin(launched.angle)*injectH*.48,y:launched.inject.y+Math.cos(launched.angle)*injectH*.48};
   const lift=r*(.50+.10*i),bend=(i%2?-1:1)*r*.52;
-  const base=path(origin,b.at,lift,bend);
+  const base=path(grok?center:origin,b.at,lift,bend);
   const curve=(u:number)=>{const p=base(u),arc=Math.sin(Math.PI*u);return {x:p.x+Math.sin(u*8+ms*.008+i)*r*.075*arc,y:p.y+Math.cos(u*9-ms*.006+i)*r*.055*arc};};
   if(q<1){const v=smooth(q);stream(c,curve,v,Math.max(5,r*.064),compact,'#ed43ff',ms,.62);glow(c,curve(v),r*.25,'#ff75debc');}
   else {const age=reduced?180:ms-launch-780;glow(c,b.at,r*.36,'#e24dffac');if(!reduced){const v=clamp(age/740);spiral(c,b.at,r*(.24+.11*v),ms*1.7,1-v,compact);c.globalAlpha=fade*(1-v);seal(c,b.at,r*(.22+.15*v),ms,compact);for(let j=0;j<(compact?7:16);j++){const a=j*2.399+ms*.006,rr=r*(.14+v*.37);c.fillStyle=j%2?'#ffd1ff':'#e344ff';c.beginPath();c.ellipse(b.at.x+Math.cos(a)*rr,b.at.y+Math.sin(a)*rr*.42-v*r*.35,2+v,1.4,a,0,tau);c.fill();}}c.globalAlpha=fade;text(c,'+'+b.amount+' ATK',{x:b.at.x,y:Math.max(16,b.at.y-r*.27)},compact?13:19,'#ffcef9');}

@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -80,20 +80,20 @@ export function drawNecropolis(c:CanvasRenderingContext2D,at:Point,width:number,
  }
  const r=Math.min(w*.38,h*.43,Math.max(105,width*.34)),p={x:Math.max(r*.65,Math.min(w-r*.65,at.x)),y:Math.max(r*.76,Math.min(h-r*.74,at.y))};
  const g=c.createRadialGradient(p.x,p.y,r*.06,p.x,p.y,Math.max(w,h)*.76);g.addColorStop(0,'#71349955');g.addColorStop(.44,'#240d409b');g.addColorStop(1,'#080514da');c.fillStyle=g;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'necro',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'necro',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
  const rise=reduced?1:ease(ms/730),opening=reduced?1:ease((ms-510)/850)*(1-ease((ms-3000)/650));
  const gate={x:p.x,y:p.y+r*.02},base={x:p.x,y:p.y+r*.58};light(c,p,r*1.65,'#6c25a7a2');
  c.globalAlpha=fade*rise;
  // City layers rise from mist at different depths; the foreground gate's leaves are hinged.
  const drift=reduced?0:Math.sin(ms*.002)*r*.045;
- sprite(c,0,{x:p.x-r*.58+drift,y:p.y+r*(.22-.27*rise)},r*.95);
- sprite(c,0,{x:p.x+r*.60-drift,y:p.y+r*(.31-.25*rise)},r*.82,-1);
+ if(!grok)sprite(c,0,{x:p.x-r*.58+drift,y:p.y+r*(.22-.27*rise)},r*.95);
+ if(!grok)sprite(c,0,{x:p.x+r*.60-drift,y:p.y+r*(.31-.25*rise)},r*.82,-1);
  const gh=r*1.54;
  portal(c,gate,r*.82,ms,compact,Math.max(.04,opening));
  if(!reduced){motes(c,base,r,ms,compact,fade*.70);c.globalAlpha=fade*rise;}
- door(c,{x:gate.x-r*.29,y:gate.y+r*.10},gh*.64,opening,1);
- door(c,{x:gate.x+r*.29,y:gate.y+r*.10},gh*.64,opening,-1);
- sprite(c,1,gate,gh);
+ if(!grok)door(c,{x:gate.x-r*.29,y:gate.y+r*.10},gh*.64,opening,1);
+ if(!grok)door(c,{x:gate.x+r*.29,y:gate.y+r*.10},gh*.64,opening,-1);
+ if(!grok)sprite(c,1,gate,gh);
  if(m.mode==='enter'){
   // Symbolic spectres enter through the gate; these are field ambience, not creature summons.
   for(let i=0;i<(compact?3:5);i++){const q=reduced?.63:clamp((ms-980-i*130)/1450);if(q<=0||q>=1)continue;const a=Math.sin(q*Math.PI);c.globalAlpha=fade*a*.84;

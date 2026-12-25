@@ -1,4 +1,4 @@
-import {drawGrokMotion,warmGrokMotion} from './grokMotion';
+import {drawGrokPrimary,warmGrokMotion} from './grokMotion';
 import flapUrl from './tofu-flap-atlas.webp';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
@@ -78,13 +78,17 @@ export function drawTofuFarewell(c:CanvasRenderingContext2D,at:Point,width:numbe
  const floor={x:p.x,y:p.y+r*.55};
  c.save();c.globalAlpha=fade;const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.88);
  bg.addColorStop(0,'#eee2aa59');bg.addColorStop(.36,'#176a7f90');bg.addColorStop(1,'#09172bdf');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ const archH=Math.max(70,Math.min(r*1.70,floor.y-43));
+ const grok=drawGrokPrimary(c,'tofu-dynamic-portal',{x:p.x,y:floor.y-archH/2},archH*1.85,elapsed,life,reduced,mark);
+ if(!grok){
  c.globalAlpha=fade*build;ring(c,floor,r*1.08,elapsed*.00102,true,compact);
  // Open the gate in depth: concentric aperture expands from a point, petals
  // tumble into the vortex, and the generated arch builds upward from the floor.
  if(open>0){aura(c,p,r*.84*open,'#f9efb5ca');circlePortal(c,p,r*.53*open,elapsed,reduced,compact);}
- c.save();c.beginPath();const archH=Math.max(70,Math.min(r*1.70,floor.y-43));c.rect(0,floor.y-archH*build,w,archH*build+4);c.clip();
- if(!drawGrokMotion(c,'tofu-dynamic-portal',{x:p.x,y:floor.y-archH/2},archH*1.85,elapsed,life,reduced))sprite(c,portal,{x:p.x,y:floor.y-archH/2},archH);c.restore();
+ c.save();c.beginPath();c.rect(0,floor.y-archH*build,w,archH*build+4);c.clip();
+ sprite(c,portal,{x:p.x,y:floor.y-archH/2},archH);c.restore();
  petals(c,p,r*1.22,t*2.3,44,compact);
+ }
  // The count comes only from real exile rewards. Public board spirits start
  // from their real slots; other spirits are anonymous, never show hidden zones.
  let arrived=0;

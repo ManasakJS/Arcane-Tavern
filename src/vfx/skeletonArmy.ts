@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -79,20 +79,20 @@ export function drawSkeletonArmy(c:CanvasRenderingContext2D,at:Point,width:numbe
  const p={x:Math.max(r*.7,Math.min(w-r*.7,at.x)),y:Math.max(r*.78,Math.min(h-r*.78,at.y))};
  c.save();c.globalAlpha=fade;
  const g=c.createRadialGradient(p.x,p.y,r*.12,p.x,p.y,Math.max(w,h)*.8);g.addColorStop(0,'#6041a94d');g.addColorStop(.52,'#1e124397');g.addColorStop(1,'#0b071ad9');c.fillStyle=g;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'skeleton',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'skeleton',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
  const open=reduced?1:ease((ms-200)/760),swirlAt={x:p.x,y:p.y+r*.22},source=m.grave??swirlAt;
  glow(c,p,r*1.55,'#6a32c18c');
  if(!reduced){
-  c.globalAlpha=fade*(1-.88*ease((ms-1800)/950));vortex(c,swirlAt,r*1.05,ms,compact,'#8f47ff');vortex(c,{x:p.x,y:p.y-r*.04},r*.77,ms*-.76,compact,'#c9a5ff',true);
-  debris(c,swirlAt,r,ms,compact,fade*.82);
+  if(!grok){c.globalAlpha=fade*(1-.88*ease((ms-1800)/950));vortex(c,swirlAt,r*1.05,ms,compact,'#8f47ff');vortex(c,{x:p.x,y:p.y-r*.04},r*.77,ms*-.76,compact,'#c9a5ff',true);
+  debris(c,swirlAt,r,ms,compact,fade*.82);}
   c.globalAlpha=fade*(1-ease((ms-1550)/800));
   // Sarcophagus moves aside as an opening ethereal rift expands beneath it.
-  sprite(c,5,{x:p.x-r*.75*open,y:p.y+r*.11-r*.26*open},r*.83,.08+.62*open+Math.sin(ms*.014)*.017);
+  if(!grok)sprite(c,5,{x:p.x-r*.75*open,y:p.y+r*.11-r*.26*open},r*.83,.08+.62*open+Math.sin(ms*.014)*.017);
   c.globalAlpha=fade;glow(c,p,r*.47*open,'#bb81ffa6');
   // A single giant spectral skull is the ritual emblem, not another summoned unit.
   // The jaw articulates and the apparition breaks into the actual return paths.
   const emblem=ease((ms-320)/520)*(1-ease((ms-1240)/720));
-  if(emblem>0){glow(c,{x:p.x,y:p.y-r*.16},r*.83,'#b355ff88');spectralSkull(c,{x:p.x,y:p.y-r*.18+Math.sin(ms*.006)*r*.035},r*(.62+.58*open),ms,emblem*.92);}
+  if(!grok&&emblem>0){glow(c,{x:p.x,y:p.y-r*.16},r*.83,'#b355ff88');spectralSkull(c,{x:p.x,y:p.y-r*.18+Math.sin(ms*.006)*r*.035},r*(.62+.58*open),ms,emblem*.92);}
 
   if(m.summons.length&&m.grave&&ms<1300){let q=clamp((ms-130)/740);if(q>0)trail(c,source,p,q,r,0,ms,compact);}
  }

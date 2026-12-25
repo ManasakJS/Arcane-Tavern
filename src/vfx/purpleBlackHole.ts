@@ -1,4 +1,4 @@
-import {drawGrokMotion,warmGrokMotion} from './grokMotion';
+import {drawGrokPrimary,warmGrokMotion} from './grokMotion';
 import type { Point } from './types';
 
 export const PURPLE_BLACK_HOLE_MS = 3400;
@@ -52,7 +52,7 @@ export function drawPurpleBlackHole(ctx: CanvasRenderingContext2D, core: Point, 
   const maxWidth = Math.min(viewport * 1.14, Math.max(380,boardWidth * 1.48));
   const rim = Math.max(28,maxWidth*.07);
   ctx.save();
-  if (reduced || (!drawGrokMotion(ctx,'blackhole-V3',core,maxWidth,elapsed,PURPLE_BLACK_HOLE_MS,reduced)&&!drawAtlas(ctx,'core',hd,t,core,maxWidth,maxWidth*.5625))) {
+  if (reduced || (!drawGrokPrimary(ctx,'blackhole-V3',core,maxWidth,elapsed,PURPLE_BLACK_HOLE_MS,reduced,exiles)&&!drawAtlas(ctx,'core',hd,t,core,maxWidth,maxWidth*.5625))) {
     const fade = Math.sin(Math.PI*t);
     const r = rim*(.9+.4*fade);
     const ring = ctx.createRadialGradient(core.x,core.y,r*.58,core.x,core.y,r);

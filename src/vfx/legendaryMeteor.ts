@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import { drawAuthoredLegendary, warmAuthoredSpell } from './authoredBattleSpells';
 import { drawEffekseerLayer, prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
@@ -63,7 +63,7 @@ export function drawLegendaryMeteor(c:CanvasRenderingContext2D, at: Point, elaps
   if(elapsed<0||elapsed>=LEGENDARY_METEOR_MS)return;
   warmLegendaryMeteor();
   const vw=c.canvas?.clientWidth||c.canvas?.width||960;
-  if(drawGrokMotion(c,'meteor',at,Math.min(vw*.94,640),elapsed,LEGENDARY_METEOR_MS,false))return;
+  if(drawGrokPrimary(c,'meteor',at,Math.min(vw*.94,640),elapsed,LEGENDARY_METEOR_MS,false,at))return;
   if(drawAuthoredLegendary(c,at,elapsed/LEGENDARY_METEOR_MS,low)) return;
   const f=legendaryMeteorFrame(at,elapsed,low),r=f.radius;
   const x=at.x,y=at.y;

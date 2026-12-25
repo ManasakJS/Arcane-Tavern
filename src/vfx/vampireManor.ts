@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -80,7 +80,7 @@ export function drawVampireManor(c:CanvasRenderingContext2D,at:Point,width:numbe
  const r=Math.min(w*.39,h*.41,Math.max(110,width*.34)),p={x:Math.max(r*.65,Math.min(w-r*.65,at.x)),y:Math.max(r*.78,Math.min(h-r*.75,at.y))};
  const rise=reduced?1:ease(ms/680),floor={x:p.x,y:p.y+r*.54};c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.05,p.x,p.y,Math.max(w,h)*.77);bg.addColorStop(0,'#81172b45');bg.addColorStop(.44,'#41101da4');bg.addColorStop(1,'#10060fcf');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'manor',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'manor',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
  glow(c,p,r*1.55,'#b9205094');bloodRing(c,floor,r*.93*rise,ms,compact);roseWind(c,floor,r,ms,compact,fade*.85);
  c.globalAlpha=fade*rise;
  if(m.mode==='enter'){
@@ -88,12 +88,12 @@ export function drawVampireManor(c:CanvasRenderingContext2D,at:Point,width:numbe
   const moon={x:p.x-r*.57,y:p.y-r*.50-r*.12*rise};glow(c,moon,r*.52,'#eed8d6a2');
   c.fillStyle='#e3d5d2b8';c.beginPath();c.arc(moon.x,moon.y,r*.25,0,tau);c.fill();
   const base={x:p.x,y:p.y+r*.15*(1-rise)};
-  sprite(c,0,base,r*1.66);
+  if(!grok)sprite(c,0,base,r*1.66);
   if(!reduced)glow(c,{x:base.x,y:base.y-r*.27},r*.30,'#fb305644');
   const entry={x:p.x,y:p.y+r*.25},open=ease((ms-600)/650),riseSeal=reduced?1:ease((ms-1340)/950),sealAt={x:entry.x,y:entry.y-r*.72*riseSeal};
   glow(c,entry,r*.49*open,'#f83c53c8');
   if(!reduced){bloodRing(c,entry,r*.55*open,ms*1.16,compact);for(let i=0;i<3;i++){const curve=(u:number)=>({x:entry.x+Math.sin(u*8+ms*.008+i)*r*.28*Math.sin(Math.PI*u),y:entry.y-r*.67*u});ribbon(c,curve,ease((ms-820)/860),.9,r*.022,'#ef4568',compact);}}
-  c.globalAlpha=fade*riseSeal;livingSeal(c,sealAt,r*.70,ms,riseSeal,reduced);
+  c.globalAlpha=fade*riseSeal;if(!grok)livingSeal(c,sealAt,r*.70,ms,riseSeal,reduced);
   if(!reduced&&ms>2380){const q=ease((ms-2380)/950);journey(c,sealAt,m.field,q,ms,r,compact,0);}
   c.globalAlpha=fade;label(c,'VAMPIRE MANOR',{x:p.x,y:Math.max(19,p.y-r*.82)},Math.min(26,Math.max(15,w*.036)));label(c,'FIELD AWAKENED',{x:p.x,y:Math.max(43,p.y-r*.82+24)},compact?11:14);
  }else{
@@ -101,7 +101,7 @@ export function drawVampireManor(c:CanvasRenderingContext2D,at:Point,width:numbe
   const open=reduced?1:ease((ms-380)/870),burst=ease((ms-1720)/720),sealSize=r*(.65+.24*open-.18*burst);
   if(m.hero&&m.hpPaid>0&&!reduced&&ms<1300){const q=ease((ms-120)/910);if(q>0)journey(c,m.hero,sigil,q,ms,r,compact,0,'#df1940');}
   c.globalAlpha=fade*rise;glow(c,sigil,r*.78,'#ff3457a0');bloodRing(c,sigil,r*.75,ms*1.25,compact);
-  livingSeal(c,sigil,sealSize,ms,open,reduced);
+  if(!grok)livingSeal(c,sigil,sealSize,ms,open,reduced);
   for(let i=0;i<m.slots.length;i++){
    const b=m.slots[i]!,launch=1440+i*210,q=reduced?1:clamp((ms-launch)/1350);if(q<=0)continue;c.globalAlpha=fade;
    const size=Math.min(r*.83,Math.max(70,width/7*1.42));

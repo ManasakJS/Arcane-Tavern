@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {Point} from './types';
 import type {SpellCue} from './spellShowcase';
 import sunArt from './hell-sun.webp';
@@ -69,7 +69,7 @@ export function drawHellSun(ctx:CanvasRenderingContext2D,at:Point,width:number,r
   }
   ctx.globalAlpha=fade*appear;
   // Preserve the generated irregular fiery corona, with only a gentle rotation.
-  if(drawGrokMotion(ctx,'hell-sun',{x:cx,y:cy},r*3.7,elapsed,duration,reduced)){ /* keep real row lock cues */ }else if(sun?.complete&&sun.naturalWidth){
+  if(drawGrokPrimary(ctx,'hell-sun',{x:cx,y:cy},r*3.7,elapsed,duration,reduced,at)){ /* keep real row lock cues */ }else if(sun?.complete&&sun.naturalWidth){
     ctx.save();ctx.translate(cx,cy);ctx.rotate(reduced?0:phase*.17);ctx.drawImage(sun,-radius,-radius,radius*2,radius*2);ctx.restore();
   }else{
     const core=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);

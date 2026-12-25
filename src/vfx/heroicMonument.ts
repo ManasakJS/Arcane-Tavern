@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type{GameEvent}from '@/engine/events';import type{PlayerId}from '@/engine/types';import type{Point}from './types';import type{SpellCue,SpellAnchors}from './spellShowcase';import{cubic,ribbon}from './cathedralJudgment';
 import statue from './monument-statue.webp';import laurel from './monument-laurel.webp';import shield from './monument-shield.webp';import medal from './monument-medal.webp';import plinth from './monument-plinth.webp';import spirit from './monument-spirit.webp';import cardBack from './imperial-card.webp';
 export const MONUMENT_ID='ccr-yellow-129',MONUMENT_ENTRY_MS=3900,MONUMENT_CHOICE_MS=3980,MONUMENT_PULSE_MS=980,MONUMENT_REDUCED_MS=650;
@@ -34,11 +34,12 @@ export function drawHeroicMonument(c:CanvasRenderingContext2D,at:Point,width:num
   c.restore();return;
  }
  const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.74);bg.addColorStop(0,'#abb6ca48');bg.addColorStop(.49,'#50412da8');bg.addColorStop(1,'#0d111aeb');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'monument',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'monument',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
  const rise=reduced?1:ease(ms/780),halo=reduced?1:ease((ms-540)/670),charge=reduced?1:ease((ms-1100)/570);
- const base={x:p.x,y:p.y+r*.47};glow(c,p,r*1.38,'#fff4ac72');
+ const base={x:p.x,y:p.y+r*.47};
+ if(!grok){glow(c,p,r*1.38,'#fff4ac72');
  c.globalAlpha=alpha*rise;spr(c,4,{x:base.x,y:base.y+(1-rise)*r*.35},r*.51*rise);spr(c,0,{x:p.x,y:p.y-r*.13+(1-rise)*r*.41},r*1.20*rise,0,1);
- c.globalAlpha=alpha*halo;spr(c,1,{x:p.x,y:p.y-r*.04},r*1.35*halo,Math.sin(ms*.003)*.037,Math.max(.2,halo));if(!reduced)orbit(c,base,r*.91,ms,compact);
+ c.globalAlpha=alpha*halo;spr(c,1,{x:p.x,y:p.y-r*.04},r*1.35*halo,Math.sin(ms*.003)*.037,Math.max(.2,halo));if(!reduced)orbit(c,base,r*.91,ms,compact);}
  const origin={x:p.x,y:p.y+r*.14};
  if(m.cost>0){const n=Math.min(m.cost,8),q=reduced?1:ease((ms-800)/820);
   for(let i=0;i<n;i++){const a=i*tau/n+ms*.002,from={x:p.x+Math.cos(a)*r*.83,y:p.y+r*.07+Math.sin(a)*r*.47},pos=beam(c,from,origin,r,q,compact,i);c.globalAlpha=alpha*(1-ease((ms-1780)/290));spr(c,3,pos,r*.25,ms*.002+i,.8+.2*Math.abs(Math.cos(ms*.006+i)));}

@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {Point} from './types';
 import type {SpellCue} from './spellShowcase';
 import flameArt from './solar-wall-flame.webp';
@@ -95,8 +95,9 @@ export function drawSolarWall(ctx:CanvasRenderingContext2D,at:Point,boardWidth:n
   const shade=ctx.createRadialGradient(0,0,0,0,0,w*.66);
   shade.addColorStop(0,'#220807dc');shade.addColorStop(.52,'#41130ac0');shade.addColorStop(1,'#14060600');
   ctx.fillStyle=shade;ctx.fillRect(-w*.66,-h*1.6,w*1.32,h*3.2);
-  drawGrokMotion(ctx,'wall',{x:0,y:-h*.12},w,elapsed,duration,reduced,.86);
+  const grok=drawGrokPrimary(ctx,'wall',{x:0,y:-h*.12},w,elapsed,duration,reduced,at);
   const baseY=h*.25;
+ if(!grok){
   ctx.save();ctx.translate(0,baseY);ctx.scale(w*.55,h*.45);
   const glow=ctx.createRadialGradient(0,0,0,0,0,1);
   glow.addColorStop(0,'#fff2afcc');glow.addColorStop(.22,'#ffb74499');glow.addColorStop(.55,'#ee3c1160');glow.addColorStop(1,'#ff5b0800');
@@ -208,6 +209,7 @@ export function drawSolarWall(ctx:CanvasRenderingContext2D,at:Point,boardWidth:n
       ctx.globalAlpha=envelope*(1-q)*.60;ctx.strokeStyle='#fff4bd';ctx.lineWidth=Math.max(1,w*.009*(1-q));
       ctx.beginPath();ctx.ellipse(0,baseY,w*.48*(.35+.65*q),h*.19+q*h*.16,0,0,TAU);ctx.stroke();
     }
+  }
   }
   const english=typeof document!=='undefined'&&document.documentElement.lang==='en';
   const labelAlpha=reduced?1:smooth((t-.28)/.13);

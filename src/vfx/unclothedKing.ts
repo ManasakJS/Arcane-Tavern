@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellCue,SpellAnchors} from './spellShowcase';
@@ -32,7 +32,8 @@ export function drawUnclothedKing(c:CanvasRenderingContext2D,at:Point,width:numb
  const p={x:Math.max(r*.9,Math.min(w-r*.9,at.x)),y:Math.max(r*.93,Math.min(h-r*.93,at.y))},temp=m.mode==='temporary',grow=reduced?1:ease(t/.23),release=reduced?1:ease((t-.30)/.30);
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,r*.07,p.x,p.y,Math.max(w,h)*.73);bg.addColorStop(0,'#b475324a');bg.addColorStop(.55,'#432708ba');bg.addColorStop(1,'#100805ed');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'king',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'king',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
+ if(!grok){
  light(c,p,r*1.27,'#e4ae5873');
  for(let i=0;i<(compact?3:5);i++){const a=ms*.003+i*tau/5,curve=(q:number)=>{const theta=a+q*4.8,rr=r*(.88-.42*q);return{x:p.x+Math.cos(theta)*rr,y:p.y+r*.48+Math.sin(theta)*rr*.29-q*r*.4}};ribbon(c,curve,1,.92,r*.025,'#ffc359',compact);}
  if(!temp){const body={x:p.x-r*.16,y:p.y+(1-grow)*r*.40};
@@ -42,6 +43,7 @@ export function drawUnclothedKing(c:CanvasRenderingContext2D,at:Point,width:numb
  c.globalAlpha=alpha*grow;sprite(c,0,body,r*1.55*grow,-Math.sin(ms*.004)*.027*(1-release));
  c.globalAlpha=alpha*release;light(c,{x:p.x+r*.37,y:p.y-r*.10},r*.42,'#fff1b395');sprite(c,2,{x:p.x+r*.37,y:p.y-r*.10},r*.65*release,-.16*Math.sin(ms*.005),.84+.16*Math.cos(ms*.006));}
  else{c.globalAlpha=alpha*grow;light(c,p,r*.9,'#ffe7a7b6');sprite(c,2,p,r*.75*grow,Math.sin(ms*.008)*.09);}
+ }
  const count=Math.max(0,Math.min(4,m.amount));
  for(let i=0;i<count;i++){const angle=-Math.PI/2+i*tau/Math.max(1,count),o={x:p.x+Math.cos(angle)*r*.55,y:p.y+Math.sin(angle)*r*.39};const q=reduced?1:ease((t-(temp?.27:.49)-i*.035)/(temp?.38:.26));if(q<=0)continue;const dst=m.destination,curve=(u:number)=>cubic(o,{x:o.x+Math.cos(angle)*r*.5,y:o.y-r*.35},{x:dst.x+(i-1.5)*r*.22,y:dst.y-r*.50},dst,u);const point=curve(q);
  c.globalAlpha=alpha*(q>=.99?.67:1);if(!reduced&&q<1)ribbon(c,curve,q,.38,r*.026,'#ffc346',compact);

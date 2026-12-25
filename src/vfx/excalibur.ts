@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type{GameEvent}from '@/engine/events';import type{Point}from './types';import type{SpellCue,SpellAnchors}from './spellShowcase';import{cubic,ribbon}from './cathedralJudgment';
 import sword from './excalibur-sword.webp';import altar from './excalibur-altar.webp';import crest from './excalibur-crest.webp';import shards from './excalibur-shards.webp';
 export const EXCALIBUR_ID='dec13-midas-037',EXCALIBUR_MS=4260,EXCALIBUR_REDUCED_MS=650;
@@ -21,11 +21,14 @@ function impact(c:CanvasRenderingContext2D,p:Point,r:number,ms:number,compact:bo
 export function drawExcalibur(c:CanvasRenderingContext2D,at:Point,width:number,m:ExcaliburMark,ms:number,compact:boolean,reduced:boolean){
  const life=reduced?EXCALIBUR_REDUCED_MS:EXCALIBUR_MS;if(ms<0||ms>=life)return;warmExcalibur();const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,r=Math.min(w*.39,h*.40,Math.max(100,width*.46)),p={x:Math.max(r*.94,Math.min(w-r*.94,at.x)),y:Math.max(r*.94,Math.min(h-r*.94,at.y))},t=ms/life,fade=ease(t/.08)*(1-ease((t-.89)/.11)),rise=reduced?1:ease(ms/820),power=reduced?1:ease((ms-800)/550);
  c.save();c.globalAlpha=fade;const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.74);bg.addColorStop(0,'#a8814070');bg.addColorStop(.45,'#263154ba');bg.addColorStop(1,'#070915ee');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'excalibur',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);glow(c,p,r*1.43,'#ffe9b475');
+ const grok=drawGrokPrimary(c,'excalibur',p,Math.min(w*.98,r*3.4),ms,Math.min(life,1450),reduced,m,1);
+ if(!grok){
+ glow(c,p,r*1.43,'#ffe9b475');
  c.globalAlpha=fade*rise;spr(c,1,{x:p.x,y:p.y+r*.48+(1-rise)*r*.22},r*.92*rise,0,1);
  c.globalAlpha=fade*power;spr(c,2,{x:p.x,y:p.y-r*.08},r*1.14*power,ms*.0008,.9);
+ }
  const center={x:p.x,y:p.y-r*.33};
- if(!m.targets.length||(!reduced&&ms<1450)){c.globalAlpha=fade*rise;blade(c,{x:center.x,y:center.y+(1-rise)*r*.34},r*1.43*rise,-.40*Math.sin(power*Math.PI));}
+ if(!grok&&(!m.targets.length||(!reduced&&ms<1450))){c.globalAlpha=fade*rise;blade(c,{x:center.x,y:center.y+(1-rise)*r*.34},r*1.43*rise,-.40*Math.sin(power*Math.PI));}
  if(m.targets.length&&(reduced||ms>=1450)){
   if(m.mode==='wave'){
    const q=reduced?1:ease((ms-1450)/760),base=m.direction<0?Math.PI:0,angle=base-1.75+q*3.45;const pivot={x:p.x,y:p.y-m.direction*r*.22};c.globalAlpha=fade*(1-ease((ms-2600)/540));

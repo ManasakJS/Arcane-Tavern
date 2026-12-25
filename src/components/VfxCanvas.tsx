@@ -1,6 +1,6 @@
 import {grokResultLines} from '@/vfx/grokResult';
 import {drawGrayResult,grayResultDuration} from '@/vfx/grayResultSummary';
-import {drawGrokMotion,warmGrokMotion} from '@/vfx/grokMotion';
+import {drawGrokMotion,drawGrokPrimary,warmGrokMotion} from '@/vfx/grokMotion';
 import {warmMillionYear} from '@/vfx/millionYearVfx';
 import {warmGrayV2Cinematic} from '@/vfx/grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID,warmColorless} from '@/vfx/colorlessLegendary';
@@ -430,7 +430,7 @@ export function VfxCanvas() {
         }
       }
       if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='SCHEDULED_SPELL_IMPACT'||event.type==='SPELL_CAST') &&
-          MIDAS_NATIVE_PROP_IDS.has(event.cardId) && event.cardId!==EXCALIBUR_ID && event.cardId!==UNCLOTHED_KING_ID && event.cardId!==MIDAS_CASTLE_ID){
+          !grokCueAsset[event.cardId] && MIDAS_NATIVE_PROP_IDS.has(event.cardId) && event.cardId!==EXCALIBUR_ID && event.cardId!==UNCLOTHED_KING_ID && event.cardId!==MIDAS_CASTLE_ID){
         warmLegendaryIntro(event.cardId,narrativeWantsHD());
         if(midasProps.length>=3)midasProps.shift();
         midasProps.push({id:event.cardId,side:event.playerId,start:performance.now()});
@@ -439,7 +439,7 @@ export function VfxCanvas() {
       if (!reduceMotion?.matches && (event.type==='SPELL_CAST'||event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED')) {
         const id=event.cardId;
         const field=(id===EMBER_SUNFORGE_ID)&&(event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED');
-        if (id!==STARS_ID && (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(id)))) {
+        if (!grokCueAsset[id] && id!==STARS_ID && (field||event.type==='SPELL_CAST'&&(EDEN_SPELL_IDS.has(id)||id===EMBER_ECLIPSE_ID||EMBER_OTHER_AOE_IDS.has(id)))) {
           const clip=edenLegendaryCardClip(event.type==='ABILITY_ACTIVATED'?id+'-activate':id);
           if(clip){
             warmEdenLegendary(clip,narrativeWantsHD());
@@ -705,8 +705,10 @@ export function VfxCanvas() {
               fx.resolvedAt = getSlotCenter(fx.side,0,'FIELD') ?? {x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
             }
             const at = fx.resolvedAt;
-            if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
-            drawFrostLegendary(ctx,key,age,at,viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.94,820),Math.min(viewportH*.7,500));
+            if(!drawGrokPrimary(ctx,'academy',at,Math.min(viewportW*.94,820,viewportH*1.32),age,dur,false,fx)){
+              if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
+              drawFrostLegendary(ctx,key,age,at,viewportW,viewportH,narrativeWantsHD(),Math.min(viewportW*.94,820),Math.min(viewportH*.7,500));
+            }
             continue;
           }
           if (fx.id===EVANGELINE_CHAMBER) {

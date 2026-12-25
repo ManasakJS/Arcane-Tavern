@@ -13,14 +13,14 @@ export function BloodContractIntro({state,practiceCardId}:{state:GameState;pract
   if(revealed.has(matchKey))return;
   const c=cv.getContext('2d');if(!c)return;
   warmBloodContract();const reduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  let raf=0;const start=performance.now();let began=false;
+  const visualMark={};let raf=0;const start=performance.now();let began=false;
   const tick=(now:number)=>{
    const w=cv.clientWidth||window.innerWidth,h=cv.clientHeight||window.innerHeight,dpr=Math.min(window.devicePixelRatio||1,w<640?1:2);
    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
    const ms=now-start;if(ms>=(reduced?CONTRACT_REDUCED_MS:CONTRACT_INTRO_MS)||document.hidden)return;
    if(!began){began=true;revealed.add(matchKey);if(revealed.size>96){const first=revealed.values().next().value;if(first!==undefined)revealed.delete(first);}}
-   drawContractOpening(c,w,h,key.split(',') as ('player'|'ai')[],ms,reduced,practice);
+   drawContractOpening(c,w,h,key.split(',') as ('player'|'ai')[],ms,reduced,practice,visualMark);
    raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(raf);c.clearRect(0,0,cv.width,cv.height);};

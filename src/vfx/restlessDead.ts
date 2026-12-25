@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -53,15 +53,15 @@ export function drawRestlessDead(c:CanvasRenderingContext2D,at:Point,width:numbe
  const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,t=ms/life,fade=ease(t/.055)*(1-ease((t-.87)/.13)),r=Math.min(w*.39,h*.39,Math.max(105,width*.34));
  const p={x:Math.max(r*.66,Math.min(w-r*.66,at.x)),y:Math.max(r*.79,Math.min(h-r*.77,at.y))};c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.06,p.x,p.y,Math.max(w,h)*.79);bg.addColorStop(0,'#7043a95b');bg.addColorStop(.5,'#210d469e');bg.addColorStop(1,'#0b0619de');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'restless',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'restless',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
  const rise=reduced?1:ease(ms/600),summon=ease((ms-570)/850),release=ease((ms-1350)/1000),gate={x:p.x+r*.43,y:p.y+r*.14},floor={x:p.x,y:p.y+r*.53},source=m.grave??gate;
  glow(c,p,r*1.44,'#8248ce94');
  c.globalAlpha=fade*rise*(1-.68*release);
- sprite(c,3,{x:gate.x,y:gate.y+r*.21*(1-rise)},r*1.09);
+ if(!grok)sprite(c,3,{x:gate.x,y:gate.y+r*.21*(1-rise)},r*1.09);
  glow(c,gate,r*.56,'#bd8effb9');wheel(c,gate,r*.66,ms,compact);
  const witch={x:p.x-r*.34+Math.sin(ms*.003)*r*.028,y:p.y+r*(.16-.16*rise)},staff={x:witch.x-r*.37,y:witch.y-r*.09-r*.17*summon};
- cloth(c,0,witch,r*1.53,ms,0,compact,reduced);
- sprite(c,1,staff,r*1.18,-.20-.46*summon+.44*release+Math.sin(ms*.006)*.04);
+ if(!grok)cloth(c,0,witch,r*1.53,ms,0,compact,reduced);
+ if(!grok)sprite(c,1,staff,r*1.18,-.20-.46*summon+.44*release+Math.sin(ms*.006)*.04);
  glow(c,{x:staff.x+Math.sin(.35)*r*.5,y:staff.y-r*.46},r*.26,'#fa7efe93');
  if(!reduced){c.globalAlpha=fade*(1-.63*release);wheel(c,floor,r*.91*rise,ms*1.04,compact);
   if(m.returned.length&&ms<1350){const q=ease((ms-170)/800);if(q>0)trail(c,source,gate,q,r,ms,compact,1);}
