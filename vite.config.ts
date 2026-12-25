@@ -40,7 +40,7 @@ export default defineConfig(({ command, mode }) => {
   clearScreen: false,
   resolve: {
     alias: {
-      ...(spark ? { 'node:crypto': path.resolve(__dirname,'src/net/browserRandom.ts') } : {}),
+      'node:crypto': path.resolve(__dirname, 'src/net/browserRandom.ts'),
       '@': path.resolve(__dirname, './src'),
     },
   },
