@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import {findCardDef} from '@/engine/cardRegistry';
@@ -153,6 +154,7 @@ export function drawEdenGarden(c:CanvasRenderingContext2D,at:Point,width:number,
  const p={x:at.x,y:at.y-r*.04},floor={x:p.x,y:p.y+r*.64};
  const rise=reduced?1:ease(t/.26),flow=reduced?1:ease((t-.20)/.24),release=reduced?1:ease((t-.57)/.27);
  const bg=c.createRadialGradient(p.x,p.y,r*.08,p.x,p.y,Math.max(w,h)*.75);bg.addColorStop(0,'#d5f0c969');bg.addColorStop(.42,'#2b756586');bg.addColorStop(1,'#081c2edb');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'garden',p,Math.min(w*.98,r*3.4),elapsed,duration,reduced,0.77);
  light(c,p,r*1.6,'#d7ffda48');c.globalAlpha=fade*rise*.50;ring(c,floor,r*1.18*rise,elapsed*.0006,compact);
  for(let i=0;i<5;i++){const a=i*2.399+elapsed*.00017;c.globalAlpha=fade*rise*.36;light(c,{x:p.x+Math.cos(a)*r*.98,y:p.y+Math.sin(a)*r*.55},r*.53,'#c4ffed38');}
  if(m.mode==='enter'){

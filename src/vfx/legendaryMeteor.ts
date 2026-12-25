@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import { drawAuthoredLegendary, warmAuthoredSpell } from './authoredBattleSpells';
 import { drawEffekseerLayer, prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
@@ -61,6 +62,8 @@ function drawRock(c:CanvasRenderingContext2D,x:number,y:number,r:number,angle:nu
 export function drawLegendaryMeteor(c:CanvasRenderingContext2D, at: Point, elapsed: number, low: boolean){
   if(elapsed<0||elapsed>=LEGENDARY_METEOR_MS)return;
   warmLegendaryMeteor();
+  const vw=c.canvas?.clientWidth||c.canvas?.width||960;
+  if(drawGrokMotion(c,'meteor',at,Math.min(vw*.94,640),elapsed,LEGENDARY_METEOR_MS,false))return;
   if(drawAuthoredLegendary(c,at,elapsed/LEGENDARY_METEOR_MS,low)) return;
   const f=legendaryMeteorFrame(at,elapsed,low),r=f.radius;
   const x=at.x,y=at.y;

@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -79,6 +80,7 @@ export function drawVampireManor(c:CanvasRenderingContext2D,at:Point,width:numbe
  const r=Math.min(w*.39,h*.41,Math.max(110,width*.34)),p={x:Math.max(r*.65,Math.min(w-r*.65,at.x)),y:Math.max(r*.78,Math.min(h-r*.75,at.y))};
  const rise=reduced?1:ease(ms/680),floor={x:p.x,y:p.y+r*.54};c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.05,p.x,p.y,Math.max(w,h)*.77);bg.addColorStop(0,'#81172b45');bg.addColorStop(.44,'#41101da4');bg.addColorStop(1,'#10060fcf');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'manor',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  glow(c,p,r*1.55,'#b9205094');bloodRing(c,floor,r*.93*rise,ms,compact);roseWind(c,floor,r,ms,compact,fade*.85);
  c.globalAlpha=fade*rise;
  if(m.mode==='enter'){

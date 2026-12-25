@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import {WILD_WRATH} from '@/engine/batchTwenty';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -68,6 +69,7 @@ export function drawWildWrath(c:CanvasRenderingContext2D,at:Point,width:number,m
  const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,t=elapsed/life,fade=ease(t/.08)*(1-ease((t-.86)/.14)),r=Math.min(w*.4,h*.54,Math.max(120,width*.45));
  const p={x:at.x,y:at.y},rise=reduced?1:ease(elapsed/650),floor={x:p.x,y:p.y+r*.18};
  c.save();c.globalAlpha=fade;const bg=c.createRadialGradient(p.x,p.y,r*.05,p.x,p.y,Math.max(w,h)*.74);bg.addColorStop(0,'#81b3433f');bg.addColorStop(.45,'#224b2c87');bg.addColorStop(1,'#081a11c5');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'beasts',p,Math.min(w*.98,r*3.4),elapsed,life,reduced,0.77);
  aura(c,p,r*1.7,'#8dec797a');
  c.globalAlpha=fade*rise;ring(c,floor,r*.86*rise,elapsed*.0017,compact);
  if(!reduced){

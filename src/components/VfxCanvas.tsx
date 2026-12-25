@@ -1,3 +1,6 @@
+import {grokResultLines} from '@/vfx/grokResult';
+import {drawGrayResult,grayResultDuration} from '@/vfx/grayResultSummary';
+import {drawGrokMotion,warmGrokMotion} from '@/vfx/grokMotion';
 import {warmMillionYear} from '@/vfx/millionYearVfx';
 import {warmGrayV2Cinematic} from '@/vfx/grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID,warmColorless} from '@/vfx/colorlessLegendary';
@@ -99,6 +102,8 @@ import type { Point } from '@/vfx/types';
 import { drawEresaShift, eresaShiftDuration, eresaShifts, prepareEresaShift, type EresaShift } from '@/vfx/eresaShift';
 import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
 
+const grokCueAsset:Record<string,string>={"ex-neutral-035":"armory","ex-neutral-036":"ledger","dec13-eden-029":"rice","million-year-003":"jurassic","million-year-004":"amber","gbr-v2-red-132":"pillars","gbr-v2-red-133":"wall","gbr-v2-red-131":"hell-sun","gbr-v2-red-130":"meteor","gbr-v2-red-134":"fate","gbr-v2-red-135":"dice","gbr-v2-green-151":"selection","ccr-green-147":"mountain","ccr-green-148":"grove","gbr-v2-green-150":"hedgehog","ccr-green-149":"barrow","ccr-green-152":"forest","ccr-green-153":"beasts","dec13-midas-037":"excalibur","ccr-yellow-126":"mobilize","ccr-yellow-128":"imperial","dec12-yellow-035":"retreat","dec13-midas-048":"king","ccr-yellow-129":"monument","dec13-midas-013":"castle","black-v2-151":"madness","black-v2-152":"sword","dec12-black-036":"skeleton","black-v2-155":"bloodarmy","black-v2-157":"restless","black-v2-156":"necro","dec12-black-051":"manor","manor-v2-009":"contract","dec11-blue-037":"sphere","dec11-blue-019":"codex","gbr-v2-blue-162":"school","dec13-frost-002":"academy","dec13-purple-017":"blackhole-V3","core-white-v2-157":"purge","dec11-white-052":"edict","dec13-eden-017":"tofu-dynamic-portal","dec13-eden-039":"garden","gray-v2-154":"wager","gray-v2-153":"jackpot","gray-v2-149":"phase","dec12-gray-032":"treaty","gray-v2-156":"hourglass","gray-v2-155":"timeline","dec12-gray-059":"chaos","dec12-gray-033":"outtime","gray-v2-141":"bouquet","gray-v2-142":"afk"};
+
 type SummonFx = {
   instanceId: string; side: PlayerId; slot: number; queuedAt: number;
   summon: LegendarySummon; image?: HTMLImageElement; manorScene?:PurpleNativeKey; greenScene?:GreenLegendaryClip; frostScene?:FrostLegendaryClip; edenScene?:string; knightOath?:boolean;
@@ -190,7 +195,7 @@ export function VfxCanvas() {
       resizeObserver.observe(canvas);
     }
 
-    const spellFx: Array<{ cue: SpellCue; start: number }> = [];
+    const spellFx: Array<{ cue: SpellCue; start: number; outro:ReturnType<typeof grokResultLines> }> = [];
     const stars:Star[]=[];
     const rites:RoyalFx[]=[];
     const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point;resolvedAt?:Point}> = [];
@@ -305,6 +310,7 @@ export function VfxCanvas() {
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
           for (const cue of cues) {
+            const grokKey=cue.cardId&&grokCueAsset[cue.cardId];if(grokKey)warmGrokMotion(grokKey);
             if(cue.green){
               warmGreenSpell(cue.cardId,!narrativeWantsHD());
               if(cue.green.kind==='sanctuary')warmGreenLegendary('sanctuary-arrival',narrativeWantsHD());
@@ -346,7 +352,7 @@ export function VfxCanvas() {
         for (const cue of cues) {
           const gray=hasGrayResultOutro(cue);
           const start=gray?Math.max(now+cue.delay,grayEnd):now+cue.delay;
-          spellFx.push({cue,start});
+          spellFx.push({cue,start,outro:grokResultLines(cue)});
           if(gray)grayEnd=start+spellMotionLifetime(cue,Boolean(reduceMotion?.matches));
         }
         while(spellFx.length>14){const index=spellFx.findIndex(fx=>!hasGrayResultOutro(fx.cue));if(index<0)break;spellFx.splice(index,1);}
@@ -445,7 +451,13 @@ export function VfxCanvas() {
           }
         }
       }
+      if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED') && event.cardId==='gbr-v2-blue-162') {
+        warmGrokMotion('school');
+        if(midasProps.length>=3)midasProps.shift();
+        midasProps.push({id:event.cardId,side:event.playerId,start:performance.now(),ritual:event.type==='ABILITY_ACTIVATED'});wake();
+      }
       if (!reduceMotion?.matches && (event.type==='FIELD_PLAYED'||event.type==='ABILITY_ACTIVATED') && event.cardId===FROST_ACADEMY_ID) {
+        warmGrokMotion('academy');
         const ritual=event.type==='ABILITY_ACTIVATED';
         const key=ritual?'academy-activate':'academy-arrival';
         warmFrostLegendary(key,narrativeWantsHD());
@@ -634,9 +646,11 @@ export function VfxCanvas() {
         for (let i = spellFx.length - 1; i >= 0; i--) {
           const fx = spellFx[i], age = nowMs - fx.start;
           const reduce = Boolean(reduceMotion?.matches);
-          const rawLifetime = spellMotionLifetime(fx.cue, reduce);
+          const motionLifetime = spellMotionLifetime(fx.cue, reduce);
+          const outro=fx.outro;
+          const rawLifetime=outro.length?grayResultDuration(motionLifetime,reduce,outro.length):motionLifetime;
           // R7: Cap non-legendary spell cinematics to <= 1.6s in balanced/minimal presets
-          const lifetime = capNonLegendary && !hasGrayResultOutro(fx.cue) && fx.cue.cinematic !== 'returnArmory' && fx.cue.cinematic !== 'friedRice' && fx.cue.cinematic !== 'sevenCities' && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' && fx.cue.cinematic !== 'madnessInfusion' && fx.cue.cinematic !== 'skeletonArmy' && fx.cue.cinematic !== 'forgottenNecropolis' && fx.cue.cinematic !== 'vampireManor' && fx.cue.cinematic !== 'skeletonSword' && fx.cue.cinematic !== 'bloodArmy' && fx.cue.cinematic !== 'restlessDead' && fx.cue.cinematic !== 'noRetreat' && fx.cue.cinematic !== 'unclothedKing' && fx.cue.cinematic !== 'imperialCommand' && fx.cue.cinematic !== 'royalMobilization' && fx.cue.cinematic !== 'excalibur' && fx.cue.cinematic !== 'midasCastle' && fx.cue.cinematic !== 'heroicMonument' ? Math.min(1600, rawLifetime) : rawLifetime;
+          const lifetime = capNonLegendary && !outro.length && !hasGrayResultOutro(fx.cue) && fx.cue.cinematic !== 'returnArmory' && fx.cue.cinematic !== 'friedRice' && fx.cue.cinematic !== 'sevenCities' && fx.cue.cinematic !== 'sunDice' && fx.cue.cinematic !== 'fateSun' && fx.cue.cinematic !== 'solarWall' && fx.cue.cinematic !== 'hellSun' && fx.cue.cinematic !== 'frostwaterStorm' && fx.cue.cinematic !== 'naturalSelection' && fx.cue.cinematic !== 'wildGathering' && fx.cue.cinematic !== 'animalBarrow' && fx.cue.cinematic !== 'ancientGrove' && fx.cue.cinematic !== 'hedgehogHaven' && fx.cue.cinematic !== 'forestWrath' && fx.cue.cinematic !== 'wildWrath' && fx.cue.cinematic !== 'cathedralJudgment' && fx.cue.cinematic !== 'judgmentShot' && fx.cue.cinematic !== 'edenEdict' && fx.cue.cinematic !== 'tofuFarewell' && fx.cue.cinematic !== 'edenGarden' && fx.cue.cinematic !== 'madnessInfusion' && fx.cue.cinematic !== 'skeletonArmy' && fx.cue.cinematic !== 'forgottenNecropolis' && fx.cue.cinematic !== 'vampireManor' && fx.cue.cinematic !== 'skeletonSword' && fx.cue.cinematic !== 'bloodArmy' && fx.cue.cinematic !== 'restlessDead' && fx.cue.cinematic !== 'noRetreat' && fx.cue.cinematic !== 'unclothedKing' && fx.cue.cinematic !== 'imperialCommand' && fx.cue.cinematic !== 'royalMobilization' && fx.cue.cinematic !== 'excalibur' && fx.cue.cinematic !== 'midasCastle' && fx.cue.cinematic !== 'heroicMonument' ? Math.min(1600, rawLifetime) : rawLifetime;
           if(age<0)continue;
           if (age >= lifetime) spellFx.splice(i, 1);
           else {
@@ -645,8 +659,9 @@ export function VfxCanvas() {
             const hd=narrativeWantsHD();
             const detail=Boolean(greenKey&&!reduce&&drawGreenLegendary(ctx,greenKey,age,fx.cue.at,viewportW,viewportH,hd,
               Math.min(viewportW*.90,greenKey==='hydra-feast'?820:650),Math.min(viewportH*.73,520)));
-            drawSpellMotion(ctx,fx.cue,age,qualityRef.current,reduce,
+            if(age<motionLifetime) drawSpellMotion(ctx,fx.cue,age,qualityRef.current,reduce,
               (greenKey || fx.cue.green || (fx.cue.cardId&&(fx.cue.cardId===LEDGER_ID||fx.cue.cardId===PURPLE_BLACK_HOLE||hasBakedSpellIntro(fx.cue.cardId)))) ? narrativeFxMobile() : compactSpellFx,particleBudget,detail);
+            if(outro.length)drawGrayResult(ctx,outro,age,motionLifetime,reduce);
           }
         }
         for(let i=stars.length-1;i>=0;i--){
@@ -674,6 +689,12 @@ export function VfxCanvas() {
             if(fx.portrait)drawFrostAcademyPortrait(ctx,fx.portrait,age,at,viewportW,viewportH);
             drawEdenLegendary(ctx,fx.edenClip,age,at,viewportW,viewportH,narrativeWantsHD(),
               Math.min(viewportW*.95,880),Math.min(viewportH*.73,560));
+            continue;
+          }
+          if(fx.id==='gbr-v2-blue-162'){
+            if(reduceMotion?.matches||age>=3400){midasProps.splice(i,1);continue;}
+            fx.resolvedAt??=getSlotCenter(fx.side,0,'FIELD')??{x:viewportW*.5,y:viewportH*(fx.side==='player'?.66:.34)};
+            drawGrokMotion(ctx,'school',fx.resolvedAt,Math.min(viewportW*.92,viewportH*1.32,760),age,3400,false);
             continue;
           }
           if (fx.id===FROST_ACADEMY_ID) {

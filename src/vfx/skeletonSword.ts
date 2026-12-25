@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -46,6 +47,7 @@ export function drawSkeletonSword(c:CanvasRenderingContext2D,at:Point,width:numb
  const r=Math.min(w*.40,h*.38,Math.max(100,width*.35)),center={x:Math.max(r*.63,Math.min(w-r*.63,at.x)),y:Math.max(r*.85,Math.min(h-r*.85,at.y))};
  c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(center.x,center.y,r*.07,center.x,center.y,Math.max(w,h)*.78);bg.addColorStop(0,'#7b329c44');bg.addColorStop(.44,'#2a0c419e');bg.addColorStop(1,'#100419dc');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'sword',center,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const start=reduced?1:ease(ms/500),assembly=reduced?1:ease((ms-760)/930),charge=ease((ms-1460)/800),flight=reduced?1:clamp((ms-2250)/1000);
  const floor={x:center.x,y:center.y+r*.54},source=m.grave??floor,forge={x:center.x,y:center.y-r*.06};
  glow(c,forge,r*1.55,'#6b1eb292');

@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import {HEDGEHOG_HAVEN,KING_HEDGEHOG} from '@/engine/greenV2';
 import {getEffectiveCreatureStats} from '@/engine/positioning';
 import type {GameState,PlayerId} from '@/engine/types';
@@ -101,11 +102,12 @@ export function drawHedgehogHaven(ctx:CanvasRenderingContext2D,at:Point,width:nu
  warmHedgehogHaven();const duration=reduced?HAVEN_REDUCED_MS:HAVEN_MS;if(elapsed<0||elapsed>=duration)return;
  const w=ctx.canvas.clientWidth||ctx.canvas.width||960,h=ctx.canvas.clientHeight||ctx.canvas.height||540,t=elapsed/duration,fade=ease(t/.09)*(1-ease((t-.88)/.12)),rise=reduced?1:ease(elapsed/520);
  const tw=Math.min(w*.95,h*1.12,Math.max(290,width*1.2)),th=tw*2/3,x=Math.max(tw*.5,Math.min(w-tw*.5,at.x)),y=Math.max(th*.5,Math.min(h-th*.5,at.y)),bottom=y+th*.48,r=tw*.43;
- ctx.save();ctx.globalAlpha=fade;const shade=ctx.createRadialGradient(x,y,r*.10,x,y,Math.max(w,h)*.76);shade.addColorStop(0,'#568f4038');shade.addColorStop(.62,'#213c2689');shade.addColorStop(1,'#07160eb8');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);halo(ctx,x,y,r*1.5,'#aaf37875',rise);
+ ctx.save();ctx.globalAlpha=fade;const shade=ctx.createRadialGradient(x,y,r*.10,x,y,Math.max(w,h)*.76);shade.addColorStop(0,'#568f4038');shade.addColorStop(.62,'#213c2689');shade.addColorStop(1,'#07160eb8');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ const grok=drawGrokMotion(ctx,'hedgehog',{x,y},Math.min(w*.98,r*3.4),elapsed,duration,reduced,1);halo(ctx,x,y,r*1.5,'#aaf37875',rise);
  for(let i=0;i<3;i++){let rad=r*(.65+i*.15)*rise;ctx.globalAlpha=fade*(.8-i*.17);ctx.strokeStyle=i===0?'#ffe5a3':'#91e78a';ctx.lineWidth=compact?1.5:3;ctx.beginPath();ctx.ellipse(x,bottom-th*.10,Math.max(1,rad),Math.max(1,rad*.24),0,t*tau+i*.4,t*tau+i*.4+tau*.88);ctx.stroke();}
  ctx.globalAlpha=fade;
  if(!reduced)growThorns(ctx,x,bottom-th*.05,r,th*.95,elapsed,compact,fade);
- ctx.globalAlpha=fade;if(throne?.complete&&throne.naturalWidth){const s=.60+.40*rise,bob=reduced?0:Math.sin(elapsed*.004)*2.5;ctx.drawImage(throne,x-tw*s/2,bottom-th*s+th*.18*(1-rise)+bob,tw*s,th*s);}
+ ctx.globalAlpha=fade;if(!grok&&throne?.complete&&throne.naturalWidth){const s=.60+.40*rise,bob=reduced?0:Math.sin(elapsed*.004)*2.5;ctx.drawImage(throne,x-tw*s/2,bottom-th*s+th*.18*(1-rise)+bob,tw*s,th*s);}
  if(!reduced){for(let i=0;i<(compact?18:34);i++){const p=(i*.137+t*1.9)%1,a=i*2.399+t*3,rr=r*(.3+.7*p);ctx.globalAlpha=fade*Math.sin(p*Math.PI)*.85;ctx.fillStyle=i%3?'#b6f57a':'#ffe2a3';ctx.beginPath();ctx.ellipse(x+Math.cos(a)*rr,bottom-p*th,1.8+p*2.5,1.3,a,0,tau);ctx.fill();}}
  if(mark.king){const a=mark.king.from,b=mark.king.to,moves=a.x!==b.x||a.y!==b.y,entry=reduced?1:ease((elapsed-320)/580),exit=reduced?0:ease((elapsed-2260)/960),big=Math.min(tw*.76,h*.69),ratio=king?.naturalWidth&&king.naturalHeight?king.naturalHeight/king.naturalWidth:.68;
   const size=big*(.45+.55*entry)*(1-exit)+Math.min(120,tw*.24)*exit,kx=(a.x+(x-a.x)*entry)*(1-exit)+b.x*exit,ky=(a.y+(y+th*.14-a.y)*entry)*(1-exit)+b.y*exit;

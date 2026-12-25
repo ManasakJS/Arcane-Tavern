@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import {BLOOD_CONTRACT} from '@/engine/manorBloodContract';
 import type {GameState,PlayerId,TargetRef} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -64,6 +65,7 @@ export function drawContractOpening(c:CanvasRenderingContext2D,w:number,h:number
  const life=reduced?CONTRACT_REDUCED_MS:CONTRACT_INTRO_MS;if(ms<0||ms>=life||owners.length===0)return;warmBloodContract();
  const compact=w<640,r=Math.min(w*.37,h*.38),center={x:w*.50,y:h*.48},t=ms/life,fade=ease(t/.06)*(1-ease((t-.86)/.14));c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(center.x,center.y,r*.08,center.x,center.y,Math.max(w,h)*.74);bg.addColorStop(0,'#771b3d72');bg.addColorStop(.44,'#2f0b229d');bg.addColorStop(1,'#10050fbd');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'contract',center,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const open=reduced?1:ease((ms-210)/880),meet=reduced?1:ease((ms-860)/1150),press=reduced?1:ease((ms-1730)/520),withdraw=reduced?1:ease((ms-2330)/580);
  const parchment={x:center.x,y:center.y+r*.34};
  glow(c,center,r*1.54,'#b51e437f');scroll(c,parchment,r*.75,open,ms,compact,reduced);wreath(c,parchment,r*.97,ms,compact);

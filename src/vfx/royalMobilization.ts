@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type{GameEvent}from '@/engine/events';import type{Point}from './types';import type{SpellCue,SpellAnchors}from './spellShowcase';
 import{ribbon,cubic}from './cathedralJudgment';
 import gate from './mobilize-gate.webp';import horn from './mobilize-horn.webp';import knight from './mobilize-knight.webp';import shield from './mobilize-shield.webp';
@@ -28,6 +29,7 @@ export function drawMobilize(c:CanvasRenderingContext2D,at:Point,width:number,m:
  const life=reduced?MOBILIZE_REDUCED_MS:MOBILIZE_MS;if(ms<0||ms>=life)return;warmMobilize();
  const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,r=Math.min(w*.39,h*.42,Math.max(95,width*.45)),p={x:Math.max(r*.94,Math.min(w-r*.94,at.x)),y:Math.max(r*.94,Math.min(h-r*.94,at.y))},t=ms/life,fade=ease(t/.08)*(1-ease((t-.88)/.12)),rise=reduced?1:ease(ms/820),sound=reduced?1:ease((ms-630)/550);
  c.save();c.globalAlpha=fade;const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.72);bg.addColorStop(0,'#bb914632');bg.addColorStop(.45,'#433113b0');bg.addColorStop(1,'#100d08ec');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'mobilize',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const door={x:p.x,y:p.y+(1-rise)*r*.42};glow(c,door,r*1.32,'#e8be6178');c.globalAlpha=fade*rise;spr(c,0,door,r*1.44*rise,0,.85+.15*rise);
  c.globalAlpha=fade*sound;const hornP={x:p.x+r*.48,y:p.y-r*.21};spr(c,1,hornP,r*.77,-.12+Math.sin(ms*.009)*.055*sound);
  if(!reduced)wave(c,{x:p.x,y:p.y+r*.3},r*.94,ms,compact);

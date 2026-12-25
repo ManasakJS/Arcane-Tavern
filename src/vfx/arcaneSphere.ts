@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import { drawLegendaryIntro } from './legendaryRefresh';
 import { drawEffekseerLayer,prepareEffekseerLayer } from './effekseerSprites';
 import type { Point } from './types';
@@ -29,7 +30,7 @@ export function drawArcaneSphere(ctx:CanvasRenderingContext2D, center:Point, row
     if(seal>0&&seal<1)drawEffekseerLayer(ctx,'arcane',seal,x,y+h*.10,w*.83,h*.73,
       Math.sin(Math.PI*seal)*(.35+charge*.20),-seal*.20,compact,false);
   }
-  if(!(drawLegendaryIntro(ctx,'dec11-blue-037',t,{x,y,w,h},reduced,!compact,Math.min(1,t*12)*cap((1-t)*6)))) {
+  if(!(drawGrokMotion(ctx,'sphere',{x,y},w,age,ARCANE_SPHERE_MS,reduced)||drawLegendaryIntro(ctx,'dec11-blue-037',t,{x,y,w,h},reduced,!compact,Math.min(1,t*12)*cap((1-t)*6)))) {
     const r=(reduced?.10:.07+.14*Math.sin(t*Math.PI))*w;
     const gl=ctx.createRadialGradient(x,y,0,x,y,r);
     gl.addColorStop(0,'#eef7ffea');gl.addColorStop(.33,'#85d4faca');gl.addColorStop(.73,'#7550e1ab');gl.addColorStop(1,'#38228400');

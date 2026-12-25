@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import {getRandomCollectibleCards} from '@/engine/cardRegistry';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -110,12 +111,13 @@ export function drawWildGathering(ctx:CanvasRenderingContext2D,at:Point,width:nu
  const destination={x:Math.max(14,Math.min(w-14,mark.destination.x)),y:Math.max(14,Math.min(h-14,mark.destination.y))};
  ctx.save();ctx.globalAlpha=fade;
  const shade=ctx.createRadialGradient(x,y,r*.12,x,y,Math.max(w,h)*.76);shade.addColorStop(0,'#72bd4e32');shade.addColorStop(.58,'#11382785');shade.addColorStop(1,'#02150ea6');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ const grok=drawGrokMotion(ctx,'mountain',{x,y},Math.min(w*.98,mw*1.60),elapsed,duration,reduced,1);
  halo(ctx,x,y,r*1.6,'#6acc7175',rise);
  if(!reduced)terrainRitual(ctx,x,bottom-mh*.09,r,mh,elapsed,fade,compact);
  const scale=reduced?1:.68+.32*rise,by=bottom+mh*.62*(1-rise)+(reduced?0:Math.sin(elapsed*.006)*4);
  const ml=x-mw*scale/2,mt=by-mh*scale,aw=mw*scale,ah=mh*scale;
  ctx.globalAlpha=fade*(reduced?1:ease((elapsed-85)/400));
- if(mountain?.complete&&mountain.naturalWidth){ctx.drawImage(mountain,ml,mt,aw,ah);}
+ if(!grok&&mountain?.complete&&mountain.naturalWidth){ctx.drawImage(mountain,ml,mt,aw,ah);}
  if(!reduced&&elapsed>280){
   waterfallMotion(ctx,ml,mt,aw,ah,elapsed,fade*rise,compact);
   const throneX=ml+aw*.547,throneY=mt+ah*.374;

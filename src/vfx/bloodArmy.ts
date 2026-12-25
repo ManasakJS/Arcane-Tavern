@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -58,6 +59,7 @@ export function drawBloodArmy(c:CanvasRenderingContext2D,at:Point,width:number,m
  const r=Math.min(w*.38,h*.42,Math.max(105,width*.35)),p={x:Math.max(r*.65,Math.min(w-r*.65,at.x)),y:Math.max(r*.84,Math.min(h-r*.77,at.y))};
  c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.07,p.x,p.y,Math.max(w,h)*.77);bg.addColorStop(0,'#90244755');bg.addColorStop(.48,'#340c289b');bg.addColorStop(1,'#10061cdb');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'bloodarmy',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const rise=reduced?1:ease(ms/900),moon={x:p.x,y:p.y+r*(.26-.38*rise)},origin={x:p.x,y:p.y+r*.16};
  glow(c,moon,r*1.3,'#da244c95');
  c.globalAlpha=fade*rise*(1-.60*ease((ms-2650)/800));sprite(c,3,moon,r*(1.20+.21*rise),Math.sin(ms*.0015)*.09);

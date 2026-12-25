@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent,PlayerId} from '@/engine';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
 import type {Point} from './types';
@@ -229,6 +230,10 @@ export function drawGrayV2Cinematic(ctx:CanvasRenderingContext2D,cue:SpellCue,el
  ctx.save();ctx.translate(x,y);ctx.globalAlpha=fade;
  const shade=ctx.createRadialGradient(0,0,r*.12,0,0,r*1.8);shade.addColorStop(0,'#14203bdc');shade.addColorStop(.45,'#111c3ab8');shade.addColorStop(1,'#111c3a00');
  ctx.fillStyle=shade;ctx.fillRect(-r*1.8,-r*1.8,r*3.6,r*3.6);
+ const scene:Partial<Record<GrayV2Mark['mode'],string>>={outside:'phase',jackpot:'jackpot',wager:'wager',bouquet:'bouquet',work:'afk',treaty:'treaty',hourglass:'hourglass',timeline:'timeline',timelineCast:'timeline'};
+ const layer=scene[mark.mode];
+ if(layer)drawGrokMotion(ctx,layer,{x:0,y:0},Math.min(vw*.97,r*3.4),elapsed,mark.mode==='wager'?motion*.55:motion,reduced,.83);
+
  if(!reduced){
    ctx.save();ctx.globalCompositeOperation='lighter';
    for(let j=0;j<3;j++){const u=(t*1.7+j/3)%1,rad=r*(.2+1.6*u);ctx.globalAlpha=fade*.23*(1-u);ctx.strokeStyle=j===1?'#ffd597':'#9dd8ff';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.lineWidth=2.2*(1-u)+.6;ctx.beginPath();ctx.ellipse(0,0,rad,rad*.72,0,0,TAU);ctx.stroke();}

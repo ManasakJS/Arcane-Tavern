@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellCue,SpellAnchors} from './spellShowcase';
@@ -31,6 +32,7 @@ export function drawUnclothedKing(c:CanvasRenderingContext2D,at:Point,width:numb
  const p={x:Math.max(r*.9,Math.min(w-r*.9,at.x)),y:Math.max(r*.93,Math.min(h-r*.93,at.y))},temp=m.mode==='temporary',grow=reduced?1:ease(t/.23),release=reduced?1:ease((t-.30)/.30);
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,r*.07,p.x,p.y,Math.max(w,h)*.73);bg.addColorStop(0,'#b475324a');bg.addColorStop(.55,'#432708ba');bg.addColorStop(1,'#100805ed');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'king',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  light(c,p,r*1.27,'#e4ae5873');
  for(let i=0;i<(compact?3:5);i++){const a=ms*.003+i*tau/5,curve=(q:number)=>{const theta=a+q*4.8,rr=r*(.88-.42*q);return{x:p.x+Math.cos(theta)*rr,y:p.y+r*.48+Math.sin(theta)*rr*.29-q*r*.4}};ribbon(c,curve,1,.92,r*.025,'#ffc359',compact);}
  if(!temp){const body={x:p.x-r*.16,y:p.y+(1-grow)*r*.40};

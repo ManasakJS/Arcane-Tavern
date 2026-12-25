@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -85,6 +86,7 @@ export function drawMadness(c:CanvasRenderingContext2D,at:Point,width:number,mar
   c.restore();return;
  }
  const bg=c.createRadialGradient(center.x,center.y,r*.15,center.x,center.y,Math.max(w,h)*.73);bg.addColorStop(0,'#72139144');bg.addColorStop(.5,'#290835a0');bg.addColorStop(1,'#0c0312d6');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'madness',center,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  const pose=ritualPose(center,r,ms,reduced),{bottle,inject,tilt,angle,k,unseal,tiltPulse,release,retreat}=pose;
  const bottleH=r*1.15,stopH=bottleH*.30,injectH=r*1.52;
  const mouth={x:bottle.x+Math.sin(tilt)*bottleH*.46,y:bottle.y-Math.cos(tilt)*bottleH*.46};

@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
 import type {Point} from './types';
@@ -50,7 +51,7 @@ export function drawMillionYear(c:CanvasRenderingContext2D,at:Point,width:number
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,0,p.x,p.y,Math.hypot(w,h)*.66);bg.addColorStop(0,'#324c3788');bg.addColorStop(.50,'#172a20b0');bg.addColorStop(1,'#080e15e8');c.fillStyle=bg;c.fillRect(0,0,w,h);
  // Moving landscape portal; fog and rippling curved strands orbit independently of the source art.
- c.save();c.beginPath();c.ellipse(p.x,p.y-r*.12,r*.86*vis,r*.61*vis,0,0,Math.PI*2);c.clip();c.globalAlpha=alpha*.76;sprite(c,isField?0:1,{x:p.x+Math.sin(ms*.0013)*r*.06,y:p.y-r*.12},r*1.34*(.98+.10*vis));c.restore();
+ if(!drawGrokMotion(c,isField?'jurassic':'amber',p,Math.min(w*.97,r*3.5),ms,life,reduced)){c.save();c.beginPath();c.ellipse(p.x,p.y-r*.12,r*.86*vis,r*.61*vis,0,0,Math.PI*2);c.clip();c.globalAlpha=alpha*.76;sprite(c,isField?0:1,{x:p.x+Math.sin(ms*.0013)*r*.06,y:p.y-r*.12},r*1.34*(.98+.10*vis));c.restore();}
  glow(c,p,r*1.20,'#a7e9ad40');
  if(!reduced)for(let i=0;i<(compact?5:9);i++){const phase=ms*.0021+i*Math.PI*2/9;const route=(u:number)=>{const a=phase+u*4.7,rr=r*(.98-.46*u);return{x:p.x+Math.cos(a)*rr,y:p.y-r*.14+Math.sin(a)*rr*.66-u*r*.10};};ribbon(c,route,1,.85,r*.015,i%2?'#8ef0b8':'#ffc46c',compact);const dot=route(.96);glow(c,dot,r*.064,'#ffdc8590');}
  const origin={x:p.x,y:p.y-r*.04},q=reduced?1:smooth((ms-560)/780),q2=reduced?1:smooth((ms-900)/800);

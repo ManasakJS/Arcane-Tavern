@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -83,6 +84,7 @@ export function drawCathedralJudgment(c:CanvasRenderingContext2D,at:Point,width:
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.8);
  bg.addColorStop(0,'#335e8e99');bg.addColorStop(.37,'#192845c7');bg.addColorStop(1,'#050712f7');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ drawGrokMotion(c,'purge',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
  // A three-dimensional doorway advances toward the board, surrounded by a rotating,
  // independently animated stained-glass wheel and architectural silhouette.
  for(let i=0;i<11;i++){const ang=i*tau/11+ms*.00032,q=reduced?.7:(t*1.9+i*.21)%1,rr=r*(.45+q*1.72);

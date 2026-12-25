@@ -1,3 +1,4 @@
+import {drawGrokMotion,warmGrokMotion} from './grokMotion';
 import type { Point } from './types';
 
 export const PURPLE_BLACK_HOLE_MS = 3400;
@@ -21,6 +22,7 @@ function atlas(layer: Layer, hd: boolean) {
 }
 
 export function warmPurpleBlackHole(hd: boolean) {
+  warmGrokMotion('blackhole-V3');
   atlas('core', hd);
   atlas('rune-silence', hd);
 }
@@ -50,7 +52,7 @@ export function drawPurpleBlackHole(ctx: CanvasRenderingContext2D, core: Point, 
   const maxWidth = Math.min(viewport * 1.14, Math.max(380,boardWidth * 1.48));
   const rim = Math.max(28,maxWidth*.07);
   ctx.save();
-  if (reduced || !drawAtlas(ctx,'core',hd,t,core,maxWidth,maxWidth*.5625)) {
+  if (reduced || (!drawGrokMotion(ctx,'blackhole-V3',core,maxWidth,elapsed,PURPLE_BLACK_HOLE_MS,reduced)&&!drawAtlas(ctx,'core',hd,t,core,maxWidth,maxWidth*.5625))) {
     const fade = Math.sin(Math.PI*t);
     const r = rim*(.9+.4*fade);
     const ring = ctx.createRadialGradient(core.x,core.y,r*.58,core.x,core.y,r);
@@ -76,7 +78,7 @@ export function drawPurpleBlackHole(ctx: CanvasRenderingContext2D, core: Point, 
       const tail=clamp(q-.06-(k%4)*.024),tw=Math.sin(Math.PI*tail)*jitter;
       ctx.beginPath();
       ctx.moveTo(source.x+dx*tail+ox*tw,source.y+dy*tail+oy*tw);
-      ctx.lineTo(tx,ty);
+      ctx.quadraticCurveTo((source.x+dx*(tail+q)/2)+ox*Math.sin(Math.PI*(tail+q)/2)*jitter,(source.y+dy*(tail+q)/2)+oy*Math.sin(Math.PI*(tail+q)/2)*jitter,tx,ty);
       ctx.lineWidth=.5+k%3*.36;
       ctx.globalAlpha=a*(.33+k%5*.09)*(1-q*.8);
       ctx.strokeStyle=k%3?'#b69add':'#eee4fb';

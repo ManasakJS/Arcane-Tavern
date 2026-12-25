@@ -1,3 +1,4 @@
+import {drawGrokMotion} from './grokMotion';
 import {findCardDef} from '@/engine/cardRegistry';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -113,6 +114,7 @@ export function drawNaturalSelection(ctx:CanvasRenderingContext2D,at:Point,width
  ctx.save();ctx.globalAlpha=fade;
  const shade=ctx.createRadialGradient(x,y,r*.12,x,y,Math.max(w,h)*.73);shade.addColorStop(0,'#39711e49');shade.addColorStop(.55,'#0f42296e');shade.addColorStop(1,'#04160d96');
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ const grok=drawGrokMotion(ctx,'selection',{x,y},Math.min(w*.98,tw*1.65),elapsed,duration,reduced,1);
  radial(ctx,x,bottom-th*.38,r*1.25,'#b5ff8680','#22652300',.8);
  // Wide root seal, opening like a living spiral. Warm rim remains visible on bright arenas.
  for(let i=0;i<3;i++){
@@ -121,7 +123,7 @@ export function drawNaturalSelection(ctx:CanvasRenderingContext2D,at:Point,width
  }
  ctx.globalAlpha=fade;
  if(!reduced)growRoots(ctx,x,bottom-th*.06,r,elapsed,fade,compact);
- if(tree?.complete&&tree.naturalWidth){
+ if(!grok&&tree?.complete&&tree.naturalWidth){
   const scale=.22+.78*appear;
   const pulse=reduced?0:Math.sin(elapsed*.007)*.018*smooth((elapsed-450)/280);
   ctx.save();ctx.globalAlpha*=reduced?1:smooth(elapsed/200);
