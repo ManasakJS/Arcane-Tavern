@@ -36,6 +36,8 @@ import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import {
   cancelActiveCutscene,
+  actualCreatureFormCinematic,
+  collectCreatureFormCinematics,
   creatureCinematicIdForEvent,
   hasPlayedGrokCreatureInBatch,
   markCutscenePlayedForEvent,
@@ -2777,7 +2779,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         // Fullscreen Legendary video cutscene (when registered & enabled):
         // Awaits completion/skip before committing the summon & ETB damage/status VFX to the board.
         if (event.type === 'MINION_SUMMONED' || event.type === 'TIME_DRAGON_AWAKENED') {
-          const cinematicId = creatureCinematicIdForEvent(event)!;
+          const baseCinematicId = creatureCinematicIdForEvent(event)!;
+          const cinematicId = event.type==='MINION_SUMMONED'
+            ? actualCreatureFormCinematic(event.cardId,findMinionOnAnyBoard(finalState,event.instanceId)?.cardId) ?? baseCinematicId
+            : baseCinematicId;
           const reducedMotion =
             typeof window !== 'undefined' &&
             Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -3949,6 +3954,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;
+        }
+      }
+      // Form changes are authoritative in the before/after state even when the engine
+      // has no separate transform event. Only real same-instance registered pairs qualify.
+      if (finalState.phase==='PLAYING') {
+        const onBoard=(s:GameState)=>Object.values(s.players).flatMap(p=>p.board.filter((m):m is MinionInstance=>!!m));
+        for(const form of collectCreatureFormCinematics(onBoard(beforeState),onBoard(finalState))) {
+          if(playedCreatureCutscenes.has(form.cardId) || !shouldPlayCardCutscene(form.cardId, {
+            vfxPreset:get().settings.vfxPreset,
+            reducedMotion:typeof window!=='undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+            documentHidden:typeof document!=='undefined' && document.hidden,
+            instantMode:instantAnimationsMode,
+          })) continue;
+          const result=await playCardCutscene({cardId:form.cardId,playerId:form.ownerId,instanceId:form.instanceId});
+          if(sessionId!==activeSessionId)return;
+          if(result.status!=='fallback')playedCreatureCutscenes.add(form.cardId);
         }
       }
     } finally {

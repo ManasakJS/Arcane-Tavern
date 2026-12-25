@@ -74,7 +74,31 @@ const GROK_CREATURES = {
   'dec12-gray-058': { titleTh: 'เจ้าสาว AFK', titleEn: 'AFK BRIDE', accentColor: '#d7d5e2', titleRevealSec: 1.22, climaxBeatSec: 3.08 },
   'dec13-time-007': { titleTh: 'มังกรโบราณผู้หลับใหล', titleEn: 'ANCIENT SLEEPING DRAGON', accentColor: '#b6cfed', titleRevealSec: 1.05, climaxBeatSec: 3.5 },
   'dec13-time-007-awaken': { titleTh: 'มังกรโบราณตื่นขึ้น', titleEn: 'THE ANCIENT DRAGON AWAKENS', accentColor: '#c6e0ff', titleRevealSec: 1.6, climaxBeatSec: 3.45 },
+  'glo-grn-014': { titleTh: 'ไฮดรา', titleEn: 'HYDRA', accentColor: '#8de6a5', titleRevealSec: 1.1, climaxBeatSec: 3.1 },
+  'dec11-grn-king-hedgehog': { titleTh: 'ราชาเม่น', titleEn: 'KING HEDGEHOG', accentColor: '#e2c86d', titleRevealSec: 1.18, climaxBeatSec: 2.8 },
+  'dec13-green-001': { titleTh: 'เต่ายักษ์สันโลก', titleEn: 'WORLDSPINE COLOSSUS TURTLE', accentColor: '#b7d88a', titleRevealSec: 1.1, climaxBeatSec: 3.3 },
+  'dec13-green-015': { titleTh: 'เอลฟ์ร่างจุติราชินีไฮดร้า', titleEn: 'HYDRA QUEEN INCARNATE', accentColor: '#a3e6ac', titleRevealSec: 1.2, climaxBeatSec: 3.04 },
+  'dec13-green-016': { titleTh: 'เอลฟ์โดนสิ่งสู่', titleEn: 'POSSESSED ELF', accentColor: '#a5d5b1', titleRevealSec: 1.1, climaxBeatSec: 3.35 },
 } as const;
+
+const CINEMATIC_FORM_PAIRS = [
+  ['dec13-green-015', 'dec13-green-016'],
+] as const;
+export interface CinematicCreatureForm { readonly instanceId: string; readonly cardId: string; readonly ownerId: PlayerId; }
+
+/** A registered alternate form is a cinematic only when the same physical creature truly changes form. */
+export function actualCreatureFormCinematic(fromId: string, toId?: string): string | undefined {
+  if (!toId || fromId === toId || !isGrokCreatureCutscene(toId)) return undefined;
+  return CINEMATIC_FORM_PAIRS.some(([a,b]) => (a === fromId && b === toId) || (b === fromId && a === toId)) ? toId : undefined;
+}
+
+export function collectCreatureFormCinematics(before: readonly CinematicCreatureForm[], after: readonly CinematicCreatureForm[]): CinematicCreatureForm[] {
+  const priorById = new Map(before.map(m => [m.instanceId,m]));
+  return after.filter(m => {
+    const prior=priorById.get(m.instanceId);
+    return !!prior && prior.ownerId===m.ownerId && !!actualCreatureFormCinematic(prior.cardId,m.cardId);
+  });
+}
 
 export const ANCIENT_DRAGON_AWAKEN_CUTSCENE = 'dec13-time-007-awaken';
 
