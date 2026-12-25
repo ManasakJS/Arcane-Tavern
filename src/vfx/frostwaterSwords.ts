@@ -4,6 +4,7 @@ import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
 import waterSwordArt from './frostwater-water-sword.webp';
 import iceSwordArt from './frostwater-ice-sword.webp';
+import grokStormArt from './frostwater-grok-storm.webp';
 
 export const FROSTWATER_ID='gbr-v2-blue-153';
 export const FROSTWATER_STORM_MS=2680;
@@ -14,12 +15,16 @@ export const FROSTWATER_FIRST_MS=580;
 export const FROSTWATER_FLIGHT_MS=145;
 export type FrostwaterEvent=Extract<GameEvent,{type:'FROSTWATER_SWORD_STRUCK'}>;
 type Element=FrostwaterEvent['status'];
-export type FrostwaterMark={status:Element;index:number;applied:boolean};
+export type FrostwaterMark={status:Element;index:number;applied:boolean;summary?:{attempted:number;applied:number}};
+const GROK_TILE_W=384,GROK_TILE_H=211,GROK_COLUMNS=8,GROK_FRAMES=64,GROK_FPS=24;
+const FROSTWATER_SUMMARY_MS=2680;
+let grokStormImage:HTMLImageElement|undefined;
 let swordImages:Partial<Record<Element,HTMLImageElement>>={};
 export function warmFrostwaterSwords(){
  if(typeof Image==='undefined')return;
  if(!swordImages.wet){const a=new Image();a.decoding='async';a.src=waterSwordArt;swordImages.wet=a;}
  if(!swordImages.freeze){const a=new Image();a.decoding='async';a.src=iceSwordArt;swordImages.freeze=a;}
+ if(!grokStormImage){const a=new Image();a.decoding='async';a.src=grokStormArt;grokStormImage=a;}
 }
 export function frostwaterRemaining(s:GameState){
  if(s.phase!=='PLAYING')return [];
@@ -27,7 +32,7 @@ export function frostwaterRemaining(s:GameState){
   .filter(e=>e.cardId===FROSTWATER_ID&&e.turns>0)
   .map(e=>({side,source:e.sourceInstanceId,remaining:e.turns})));
 }
-export function planFrostwaterStrike(event:FrostwaterEvent,anchors:Pick<SpellAnchors,'board'|'hero'|'target'>):SpellCue[]{
+export function planFrostwaterStrike(event:FrostwaterEvent,anchors:Pick<SpellAnchors,'board'|'hero'|'target'>,batch:readonly GameEvent[]=[]):SpellCue[]{
  const own=anchors.board('player')??anchors.hero('player'),foe=anchors.board('ai')??anchors.hero('ai');
  const center=own&&foe?{x:(own.x+foe.x)/2,y:(own.y+foe.y)/2}:own??foe;
  const at=anchors.target(event.target);
@@ -40,6 +45,20 @@ export function planFrostwaterStrike(event:FrostwaterEvent,anchors:Pick<SpellAnc
  const cues:SpellCue[]=[];
  if(event.index===0)cues.push({...base,kind:'ritual',cinematic:'frostwaterStorm',at:origin,delay:0});
  if(at)cues.push({...base,kind:'bolt',cinematic:'frostwaterSword',at,from:origin,delay:event.index===0?FROSTWATER_FIRST_MS-FROSTWATER_FLIGHT_MS:0});
+ // A completed volley is summarized from its own public markers only. Multiple
+ // scheduled waves can share a source; walk back to this wave's index zero.
+ if(event.index===13){
+  const end=batch.findIndex(e=>e.id===event.id);
+  const marks:FrostwaterEvent[]=[];
+  for(let i=end;i>=0;i--){
+   const e=batch[i];
+   if(e?.type!=='FROSTWATER_SWORD_STRUCK'||e.instanceId!==event.instanceId||e.status!==event.status)continue;
+   if(e.index!==13-marks.length)break;
+   marks.push(e);if(e.index===0)break;
+  }
+  if(marks.length===14)cues.push({...base,kind:'ritual',cinematic:'frostwaterStorm',at:origin,
+   delay:FROSTWATER_FLIGHT_MS+330,frostwaterMark:{...base.frostwaterMark,summary:{attempted:marks.length,applied:marks.filter(m=>!!m.statusEventId).length}}});
+ }
  return cues;
 }
 const clamp=(a:number)=>Math.max(0,Math.min(1,a));
@@ -47,6 +66,41 @@ const smooth=(a:number)=>{const t=clamp(a);return t*t*(3-2*t);};
 const tau=Math.PI*2;
 const rnd=(seed:number)=>{const n=Math.sin(seed*127.1+311.7)*43758.5453;return n-Math.floor(n);};
 const viewport=(ctx:CanvasRenderingContext2D)=>({w:ctx.canvas?.clientWidth||ctx.canvas?.width||960,h:ctx.canvas?.clientHeight||ctx.canvas?.height||540});
+/** Frame selection is deterministic and does not depend on video autoplay, network timing or engine RNG. */
+export function frostwaterGrokFrame(elapsed:number){
+ const index=Math.max(0,Math.min(GROK_FRAMES-1,Math.floor((Number.isFinite(elapsed)?elapsed:0)*GROK_FPS/1000)));
+ return {x:(index%GROK_COLUMNS)*GROK_TILE_W,y:Math.floor(index/GROK_COLUMNS)*GROK_TILE_H,width:GROK_TILE_W,height:GROK_TILE_H};
+}
+export function drawFrostwaterGrokLayer(ctx:CanvasRenderingContext2D,image:HTMLImageElement|undefined,at:Point,r:number,elapsed:number,reduced:boolean){
+ if(reduced||elapsed<0||elapsed>=FROSTWATER_STORM_MS||!image?.complete||
+   image.naturalWidth!==GROK_TILE_W*GROK_COLUMNS||image.naturalHeight!==GROK_TILE_H*(GROK_FRAMES/GROK_COLUMNS))return false;
+ const f=frostwaterGrokFrame(elapsed),w=r*3.5,h=w*f.height/f.width;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ ctx.globalAlpha*=.82*smooth(elapsed/180)*(1-smooth((elapsed-1700)/980));
+ ctx.drawImage(image,f.x,f.y,f.width,f.height,at.x-w/2,at.y-h/2,w,h);
+ ctx.restore();return true;
+}
+export function frostwaterStormLifetime(mark:FrostwaterMark|undefined,reduced:boolean){
+ return mark?.summary?FROSTWATER_SUMMARY_MS:reduced?FROSTWATER_REDUCED_MS:FROSTWATER_STORM_MS;
+}
+/** Public wave accounting; no claim that immune targets received the status. */
+export function drawFrostwaterSummary(ctx:CanvasRenderingContext2D,mark:FrostwaterMark,elapsed:number,reduced:boolean){
+ if(!mark.summary||elapsed<0||elapsed>=FROSTWATER_SUMMARY_MS)return;
+ const {w,h}=viewport(ctx),width=Math.min(w-24,510),height=118,x=(w-width)/2,y=(h-height)/2;
+ const fade=(reduced?1:smooth(elapsed/170))*(1-smooth((elapsed-2200)/480));
+ const en=typeof document!=='undefined'&&document.documentElement.lang==='en';
+ const {attempted,applied}=mark.summary;
+ ctx.save();ctx.globalAlpha=fade;ctx.fillStyle='#0a2138ee';ctx.strokeStyle='#85caff';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.roundRect(x,y,width,height,12);ctx.fill();ctx.stroke();
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e5f8ff';
+ ctx.font='800 '+Math.min(22,width/17)+'px system-ui,sans-serif';
+ ctx.fillText(en?'FROSTWATER RESULT':'สรุปผลพายุดาบเหมันต์วารี',w/2,y+25,width-16);
+ ctx.font='800 '+Math.min(18,width/22)+'px system-ui,sans-serif';ctx.fillStyle='#a9e8ff';
+ ctx.fillText((mark.status==='wet'?'WET +2':'FREEZE +1')+'  ·  '+attempted+'/14',w/2,y+59,width-16);
+ ctx.font='600 '+Math.min(14,width/26)+'px system-ui,sans-serif';ctx.fillStyle='#d5e9f5';
+ ctx.fillText(en?'Applied '+applied+' · Immune '+(attempted-applied):'ติดสถานะ '+applied+' ครั้ง · ไม่ติด '+(attempted-applied)+' ครั้ง',w/2,y+91,width-16);
+ ctx.restore();
+}
 function blade(ctx:CanvasRenderingContext2D,kind:Element,x:number,y:number,h:number,angle:number,alpha:number){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha*=clamp(alpha);
  const img=swordImages[kind],w=h*2/3;
@@ -73,10 +127,12 @@ export function drawFrostwaterStorm(ctx:CanvasRenderingContext2D,at:Point,width:
  const shade=ctx.createRadialGradient(x,y,r*.08,x,y,Math.max(w,h)*.72);shade.addColorStop(0,'#143d6260');shade.addColorStop(.48,'#0c42764a');shade.addColorStop(1,'#02112476');
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
  glow(ctx,x,y,r*1.5,kind,.7);
+ // Generated motion is atmosphere only; native sword cues still own the actual hits.
+ const hybrid=drawFrostwaterGrokLayer(ctx,grokStormImage,{x,y},r,elapsed,reduced);
  const rotate=reduced?0:t*7;
  for(let i=0;i<4;i++){
   const rr=r*(.55+i*.18+(!reduced?.03*Math.sin(t*12+i):0));
-  ctx.globalAlpha=fade*(.7-i*.10);ctx.strokeStyle=i%2?'#45b6ef':'#dcf7ff';ctx.lineWidth=compact?1.4:2.4;
+  ctx.globalAlpha=fade*(.7-i*.10)*(hybrid?.50:1);ctx.strokeStyle=i%2?'#45b6ef':'#dcf7ff';ctx.lineWidth=compact?1.4:2.4;
   ctx.beginPath();ctx.ellipse(x,y,rr*1.35,rr*.46,rotate*.15,rotate+i*.9,rotate+i*.9+tau*.78);ctx.stroke();
  }
  const opening=reduced?1:1-smooth((elapsed-660)/320);
