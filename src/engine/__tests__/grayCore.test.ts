@@ -4,6 +4,7 @@ import {applyTurnStartManaAndUntap} from '../mana';
 import {placeMinionInSlot,startTurn} from '../effects';
 import {createMatch,dispatchAction} from '../reducer';
 import {getEffectiveCreatureStats} from '../positioning';
+import {canPlayCard} from '../validation';
 import type {GameState,GameAction,PlayerId} from '../types';
 
 const id=(n:number)=>'dec12-gray-'+String(n).padStart(3,'0');
@@ -33,6 +34,50 @@ function put(s:GameState,n:number,slot:number,side:PlayerId='player') {
 }
 
 describe('Gray expansion core',()=>{
+  it('casts Temporal Crystal for zero mana and gains precisely two resources per cast',()=>{
+    const s=fixture();
+    s.players.player.manaPool.GRAY=0;
+    s.players.player.resources.GRAY=0;
+    s.players.player.hand=[{cardId:'gray-v2-031',instanceId:'crystal-1'},
+      {cardId:'gray-v2-031',instanceId:'crystal-2',coloredManaDiscount:{GRAY:1}}];
+    expect(getCardDef('gray-v2-031')).toMatchObject({cost:0,color:'GRAY',type:'INSTANT',manaCost:{colored:{},generic:0}});
+    const max=s.players.player.maxManaPool.GRAY;
+    const enemyTurn={...s,activePlayer:'ai' as const};
+    expect(canPlayCard(enemyTurn,'player','crystal-1').valid).toBe(false);
+    expect(canPlayCard(s,'player','crystal-1').valid).toBe(true);
+    const first=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'crystal-1'});
+    let draft=first.state;
+    // 2 from the spell, plus the normal 1 resource on entering the graveyard.
+    expect(first.events.flatMap(e=>e.type==='RESOURCE_GAINED'&&e.sourceCardId==='gray-v2-031'?[e.amount]:[]).sort()).toEqual([1,2]);
+    expect(draft.players.player.resources.GRAY).toBe(3);
+    expect(draft.players.player.manaPool.GRAY).toBe(0);
+    const second=dispatchAction(draft,{type:'PLAY_CARD',playerId:'player',instanceId:'crystal-2'});
+    draft=second.state;
+    expect(second.events.flatMap(e=>e.type==='RESOURCE_GAINED'&&e.sourceCardId==='gray-v2-031'?[e.amount]:[]).sort()).toEqual([1,2]);
+    expect(draft.players.player.resources.GRAY).toBe(6);
+    expect(draft.players.player.manaPool.GRAY).toBe(0);
+    expect(draft.players.player.maxManaPool.GRAY).toBe(max);
+    expect(draft.players.player.hand).toHaveLength(0);
+  });
+  it('charges exactly two gray mana for Temporal Relocation and restores the same creature without ETB',()=>{
+    const s=fixture(),m=put(s,21,1);
+    s.players.player.hand=[{cardId:id(5),instanceId:'move'}];
+    s.players.player.manaPool.GRAY=1;
+    expect(getCardDef(id(5))).toMatchObject({cost:2,manaCost:{colored:{GRAY:2},generic:0}});
+    expect(canPlayCard(s,'player','move').valid).toBe(false);
+    s.players.player.manaPool.GRAY=2;
+    expect(canPlayCard(s,'player','move').valid).toBe(true);
+    const draft=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'move',target:{kind:'MINION',instanceId:m.instanceId}}).state;
+    expect(draft.players.player.manaPool.GRAY).toBe(0);
+    expect(draft.players.player.board[1]).toBeNull();
+    expect(draft.players.player.phasedOut).toHaveLength(1);
+    next(draft,'ai',7);next(draft,'player',8);
+    expect(draft.pendingBoardKeepChoice?.outcome).toBe('GRAY_PHASE_SLOT');
+    const result=dispatchAction(draft,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['gray-slot-5']});
+    expect(result.state.players.player.board[5]?.instanceId).toBe(m.instanceId);
+    expect(result.events.some(e=>e.type==='BATTLECRY_TRIGGERED')).toBe(false);
+  });
+
   it('trades match time for maximum gray mana only, and grants the recorder once per spell',()=>{
     const s=fixture();s.players.player.maxManaPool.GRAY=10;s.players.player.manaPool.GRAY=8;
     const recorder=put(s,35,0);
