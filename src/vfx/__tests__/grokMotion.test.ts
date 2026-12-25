@@ -26,7 +26,7 @@ describe('Grok hybrid motion',()=>{
 });
 
 import {vi} from 'vitest';
-import {drawGrokPrimary,warmGrokMotion} from '../grokMotion';
+import {drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS,fitGrokScene} from '../grokMotion';
 describe('single primary cinematic ownership',()=>{
  it('never resurrects the old art after the selected animation fades or its atlas is evicted',()=>{
   class ReadyImage {complete=true;naturalWidth=3200;naturalHeight=1620;src='';decoding='';}
@@ -56,4 +56,20 @@ describe('single primary cinematic ownership',()=>{
    expect(drawImage).not.toHaveBeenCalled();
   }finally{vi.unstubAllGlobals();}
  });
+});
+
+it('registers every one of the 52 motion atlases exactly once',()=>{
+ const keys=Object.keys(import.meta.glob('../grok-motion/*.webp')).map(p=>p.split('/').pop()!.replace('.webp',''));
+ expect(keys).toHaveLength(52);
+ expect(Object.values(GROK_CUE_ASSETS).sort()).toEqual(keys.sort());
+});
+
+it('fits primary cinematics within canvas safe margins, including DPR and translated contexts',()=>{
+ const ctx={canvas:{width:720,height:1280},getTransform:()=>({a:2,b:0,c:0,d:2,e:40,f:100})} as unknown as CanvasRenderingContext2D;
+ const scene=fitGrokScene(ctx,{x:10,y:8},480,270);
+ const left=2*(scene.at.x-scene.width/2)+40,top=2*(scene.at.y-scene.height/2)+100;
+ expect(left).toBeGreaterThanOrEqual(17.99);expect(top).toBeGreaterThanOrEqual(17.99);
+ expect(2*(scene.at.x+scene.width/2)+40).toBeLessThanOrEqual(702.01);
+ const target=fitGrokScene(ctx,{x:80,y:160},480,270,true);
+ expect(target.at).toEqual({x:80,y:160});expect(target.width).toBeLessThan(480);
 });

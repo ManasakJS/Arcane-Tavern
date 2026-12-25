@@ -265,7 +265,14 @@ export function drawGrayV2Cinematic(ctx:CanvasRenderingContext2D,cue:SpellCue,el
  }else if(mark.mode==='fate'){
    const target=mark.outcome??0,rot=-Math.PI/2-target*TAU/5+(1-reveal)*TAU*2.5;
    icon(ctx,'wheel',0,0,r*1.08*appear,rot+Math.PI/2);
-   for(let i=0;i<5;i++){const a=rot+i*TAU/5;icon(ctx,fateIcons[i],Math.cos(a)*r*.59,Math.sin(a)*r*.59,r*(i===target&&reveal>.9?.24:.19),0,1,i===target||reveal<.9?1:.48);}
+   // The authored wheel already contains exactly five labelled sectors. Only
+   // use separate symbols when that art is unavailable. A fixed gold pointer
+   // identifies the authoritative winning sector at the twelve-o'clock position.
+   if(!images.wheel?.complete||!images.wheel.naturalWidth)for(let i=0;i<5;i++){const a=rot+i*TAU/5;icon(ctx,fateIcons[i],Math.cos(a)*r*.59,Math.sin(a)*r*.59,r*(i===target&&reveal>.9?.24:.19),0,1,i===target||reveal<.9?1:.48);}
+   ctx.save();ctx.globalAlpha=fade;const top=-r*1.08*appear;
+   ctx.shadowColor='#f5c973';ctx.shadowBlur=12;ctx.fillStyle='#ffe29d';ctx.strokeStyle='#926223';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(0,top+r*.12);ctx.lineTo(-r*.075,top-r*.055);ctx.lineTo(r*.075,top-r*.055);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+   if(reveal>.96){ctx.save();ctx.globalAlpha=fade*.88;ctx.strokeStyle='#ffd57b';ctx.lineWidth=Math.max(2,r*.018);ctx.shadowColor='#ffdb8c';ctx.shadowBlur=15;ctx.beginPath();ctx.arc(0,0,r*1.025*appear,-Math.PI/2-TAU/10,-Math.PI/2+TAU/10);ctx.stroke();ctx.restore();}
    const dieProgress=reduced?1:softStep((t-.35)/.30);
    if(dieProgress<.99)icon(ctx,'die',0,-Math.sin(Math.PI*dieProgress)*r*.40,r*.32*appear,(1-dieProgress)*TAU*2,Math.cos(dieProgress*TAU*2));
    else{

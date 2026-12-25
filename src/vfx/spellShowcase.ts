@@ -239,7 +239,12 @@ function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellA
   });
   if(red&&row===130&&(cast.target||cast.targets?.length===1)){
     const ref=cast.target??cast.targets![0],at=anchors.target(ref);
-    if(at)return [cue('bolt',at,'impact',0,{from:{x:at.x+127,y:at.y-267},cinematic:'legendaryMeteor',impact:'hit'})];
+    if(at){
+      const impact=batch.filter((e):e is Extract<GameEvent,{type:'DAMAGE_DEALT'}>=>e.type==='DAMAGE_DEALT'&&e.sourceCardId===card.id&&e.sourceInstanceId===cast.instanceId);
+      const damage=impact.reduce((sum,e)=>sum+e.amount,0),armor=impact.reduce((sum,e)=>sum+(e.armorAbsorbed??0),0);
+      const grayResult=impact.length?[['ความเสียหาย HP '+damage,'HP damage '+damage],['เกราะที่รับความเสียหาย '+armor,'Armor absorbed '+armor]] as import('./grayResultSummary').GrayResultLine[]:undefined;
+      return [cue('bolt',at,'impact',0,{from:{x:at.x+127,y:at.y-267},cinematic:'legendaryMeteor',impact:'hit',grayResult})];
+    }
   }
   if(red&&[103,106,107,108].includes(row))return own?[cue('ritual',own,'countdown',0,{motif:'fire',width:180})]:[];
   if(red&&[82,83,84,134,135].includes(row))return own?[cue('ritual',own,'invoke',0,{motif:row<100?'steel':'fire',width:152})]:[];
@@ -752,7 +757,9 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
     const own = anchors.board(cast.playerId);
     const at = own ?? anchors.hero(cast.playerId);
     if (!at) return [];
-    return [{kind:'ritual',cinematic:'arcaneCodex',cardId:card.id,at,width:own?.width,
+    const cap=card.effects.filter(e=>e.type==='BLUE_CAP').reduce((total,e)=>total+e.amount,0);
+    const grayResult=cap?[['ขีดจำกัด Max Mana ฟ้า +'+cap,'Blue Max Mana cap +'+cap]] as import('./grayResultSummary').GrayResultLine[]:undefined;
+    return [{kind:'ritual',cinematic:'arcaneCodex',cardId:card.id,at,width:own?.width,grayResult,
       codexTargets:cast.playerId === 'player' && !card.effects.some(effect=>effect.type==='BLUE_CAP') ? anchors.codexHand : undefined,
       signature:'insight',motif:'arcane',glow:'#b2eaff',accent:'#b99bfa',core:'#edf5ff',
       delay:0,scale:1,seed:spellSeed(cast.id)}];
