@@ -30,19 +30,133 @@ function applies(e: CardEffect, status:string):boolean {
   return e.type==='APPLY_STATUS'&&e.status===status;
 }
 
+const SYMMETRIC_WIPE_IDS = new Set([
+  'dec13-purple-017', // หลุมดำ
+  'core-white-v2-157', // กวาดล้างบาปแห่งวิหารศักดิ์สิทธิ์
+  'dec12-gray-052', // ลมหายใจมังกรกาลเวลา
+  'gray-v2-149', // พาออกนอกกระแสเวลา
+  'gbr-v2-red-109', // การหลอมละลายครั้งสุดท้าย
+]);
+
+const ENEMY_SWEEPER_IDS = new Set([
+  'core-white-v2-128', // วันสิ้นสุดแห่งผู้รุกราน
+  'glo-pdf-yel-barrage', // แนวกองกำลังเครื่องยิงหิน
+  'gbr-v2-red-132', // เสาเพลิงโลกันต์ 14 ต้น
+]);
+
+const BOARD_FLOOD_WINCON_IDS = new Set([
+  'ccr-yellow-126', // พระราชโองการระดมพล
+  'dec13-green-014', // ราชันราชสีห์
+  'gbr-v2-red-112', // กองทัพแห่งบัลลังก์หลอมเหลว
+  'black-v2-157', // สัมภเวสีคืนชีพ
+  'dec12-black-036', // กองทัพโครงกระดูก
+  'ccr-green-116', // ราชันอสูรคำราม
+]);
+
+/**
+ * Deck-agnostic Constructed Win-Condition piloting discipline (strictly public info + own hand).
+ * Guides Ramp priority, Engine Field deployment, Board Wipe restraint, and Finisher timing
+ * across all 76 upgraded presets, PvE Campaign decks, and Custom Decks.
+ */
+function winConditionPlayAdjustment(
+  state: GameState,
+  def: CardDefinition,
+  allies: MinionInstance[],
+  enemies: MinionInstance[],
+  space: number,
+  closeToDeath: boolean,
+): number {
+  const own = state.players.ai;
+  const totalMaxMana = Object.values(own.maxManaPool).reduce((s, n) => s + Math.max(0, n ?? 0), 0);
+  let adj = 0;
+
+  // 1) Mana Ramp priority while climbing toward high-cost Win-Conditions
+  const rampEffect = def.effects.find(
+    (e) =>
+      (e.type === 'MODIFY_COLOR_MAX_MANA' && e.amount > 0) ||
+      e.type === 'GAIN_MAX_MANA' ||
+      e.type === 'GAIN_COLOR_MANA' ||
+      e.type === 'BLUE_CAP',
+  );
+  if (
+    !closeToDeath &&
+    totalMaxMana < 16 &&
+    (rampEffect ||
+      def.id === 'gbr-v2-red-036' ||
+      def.id === 'dec13-midas-017' ||
+      def.id === 'million-year-026')
+  ) {
+    if (def.id === 'dec11-blue-019' || def.id === 'dec13-midas-048') adj += 10;
+    else if (def.id === 'ccr-blue-138' || def.id === 'ccr-blue-128' || def.id === 'dec11-blue-018') adj += 8;
+    else adj += state.roundNumber <= 6 ? 6 : 3;
+  }
+
+  // 2) Engine Field priority (and protect active Legendary Fields from being downgraded!)
+  if (def.type === 'FIELD' && def.id !== 'gbr-v2-red-136') {
+    const activeFieldDef = own.field ? findCardDef(own.field.cardId) : undefined;
+    if (!own.field && !closeToDeath && (def.rarity === 'LEGENDARY' || def.rarity === 'EPIC')) {
+      adj += def.rarity === 'LEGENDARY' ? 7 : 5;
+    } else if (activeFieldDef?.rarity === 'LEGENDARY' && def.rarity !== 'LEGENDARY') {
+      adj -= 24;
+    }
+  }
+
+  // 3) Board Wipe & Sweeper restraint (never waste wipes on empty/winning boards)
+  if (SYMMETRIC_WIPE_IDS.has(def.id)) {
+    if (enemies.length === 0) return -45;
+    const enemyPower = enemies.reduce((s, m) => s + Math.max(0, getEffectiveCreatureStats(state, m).attack), 0);
+    const allyPower = allies.reduce((s, m) => s + Math.max(0, getEffectiveCreatureStats(state, m).attack), 0);
+    if (allies.length >= enemies.length + 2 && allyPower > enemyPower + 4 && !closeToDeath) {
+      return -45;
+    }
+    if (enemies.length >= 2 && (enemies.length > allies.length || enemyPower > allyPower + 3)) {
+      adj += 10;
+    }
+  } else if (ENEMY_SWEEPER_IDS.has(def.id)) {
+    if (enemies.length === 0) return -45;
+    if (enemies.length >= 2) adj += 9;
+  }
+
+  // 4) Signature Win-Con timing
+  if (def.id === 'dec11-white-052') adj += 24; // Eden Edict (HP < 15: heal 30 + -6 cost all White!)
+  if (def.id === 'dec11-blue-058') {
+    // Half-Mass Strike: deadly with high-HP Iceberg Titan / Tortoise / Archmage
+    const maxAllyHp = allies.reduce((best, m) => Math.max(best, getEffectiveCreatureStats(state, m).health), 0);
+    if (!enemies.length) return -45;
+    if (maxAllyHp >= 12) adj += 12;
+    else if (maxAllyHp < 6 && !closeToDeath) adj -= 18;
+  }
+  if (def.id === 'dec13-eden-017') {
+    // Farewell Tofu: wait until enough Tofu accumulated to gain meaningful Max HP
+    const tofuCount =
+      allies.filter((m) => findCardDef(m.cardId)?.name.includes('เต้าหู้')).length +
+      own.graveyard.filter((c) => findCardDef(c.cardId)?.name.includes('เต้าหู้')).length +
+      own.hand.filter((c) => findCardDef(c.cardId)?.name.includes('เต้าหู้')).length;
+    if (tofuCount < 3 && !closeToDeath) return -28;
+    if (tofuCount >= 5) adj += 10;
+  }
+  if (BOARD_FLOOD_WINCON_IDS.has(def.id)) {
+    if (space >= 3) adj += 10;
+    else if (space === 0 && def.id !== 'ccr-yellow-126') adj -= 18;
+  }
+
+  return adj;
+}
+
 /** Additional priorities only; the main scorer owns legality, survival, and lethal. */
 export function presetPlayAdjustment(state:GameState,def:CardDefinition,instanceId:string):number {
   const own=state.players.ai, enemy=state.players.player;
-  const plan=getPresetBotPlan(own.deckId);
-  if(!plan)return 0;
-  const has=(style:Style)=>plan.styles.includes(style);
   const allies=getBoardMinions(own), enemies=getBoardMinions(enemy);
   const space=getFreeBoardSlots(own).length;
+  const closeToDeath=own.hero.hp+own.hero.armor<=8;
+  const winConAdj = winConditionPlayAdjustment(state, def, allies, enemies, space, closeToDeath);
+  const plan=getPresetBotPlan(own.deckId);
+  if(!plan)return Math.max(-45, Math.min(24, winConAdj));
+  const has=(style:Style)=>plan.styles.includes(style);
   const primeWet=enemies.filter(m=>m.statuses.wet>=2).length;
   const blueSwords=own.graveyard.filter(c=>c.cardId==='dec12-blue-021').length;
   const fx=def.effects;
   const key=plan.keyCards.includes(def.id);
-  const closeToDeath=own.hero.hp+own.hero.armor<=8;
   const combo=comboBonus(state,def,allies,enemies,space);
   if(combo<=-100)return combo;
   let bonus=key?1.5:0;
@@ -106,7 +220,7 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
   if(has('tempo')&&def.type==='CREATURE'&&def.keywords.includes('HASTE')&&state.turnStep==='MAIN_1')bonus+=2.5;
   if(has('burn')&&fx.some(e=>applies(e,'burn'))&&enemies.some(m=>m.statuses.burn>0))bonus+=3;
   if(has('heal')&&own.hero.maxHp-own.hero.hp>=4&&fx.some(e=>e.type==='HEAL_HERO'))bonus+=4;
-  return Math.max(-45,Math.min(16,bonus))+combo;
+  return Math.max(-45,Math.min(24,bonus+winConAdj))+combo;
 }
 
 /** Wet reaches its payoff at two stacks in Snow Mage lines. Spread additional

@@ -3,10 +3,39 @@ import {getCardDefView,findCardDefView} from './cardRegistry';
 import {canAffordManaCost,cloneManaPool,createEmptyManaPool,getTurnManaGain,MANA_COLOR_ORDER,spendManaAutoTap,withInstanceManaCost} from './mana';
 import {type ManaColor,type ManaPool,type ManaCost,type GameState,type PlayerId} from './types';
 
-interface OpeningCard {id:string;cost:ManaCost;worth:number}
+interface OpeningCard {id:string;cost:ManaCost;worth:number;rampGain?:{color:ManaColor;amount:number}}
 interface Curve {max:ManaPool;used:number;turns:number;points:number;firstPlays:number}
 const blank=createEmptyManaPool();
 const width=7;
+
+const EARLY_RAMP_IDS = new Set([
+  'gbr-v2-red-036',
+  'dec13-midas-017',
+  'core-white-v2-033',
+  'core-white-v2-034',
+  'core-white-v2-083',
+  'million-year-026',
+]);
+
+function extractOpeningRamp(card: ReturnType<typeof getCardDefView>): {color:ManaColor;amount:number} | undefined {
+  for (const e of card.effects) {
+    if (e.type === 'MODIFY_COLOR_MAX_MANA' && e.amount > 0) {
+      return { color: e.color, amount: Math.min(3, e.amount) };
+    }
+    if (e.type === 'GAIN_MAX_MANA' || e.type === 'GAIN_COLOR_MANA') {
+      const col = card.colors[0] ?? (card.color !== 'COLORLESS' && card.color !== 'MULTI' ? card.color : undefined);
+      if (col) return { color: col, amount: 1 };
+    }
+    if (e.type === 'BLUE_CAP') {
+      return { color: 'BLUE', amount: card.id === 'ccr-blue-138' ? 3 : 1 };
+    }
+  }
+  if (EARLY_RAMP_IDS.has(card.id)) {
+    const col = card.colors[0] ?? (card.color !== 'COLORLESS' && card.color !== 'MULTI' ? card.color : undefined);
+    if (col) return { color: col, amount: 1 };
+  }
+  return undefined;
+}
 
 function visibleOptions(state:GameState,side:PlayerId):OpeningCard[] {
   const player=state.players[side];
@@ -19,12 +48,16 @@ function visibleOptions(state:GameState,side:PlayerId):OpeningCard[] {
     if(card.cost>5||card.manaCost.hasX||card.castWindow||card.requiresAvailableMana||card.graveResourceCost||
        card.minEnemyBoardLead||card.requiresDayWithBoardAttack||card.whiteHeroHpBelow||card.multiCreatureTargets)return [];
     const body=card.type==='CREATURE';
-    const develops=body||card.type==='FIELD'||(card.targetRequirement==='NONE'&&card.effects.some(
-      e=>e.type==='SUMMON_TOKEN'||e.type==='DRAW_CARDS'||e.type==='GAIN_MAX_MANA'||e.type==='GAIN_COLOR_MANA'));
+    const rampGain=extractOpeningRamp(printed);
+    const develops=body||card.type==='FIELD'||Boolean(rampGain)||(card.targetRequirement==='NONE'&&card.effects.some(
+      e=>e.type==='SUMMON_TOKEN'||e.type==='DRAW_CARDS'||e.type==='GRAY_DRAGON_EYES'||e.type==='DRAW_ONE_PER_CARD_TYPE'));
     if(!develops)return [];
-    const worth=body ? 3+Math.min(6,((card.attack??0)*0.38+(card.health??0)*0.28))+
-      (card.keywords.includes('HASTE')?0.4:0) : card.type==='FIELD'?2.1:2.6;
-    return [{id:instance.instanceId,cost:card.manaCost,worth}];
+    const worth=body
+      ? 3+Math.min(6,((card.attack??0)*0.38+(card.health??0)*0.28))+(card.keywords.includes('HASTE')?0.4:0)+(rampGain?1.4:0)
+      : card.type==='FIELD'
+        ? (rampGain ? 3.8 : printed.rarity==='EPIC'||printed.rarity==='LEGENDARY' ? 2.9 : 2.1)
+        : rampGain ? 3.8 + Math.min(1.4, rampGain.amount * 0.6) : 2.6;
+    return [{id:instance.instanceId,cost:card.manaCost,worth,rampGain}];
   }).slice(0,9);
 }
 
@@ -65,14 +98,28 @@ function plan(
       for(let i=0;i<cards.length;i++){
         const one=cards[i], mask=1<<i;
         if(old.used&mask||!canAffordManaCost(available,one.cost,0))continue;
+        const maxAfterOne=one.rampGain ? cloneManaPool(max) : max;
+        if(one.rampGain){
+          maxAfterOne[one.rampGain.color]=Math.min(
+            manaCapFor(p,one.rampGain.color),
+            maxAfterOne[one.rampGain.color]+one.rampGain.amount,
+          );
+        }
         const points=old.points+one.worth+(t===0?5:t===1?3.6:2.3);
         const firstPlays=t===0?1:old.firstPlays;
-        next.push({max,used:old.used|mask,turns:old.turns+1,points,firstPlays});
+        next.push({max:maxAfterOne,used:old.used|mask,turns:old.turns+1,points,firstPlays});
         const remains=spendManaAutoTap(available,blank,one.cost,0,p.deckColors).manaPool;
         for(let j=0;j<cards.length;j++){
           const nextMask=1<<j,two=cards[j];
           if(((old.used|mask)&nextMask)||!canAffordManaCost(remains,two.cost,0))continue;
-          next.push({max,used:old.used|mask|nextMask,turns:old.turns+1,
+          const maxAfterTwo=two.rampGain ? cloneManaPool(maxAfterOne) : maxAfterOne;
+          if(two.rampGain){
+            maxAfterTwo[two.rampGain.color]=Math.min(
+              manaCapFor(p,two.rampGain.color),
+              maxAfterTwo[two.rampGain.color]+two.rampGain.amount,
+            );
+          }
+          next.push({max:maxAfterTwo,used:old.used|mask|nextMask,turns:old.turns+1,
             points:points+two.worth*0.87,firstPlays:t===0?2:old.firstPlays});
         }
       }

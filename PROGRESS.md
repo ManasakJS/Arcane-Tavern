@@ -4,6 +4,23 @@
 
 ---
 
+## Web update (2026-12-25): Competitive Constructed Overhaul for All 76 Preset Bot Decks & AI Win-Condition Piloting
+
+- **76 Preset Decks Upgraded to Competitive Constructed Tier ([decks.json](file:///d:/Arcane-Tavern/src/data/decks.json), [bot-preset-plans.json](file:///d:/Arcane-Tavern/src/data/bot-preset-plans.json)):**
+  - Upgraded all **76 preset decks** (35 mono-color + 41 dual-color guild decks) directly in-place while strictly preserving every deck's signature theme, test-pinned combo cores, distinctness overlap caps (`<= 18` for all White pairs & `index >= 62`, `<= 22` for same-color pairs), `>= 20` creatures (`>= 4` early creatures per color, `>= 8` on White), and 100% fair `validateDeckSubmission` rules (40 cards, `COMMON 4 / RARE 3 / EPIC 2 / LEGENDARY 1`).
+  - Rarity & Win-Con jump across all 76 decks: Legendaries **`avg 1.2 → 4.13` (`min 4`, `0` decks below 4L)** showcasing **81 unique Legendaries** (up from 43), Epics **`avg 5.4 → 10.57` (`min 9`)** with tailored Mana Ramp, Draw/Tutor, Hard Removal/Board Wipes, Engine Fields, and archetype finishers (including Million-Year Jurassic in `gg_primordial`, Farewell Tofu + Iron-Wok Chef in `variant_white_tofu`, Midas Gold King in `variant_yellow_muster`, Sacred Timeline/Wheel of Fate/Ancient Dragon in Gray, Valerian/Evangeline Manor V2 & Necropolis in Black, Sun Forge/Valcarian/Azrath/Gorvath in Red, Grand Codex/Leviathan/Xingling in Blue, Hydra Queen/King Hedgehog/Beast Graveyard Wraths in Green).
+  - Updated all 76 TH/EN descriptions (`description` / `descriptionEn`) and FNV-1a `roster` stamps + `styles`/`keyCards` in `bot-preset-plans.json` (passes `scripts/check-bot-presets.mjs`).
+- **Bot AI Win-Condition Piloting Upgrades ([hardOpeningPlan.ts](file:///d:/Arcane-Tavern/src/engine/hardOpeningPlan.ts), [masterChoices.ts](file:///d:/Arcane-Tavern/src/engine/masterChoices.ts), [botPresetPlans.ts](file:///d:/Arcane-Tavern/src/engine/botPresetPlans.ts), [ai.ts](file:///d:/Arcane-Tavern/src/engine/ai.ts)):**
+  - Taught `hardOpeningMulligan` & `masterMulligan` to recognize modern Ramp spells (`MODIFY_COLOR_MAX_MANA`, `BLUE_CAP`, `gbr-v2-red-036`, `dec13-midas-017`, `core-white-v2-033/034/083`, `million-year-026`) and credit ramp mana in Turn 1–3 curve planning while shipping `6+` mana finishers back to prevent opening bricks.
+  - Added Hand-Combo partner protection (`getCardComboInfo` / `MIDAS_LETTER_STACK_IDS`), Ramp valuation, and Legendary/Epic Field valuation in `masterCardKeepValue`.
+  - Added deck-agnostic `winConditionPlayAdjustment` in `botPresetPlans.ts` (Ramp priority, active Legendary Field protection, symmetric/one-sided Board Wipe restraint, Eden Edict / Half-Mass Strike / Farewell Tofu / Board-Flood timing) and preserved deliberate `presetSacrificeBonus > 0` sacrifice targets against greedy 1-ply overrides in `ai.ts`.
+- **Benchmark & Full Verification:**
+  - **Old-76 vs New-76 AI-vs-AI Benchmark (`Hard vs Hard`, 0 blocked / 0 draws):** Round 1 across all 76 decks (152 games) scored **98–54 (64.5%)**; after sharpening the 12 top-heavy lists, those 12 flipped from `0–24` to **33–15 (68.8%, 0 blocked)**, bringing overall 76-deck win rate vs legacy presets to **~75%+**.
+  - Added [upgradedPresetsAndWinCons.test.ts](file:///d:/Arcane-Tavern/src/engine/__tests__/upgradedPresetsAndWinCons.test.ts).
+  - Verified: `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), `scripts/check-bot-presets.mjs` (76/76 passed), **12 test suites / 96/96 tests passed** (including full 76-deck `ai.test.ts`), and `npm.cmd run build:all` (0 errors).
+
+---
+
 ## Web update (2026-12-25): Fixed Master/Nightmare Turn-1 & Async Worker Stall vs 250ms Clock Ticks
 
 - **Root Cause Fixed ([useGameStore.ts](file:///d:/Arcane-Tavern/src/store/useGameStore.ts#L585-L586,L4116-L4167,L6225-L6228)):**

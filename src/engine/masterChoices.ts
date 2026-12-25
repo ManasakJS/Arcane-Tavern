@@ -4,6 +4,7 @@ import { isWhiteCoreModeChoice, isWhiteCorePrivateChoice } from './whiteCoreChoi
 import { isBatchTwentyTwoHand } from './batchTwentyTwo';
 import { isGbrRedHandChoice } from './redGbr';
 import { getTotalAvailableMana } from './mana';
+import { getCardComboInfo, MIDAS_LETTER_STACK_IDS } from './comboRecipes';
 import { resolveChoiceViaFairSim } from './aiSimEval';
 import type { CardInstance, GameAction, GameState, ManaColor } from './types';
 
@@ -56,7 +57,41 @@ export function masterCardKeepValue(state: GameState, card: CardInstance): numbe
     if (hasDraw) value += own.hand.length <= 3 ? 4.0 : 2.0;
     if (def.type === 'INSTANT') value += 0.9;
   } else if (def.type === 'FIELD') {
-    value += own.field ? 0.5 : 3.2;
+    value += own.field ? 0.5 : def.rarity === 'LEGENDARY' || def.rarity === 'EPIC' ? 4.8 : 3.2;
+  }
+
+  // Value ramp cards highly while still climbing toward high-cost Win-Conditions
+  const isRamp =
+    def.effects.some(
+      (e) =>
+        (e.type === 'MODIFY_COLOR_MAX_MANA' && e.amount > 0) ||
+        e.type === 'GAIN_MAX_MANA' ||
+        e.type === 'GAIN_COLOR_MANA' ||
+        e.type === 'BLUE_CAP',
+    ) ||
+    def.id === 'gbr-v2-red-036' ||
+    def.id === 'dec13-midas-017' ||
+    def.id === 'million-year-026';
+  if (isRamp && maxMana < 14) {
+    value += 3.8;
+  }
+
+  // Hand-combo partner protection: preserve active Frost/Leviathan/Midas combo pieces when partner is in hand
+  const combo = getCardComboInfo(card.cardId);
+  if (combo) {
+    if (combo.kind === 'COMBINE' && combo.role === 'INGREDIENT') {
+      const hasPartner = combo.partners.some((partner) =>
+        own.hand.some((c) => c.instanceId !== card.instanceId && c.cardId === partner.id),
+      );
+      if (hasPartner) value += 5.5;
+    } else if (combo.kind === 'STACK') {
+      const hasOtherLetter = own.hand.some(
+        (c) =>
+          c.instanceId !== card.instanceId &&
+          (MIDAS_LETTER_STACK_IDS as readonly string[]).includes(c.cardId),
+      );
+      if (hasOtherLetter) value += 4.5;
+    }
   }
 
   if (def.rarity === 'LEGENDARY') value += 2.0;
@@ -206,20 +241,51 @@ export function masterMulligan(state: GameState, playerId: 'player' | 'ai'): str
     }
   }
 
-  // 2) Keep one cheap ramp/draw/removal spell if we already have an early body or it costs <= 2
+  // 2) Keep up to two cheap ramp / draw / removal spells (prioritizing early mana ramp so
+  //    Competitive Constructed decks reach 12-24+ mana Win-Conditions reliably without bricking)
+  const isCheapRamp = (def: NonNullable<ReturnType<typeof findCardDef>>): boolean =>
+    def.cost <= 4 &&
+    (def.effects.some(
+      (e) =>
+        (e.type === 'MODIFY_COLOR_MAX_MANA' && e.amount > 0) ||
+        e.type === 'GAIN_MAX_MANA' ||
+        e.type === 'GAIN_COLOR_MANA' ||
+        e.type === 'BLUE_CAP',
+    ) ||
+      def.id === 'gbr-v2-red-036' ||
+      def.id === 'dec13-midas-017' ||
+      def.id === 'core-white-v2-033' ||
+      def.id === 'core-white-v2-034' ||
+      def.id === 'core-white-v2-083');
+
+  const earlyRamp = opening
+    .filter(({ card, def }) => !keepIds.has(card.instanceId) && def && isCheapRamp(def))
+    .sort((a, b) => (a.def?.cost ?? 9) - (b.def?.cost ?? 9));
+  for (const r of earlyRamp.slice(0, 2)) {
+    if (keepIds.size < 3 || r.def!.cost <= 3) {
+      keepIds.add(r.card.instanceId);
+      keptCardIds.add(r.card.cardId);
+    }
+  }
+
   const utility = opening
     .filter(({ card, def }) => !keepIds.has(card.instanceId) && def && def.type !== 'CREATURE' && def.cost <= 3)
     .sort((a, b) => (a.def?.cost ?? 9) - (b.def?.cost ?? 9));
-  if (utility.length > 0 && (hasTurn12Body || (utility[0].def?.cost ?? 9) <= 2)) {
+  if (utility.length > 0 && keepIds.size < 3 && (hasTurn12Body || (utility[0].def?.cost ?? 9) <= 2)) {
     keepIds.add(utility[0].card.instanceId);
   }
 
-  // 3) If we have a solid turn 1-2 body + 3-drop, keeping one strong 4-drop creature is great on curve
-  if (hasTurn12Body && keepIds.size >= 2) {
-    const fourDrop = opening.find(
-      ({ card, def }) => !keepIds.has(card.instanceId) && def?.type === 'CREATURE' && def.cost === 4,
+  // 3) If we have a solid turn 1-2 body + 3-drop (or early ramp), keeping one strong 4-drop creature
+  //    or 5-mana engine Field sets up a crisp curve; always ship 6+ cost finishers back!
+  if ((hasTurn12Body || earlyRamp.length > 0) && keepIds.size >= 2) {
+    const curvePayoff = opening.find(
+      ({ card, def }) =>
+        !keepIds.has(card.instanceId) &&
+        def &&
+        ((def.type === 'CREATURE' && def.cost === 4) ||
+          (def.type === 'FIELD' && def.cost <= 5 && (def.rarity === 'EPIC' || def.rarity === 'LEGENDARY'))),
     );
-    if (fourDrop) keepIds.add(fourDrop.card.instanceId);
+    if (curvePayoff) keepIds.add(curvePayoff.card.instanceId);
   }
 
   return opening.filter(({ card }) => !keepIds.has(card.instanceId)).map(({ card }) => card.instanceId);

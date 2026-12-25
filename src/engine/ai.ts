@@ -2722,7 +2722,13 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
 
       if (simWorld && best.score < 150) {
         const isModernCard = cardHasModernOrComplexEffect(chosen.def);
-        if (isModernCard && chosen.requiresTarget && !targets && !boardSlotPair && !mode) {
+        const targetMinionId = target?.kind === 'MINION' ? target.instanceId : undefined;
+        const hasTacticalSacrifice =
+          targetMinionId !== undefined &&
+          state.players.ai.board.some(
+            (m) => m !== null && m.instanceId === targetMinionId && presetSacrificeBonus(state, m) > 0,
+          );
+        if (isModernCard && chosen.requiresTarget && !targets && !boardSlotPair && !mode && !hasTacticalSacrifice) {
           const allValidTargets = mainCardTargets(state, chosen);
           if (allValidTargets.length > 1) {
             const simTarget = pickBestTargetViaFairSim(
