@@ -5,6 +5,9 @@ import {
   finishCardCutscene,
   getActiveCardCutscene,
   getCardCutscene,
+  gorvathCutsceneUrl,
+  isGorvathCutsceneActive,
+  subscribeCutsceneActivity,
   markCutscenePlayedForEvent,
   playCardCutscene,
   shouldPlayCardCutscene,
@@ -31,6 +34,30 @@ describe('cardCutscenes registry & controller', () => {
     expect(def?.trimEndSec).toBeGreaterThan(def?.climaxBeatSec ?? 0);
     expect(def?.climaxBeatSec).toBeGreaterThan(def?.titleRevealSec ?? 0);
     expect(def?.exitTransition).toBe('ember-bloom');
+  });
+
+  it('selects the 360p asset only on touch/mobile devices', () => {
+    expect(gorvathCutsceneUrl('Desktop Chrome', false, false, 1280, 720)).toBe('/vfx/cutscenes/gbr-v2-red-126.mp4');
+    expect(gorvathCutsceneUrl('Android')).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
+    expect(gorvathCutsceneUrl('Desktop Safari', false, true, 820, 1180)).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
+    expect(gorvathCutsceneUrl('Desktop Chrome', true)).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
+    expect(gorvathCutsceneUrl('Desktop Chrome', false, true, 1920, 1080)).toBe('/vfx/cutscenes/gbr-v2-red-126.mp4');
+  });
+
+  it('notifies arena pause/resume without treating passive observers as a video player', async () => {
+    const states: boolean[] = [];
+    const unsub = subscribeCutsceneActivity(() => states.push(isGorvathCutsceneActive()));
+    try {
+      expect(await playCardCutscene({cardId:'gbr-v2-red-126',playerId:'player',instanceId:'m1'})).toEqual({status:'fallback'});
+      const overlay = subscribeCardCutscene(() => {});
+      try {
+        const pending = playCardCutscene({cardId:'gbr-v2-red-126',playerId:'player',instanceId:'m2'});
+        expect(isGorvathCutsceneActive()).toBe(true);
+        finishCardCutscene(getActiveCardCutscene()!.id,'completed');
+        expect(await pending).toEqual({status:'completed'});
+        expect(states).toEqual([true,false]);
+      } finally { overlay(); }
+    } finally { unsub(); }
   });
 
   it('registers Xingling, Master of Frostwater Swords (gbr-v2-blue-151) with tight frost-bloom choreography', () => {

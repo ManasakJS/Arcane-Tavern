@@ -58,25 +58,40 @@ export function resolvePublicVfxUrl(relativePath: string): string {
   return `${PUBLIC_BASE}${relativePath.replace(/^\/+/, '')}`;
 }
 
+export const GORVATH_CUTSCENE_ID = 'gbr-v2-red-126';
+
+/** Desktop stays at 720p; phones and compact touch tablets load only 360p. */
+export function gorvathCutsceneUrl(userAgent = '', mobileHint = false, coarse = false, width = 1280, height = 720): string {
+  const mobile = mobileHint || /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || (coarse && Math.min(width, height) < 900);
+  return resolvePublicVfxUrl(mobile ? 'vfx/cutscenes/gbr-v2-red-126-mobile.mp4' : 'vfx/cutscenes/gbr-v2-red-126.mp4');
+}
+
+const gorvathVideoUrl = typeof window === 'undefined' ? gorvathCutsceneUrl() : gorvathCutsceneUrl(
+  navigator.userAgent,
+  Boolean((navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile),
+  Boolean(window.matchMedia?.('(pointer: coarse)').matches),
+  window.innerWidth, window.innerHeight,
+);
+
 export const CARD_CUTSCENES: Readonly<Record<string, CardCutsceneDef>> = {
-  'gbr-v2-red-126': {
-    cardId: 'gbr-v2-red-126',
-    videoUrl: resolvePublicVfxUrl('vfx/cutscenes/gbr-v2-red-126.mp4'),
+  [GORVATH_CUTSCENE_ID]: {
+    cardId: GORVATH_CUTSCENE_ID,
+    videoUrl: gorvathVideoUrl,
     titleTh: 'กอร์วาธ ผู้ทำลายล้างโลก',
     titleEn: 'GORVATH, WORLD DESTROYER',
     subtitle: 'LEGENDARY CREATURE',
     accentColor: '#ff5a2a',
     titleRevealAt: 0.52,
-    // Choreographed to the actual shot beats of gbr-v2-red-126.mp4:
-    // 0.25s storm reveal -> 2.0s swoop -> 3.5s title sweep into fire breath -> 5.85s boulder explosion -> 7.15s ember-bloom exit
-    trimStartSec: 0.25,
-    trimEndSec: 7.15,
-    playbackRate: 1.05,
-    titleRevealSec: 3.45,
-    climaxBeatSec: 5.85,
+    // Grok wingless drake: ignition, weighty step, roar/fire breath,
+    // moving fade into the actual summon and ETB sequence.
+    trimStartSec: 0,
+    trimEndSec: 4.95,
+    playbackRate: 1,
+    titleRevealSec: 1.2,
+    climaxBeatSec: 3.05,
     exitTransition: 'ember-bloom',
-    maxDurationMs: 14000,
-    fadeOutMs: 520,
+    maxDurationMs: 9000,
+    fadeOutMs: 720,
   },
   'gbr-v2-blue-151': {
     cardId: 'gbr-v2-blue-151',
@@ -146,6 +161,15 @@ let nextCutsceneSeq = 1;
 let activeRequest: CardCutsceneRequest | null = null;
 let activeResolver: ((result: CardCutsceneResult) => void) | null = null;
 const listeners = new Set<CutsceneListener>();
+// Passive observers do not count as a mounted video player.
+const activityObservers = new Set<() => void>();
+export function subscribeCutsceneActivity(listener: () => void): () => void {
+  activityObservers.add(listener);
+  return () => { activityObservers.delete(listener); };
+}
+export function isGorvathCutsceneActive(): boolean {
+  return activeRequest?.def.cardId === GORVATH_CUTSCENE_ID;
+}
 
 // Bounded set of MINION_SUMMONED event IDs whose video cutscene actually played,
 // so VfxCanvas suppresses its overlapping 2D legendary intro (while still running on fallback).
@@ -153,6 +177,7 @@ const playedEventIds = new Set<string>();
 const MAX_PLAYED_EVENT_IDS = 64;
 
 function notifyListeners(): void {
+  for (const observer of activityObservers) { try { observer(); } catch { /* passive UI observer */ } }
   for (const listener of listeners) {
     try {
       listener(activeRequest);
