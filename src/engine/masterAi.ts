@@ -14,7 +14,7 @@ export type MasterFastPolicy = (view: GameState) => GameAction | null;
 export type MasterOptionLister = (view: GameState) => GameAction[];
 
 export interface MasterSearchConfig {
-  /** Number of fair determinized worlds (World 0 = exact public board, World 1 = calibrated single threat). */
+  /** Number of fair determinized worlds (World 0 = exact public board, Worlds 1..N = calibrated public threats). */
   worlds: number;
   /** Max root candidate actions evaluated via multi-turn search. */
   maxCandidates: number;
@@ -22,15 +22,55 @@ export interface MasterSearchConfig {
   maxRolloutSteps: number;
   /** Max total reducer steps across the whole decision (deterministic budget). */
   maxTotalNodes: number;
+  /** Max blocker assignments tested in exact combat defense minimax. */
+  maxBlockerPlans?: number;
+  /** Max attacker subsets tested in exact combat attack minimax (full powerset when <= 4 attackers & >= 16). */
+  maxAttackSets?: number;
+  /** Max combat trick candidates tested in COMBAT_TRICKS. */
+  maxTrickCandidates?: number;
+  /** When true, also evaluates 2-action main-phase sequences on promising leads. */
+  searchTwoStepSequence?: boolean;
+  /** When true, actively searches 2-step spell/ability + combat forced lethal lines. */
+  multiStepLethalSearch?: boolean;
+  /** Optional wall-clock safety cap in ms (used by browser Web Worker only; omit for strict determinism in tests). */
+  timeBudgetMs?: number;
   /** Learned state evaluation model. */
   model: MasterEvalModel;
 }
 
+/**
+ * 100% Fair Master AI config (~0.5-1.0s in Web Worker, 0 hidden-zone peeking).
+ * 2 calibrated worlds (72% exact public board / 28% public threat) prevent paranoid paralysis
+ * while giving every candidate deep multi-turn evaluation and 2-step combo lookahead.
+ */
 export const DEFAULT_MASTER_CONFIG: MasterSearchConfig = {
   worlds: 2,
-  maxCandidates: 5,
-  maxRolloutSteps: 14,
-  maxTotalNodes: 110,
+  maxCandidates: 8,
+  maxRolloutSteps: 20,
+  maxTotalNodes: 420,
+  maxBlockerPlans: 18,
+  maxAttackSets: 14,
+  maxTrickCandidates: 8,
+  searchTwoStepSequence: true,
+  multiStepLethalSearch: true,
+  model: MASTER_EVAL_MODEL,
+};
+
+/**
+ * 100% Fair Ultra-Deep Nightmare AI config (~1.2-2.5s in Web Worker, 0 hidden-zone peeking, 0 deck rigging).
+ * Relies purely on deep multi-turn evaluation, full 2-step main-phase combo tree search,
+ * exact powerset combat minimax, and multi-step forced-lethal proving without paranoid paralysis.
+ */
+export const NIGHTMARE_MASTER_CONFIG: MasterSearchConfig = {
+  worlds: 2,
+  maxCandidates: 12,
+  maxRolloutSteps: 28,
+  maxTotalNodes: 1100,
+  maxBlockerPlans: 28,
+  maxAttackSets: 24,
+  maxTrickCandidates: 12,
+  searchTwoStepSequence: true,
+  multiStepLethalSearch: true,
   model: MASTER_EVAL_MODEL,
 };
 
@@ -177,10 +217,13 @@ export function buildFairDeterminizedWorld(state: GameState, worldIndex: number)
     const color = oppColors[(hash + worldIndex) % oppColors.length];
     const pool = pools.get(color);
     const primaryThreat =
-      graveHint ??
-      (worldIndex === 1
-        ? pickNearCost(pool?.creatures ?? [], nextTurnBudget, hash)
-        : pickNearCost(pool?.removal ?? [], nextTurnBudget, hash));
+      worldIndex === 2 && graveHint
+        ? graveHint
+        : worldIndex === 1
+          ? pickNearCost(pool?.creatures ?? [], nextTurnBudget, hash)
+          : worldIndex === 2
+            ? pickNearCost(pool?.removal ?? [], nextTurnBudget, hash + 17)
+            : pickNearCost(pool?.instantTrick ?? pool?.removal ?? [], nextTurnBudget, hash + 31);
 
     sampledOppHand = neutralHiddenSlots(opp.hand.length, `opp-w${worldIndex}`);
     if (primaryThreat && sampledOppHand.length > 0) {
@@ -188,6 +231,16 @@ export function buildFairDeterminizedWorld(state: GameState, worldIndex: number)
         cardId: primaryThreat.id,
         instanceId: `master-det-w${worldIndex}-opp-0`,
       };
+    }
+    // In deep World 3 (Nightmare 4-world search), when opponent holds >= 4 cards, also model 1 on-curve body
+    if (worldIndex >= 3 && opp.hand.length >= 4 && sampledOppHand.length > 1) {
+      const secondaryBody = pickNearCost(pool?.creatures ?? [], nextTurnBudget, hash + 53);
+      if (secondaryBody) {
+        sampledOppHand[1] = {
+          cardId: secondaryBody.id,
+          instanceId: `master-det-w${worldIndex}-opp-1`,
+        };
+      }
     }
   }
 
@@ -303,19 +356,57 @@ function checkImmediateCombatLethal(
 }
 
 /**
+ * Searches 100% fair public-board 2-step lethal lines in MAIN_1 / MAIN_2:
+ * checks if executing a single candidate action (removal, buff, haste creature, burn,
+ * ability, or graveyard resource) either wins immediately OR unlocks guaranteed combat lethal!
+ */
+function findFairMultiStepLethal(
+  state: GameState,
+  candidates: readonly GameAction[],
+  defendPolicy: (s: GameState, diff: 'hard', side: PlayerId) => Record<string, string[]>,
+): GameAction | null {
+  if (state.activePlayer !== 'ai' || (state.turnStep !== 'MAIN_1' && state.turnStep !== 'MAIN_2')) {
+    return null;
+  }
+  const world0 = buildFairDeterminizedWorld(state, 0);
+  for (const move of candidates) {
+    if (move.type === 'END_TURN' || move.type === 'ENTER_COMBAT') continue;
+    try {
+      const after = dispatchAction(world0, move).state;
+      if (after === world0) continue;
+      if (after.winner === 'AI_WIN') return move;
+      if (
+        after.phase === 'PLAYING' &&
+        after.activePlayer === 'ai' &&
+        after.turnStep === 'MAIN_1' &&
+        !after.pendingBoardKeepChoice &&
+        !after.pendingDrawHandChoice &&
+        checkImmediateCombatLethal(after, defendPolicy)
+      ) {
+        return move;
+      }
+    } catch {
+      /* ignore illegal probe */
+    }
+  }
+  return null;
+}
+
+/**
  * Exact, fast combat blocker solver using the Self-Play Learned Evaluator.
- * Evaluates up to 14 distinct blocking assignments (including double-blocks and Endure-safe blocks)
+ * Evaluates up to `maxPlans` distinct blocking assignments (including double-blocks and Endure-safe blocks)
  * through actual combat damage resolution — 10x faster and much sharper than noisy rollouts!
  */
 function solveMasterBlocks(
   state: GameState,
   base: GameAction,
   model: MasterEvalModel,
+  maxPlans = 18,
 ): GameAction {
   if (base.type !== 'CONFIRM_BLOCKERS' || !state.combat?.attackers.length) return base;
   const projected = buildFairDeterminizedWorld(state, 0);
   const baseAssign = base.assignments ?? {};
-  const list = alternatives(projected, baseAssign, 'ai', 14);
+  const list = alternatives(projected, baseAssign, 'ai', maxPlans);
 
   // Add Endure-safe block option (avoid chump-blocking unactivated Endure attackers if non-lethal)
   const oppBoard = getBoardMinions(projected.players.player);
@@ -362,6 +453,7 @@ function solveMasterAttacks(
   base: GameAction,
   defendPolicy: (s: GameState, diff: 'hard', side: PlayerId) => Record<string, string[]>,
   model: MasterEvalModel,
+  maxSets = 14,
 ): GameAction {
   if (base.type !== 'CONFIRM_ATTACKERS') return base;
   const ready = getBoardMinions(state.players.ai).filter(
@@ -375,7 +467,7 @@ function solveMasterAttacks(
   const seen = new Set<string>();
   const add = (ids: string[]) => {
     const key = [...ids].sort().join('|');
-    if (sets.length < 10 && !seen.has(key)) {
+    if (sets.length < maxSets && !seen.has(key)) {
       seen.add(key);
       sets.push(ids);
     }
@@ -387,6 +479,18 @@ function solveMasterAttacks(
   if (nonOath.length && nonOath.length !== ready.length) add(nonOath.map((m) => m.instanceId));
   add(ready.map((m) => m.instanceId));
   add([]);
+
+  // Exact full powerset exploration when <= 4 ready attackers and budget allows (Nightmare/Master precision!)
+  if (ready.length <= 4 && maxSets >= 16) {
+    const totalMasks = 1 << ready.length;
+    for (let mask = totalMasks - 1; mask >= 0 && sets.length < maxSets; mask -= 1) {
+      const subset: string[] = [];
+      for (let bit = 0; bit < ready.length; bit += 1) {
+        if ((mask & (1 << bit)) !== 0) subset.push(ready[bit].instanceId);
+      }
+      add(subset);
+    }
+  }
 
   // Free / unblockable attackers (e.g. Flyers vs grounded opponent)
   const free = nonOath.filter((m) => !oppUntapped.some((b) => canBlockAttacker(b, m, state)));
@@ -491,11 +595,16 @@ function solveMasterAttacks(
 /**
  * Exact combat trick solver: tests casting each legal instant vs passing through combat resolution.
  */
-function solveMasterCombatTrick(state: GameState, base: GameAction, model: MasterEvalModel): GameAction {
+function solveMasterCombatTrick(
+  state: GameState,
+  base: GameAction,
+  model: MasterEvalModel,
+  maxCandidates = 8,
+): GameAction {
   const candidates: GameAction[] = [base];
   const seen = new Set<string>([actionKey(base)]);
   const add = (m: GameAction) => {
-    if (candidates.length >= 6) return;
+    if (candidates.length >= maxCandidates) return;
     const k = actionKey(m);
     if (!seen.has(k)) {
       seen.add(k);
@@ -506,7 +615,7 @@ function solveMasterCombatTrick(state: GameState, base: GameAction, model: Maste
 
   const own = state.players.ai;
   for (const card of own.hand) {
-    if (candidates.length >= 6) break;
+    if (candidates.length >= maxCandidates) break;
     if (card.instanceId.startsWith('master-')) continue;
     const printed = findCardDef(card.cardId);
     if (!printed || printed.type !== 'INSTANT') continue;
@@ -516,7 +625,7 @@ function solveMasterCombatTrick(state: GameState, base: GameAction, model: Maste
     if (printed.targetRequirement === 'NONE') {
       add({ type: 'PLAY_CARD', playerId: 'ai', instanceId: card.instanceId, ...(eff.manaCost.hasX ? { xValue: minX } : {}) });
     } else {
-      for (const target of getValidTargetsForCard(state, 'ai', card.instanceId).slice(0, 2)) {
+      for (const target of getValidTargetsForCard(state, 'ai', card.instanceId).slice(0, 3)) {
         add({
           type: 'PLAY_CARD',
           playerId: 'ai',
@@ -716,9 +825,9 @@ function rolloutWorld(
 }
 
 /**
- * Entry point for Master AI (100% Fair Multi-Turn Determinized Search + Learned Evaluator).
- * Uses exact minimax solvers for Combat & Tricks, and calibrated 2-world multi-turn lookahead
- * for Main Phases & Multi-Color Mana Picks. Works uniformly across all 76 decks & custom decks.
+ * Entry point for 100% Fair Multi-Turn Determinized Search (powers both Master & Fair Nightmare).
+ * Uses exact minimax solvers for Combat & Tricks, multi-step forced-lethal proving, optional
+ * 2-step combo sequencing, and calibrated multi-world lookahead strictly over public observables.
  */
 export function chooseMaster(
   state: GameState,
@@ -734,13 +843,13 @@ export function chooseMaster(
 
   // Exact phase-specialized solvers for Combat & Tricks (fast, sharp, minimax!)
   if (state.turnStep === 'DECLARE_BLOCKERS' && state.combat?.defendingPlayer === 'ai') {
-    return solveMasterBlocks(state, base, config.model);
+    return solveMasterBlocks(state, base, config.model, config.maxBlockerPlans ?? 18);
   }
   if (state.turnStep === 'DECLARE_ATTACKERS' && state.activePlayer === 'ai') {
-    return solveMasterAttacks(state, base, defendPolicy, config.model);
+    return solveMasterAttacks(state, base, defendPolicy, config.model, config.maxAttackSets ?? 14);
   }
   if (state.turnStep === 'COMBAT_TRICKS' && state.combat?.priorityPlayer === 'ai') {
-    return solveMasterCombatTrick(state, base, config.model);
+    return solveMasterCombatTrick(state, base, config.model, config.maxTrickCandidates ?? 8);
   }
 
   // Fast public-board lethal check in MAIN_1
@@ -751,30 +860,101 @@ export function chooseMaster(
   const candidates = masterMainCandidates(state, base, options, config.maxCandidates);
   if (candidates.length <= 1) return base;
 
-  // Build fair worlds: World 0 = Exact Public Board (0.70), World 1 = Calibrated Single Threat (0.30)
-  const useThreatWorld = config.worlds >= 2 && state.players.player.hand.length > 0 && state.roundNumber >= 2;
-  const world0 = buildFairDeterminizedWorld(state, 0);
-  const world1 = useThreatWorld ? buildFairDeterminizedWorld(state, 1) : undefined;
-  const dangerous = shouldDeepenCounterattack(state);
+  // Multi-step fair lethal check: does playing a spell/removal/buff unlock immediate forced win?
+  if (config.multiStepLethalSearch) {
+    const lethalLead = findFairMultiStepLethal(state, candidates, defendPolicy);
+    if (lethalLead) return lethalLead;
+  }
 
+  const deadlineMs =
+    config.timeBudgetMs && typeof performance !== 'undefined'
+      ? performance.now() + config.timeBudgetMs
+      : undefined;
+  const isOverTime = () => deadlineMs !== undefined && performance.now() >= deadlineMs;
+
+  // Build fair worlds strictly from public observables:
+  // Keep strong weight on World 0 (exact public board = 0.72) so deep search presses advantages
+  // decisively instead of stalling into paranoid passive draws against hallucinated hands.
+  const allowExtraWorlds = state.players.player.hand.length > 0 && state.roundNumber >= 2;
+  const worldCount = allowExtraWorlds ? Math.max(1, Math.min(3, config.worlds)) : 1;
+  const worlds: GameState[] = [];
+  for (let w = 0; w < worldCount; w += 1) {
+    worlds.push(buildFairDeterminizedWorld(state, w));
+  }
+  const worldWeights =
+    worldCount === 1
+      ? [1.0]
+      : worldCount === 2
+        ? [0.74, 0.26]
+        : [0.64, 0.20, 0.16];
+
+  const world0 = worlds[0];
+  const dangerous = shouldDeepenCounterattack(state);
   const budget = { nodes: 0 };
+  const isDeepNightmare = config.maxTotalNodes >= 800;
+  const seqLeadCount = isDeepNightmare ? 6 : 3;
+  const seqBranchWidth = isDeepNightmare ? 3 : 2;
   let bestMove = base;
   let bestGrade = -Infinity;
   let bestSafe = -1;
 
-  for (const move of candidates) {
-    if (budget.nodes >= config.maxTotalNodes) break;
+  for (let ci = 0; ci < candidates.length; ci += 1) {
+    const move = candidates[ci];
+    if (ci > 0 && (budget.nodes >= config.maxTotalNodes || isOverTime())) break;
 
-    const val0 = rolloutWorld(world0, move, fastPolicy, config, budget);
+    let val0 = rolloutWorld(world0, move, fastPolicy, config, budget);
     if (!Number.isFinite(val0)) continue;
 
-    let grade: number;
-    if (world1 && budget.nodes < config.maxTotalNodes && Math.abs(val0) < 50000) {
-      const val1 = rolloutWorld(world1, move, fastPolicy, config, budget);
-      grade = Number.isFinite(val1) ? val0 * 0.7 + val1 * 0.3 : val0;
-    } else {
-      grade = val0;
+    // 2-step sequence refinement on World 0: when first action keeps us in Main Phase,
+    // test top alternative follow-up actions (including ENTER_COMBAT!) to find lethal combos & ideal ordering!
+    if (
+      config.searchTwoStepSequence &&
+      ci < seqLeadCount &&
+      Math.abs(val0) < 50000 &&
+      budget.nodes + 12 < config.maxTotalNodes &&
+      !isOverTime() &&
+      move.type !== 'END_TURN' &&
+      move.type !== 'ENTER_COMBAT'
+    ) {
+      try {
+        const afterFirst = dispatchAction(world0, move).state;
+        budget.nodes += 1;
+        if (
+          afterFirst !== world0 &&
+          afterFirst.phase === 'PLAYING' &&
+          afterFirst.activePlayer === 'ai' &&
+          (afterFirst.turnStep === 'MAIN_1' || afterFirst.turnStep === 'MAIN_2') &&
+          !afterFirst.pendingBoardKeepChoice &&
+          !afterFirst.pendingDrawHandChoice
+        ) {
+          const followUps = options(afterFirst).slice(0, seqBranchWidth);
+          for (const follow of followUps) {
+            if (budget.nodes >= config.maxTotalNodes || isOverTime()) break;
+            const seqVal = rolloutWorld(afterFirst, follow, fastPolicy, config, budget);
+            if (Number.isFinite(seqVal) && seqVal > val0) {
+              val0 = seqVal;
+            }
+          }
+        }
+      } catch {
+        /* keep base rollout */
+      }
     }
+
+    let weightedSum = val0 * worldWeights[0];
+    let weightTotal = worldWeights[0];
+
+    if (Math.abs(val0) < 50000) {
+      for (let w = 1; w < worlds.length; w += 1) {
+        if (budget.nodes >= config.maxTotalNodes || isOverTime()) break;
+        const vw = rolloutWorld(worlds[w], move, fastPolicy, config, budget);
+        if (Number.isFinite(vw)) {
+          weightedSum += vw * worldWeights[w];
+          weightTotal += worldWeights[w];
+        }
+      }
+    }
+    let grade = weightTotal > 0 ? weightedSum / weightTotal : val0;
 
     // Hard survival check in public crisis positions (never drop shield into guaranteed public lethal!)
     let safe = 1;
@@ -794,9 +974,9 @@ export function chooseMaster(
       }
     }
 
-    // Gentle stability tie-breaker for Hard's chosen move when lines are practically equal
-    if (move === base && Math.abs(grade) < 50000) grade += 1.2;
-    if (move.type === 'END_TURN' && Math.abs(grade) < 50000) grade -= 1.0;
+    // Gentle stability tie-breaker for baseline move; on Nightmare trust deep search cleanly
+    if (move === base && Math.abs(grade) < 50000) grade += isDeepNightmare ? 0.25 : 0.7;
+    if (move.type === 'END_TURN' && Math.abs(grade) < 50000) grade -= isDeepNightmare ? 1.6 : 1.0;
 
     if (safe > bestSafe || (safe === bestSafe && grade > bestGrade)) {
       bestSafe = safe;

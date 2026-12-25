@@ -4,6 +4,21 @@
 
 ---
 
+## Web update (2026-12-25): Unified Bot Match Setup Popup QoL & 100% Fair Multi-Tier Bot AI Overhaul
+
+- **Unified Bot Match Setup Modal ([HeroSelectModal.tsx](file:///d:/Arcane-Tavern/src/components/HeroSelectModal.tsx), [LobbyScreen.tsx](file:///d:/Arcane-Tavern/src/components/LobbyScreen.tsx), [GameOverModal.tsx](file:///d:/Arcane-Tavern/src/components/GameOverModal.tsx)):**
+  - Replaced legacy flat 10-deck `HeroSelectModal` with unified `BotMatchSetupModal` (re-exported as `HeroSelectModal` for zero breaking changes) opened directly when clicking **"เล่นกับบอท"** in Lobby AND reused from Game Over.
+  - Features live Matchup VS summary header (`Your Deck` vs `Bot Deck`), 4 fair difficulty tier cards (`Normal`, `Hard`, `Master`, `Nightmare`), side-by-side VS deck pickers (mobile switcher on small viewports) supporting all 76 preset decks + custom decks with category tabs (`สีเดี่ยว` / `กิลด์ 2 สี` / `สร้างเอง`), 7-color ManaCrest filters, text search, Random Bot Deck / instant shuffle, Deck Builder shortcut, and quick match options (`Auto-Pick Primary Mana`, `Turn Timer`, `Bot Learns Locally`) remembering last settings for 1-click launch.
+- **100% Fair Bot AI Overhaul & Full Modern-Card Awareness ([aiSimEval.ts](file:///d:/Arcane-Tavern/src/engine/aiSimEval.ts), [ai.ts](file:///d:/Arcane-Tavern/src/engine/ai.ts), [masterAi.ts](file:///d:/Arcane-Tavern/src/engine/masterAi.ts), [masterEvaluator.ts](file:///d:/Arcane-Tavern/src/engine/masterEvaluator.ts), [masterChoices.ts](file:///d:/Arcane-Tavern/src/engine/masterChoices.ts), [effects.ts](file:///d:/Arcane-Tavern/src/engine/effects.ts), [aiWorker.ts](file:///d:/Arcane-Tavern/src/workers/aiWorker.ts)):**
+  - Eliminated ALL cheating & hidden-info peeking from Nightmare (`nightmareDrawIndex` removed from [effects.ts](file:///d:/Arcane-Tavern/src/engine/effects.ts); `nightmare` now runs 100% fair `NIGHTMARE_MASTER_CONFIG` with `0` deck rigging and `0` hand/deck peeking).
+  - Created pure reducer-backed fair evaluator [aiSimEval.ts](file:///d:/Arcane-Tavern/src/engine/aiSimEval.ts) (`evaluateActionViaFairSim`, `pickBestTargetViaFairSim`, `resolveChoiceViaFairSim`) and added explicit heuristics for modern expansion effect families (`RED_EMBER`, `BLACK_MANOR_V2`, `MYR`/`MILLION_YEAR`, `GBR_BLUE`, `GREEN_V2`, `WHITE_CORE_*`, `GRAY_*`, `FROST_WAVE`, `ADD_GENERATED_CARD_TO_HAND`, `SCHEDULE_TURN_EFFECTS`, `GAIN_GRAVEYARD_RESOURCE`, etc.) plus `countModernSideBonus` in `masterEvaluator.ts` — automatically benefiting Vs AI AND PvE Campaign bosses.
+  - Upgraded `DEFAULT_MASTER_CONFIG` (`maxCandidates: 8`, `maxTotalNodes: 420`, `850ms` Worker cap) and `NIGHTMARE_MASTER_CONFIG` (`maxCandidates: 12`, `maxTotalNodes: 1100`, `2100ms` Worker cap) with 2-step combo sequence search, exact powerset combat minimax (`<= 4` attackers), and multi-step fair forced-lethal proving (`findFairMultiStepLethal`).
+  - Added 400ms-debounced `aiThinking` indicator in [useGameStore.ts](file:///d:/Arcane-Tavern/src/store/useGameStore.ts) and subtle `"บอทกำลังคิด…"` badge in [GameBoard.tsx](file:///d:/Arcane-Tavern/src/components/GameBoard.tsx).
+  - **Mirror Benchmark across 6 modern decks (`variant_red_ignition`, `variant_black_pulse`, `variant_blue_fusion`, `variant_white_dispatch`, `variant_green_pack`, `variant_gray_train`, 0 blocked):** `Hard vs Normal` **90.9%** (`10W-1L-1D`), `Master vs Hard` **63.6%** (`7W-4L-1D`), `Nightmare vs Hard` **77.8%** (`7W-2L-3D`), `Nightmare vs Normal` **83.3%** (`10W-2L-0D`).
+- **Verified:** `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), `build:all` (0 errors), and AI/UI test suites (0 Failed / 0 Skipped).
+
+---
+
 ## Web update (2026-12-25): 3D Arena Boot Speed & Runtime Performance Pass (Option A — Zero Visual Loss + Smart Resolution)
 
 - **Eliminated 5+ second pitch-black 3D boot screen ([Arena3DCanvas.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx)):**

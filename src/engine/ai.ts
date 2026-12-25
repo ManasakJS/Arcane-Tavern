@@ -7,9 +7,21 @@ import {isFifteenRend} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices';
 import {CITADEL_SLOT_PREFIX,citadelSealSlots} from './citadelOrders';
 import {batchNineGraveCards,batchNineHandCards,isBatchNineHand,printedCost} from './batchNineChoices';
-import {chooseNightmare} from './nightmare';
-import {chooseMaster, DEFAULT_MASTER_CONFIG, type MasterSearchConfig} from './masterAi';
-import {masterMulligan, resolveMasterBoardKeepChoice} from './masterChoices';
+import {
+  chooseMaster,
+  DEFAULT_MASTER_CONFIG,
+  NIGHTMARE_MASTER_CONFIG,
+  type MasterSearchConfig,
+} from './masterAi';
+import { masterMulligan, resolveMasterBoardKeepChoice } from './masterChoices';
+import {
+  buildFairSimSnapshot,
+  cardHasModernOrComplexEffect,
+  evaluateActionViaFairSim,
+  hasModernOrComplexEffect,
+  pickBestTargetViaFairSim,
+} from './aiSimEval';
+import { evaluateMasterState } from './masterEvaluator';
 import {timeId} from './grayTimeWave';
 import {EMBER_EMPEROR,EMBER_SPIRIT,getEmberSpiritFuel} from './redEmber';
 import {EDEN_BURNT,edenHandCandidates,edenHandBounds,isEdenHandChoice} from './whiteEden';
@@ -108,7 +120,7 @@ export function computeAiMulligan(
   if(difficulty!=='normal'&&state.phase==='MULLIGAN'){
     const planned=hardOpeningMulligan(state,playerId);
     if(planned)return planned;
-    if(difficulty==='master')return masterMulligan(state,playerId);
+    if(difficulty==='master'||difficulty==='nightmare')return masterMulligan(state,playerId);
   }
   const player = state.players[playerId];
   const opening = player.hand.map(card => ({card, def:getCardDef(card.cardId)}));
@@ -2228,6 +2240,76 @@ function scoreMainPhaseCard(
         score += enemyBoard.length > 0 || enemy.hero.hp <= 12 ? 11 : -2;
         break;
       }
+      // Modern expansion effect families (Million Year, Manor V2, GBR V2, White Core V2, Gray V2, Ember, Frost)
+      case 'ADD_GENERATED_CARD_TO_HAND':
+      case 'TAKE_NAMED_CARDS':
+      case 'DRAW_MATCHING_DECK':
+      case 'ADD_WILD_FOOD': {
+        score += ai.hand.length < END_TURN_HAND_LIMIT ? 9 : 3;
+        break;
+      }
+      case 'ADD_GENERATED_CARD_TO_GRAVEYARD':
+      case 'SHUFFLE_GENERATED_CARDS':
+      case 'GAIN_GRAVEYARD_RESOURCE': {
+        score += 7;
+        break;
+      }
+      case 'SCHEDULE_TURN_EFFECTS':
+      case 'WHITE_CORE_PACT':
+      case 'WHITE_CORE_SUPPORT':
+      case 'WHITE_CORE_PRIVATE':
+      case 'WHITE_CORE_RETRIBUTION':
+      case 'W7_OATH':
+      case 'W7_SECOND_DAWN':
+      case 'W7_DAWN_BUFF':
+      case 'W7_SHIELD_OF_PROMISE':
+      case 'GRAY_TIME_WAVE':
+      case 'GRAY_CORE':
+      case 'GRAY_TEMPO':
+      case 'FROST_WAVE':
+      case 'BLUE_CAP':
+      case 'SCHOOL_BLADE':
+      case 'GREAT_BLADE_FUEL':
+      case 'REFRESH_CHOICE':
+      case 'SPORE_CAST':
+      case 'SEASONAL_FRUIT':
+      case 'ROUND_TWENTY':
+      case 'BATCH_SEVENTEEN':
+      case 'SALVAGE_NOW':
+      case 'GREEN_V2':
+      case 'GBR_BLUE':
+      case 'RED_EMBER':
+      case 'BLACK_MANOR_V2':
+      case 'MANOR_HOUSEKEEPER':
+      case 'PROUD_MANOR_MAIDS':
+      case 'RECYCLE_MANOR_MAID':
+      case 'LAZY_MANOR_MAIDS':
+      case 'MYR':
+      case 'MILLION_YEAR': {
+        const hasBoardTargets = enemyBoard.length > 0 || aiBoard.length > 0;
+        const needsEnemy = def.targetRequirement === 'ENEMY_MINION';
+        const needsAlly = def.targetRequirement === 'FRIENDLY_MINION';
+        if (needsEnemy && enemyBoard.length === 0) score -= 18;
+        else if (needsAlly && aiBoard.length === 0) score -= 18;
+        else score += hasBoardTargets ? 8 : 5;
+        break;
+      }
+      case 'AFFECT_FILTERED_CREATURES': {
+        score += eff.scope === 'FRIENDLY' ? (aiBoard.length > 0 ? 6 + aiBoard.length * 2.5 : -12) : (enemyBoard.length > 0 ? 6 + enemyBoard.length * 3 : -12);
+        break;
+      }
+      case 'REMOVE_CREATURE_STATUS': {
+        score += aiBoard.some((m) => isFrozen(m.statuses) || m.statuses.burn > 0 || m.statuses.poison > 0 || m.statuses.bleeding > 0) ? 10 : -8;
+        break;
+      }
+      case 'TRIGGER_WET_FREEZE_TARGET': {
+        score += enemyBoard.some((m) => m.statuses.wet > 0) ? 13 : enemyBoard.length > 0 ? 6 : -10;
+        break;
+      }
+      case 'RANDOM_ENEMY_CREATURE_DAMAGE': {
+        score += enemyBoard.length > 0 ? 7 + Math.min(6, enemyBoard.length * 2) : -12;
+        break;
+      }
       default:
         break;
     }
@@ -2540,7 +2622,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
     target: res.target,
   }));
 
-  const spread = effectiveDifficulty === 'hard' ? 0.65 : 1.5;
+  const spread = effectiveDifficulty === 'hard' ? 0.35 : 1.5;
   let decisionSeed = aiDecisionSeed(state);
   // Only nudge positive card plays; clear tactical preferences still rank higher.
   const variedCards = cardCandidates.map((candidate) => {
@@ -2567,6 +2649,9 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
     (a, b) => b.score - a.score,
   );
 
+  // Build concrete legal actions + optional root-level fair reducer-simulation re-ranking on Hard+.
+  // This ensures ALL modern expansion cards (Million Year, Manor V2, GBR V2, White Core V2, Gray V2,
+  // Ember, Frost, etc.) are valued by their ACTUAL engine board/HP/resource/delayed-payoff impact!
   let ordered=combined;
   if(emergency&&!simulated&&combined.length>1&&combined[0].score<150){
     const hasFlyer=getBoardMinions(state.players.player).some(m=>hasKeyword(m,'FLYING',state)&&!isFrozen(m.statuses));
@@ -2583,9 +2668,13 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
     // Do not bury a reasonable defense under a high-scoring expensive cast.
     if(answer&&answer!==combined[0])ordered=[combined[0],answer,...combined.slice(1).filter(x=>x!==answer)];
   }
+  const useRootFairSim = !simulated && effectiveDifficulty === 'hard';
+  const simWorld = useRootFairSim ? buildFairSimSnapshot(state) : undefined;
+  const simBaseEval = simWorld ? evaluateMasterState(simWorld) : 0;
+  const evalCap = useRootFairSim ? Math.max(limit + 4, 8) : limit;
   const lines: {action:GameAction;score:number}[] = [];
   for (const best of ordered) {
-    if (lines.length >= limit || (!emergency&&lines.length&&combined[0].score-best.score>15)) break;
+    if (lines.length >= evalCap || (!useRootFairSim && !emergency && lines.length && combined[0].score - best.score > 15)) break;
     if (best.kind === 'CARD') {
       const chosen = best.info;
       const targets = chosen.def.multiCreatureTargets ? chooseMultiCreaturePlay(state, chosen) : undefined;
@@ -2593,7 +2682,7 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       const mode = chosen.def.cleanseModes ? chooseCleanseMode(state, chosen) : undefined;
       if (chosen.def.cleanseModes && !mode) continue;
       const boardSlotPair = scoreBoardSlotPair(state, chosen.def)?.pair;
-      const target = mode?.target ?? (chosen.def.multiCreatureTargets || boardSlotPair ? undefined : pickTargetForMainCard(state, chosen));
+      let target = mode?.target ?? (chosen.def.multiCreatureTargets || boardSlotPair ? undefined : pickTargetForMainCard(state, chosen));
       if (chosen.requiresTarget && !target && !targets && !boardSlotPair) continue;
 
       const slotIndex =
@@ -2603,32 +2692,79 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
             ? getAdjacentMoveSlots(state, target, chosen.def)[0]
             : undefined;
 
-      // GBR mixed modes are not Sin-gated judgments. Never choose an
-      // unavailable Field-destruction payment or buff a hero.
-      const redMode = chosen.def.id===gbrRedId(104)
-        ? (state.players.ai.field ? 'red-destroy-field' : 'red-basic')
-        : chosen.def.id===gbrRedId(27) || chosen.def.id===gbrRedId(62)
-          ? target?.kind==='MINION' && state.players.ai.board.some(m=>m?.instanceId===target.instanceId) ? 'red-buff' : 'red-damage'
-          : undefined;
-      const action: GameAction = {
-        type: 'PLAY_CARD',
-        playerId: 'ai',
-        instanceId: chosen.instance.instanceId,
-        ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target }),
-        ...(mode ? { castMode: mode.castMode } : {}),
-        ...(chosen.def.w7MiracleCost!==undefined&&(state.players.ai.w7?.faith??0)>=chosen.def.w7MiracleCost?{castMode:'w7-miracle'}:{}),
-        ...(redMode?{castMode:redMode}:chosen.def.w7CastModes&&target?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===target.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
-        ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
-        ...(chosen.def.emberOverheat&&!chosen.instance.soulHarvestSpent&&worthwhileOverheat(state,chosen.def)?(chosen.def.id!==gbrRedId(73)&&state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
-        ...(slotIndex !== undefined ? { slotIndex } : {}),
-        ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
-        ...(chosen.def.id==='gray-v2-154'?{xValue:Math.max(1,Math.min(60,Math.floor(state.clock.remainingMs.ai/2000))),timeMode:'HEADS' as const}:{}),
-        ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
-        ...(chosen.def.id===timeId(10)?{xValue:5}:{}),
-        ...(chosen.def.id===timeId(12)?{timeMode:'UNDER' as const}:{}),
+      const buildCardAction = (chosenTarget: TargetRef | undefined): GameAction => {
+        const redMode = chosen.def.id===gbrRedId(104)
+          ? (state.players.ai.field ? 'red-destroy-field' : 'red-basic')
+          : chosen.def.id===gbrRedId(27) || chosen.def.id===gbrRedId(62)
+            ? chosenTarget?.kind==='MINION' && state.players.ai.board.some(m=>m?.instanceId===chosenTarget.instanceId) ? 'red-buff' : 'red-damage'
+            : undefined;
+        return {
+          type: 'PLAY_CARD',
+          playerId: 'ai',
+          instanceId: chosen.instance.instanceId,
+          ...(boardSlotPair ? { boardSlotPair } : targets ? { targets } : { target: chosenTarget }),
+          ...(mode ? { castMode: mode.castMode } : {}),
+          ...(chosen.def.w7MiracleCost!==undefined&&(state.players.ai.w7?.faith??0)>=chosen.def.w7MiracleCost?{castMode:'w7-miracle'}:{}),
+          ...(redMode?{castMode:redMode}:chosen.def.w7CastModes&&chosenTarget?.kind==='MINION'?{castMode:chosen.def.w7CastModes.filter(m=>m.minSinBefore<=(state.players.player.board.find(a=>a?.instanceId===chosenTarget.instanceId)?.w7Sin??0)).reverse()[0]?.id}:{}),
+          ...(chosen.emberGraveIds?.length?{emberGraveIds:chosen.emberGraveIds}:{}),
+          ...(chosen.def.emberOverheat&&!chosen.instance.soulHarvestSpent&&worthwhileOverheat(state,chosen.def)?(chosen.def.id!==gbrRedId(73)&&state.players.ai.resources.RED>=chosen.def.emberOverheat?{overheat:'FLAME' as const}:state.players.ai.hero.hp>chosen.def.emberOverheat+7?{overheat:true}:{}):{}),
+          ...(slotIndex !== undefined ? { slotIndex } : {}),
+          ...(chosen.def.manaCost.hasX ? { xValue: chosen.xValue } : {}),
+          ...(chosen.def.id==='gray-v2-154'?{xValue:Math.max(1,Math.min(60,Math.floor(state.clock.remainingMs.ai/2000))),timeMode:'HEADS' as const}:{}),
+          ...(chosen.def.id===timeId(2)?{xValue:1,timeMode:'HEADS' as const}:{}),
+          ...(chosen.def.id===timeId(10)?{xValue:5}:{}),
+          ...(chosen.def.id===timeId(12)?{timeMode:'UNDER' as const}:{}),
+        };
       };
-      if (best.score>=150)return [{action,score:best.score}];
-      lines.push({action,score:best.score}); continue;
+
+      let finalScore = best.score;
+      let action = buildCardAction(target);
+
+      if (simWorld && best.score < 150) {
+        const isModernCard = cardHasModernOrComplexEffect(chosen.def);
+        if (isModernCard && chosen.requiresTarget && !targets && !boardSlotPair && !mode) {
+          const allValidTargets = mainCardTargets(state, chosen);
+          if (allValidTargets.length > 1) {
+            const simTarget = pickBestTargetViaFairSim(
+              simWorld,
+              simBaseEval,
+              (t) => buildCardAction(t),
+              allValidTargets,
+            );
+            if (simTarget) {
+              target = simTarget.target;
+              action = buildCardAction(target);
+              if (simTarget.lethal) {
+                return [{ action, score: 220 }];
+              }
+              if (chosen.def.type !== 'CREATURE' && simTarget.delta <= -3) {
+                continue;
+              }
+              finalScore = Math.max(1, best.score * 0.45 + simTarget.delta * 1.15);
+            }
+          } else {
+            const simRes = evaluateActionViaFairSim(simWorld, action, simBaseEval);
+            if (simRes?.lethal) return [{ action, score: 220 }];
+            if (simRes?.selfLethal) continue;
+            if (simRes) {
+              if (chosen.def.type !== 'CREATURE' && simRes.delta <= -3) continue;
+              finalScore = Math.max(1, best.score * 0.45 + simRes.delta * 1.15);
+            }
+          }
+        } else if (isModernCard || chosen.def.type !== 'CREATURE') {
+          const simRes = evaluateActionViaFairSim(simWorld, action, simBaseEval);
+          if (simRes?.lethal) return [{ action, score: 220 }];
+          if (simRes?.selfLethal) continue;
+          if (simRes) {
+            // Prevent wasting modern/non-creature spells that actively lose board/tempo on an empty board
+            if (chosen.def.type !== 'CREATURE' && simRes.delta <= -4.5) continue;
+            finalScore = Math.max(1, best.score * 0.55 + simRes.delta * 0.95);
+          }
+        }
+      }
+
+      if (finalScore>=150)return [{action,score:finalScore}];
+      lines.push({action,score:finalScore}); continue;
     }
 
     if (best.kind === 'RESOURCE') {
@@ -2649,7 +2785,8 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
     const abilityInfo = best.info;
     if (abilityInfo.requiresTarget && !best.target) continue;
 
-    const action: GameAction = {
+    let abilityTarget = best.target;
+    const buildAbilityAction = (t: TargetRef | undefined): GameAction => ({
       type: 'ACTIVATE_ABILITY',
       playerId: 'ai',
       sourceKind: abilityInfo.sourceKind,
@@ -2657,11 +2794,46 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
       abilityId: abilityInfo.ability.id,
       ...(abilityInfo.paymentMode && {paymentMode:abilityInfo.paymentMode}),
       ...(abilityInfo.ability.effects.some(e=>e.type==='LEVIATHAN_PICK_PAIR') ? {xValue:chooseLeviathanMask(state.players.ai.hand,state.players.ai.board.find(m=>m?.instanceId===abilityInfo.instanceId)??undefined)} : (abilityInfo.def.whiteAurelia||abilityInfo.def.id===EMBER_EMPEROR) ? {xValue:abilityInfo.xValue} : abilityInfo.ability.cost.hasX ? { xValue: abilityInfo.xValue } : {}),
-      ...(best.target ? { target: best.target } : {}),
-      ...(abilityInfo.def.id==='w7-white-030'&&best.target?.kind==='MINION'?{xValue:state.players.player.board.find(m=>m?.instanceId===(best.target as {instanceId:string}).instanceId)?.w7Sin??1}:{}),
-    };
-    if (best.score>=150)return [{action,score:best.score}];
-    lines.push({action,score:best.score});
+      ...(t ? { target: t } : {}),
+      ...(abilityInfo.def.id==='w7-white-030'&&t?.kind==='MINION'?{xValue:state.players.player.board.find(m=>m?.instanceId===(t as {instanceId:string}).instanceId)?.w7Sin??1}:{}),
+    });
+
+    let abilityScore = best.score;
+    let action = buildAbilityAction(abilityTarget);
+
+    if (simWorld && hasModernOrComplexEffect(abilityInfo.ability.effects)) {
+      if (abilityInfo.requiresTarget) {
+        const validAbTargets = getValidAbilityTargets(state, 'ai', abilityInfo.ability, abilityInfo.instanceId);
+        if (validAbTargets.length > 1) {
+          const simT = pickBestTargetViaFairSim(simWorld, simBaseEval, buildAbilityAction, validAbTargets, undefined, 6);
+          if (simT) {
+            abilityTarget = simT.target;
+            action = buildAbilityAction(abilityTarget);
+            if (simT.lethal) return [{ action, score: 220 }];
+            if (simT.delta <= -3) continue;
+            abilityScore = Math.max(1, best.score * 0.45 + simT.delta * 1.1);
+          }
+        } else {
+          const simRes = evaluateActionViaFairSim(simWorld, action, simBaseEval);
+          if (simRes?.lethal) return [{ action, score: 220 }];
+          if (simRes?.selfLethal || (simRes && simRes.delta <= -3)) continue;
+          if (simRes) abilityScore = Math.max(1, best.score * 0.45 + simRes.delta * 1.1);
+        }
+      } else {
+        const simRes = evaluateActionViaFairSim(simWorld, action, simBaseEval);
+        if (simRes?.lethal) return [{ action, score: 220 }];
+        if (simRes?.selfLethal || (simRes && simRes.delta <= -3)) continue;
+        if (simRes) abilityScore = Math.max(1, best.score * 0.45 + simRes.delta * 1.1);
+      }
+    }
+
+    if (abilityScore>=150)return [{action,score:abilityScore}];
+    lines.push({action,score:abilityScore});
+  }
+
+  if (useRootFairSim && lines.length > 1) {
+    lines.sort((a, b) => b.score - a.score);
+    if (lines.length > limit) lines.length = limit;
   }
 
 
@@ -2764,7 +2936,7 @@ export function computeNextAiAction(
 
   const requestedDifficulty = difficulty ?? state.aiDifficulty;
 
-  if (requestedDifficulty==='master') {
+  if (requestedDifficulty==='master' || requestedDifficulty==='nightmare') {
     if (state.pendingBoardKeepChoice?.playerId === 'ai') {
       const smartChoice = resolveMasterBoardKeepChoice(state);
       if (smartChoice) return smartChoice;
@@ -2776,7 +2948,8 @@ export function computeNextAiAction(
       const finish=inspectHardSpellFinish(view);
       if(finish)return finish;
     }
-    const config:MasterSearchConfig = masterConfig ? {...DEFAULT_MASTER_CONFIG, ...masterConfig} : DEFAULT_MASTER_CONFIG;
+    const baseCfg = requestedDifficulty==='nightmare' ? NIGHTMARE_MASTER_CONFIG : DEFAULT_MASTER_CONFIG;
+    const config:MasterSearchConfig = masterConfig ? {...baseCfg, ...masterConfig} : baseCfg;
     let base:GameAction|null;
     let preRanked:GameAction[]|undefined;
     if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
@@ -2789,7 +2962,7 @@ export function computeNextAiAction(
       const ranked=rankMainPhaseOptions(view,'hard',config.maxCandidates,false,true);
       if(ranked.length<=1)return ranked[0]?.action??null;
       preRanked=ranked.map(x=>x.action);
-      // Include Hard's planVisibleTurn choice as candidate #0 so Master strictly refines it
+      // Include Hard's planVisibleTurn choice as candidate #0 so Master/Nightmare strictly refine it
       base=planVisibleTurn(view,ranked.slice(0,3),'hard',after=>rankMainPhaseOptions(after,'hard',1,true),selectAttackers,selectBlockers,profile);
     } else if(state.turnStep==='DECLARE_ATTACKERS'&&state.activePlayer==='ai'){
       base={type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:selectAttackers(view,'hard')};
@@ -2803,26 +2976,18 @@ export function computeNextAiAction(
       view,
       base,
       masterFastMove,
-      s=>s===view&&preRanked?preRanked:rankMainPhaseOptions(s,'hard',config.maxCandidates,false,true).map(x=>x.action),
+      s=>s===view&&preRanked?preRanked:rankMainPhaseOptions(s,'hard',config.maxCandidates,true,true).map(x=>x.action),
       selectBlockers,
       config,
     );
   }
 
-  if (requestedDifficulty==='nightmare') {
-    // A Hard view prevents recursive search and keeps all other modes unchanged.
-    const view:GameState={...state,aiDifficulty:'hard'};
-    const base=computeNextAiAction(view,'hard',profile);
-    if(!base||state.pveNpcStage!==undefined||state.pveObjective||state.pendingBoardKeepChoice||
-      state.pendingDrawHandChoice||isGrayAfk(state,'ai'))return base;
-    if(base.type==='PLAY_CARD'&&base.target?.kind==='HERO'&&base.target.playerId==='player'&&
-       inspectHardSpellFinish(view))return base;
-    return chooseNightmare(view,base,forecastMove,
-      s=>rankMainPhaseOptions(s,'hard',4,false,true).map(x=>x.action));
-  }
-
   if (state.pendingBoardKeepChoice) {
     if (state.pendingBoardKeepChoice.playerId !== 'ai') return null;
+    if (requestedDifficulty === 'hard') {
+      const smartChoice = resolveMasterBoardKeepChoice(state);
+      if (smartChoice) return smartChoice;
+    }
     const p=state.pendingBoardKeepChoice;
     if(isBlackV2PrivateChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:blackV2ChoiceDefault(state)};
     if(isWhiteCoreModeChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.eligibleInstanceIds??[]).slice(0,1)};
@@ -3039,20 +3204,7 @@ export function computeNextAiAction(
   return null;
 }
 
-/** Inexpensive policy for both seats below the Nightmare search root. */
-function forecastMove(s:GameState):GameAction|null {
-  if(s.pendingBoardKeepChoice||s.pendingDrawHandChoice||isGrayAfk(s,'ai'))
-    return computeNextAiAction(s,'hard');
-  if(s.turnStep==='MAIN_1'||s.turnStep==='MAIN_2')
-    return inspectHardSpellFinish(s)??rankMainPhaseOptions(s,'hard',1,true)[0]?.action??null;
-  if(s.turnStep==='DECLARE_ATTACKERS')
-    return {type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:selectAttackers(s,'hard')};
-  if(s.turnStep==='DECLARE_BLOCKERS')
-    return {type:'CONFIRM_BLOCKERS',playerId:'ai',assignments:selectBlockers(s,'hard')};
-  return computeNextAiAction(s,'hard');
-}
-
-/** Fast, fair rollout policy for both seats inside Master multi-turn search. */
+/** Fast, fair rollout policy for both seats inside Master/Nightmare multi-turn search. */
 function masterFastMove(s:GameState):GameAction|null {
   if(s.pendingBoardKeepChoice?.playerId==='ai'){
     const smart=resolveMasterBoardKeepChoice(s);

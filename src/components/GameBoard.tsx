@@ -114,6 +114,7 @@ export const GameBoard: React.FC = () => {
   const howToPlayOpen = useGameStore((s) => s.howToPlayOpen);
   const activeEmotes = useGameStore((s) => s.activeEmotes);
   const gameMode = useGameStore((s) => s.gameMode);
+  const aiThinking = useGameStore((s) => s.aiThinking);
   const online = useGameStore((s) => s.online);
 
   const pickTurnMana = useGameStore((s) => s.pickTurnMana);
@@ -691,9 +692,25 @@ export const GameBoard: React.FC = () => {
                 )}
               </div>
             ) : (
-              <span className="hidden xl:inline-block text-[11px] px-2 py-0.5 rounded-full bg-stone-900/80 border border-amber-500/30 text-tavern-parchment/80">
-                AI: {state.aiDifficulty === 'nightmare' ? 'Nightmare' : state.aiDifficulty === 'master' ? 'Master' : state.aiDifficulty === 'hard' ? 'Hard' : 'Normal'}
-              </span>
+              <>
+                <span className="hidden xl:inline-block text-[11px] px-2 py-0.5 rounded-full bg-stone-900/80 border border-amber-500/30 text-tavern-parchment/80">
+                  AI: {state.aiDifficulty === 'nightmare' ? 'Nightmare' : state.aiDifficulty === 'master' ? 'Master' : state.aiDifficulty === 'hard' ? 'Hard' : 'Normal'}
+                </span>
+                {aiThinking && (
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    data-testid="ai-thinking-badge"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/60 text-[11px] font-bold text-amber-200 shadow-sm pointer-events-none"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-2.5 h-2.5 rounded-full border-2 border-amber-400/35 border-t-amber-300 animate-spin"
+                    />
+                    <span>{t('บอทกำลังคิด…', 'Bot thinking…')}</span>
+                  </span>
+                )}
+              </>
             )}
 
             {isOnlineMode && !isMobilePortrait && (

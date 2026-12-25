@@ -12,6 +12,7 @@ export * from './effects';
 export * from './combat';
 export * from './reducer';
 export * from './ai';
+export * from './aiSimEval';
 export * from './masterWeights';
 export * from './masterEvaluator';
 export * from './masterChoices';

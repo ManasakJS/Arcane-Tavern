@@ -21,7 +21,15 @@ const ctx: DedicatedWorkerGlobalScope = self as unknown as DedicatedWorkerGlobal
 ctx.onmessage = (event: MessageEvent<AiWorkerRequest>) => {
   const { id, state, difficulty, profile } = event.data;
   try {
-    const action = computeNextAiAction(state, difficulty, profile);
+    // Wall-clock caps keep browser responsiveness crisp:
+    // Master ~0.6-1.0s max, Fair Nightmare ~1.5-2.5s max (purely deterministic in Node/tests)
+    const workerBudget =
+      difficulty === 'nightmare'
+        ? { timeBudgetMs: 2100 }
+        : difficulty === 'master'
+          ? { timeBudgetMs: 850 }
+          : undefined;
+    const action = computeNextAiAction(state, difficulty, profile, workerBudget);
     const response: AiWorkerResponse = { id, action };
     ctx.postMessage(response);
   } catch (err) {

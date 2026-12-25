@@ -43,6 +43,7 @@ import { sfx } from '@/audio/sfx';
 import { CardView, ManaCostPips } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { DeckBuilderModal } from './DeckBuilderModal';
+import { BotMatchSetupModal } from './HeroSelectModal';
 import { useDeckDoor } from './DeckDoorTransition';
 import { OnlineLobbyModal } from './OnlineLobbyModal';
 import './LobbyScreen.css';
@@ -79,7 +80,6 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const setAuthModalOpen = useAuthStore((s) => s.setAuthModalOpen);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const deleteCustomDeck = useGameStore((s) => s.deleteCustomDeck);
-  const startMatch = useGameStore((s) => s.startMatch);
   const setHowToPlayOpen = useGameStore((s) => s.setHowToPlayOpen);
 
   const { isMobile, isTouch } = useViewportMode();
@@ -122,6 +122,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     requestAnimationFrame(() => collectionMenu.current?.focus());
   };
   const [onlineLobbyOpen, setOnlineLobbyOpen] = useState(false);
+  const [botSetupOpen, setBotSetupOpen] = useState(false);
   const refreshBlocked = onlineLobbyOpen || online.matchmakingStatus !== 'IDLE' || Boolean(online.roomJoinPending);
 
   const presetDecks = useMemo(() => getAllDecks(), []);
@@ -367,9 +368,30 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                       <span><strong>{t("แบทเทิลออนไลน์")}</strong><small>{online.connectionStatus === 'CONNECTED' ? t(`${online.onlineCount} คนออนไลน์`, `${online.onlineCount} online`) : t("จับคู่หรือสร้างห้องกับเพื่อน")}</small></span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
-                    <button type="button" aria-label={t("เล่นกับบอท (Vs AI)")} className="lobby-play__button" disabled={Boolean(unavailableSlots || (selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE))} onClick={() => startMatch()}>
+                    <button
+                      type="button"
+                      aria-label={t("เล่นกับบอท (Vs AI)")}
+                      aria-haspopup="dialog"
+                      className="lobby-play__button"
+                      onClick={() => {
+                        sfx.play('click');
+                        setBotSetupOpen(true);
+                      }}
+                    >
                       <span className="lobby-play__icon"><Bot aria-hidden="true" /></span>
-                      <span><strong>{t("เล่นกับบอท")}</strong><small>{t("ฝึกมือและลองเด็ค")}</small></span>
+                      <span>
+                        <strong>{t("เล่นกับบอท")}</strong>
+                        <small>
+                          {t("ฝึกมือและลองเด็ค")} ·{' '}
+                          {settings.aiDifficulty === 'nightmare'
+                            ? t('ฝันร้าย', 'Nightmare')
+                            : settings.aiDifficulty === 'master'
+                              ? t('มาสเตอร์', 'Master')
+                              : settings.aiDifficulty === 'hard'
+                                ? t('ท้าทาย', 'Hard')
+                                : t('ปกติ', 'Normal')}
+                        </small>
+                      </span>
                       <ChevronRight aria-hidden="true" className="lobby-play__arrow" />
                     </button>
                     {onOpenPve && (
@@ -837,6 +859,11 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
         open={onlineLobbyOpen}
         onClose={() => setOnlineLobbyOpen(false)}
         onOpenDeckBuilder={() => setDeckBuilderOpen(true)}
+      />
+
+      <BotMatchSetupModal
+        open={botSetupOpen}
+        onClose={() => setBotSetupOpen(false)}
       />
 
       {collectionOpen && <DeckBuilderModal open mode="collection" initialDetailId={returnCardId} onClose={closeCollection} />}

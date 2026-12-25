@@ -4,6 +4,7 @@ import { isWhiteCoreModeChoice, isWhiteCorePrivateChoice } from './whiteCoreChoi
 import { isBatchTwentyTwoHand } from './batchTwentyTwo';
 import { isGbrRedHandChoice } from './redGbr';
 import { getTotalAvailableMana } from './mana';
+import { resolveChoiceViaFairSim } from './aiSimEval';
 import type { CardInstance, GameAction, GameState, ManaColor } from './types';
 
 /**
@@ -173,6 +174,11 @@ export function resolveMasterBoardKeepChoice(state: GameState): GameAction | nul
       instanceIds: ranked.slice(0, p.limit).map((c) => c.instanceId),
     };
   }
+
+  // Fair reducer-simulation fallback for ALL modern expansion choices
+  // (Million Year, Manor V2, Black V2, Gray V2, GBR Blue/Green, W7, Excalibur, etc.)
+  const simChoice = resolveChoiceViaFairSim(state);
+  if (simChoice) return simChoice;
 
   return null;
 }

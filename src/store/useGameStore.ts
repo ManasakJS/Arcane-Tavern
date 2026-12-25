@@ -469,6 +469,7 @@ export interface GameStoreState {
   gameState: GameState | null;
   displayState: GameState | null;
   isAnimating: boolean;
+  aiThinking: boolean;
   activeEvent: GameEvent | null;
   attackingMinionId: string | null;
   attackTargetRef: TargetRef | null;
@@ -2451,6 +2452,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     vfxBus.emit({ type: 'CLEAR_ALL' });
     set({
       isAnimating: false,
+      aiThinking: false,
       activeEvent: null,
       attackingMinionId: null,
       attackTargetRef: null,
@@ -4110,10 +4112,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
 
         const actingSeat = grayV2ActingSeat(latest);
-        const nextAction =
-          actingSeat === 'ai'
-            ? await computeAiActionAsync(latest, latest.aiDifficulty, matchReplayProfile(latest))
-            : computeAutoSeatAction(latest, actingSeat, latest.aiDifficulty, matchReplayProfile(latest));
+        let thinkingTimer: ReturnType<typeof setTimeout> | null = null;
+        let nextAction: GameAction | null = null;
+        try {
+          if (actingSeat === 'ai' && (latest.aiDifficulty === 'master' || latest.aiDifficulty === 'nightmare')) {
+            thinkingTimer = setTimeout(() => {
+              if (sessionId === activeSessionId) set({ aiThinking: true });
+            }, 400);
+          }
+          nextAction =
+            actingSeat === 'ai'
+              ? await computeAiActionAsync(latest, latest.aiDifficulty, matchReplayProfile(latest))
+              : computeAutoSeatAction(latest, actingSeat, latest.aiDifficulty, matchReplayProfile(latest));
+        } finally {
+          if (thinkingTimer !== null) clearTimeout(thinkingTimer);
+          if (get().aiThinking) set({ aiThinking: false });
+        }
         if (sessionId !== activeSessionId || get().gameState !== latest) return;
         const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(latest);
 
@@ -4668,6 +4682,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     gameState: null,
     displayState: null,
     isAnimating: false,
+    aiThinking: false,
     activeEvent: null,
     attackingMinionId: null,
     attackTargetRef: null,

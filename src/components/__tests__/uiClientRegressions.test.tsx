@@ -59,22 +59,36 @@ afterEach(() => {
 });
 
 describe('UI/client regressions (U4/U5/U6/U7)', () => {
-  it('starts a fresh deal from the Vs AI button without changing either selected deck', () => {
+  it('opens the Bot Match Setup popup from Vs AI, remembers settings, and starts a fresh deal on confirm', () => {
     let seed = 101;
     vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((out) => {
       if (out instanceof Uint32Array) out[0] = seed++;
       return out;
     });
     useGameStore.getState().updateSettings({
-      playerDeckId: 'red_deck', aiDeckId: 'blue_deck', muted: true, turnTimerEnabled: false,
+      playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', muted: true, turnTimerEnabled: false,
     });
     render(<LocaleProvider><App /></LocaleProvider>);
+
+    // 1) Clicking Vs AI opens the Bot Match Setup popup (not immediate start)
     fireEvent.click(screen.getByRole('button', { name: /Vs AI/ }));
+    const dialog = screen.getByTestId('bot-match-setup-modal');
+    expect(dialog).toBeTruthy();
+
+    // User can adjust difficulty & match options directly inside the popup
+    fireEvent.click(within(dialog).getByRole('button', { name: /มาสเตอร์|Master/ }));
+    fireEvent.click(within(dialog).getByTestId('bot-setup-confirm-start'));
+
     const first = useGameStore.getState().gameState!;
+    expect(first.aiDifficulty).toBe('master');
+
+    // 2) Returning to lobby and launching again remembers chosen decks & difficulty, dealing a fresh hand
     act(() => useGameStore.getState().returnToLobby());
     fireEvent.click(screen.getByRole('button', { name: /Vs AI/ }));
+    fireEvent.click(screen.getByTestId('bot-setup-confirm-start'));
     const second = useGameStore.getState().gameState!;
     expect(second.matchId).not.toBe(first.matchId);
+    expect(second.aiDifficulty).toBe('master');
     for (const seat of ['player', 'ai'] as const) {
       expect(second.players[seat].deckId).toBe(first.players[seat].deckId);
       expect(second.players[seat].hand.map((card) => card.cardId))

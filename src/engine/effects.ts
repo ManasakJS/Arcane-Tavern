@@ -54,7 +54,6 @@ import { awakenWhiteDamageCrest, preventsWhiteCreatureDamage, randomWhiteIndex, 
 import { findCardDefView, findCardDef, getCardDef, getAllCards, getCollectibleCards, getRandomCollectibleCards } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
-  canAffordManaCost, getMinimumX, getTurnManaGain,
   applyTurnStartManaAndUntap,
   cloneManaPool,
   getTotalAvailableMana,
@@ -6924,53 +6923,6 @@ function advanceDelayedClock(draft: GameState, events: GameEvent[]): void {
   resolveScheduledBlueEffects(draft,events,false,true);
 }
 
-// Only the regular turn draw is adaptive. Keep scripted and bonus draws intact.
-function nightmareDrawIndex(s:GameState):number {
-  const us=s.players.ai,them=s.players.player;
-  if(us.deck.length<2)return 0;
-  const allies=getBoardMinions(us),foes=getBoardMinions(them).map(m=>getEffectiveCreatureStats(s,m));
-  const pressure=foes.reduce((sum,m)=>sum+Math.max(0,m.attack),0);
-  const danger=pressure+4>=us.hero.hp+us.hero.armor;
-  const life=them.hero.hp+them.hero.armor;
-  const pools=us.deckColors.map(color=>({...us.manaPool,
-    [color]:Math.min(manaCapFor(us,color),us.manaPool[color]+getTurnManaGain(s.roundNumber))}));
-  let best=0,high=-Infinity;
-  for(const [index,instance] of us.deck.entries()){
-    const def=findCardDef(instance.cardId);
-    if(!def||def.autoCastOnDraw||edenBlocksCard(s,'ai',instance.cardId))continue;
-    const c=withInstanceManaCost(def,instance,s,'ai');
-    if(!pools.some(pool=>canAffordManaCost(pool,c.manaCost,getMinimumX(c.manaCost))))continue;
-    if((c.targetRequirement==='ENEMY_MINION'&&!foes.length)||
-       (c.targetRequirement==='FRIENDLY_MINION'&&!allies.length)||
-       (c.targetRequirement==='ANY_MINION'&&!foes.length&&!allies.length))continue;
-    let score=2*c.cost;
-    if(c.type==='CREATURE'){
-      if(allies.length>=us.board.length)continue;
-      score+=8+(c.attack??0)*2+(c.health??0)+(danger?6:0);
-      if(c.keywords.includes('FLYING'))score+=6;
-      if(c.keywords.includes('HASTE'))score+=!foes.length&&(c.attack??0)>=life?500:7;
-      if(foes.some(m=>m.keywords.includes('FLYING'))&&c.keywords.some(k=>k==='REACH'||k==='FLYING'))score+=9;
-    }
-    if(c.rarity==='LEGENDARY')score+=5;
-    for(const e of c.effects){
-      if(e.type==='DAMAGE'||e.type==='AOE_ALL_ENEMIES'||e.type==='AOE_ENEMY_MINIONS'){
-        const face=e.type==='AOE_ALL_ENEMIES'||(e.type==='DAMAGE'&&['ANY','ENEMY'].includes(c.targetRequirement));
-        if(face)score+=e.amount>=life?1000:life<=8?18:3;
-        const kills=foes.filter(m=>m.health+m.armor<=e.amount);
-        if(e.type!=='DAMAGE')score+=kills.length*14+foes.length*3;
-        else if(kills.length)score+=10+Math.max(...kills.map(m=>m.attack))*3;
-      }
-      if(e.type==='DESTROY_MINION'||e.type==='PUT_CREATURE_UNDER_DECK'||e.type==='BOUNCE_MINION')
-        score+=foes.length?Math.max(...foes.map(m=>m.attack))*4+(danger?13:0):0;
-      if(e.type==='GAIN_ARMOR'||e.type==='HEAL_HERO'||e.type==='HEAL_TARGET')score+=danger?13:1;
-      if(e.type==='DRAW_CARDS'&&us.hand.length<4&&us.deck.length>4)score+=e.count*8;
-      if(e.type==='BUFF_ALL_FRIENDLY')score+=allies.length*6;
-    }
-    if(score>high){best=index;high=score;}
-  }
-  return best;
-}
-
 export function startTurn(
   draft: GameState,
   playerId: PlayerId,
@@ -7287,9 +7239,8 @@ export function startTurn(
 }
 
 export function regularTurnDraw(draft:GameState,playerId:PlayerId,events:GameEvent[]):void{
-    const adaptive=playerId==='ai'&&draft.aiDifficulty==='nightmare'&&
-      draft.pveNpcStage===undefined&&!draft.pveObjective;
-    drawCards(draft, playerId, 1, events,adaptive?nightmareDrawIndex(draft):0,'NORMAL');
+    // 100% fair top-deck draw for ALL difficulties including Nightmare (zero deck rigging)
+    drawCards(draft, playerId, 1, events, 0, 'NORMAL');
     checkHeroDeath(draft, events);
     offerGrayPhaseSlotChoice(draft,events);
 }

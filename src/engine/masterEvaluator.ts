@@ -305,9 +305,60 @@ export function extractMasterFeatures(state: GameState): number[] {
 
 export const MASTER_FEATURE_COUNT = MASTER_FEATURE_NAMES.length;
 
+function countModernSideBonus(state: GameState, side: PlayerId): number {
+  const p = state.players[side];
+  let bonus = 0;
+
+  // Spendable graveyard resources accumulated by modern sets
+  let resTotal = 0;
+  for (const v of Object.values(p.resources)) {
+    resTotal += Math.max(0, v ?? 0);
+  }
+  bonus += Math.min(10, resTotal * 0.85);
+
+  // Delayed/scheduled payoffs & persistent match upgrades (strictly public state)
+  bonus += (p.pendingMeteors?.length ?? 0) * 3.2;
+  bonus += (p.myrJobs?.length ?? 0) * 2.5;
+  bonus += (p.timeJobs?.length ?? 0) * 2.2;
+  bonus += (p.grayV2SlotJobs?.length ?? 0) * 2.8;
+  bonus += (p.grayV2Deliveries?.length ?? 0) * 2.2;
+  bonus += (p.grayV2AfkJobs?.length ?? 0) * 2.5;
+  bonus += (p.scheduledGrayCore?.length ?? 0) * 2.5;
+  bonus += (p.scheduledGrayDragonClaws?.length ?? 0) * 2.8;
+  bonus += (p.purpleBloodRain?.length ?? 0) * 2.6;
+  bonus += (p.whiteZones?.length ?? 0) * 2.2;
+  bonus += (p.returningKings?.length ?? 0) * 3.8;
+  if (p.manorBloodContract) bonus += 2.2;
+  if (p.gbrRedFlameUpgrade) bonus += 2.2;
+  if (p.fertilizerUpgradedForMatch) bonus += 2.5;
+  if ((p.gbrRedClosingFlames ?? 0) > 0) bonus += Math.min(8, (p.gbrRedClosingFlames ?? 0) * 1.2);
+  if ((p.w7?.faith ?? 0) > 0) bonus += Math.min(7, (p.w7?.faith ?? 0) * 0.75);
+  if ((p.manorEvangelineStatBonus ?? 0) > 0) bonus += Math.min(8, (p.manorEvangelineStatBonus ?? 0) * 1.2);
+  if ((p.queenYellowCreatureBonus ?? 0) > 0) bonus += Math.min(8, (p.queenYellowCreatureBonus ?? 0) * 1.5);
+  if (p.field) {
+    bonus += Math.min(6, (p.field.gbrBlueReserve ?? 0) * 0.8 + (p.field.heroicPoints ?? 0) * 0.6);
+  }
+
+  // Minion-level modern counters (eggs, blood marks, wards, blue banks, soul stacks)
+  for (const m of getBoardMinions(p)) {
+    if (m.myrEgg) bonus += 2.2;
+    if (m.whiteWard && m.whiteWard.throughTurn >= state.turnNumber) bonus += 1.6;
+    if ((m.whiteDomeCharges ?? 0) > 0) bonus += (m.whiteDomeCharges ?? 0) * 1.4;
+    if ((m.gbrBlueBank ?? 0) > 0) bonus += Math.min(4, (m.gbrBlueBank ?? 0) * 0.7);
+    if ((m.souls ?? 0) > 0) bonus += Math.min(5, (m.souls ?? 0) * 0.8);
+    if (m.timeDragonAwake) bonus += 4.0;
+    if ((m.statuses.bloodMark ?? 0) > 0) {
+      // Blood mark on a creature is harmful to its owner
+      bonus -= Math.min(4.5, (m.statuses.bloodMark ?? 0) * 1.2);
+    }
+  }
+
+  return bonus;
+}
+
 /**
  * Evaluates a GameState from the AI's perspective combining exact terminal checks,
- * tactical stability, and the Self-Play learned 28-feature model.
+ * tactical stability, modern public state bonuses, and the Self-Play learned 28-feature model.
  */
 export function evaluateMasterState(
   state: GameState,
@@ -324,8 +375,13 @@ export function evaluateMasterState(
   for (let i = 0; i < len; i++) {
     logit += features[i] * weights[i];
   }
-  // Blend learned logit with bounded tactical precision so close combat trades stay razor-sharp
-  return logit * 24 + clamp(forecastScore(state, false), -200, 200) * 0.35;
+  const modernDiff = clamp(
+    countModernSideBonus(state, 'ai') - countModernSideBonus(state, 'player'),
+    -35,
+    35,
+  );
+  // Blend learned logit with bounded tactical precision & modern state counters
+  return logit * 24 + clamp(forecastScore(state, false), -200, 200) * 0.35 + modernDiff * 0.85;
 }
 
 /**
