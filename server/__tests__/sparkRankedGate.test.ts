@@ -23,8 +23,7 @@ describe('dedicated ranked PvP', () => {
     } finally { await app.close(); }
   });
 
-  it('admits an active collectible Campaign card to a real Ranked match without changing the random pool', async () => {
-    const campaignId = 'manor-v2-013';
+  it.each(['manor-v2-013','million-year-022'])('admits active collectible Campaign %s to a real Ranked match without changing the random pool', async (campaignId) => {
     const campaignDeck = { deckId: 'campaign-ranked', cardIds: [
       ...getDeckPreset('yellow_deck').cardIds.slice(1), campaignId,
     ] };
@@ -55,8 +54,7 @@ describe('dedicated ranked PvP', () => {
     } finally { manager.dispose(); }
   });
 
-  it.each(['bot', 'pve', 'private'] as const)('keeps active collectible Campaign cards legal in %s matches', mode => {
-    const campaignId = 'manor-v2-013';
+  it.each((['bot','pve','private'] as const).flatMap(mode=>['manor-v2-013','million-year-022'].map(card=>[mode,card] as const)))('keeps active collectible Campaign cards legal in %s matches for %s', (mode,campaignId) => {
     const campaignDeck = { deckId:'campaign-other-modes', cardIds:[...getDeckPreset('yellow_deck').cardIds.slice(1),campaignId] };
     const manager = new RoomManager({seedFn:()=>1});
     const connect = () => {
@@ -96,6 +94,8 @@ describe('dedicated ranked PvP', () => {
       for (const [cardId,reason] of [
         ['w7-white-001', /retired/i],
         ['manor-v2-058', /not collectible/i],
+        ['million-year-token-dino-egg', /not collectible/i],
+        ['million-year-token-amargasaurus', /not collectible/i],
       ] as const) {
         const invalidDeck = {deckId:'invalid-campaign',cardIds:[...getDeckPreset('yellow_deck').cardIds.slice(1),cardId]};
         expect(()=>validateDeckSubmission(invalidDeck)).toThrow(reason);

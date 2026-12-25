@@ -1,3 +1,4 @@
+import {warmMillionYear} from '@/vfx/millionYearVfx';
 import {warmGrayV2Cinematic} from '@/vfx/grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID,warmColorless} from '@/vfx/colorlessLegendary';
 import{MONUMENT_ID,warmMonument}from '@/vfx/heroicMonument';
@@ -277,6 +278,7 @@ export function VfxCanvas() {
         if(cues.some(cue=>cue.cinematic==='skeletonSword'))warmSkeletonSword();
         if(cues.some(cue=>cue.cinematic==='vampireManor'))warmVampireManor();
         if(cues.some(cue=>cue.cinematic==='forgottenNecropolis'))warmNecropolis();
+        if(cues.some(cue=>cue.cinematic==='millionYear'))warmMillionYear();
         if(cues.some(cue=>cue.cinematic==='heroicMonument'))warmMonument();
         if(cues.some(cue=>cue.cinematic==='midasCastle'))warmMidasCastle();
         if(cues.some(cue=>cue.cinematic==='excalibur'))warmExcalibur();

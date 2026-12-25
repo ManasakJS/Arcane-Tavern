@@ -9,7 +9,7 @@ import './ConditionTracker.css';
 
 type Side=PlayerId|'both';
 type Label=readonly [string,string];
-type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn'|'wave'|'power';targetId?:string;failed?:number};
+type Tracker={key:string;cardId:string;side:Side;condition:Label;remaining:number;clock:Side;progress?:number;goal?:number;unit?:'HP'|'ATK'|'turn'|'wave'|'power'|'second'|'resource';targetId?:string;failed?:number};
 const other=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
 const sourceEffect=(e:CardEffect)=>e.type==='WHITE_COVENANT'||e.type==='WHITE_CORE_PACT'||e.type==='WHITE_CORE_OATH'||e.type==='WHITE_CORE_ATTACK_SENTENCE'||(e.type==='WHITE_CORE_MODE'&&e.mode==='VIRTUE')||(e.type==='WHITE_CORE_SUPPORT'&&e.mode==='PRIEST_TRIAL');
 /** Card catalog audit: sources that create a persisted White trial, not one-shot choices or Oath payoffs. */
@@ -61,6 +61,25 @@ export function getConditionTrackers(state:GameState):Tracker[]{
  }
  for(const side of ['player','ai'] as const){
   const player=state.players[side];
+  // Private eggs are visible only to their own player; opponent deck/hand is never inspected.
+  const myrEggs=side==='player'?[...player.hand,...player.deck].filter(c=>c.cardId==='million-year-token-dino-egg'&&c.myrEgg).sort((a,b)=>a.myrEgg!.remainingTurns-b.myrEgg!.remainingTurns):[];
+  for(const egg of myrEggs){
+    const info=egg.myrEgg!;const inHand=player.hand.some(c=>c.instanceId===egg.instanceId);
+    rows.push({key:'myr-private-egg-'+egg.instanceId,cardId:egg.cardId,side,clock:'both',condition:inHand?['กำลังฟักบนมือ','Hatching in hand']:['กำลังฟักในเด็ค','Hatching in deck'],remaining:info.remainingTurns,goal:info.initialTurns,progress:info.initialTurns-info.remainingTurns,unit:'turn'});
+  }
+  if(player.myrAmber){
+    const time=Math.floor(player.myrAmber.time/1000),green=player.myrAmber.green;
+    rows.push({key:'myr-amber-time-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · เวลาที่เสียไป','Amber · Time spent'],remaining:60-time,progress:time,goal:60,unit:'second'});
+    rows.push({key:'myr-amber-green-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · ทรัพยากรเขียวที่ได้','Amber · Green resources gained'],remaining:10-green,progress:green,goal:10,unit:'resource'});
+  }
+  const jobDisplay={
+    dig:[16,10,'คุ้ยไข่','Excavation'],eggs:[18,2,'เตรียมไข่ 2 ใบ','Prepare 2 eggs'],pack:[31,3,'หัวหน้าฝูงมาช่องกลาง','Raptor leader to center'],tracks:[48,2,'รับอำพันและสัญญาณ','Receive Amber and Signal'],jaw:[10,6,'กรามฉีกกระชาก +12/+0','Jaw +12/+0'],power:[39,1,'พละกำลัง +1/+1','Power +1/+1'],hunt:[40,1,'แรปเตอร์ล่าเป็นฝูง','Raptor pack hunt'],tail:[38,1,'ฟาดหาง 3 ดาเมจ','Tail 3 damage'],slam:[32,2,'สะบัดหางตามช่องที่เลือก','Slam selected slots']
+  } as const;
+  for(const [i,job] of (player.myrJobs??[]).entries()){
+    const [n,goal,th,en]=jobDisplay[job.kind];
+    rows.push({key:'myr-job-'+side+'-'+i,cardId:'million-year-'+String(n).padStart(3,'0'),side,clock:side,condition:[th,en],remaining:job.left,goal,progress:Math.max(0,goal-job.left),unit:'turn',targetId:job.target});
+  }
+  for(const phased of player.phasedOut)if(phased.minion.myrRevivalHp)rows.push({key:'myr-revival-'+phased.minion.instanceId,cardId:phased.minion.cardId,side,clock:side,condition:['กลับสู่สนามด้วย HP 13','Return with 13 HP'],remaining:phased.turnsRemaining,goal:3,progress:3-phased.turnsRemaining,unit:'turn'});
   const timeline=player.grayV2Timeline;
   // Untriggered assignments are private, including in local bot matches.
   if(side==='player'&&timeline&&timeline.powers.length===4&&timeline.fired<4){
@@ -111,12 +130,27 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(job.cardId==='gray-v2-118'){
    rows.push({key:'gray-blast-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:['ต้นเทิร์นถัดไป: 8 ดาเมจ','Next owner start: 8 damage'],remaining:1,goal:3,progress:3,unit:'turn'});
   }
+  for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(['million-year-047','million-year-026'].includes(job.cardId)&&job.dueTurn!==undefined){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   rows.push({key:'million-year-resin-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:job.cardId==='million-year-047'?['เพิ่มอำพัน 6 ใบในสุสาน','Add 6 Amber to graveyard']:['Max Mana เขียวและเทา +2','+2 Green and Gray Max Mana'],remaining,goal:6,progress:Math.max(0,6-remaining),unit:'turn'});
+  }
+  for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(job.cardId==='million-year-024'&&job.dueTurn!==undefined){
+   const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
+   const damage=job.effects.find(effect=>effect.type==='MILLION_YEAR_TARGET_DAMAGE');
+   rows.push({key:'million-year-rex-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:['8 ดาเมจใส่ครีเชอร์เดิม','8 damage to marked creature'],remaining,goal:2,progress:Math.max(0,2-remaining),unit:'turn',targetId:damage?.type==='MILLION_YEAR_TARGET_DAMAGE'?damage.targetId:undefined});
+  }
   if(state.players[side].hedgehogHavenThroughTurn===state.turnNumber)rows.push({key:'hedgehog-haven-'+side,cardId:HEDGEHOG_HAVEN,side,condition:['ศัตรู -1 ATK ต่อ Bleeding; Laceration -6 ATK เพิ่ม','Enemies -1 ATK per Bleeding; Laceration adds -6 ATK'],remaining:1,clock:'both'});
   for(const [index,p] of (state.players[side].coreWhitePacts??[]).entries()){
    if(p.throughTurn>=state.turnNumber)rows.push(pactTracker(state,side,p,index));
   }
   for(const m of state.players[side].board){
    if(!m||m.diveState||m.health<=0)continue;
+   if(m.myrEgg)rows.push({key:'myr-board-egg-'+m.instanceId,cardId:m.cardId,side,clock:'both',condition:['ไข่ไดโนเสาร์กำลังฟัก','Dinosaur egg hatching'],remaining:m.myrEgg.remainingTurns,goal:m.myrEgg.initialTurns,progress:m.myrEgg.initialTurns-m.myrEgg.remainingTurns,unit:'turn',targetId:m.instanceId});
+   if(m.myrSeal)rows.push({key:'myr-seal-'+m.instanceId,cardId:'million-year-token-amber-prison',side,clock:side,condition:[`ผนึกเหลือ ${m.myrSeal.hp}`,`Prison durability ${m.myrSeal.hp}`],remaining:m.myrSeal.attempts,goal:3,progress:3-m.myrSeal.attempts,unit:'turn',targetId:m.instanceId});
+   for(const mark of m.millionYearDevourMarks??[])
+    rows.push({key:'million-year-devour-'+mark.sourceId+'-'+m.instanceId,cardId:'million-year-045',side:mark.casterId,clock:mark.casterId,condition:['Tap ค้าง · จบเทิร์น -0/-2, ฮีโร่ฟื้น 2','Held tapped · end turn -0/-2, heal hero 2'],remaining:0,targetId:m.instanceId});
+   if(m.cardId==='million-year-token-raptor-egg'&&m.millionYearRaptorEggTurns!==undefined)
+    rows.push({key:'million-year-raptor-egg-'+m.instanceId,cardId:m.cardId,side,clock:side,condition:['ฟักเป็นลูกแรปเตอร์','Hatch into Raptor Hatchling'],remaining:m.millionYearRaptorEggTurns,goal:2,progress:2-m.millionYearRaptorEggTurns,unit:'turn',targetId:m.instanceId});
    if(m.coreWhiteOath)rows.push({key:'oath-'+m.instanceId,cardId:m.coreWhiteOath.kind==='ARMY'?'core-white-v2-126':m.cardId,side,condition:['Oath · ตัวนี้ห้ามโจมตี','Oath · This creature must not attack'],remaining:m.coreWhiteOath.remaining,clock:side,goal:3,progress:3-m.coreWhiteOath.remaining,unit:'turn',targetId:m.instanceId});
    if(m.coreWhiteNoAttackThroughTurn!==undefined&&m.coreWhiteNoAttackThroughTurn>=state.turnNumber)
     rows.push({key:'sentence-'+m.instanceId,cardId:'core-white-v2-046',side,condition:['Sin · ตัวนี้ห้ามโจมตี','Sin · This creature must not attack'],remaining:1,clock:side,goal:1,progress:0,unit:'turn',targetId:m.instanceId});
@@ -141,7 +175,7 @@ export function ConditionTracker({state}:{state:GameState}){
    {rows.map(r=>{
     const name=cardName(r.cardId),label=t(...r.condition),target=r.targetId&&targetName(r.targetId);
     const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit==='wave'?t('ระลอก','waves'):r.unit==='power'?t('พลัง','powers'):r.unit}`:null;
-    const deadline=r.unit==='power'?t('เหลือ '+r.remaining+' พลัง',r.remaining+' powers left'):t('เหลือ','Left')+' '+r.remaining+' '+(r.clock==='both'?t('เทิร์นรวม','total turns'):t('เทิร์น','turns')+' · '+sideName(r.clock));
+    const deadline=r.unit==='second'?t('เหลือ '+r.remaining+' วิ',r.remaining+'s left'):r.unit==='resource'?t('เหลือ '+r.remaining+' ทรัพยากร',r.remaining+' resources left'):r.unit==='power'?t('เหลือ '+r.remaining+' พลัง',r.remaining+' powers left'):t('เหลือ','Left')+' '+r.remaining+' '+(r.clock==='both'?t('เทิร์นรวม','total turns'):t('เทิร์น','turns')+' · '+sideName(r.clock));
     const failed=r.failed?t('ผิดเงื่อนไข '+r.failed+' ตัว',r.failed+' violations'):null;
     return <article key={r.key} className="condition-tracker-card" data-side={r.side} data-violated={!!failed} aria-label={[sideName(r.side),name,label,progress,deadline,target,failed].filter(Boolean).join(' · ')} title={[name,label,target,progress,deadline,failed].filter(Boolean).join(' · ')}>
      <div className="condition-tracker-name"><b>{sideName(r.side)}</b><span>{name}</span></div>

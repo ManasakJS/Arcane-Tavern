@@ -68,9 +68,12 @@ function mirrorTarget(target: TargetRef | undefined, seat: PlayerId): TargetRef 
 
 function rewritePlayerSeatIdentity(playerState: PlayerState, newId: PlayerId): void {
   if (playerState.id !== newId) {
+    if(playerState.myrJobs)playerState.myrJobs=playerState.myrJobs.map(j=>({...j,...(j.side&&{side:flipPlayerId(j.side)})}));
     if (playerState.scheduledGrayCore) playerState.scheduledGrayCore = playerState.scheduledGrayCore.map(entry=>({...entry,observedOwner:flipPlayerId(entry.observedOwner)}));
     const holders = [playerState.hero, ...playerState.board, ...playerState.phasedOut.map(p => p.minion)];
     for (const m of [...playerState.board, ...playerState.phasedOut.map(p=>p.minion)]) {
+      if(m?.millionYearDevourMarks)m.millionYearDevourMarks=m.millionYearDevourMarks.map(mark=>({...mark,casterId:flipPlayerId(mark.casterId)}));
+      if(m?.myrHurt)m.myrHurt={player:m.myrHurt.ai,ai:m.myrHurt.player};
       if (m?.darkChainsCasters) m.darkChainsCasters=m.darkChainsCasters.map(flipPlayerId);
       if (m?.sporeHeartOwners) m.sporeHeartOwners=m.sporeHeartOwners.map(flipPlayerId);
       if (m?.sporeBloomOwners) m.sporeBloomOwners=m.sporeBloomOwners.map(flipPlayerId);
@@ -126,7 +129,14 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     return {...publicChest,initial,...(mine&&{source}),ownerId:seat==='ai'?flipPlayerId(c.ownerId):c.ownerId};
   });
   if(projected.pendingDrawHandChoice?.playerId!==seat&&projected.pendingDrawHandChoice)delete projected.pendingDrawHandChoice.eligibleInstanceIds;
+  delete projected.myrQueue;
   const pendingBoard = projected.pendingBoardKeepChoice;
+  if(pendingBoard?.myr){
+    if(pendingBoard.playerId!==seat){
+      delete pendingBoard.myr;
+      delete pendingBoard.eligibleInstanceIds;
+    }else pendingBoard.myr={...pendingBoard.myr,owner:'player'};
+  }
   if (pendingBoard) {
     delete pendingBoard.casterKept;
     delete pendingBoard.grayV2ContractSnapshot;
@@ -195,7 +205,8 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
     delete player.exiledCards;
-    for(const card of [...player.hand,...player.deck])delete card.hiddenDeckBloodMarks;
+    for(const card of [...player.hand,...player.deck]){delete card.hiddenDeckBloodMarks;delete card.myrHatch;}
+    for(const m of [...player.board,...player.phasedOut.map(entry=>entry.minion)])if(m)delete m.myrHatch;
     if(seat==='ai')for(const m of [...player.board,...player.phasedOut.map(entry=>entry.minion)])
       if(m?.graveClaimedBy)m.graveClaimedBy=flipPlayerId(m.graveClaimedBy);
     for (const card of player.graveyard) {
@@ -232,6 +243,11 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
   const mapPid = (id: PlayerId): PlayerId => (seat === 'ai' ? flipPlayerId(id) : id);
 
   switch (event.type) {
+    case 'MILLION_YEAR_RESOLVED': {
+      const projected={...event,playerId:mapPid(event.playerId)};
+      if(event.playerId!==seat)delete projected.affected;
+      return projected;
+    }
     case 'GAME_STARTED':
       if (seat === 'ai') {
         return {

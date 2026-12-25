@@ -1,5 +1,6 @@
+import {myrPredator} from './millionYearCampaign';
 import {findCardDef,findCardDefView,getCardDef} from './cardRegistry';
-import {allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,placeMinionInSlot} from './effects';
+import {allocEventId,allocInstanceId,buffCreature,chooseFreeBoardSlot,placeMinionInSlot,resolveEffects} from './effects';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
 import {nextInt} from './rng';
 import type {GameEvent} from './events';
@@ -39,7 +40,8 @@ export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent
       instanceId:m.instanceId,cardId:m.cardId,abilityId:'predator'});
     if(natural){
       m.predatorUses=(m.predatorUses??0)+1;
-      if(printed.mode==='BEAR'){
+      if(printed.mode==='DINOSAUR')myrPredator(state,m,events);
+      else if(printed.mode==='BEAR'){
         // Only choose unowned traits, so a paid trigger never rolls a redundant trait.
         const possible=traits.filter(kw=>!m.keywords.includes(kw));
         if(possible.length){
@@ -62,6 +64,15 @@ export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent
         if(slot!==undefined)placeMinionInSlot(state,owner,getCardDef('glo-tok-grn-raven'),allocInstanceId(state),slot,{isToken:true},events);
       }else if(printed.mode==='SPIDER'){
         buffCreature(state,m,2,0,false,undefined,events);
+      }else if(printed.mode==='CARNOTAURUS'){
+        buffCreature(state,m,1,1,false,undefined,events);
+        if(!m.keywords.includes('TRAMPLE'))m.keywords.push('TRAMPLE');
+      }else if(printed.mode==='STEGOSAURUS'){
+        const forms=['lava','frenzy','aquatic','diamond'];
+        const roll=nextInt(state.rngState,forms.length);state.rngState=roll.nextState;
+        resolveEffects(state,owner,getCardDef(m.cardId),m.instanceId,undefined,events,0,[
+          {type:'EVOLVE_CREATURE',intoCardId:'million-year-token-stegosaurus-'+forms[roll.value],recipient:'SELF'}
+        ]);
       }else if(printed.mode==='WASP'){
         side.hand.push({cardId:'dec13-green-020',instanceId:allocInstanceId(state),createdToken:true});
       }

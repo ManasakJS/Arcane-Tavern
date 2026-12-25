@@ -15,12 +15,12 @@ export function queenCreatureBonus(player: PlayerState, def: CardDefinition | un
 }
 
 export function getActiveCombatWear(state: GameState, minion: MinionInstance): CombatWear | undefined {
-  const hasQueen = state.players[minion.ownerId].board.some(m => m?.cardId === MIDAS_QUEEN_ID);
+  const hasQueen = state.players[minion.ownerId].board.some(m => m?.cardId === MIDAS_QUEEN_ID && !m.myrSeal);
   return hasQueen ? undefined : minion.combatWear;
 }
 
 export function isQueenDamageReduced(minion: MinionInstance): boolean {
-  return minion.cardId === MIDAS_QUEEN_ID;
+  return minion.cardId === MIDAS_QUEEN_ID && !minion.myrSeal;
 }
 
 export function offerExcaliburChoice(state: GameState, caster: PlayerId, source: string): void {

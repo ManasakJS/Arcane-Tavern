@@ -12,7 +12,7 @@ export function syncHydraQueenForms(state:GameState):boolean {
   const next=state.timeOfDay==='NIGHT'?HYDRA_QUEEN_NIGHT:HYDRA_QUEEN_DAY;
   let changed=false;
   for(const player of Object.values(state.players))for(const m of player.board){
-    if(!m||!isHydraQueenForm(m.cardId)||m.cardId===next||getEffectiveCreatureStats(state,m).health<=0)continue;
+    if(!m||m.myrSeal||!isHydraQueenForm(m.cardId)||m.cardId===next||getEffectiveCreatureStats(state,m).health<=0)continue;
     const from=findCardDef(m.cardId),to=findCardDef(next);
     if(from&&to)changed=changeCreatureForm(m,from,to)||changed;
   }
@@ -20,5 +20,5 @@ export function syncHydraQueenForms(state:GameState):boolean {
 }
 
 /** Resource upgrade is a live aura of the day form, not a permanent match flag. */
-export const hasHydraQueenAura=(state:GameState,side:PlayerId)=>state.players[side].board.some(m=>m?.cardId===HYDRA_QUEEN_DAY&&!m.diveState&&getEffectiveCreatureStats(state,m).health>0);
+export const hasHydraQueenAura=(state:GameState,side:PlayerId)=>state.players[side].board.some(m=>m?.cardId===HYDRA_QUEEN_DAY&&!m.myrSeal&&!m.diveState&&getEffectiveCreatureStats(state,m).health>0);
 export const hydraAuraCandidates=(state:GameState,side:PlayerId)=>state.players[side].board.filter((m):m is MinionInstance=>{if(!m||m.diveState||getEffectiveCreatureStats(state,m).health<=0)return false;const d=findCardDef(m.cardId);return !!d&&hasHydraName(d.name,d.nameEn);});

@@ -27,7 +27,7 @@ export function chestOptions(s:GameState,side:PlayerId,id:string){
 }
 export function hasCargoShip(s:GameState,side:PlayerId){
  if(s.players[side].gbrCargoReturned)return false;
- return getBoardMinions(s.players[side]).some(m=>m.cardId===ids.ship&&!m.diveState&&getEffectiveCreatureStats(s,m).health>0);
+ return getBoardMinions(s.players[side]).some(m=>m.cardId===ids.ship&&!m.myrSeal&&!m.diveState&&getEffectiveCreatureStats(s,m).health>0);
 }
 export function salvageCandidates(s:GameState,side:PlayerId,chest:SalvageChest){
  if(!main(s,side)||s.players[side].salvageUsedTurn===s.turnNumber)return [];
