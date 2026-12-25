@@ -6,6 +6,7 @@ const line=(th:string,en:string):GrayResultLine=>[th,en];
 /** Public native marks only: never infer an RNG outcome or inspect hidden cards.
  * Secondary target-only cues deliberately do not reopen the summary. */
 export function grokResultLines(c:SpellCue):GrayResultLine[]{
+ if((c.cinematic==='legendaryMeteor'||c.cinematic==='arcaneCodex')&&c.grayResult?.length)return c.grayResult;
  if(c.cinematic==='millionYear'&&c.millionYearMark){const m=c.millionYearMark;return millionYearSummary(m).map(x=>line(x,x));}
  if(c.armoryMark){const m=c.armoryMark;return [line(m.returned?'คืนครีเชอร์ 1 ตัวเข้ามือเจ้าของ':'ไม่ได้คืนครีเชอร์',m.returned?'Return 1 creature to its owner':'No creature returned'),n('เจ้าของจั่ว','Owner draws',m.drawn)];}
  if(c.riceMark){const m=c.riceMark;return [m.amount&&m.color?line('มานา '+m.color+' +'+m.amount+' จนจบเทิร์น',m.color+' mana +'+m.amount+' until end of turn'):line('ไม่ได้รับมานา','No mana gained')];}

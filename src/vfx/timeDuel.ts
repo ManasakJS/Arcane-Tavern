@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {drawGrayResult,type GrayResultLine} from './grayResultSummary';
 import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
@@ -54,7 +54,7 @@ export function drawTimeDuel(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:n
   const w=Math.min(vw*.96,vh*1.27,Math.max(270,(cue.width??445)*1.04)),h=w*H/W;
   const x=Math.max(w*.50,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.5,Math.min(vh-h*.5,cue.at.y));
   ctx.save();
-  if(!(drawGrokMotion(ctx,'outtime',{x,y},w,elapsed,motion,reduced)||drawLegendaryIntro(ctx,'dec12-gray-033',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5)))) {
+  if(!(drawGrokPrimary(ctx,'outtime',{x,y},w,elapsed,motion,reduced,cue)||drawLegendaryIntro(ctx,'dec12-gray-033',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5)))) {
     ctx.globalAlpha=Math.sin(Math.PI*t)*.52;ctx.strokeStyle='#9cc3eb';ctx.lineWidth=1.4;
     ctx.beginPath();ctx.moveTo(x-w*.06,y+h*.12);ctx.lineTo(x+w*.024,y+h*.011);
     ctx.lineTo(x-w*.026,y-h*.043);ctx.lineTo(x+w*.045,y-h*.14);ctx.stroke();

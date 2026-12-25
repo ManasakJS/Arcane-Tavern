@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type { GameEvent } from '@/engine/events';
 import type { Point } from './types';
 import type { SpellCue } from './spellShowcase';
@@ -142,7 +142,8 @@ export function drawSunDice(ctx:CanvasRenderingContext2D,at:Point,boardWidth:num
   const shade=ctx.createRadialGradient(0,0,r*.18,0,0,r*1.22);
   shade.addColorStop(0,'#160704f2');shade.addColorStop(.5,'#381006df');shade.addColorStop(.82,'#66210b55');shade.addColorStop(1,'#520e0000');
   ctx.fillStyle=shade;ctx.fillRect(-r*1.3,-r*1.25,r*2.6,r*2.5);
-  drawGrokMotion(ctx,'dice',{x:0,y:0},w,elapsed,duration,reduced,.88);
+  const grok=drawGrokPrimary(ctx,'dice',{x:0,y:0},w,elapsed,duration,reduced,at);
+  if(!grok){
   ctx.save();ctx.translate(0,w*.13);
   ctx.shadowColor='#ff9a32';ctx.shadowBlur=compact?6:19;
   ring(ctx,r*.92,'#e68029b0',Math.max(2,w*.005));
@@ -193,6 +194,7 @@ export function drawSunDice(ctx:CanvasRenderingContext2D,at:Point,boardWidth:num
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(a)*w*.018,y-Math.sin(a)*w*.009+4);ctx.stroke();
     }
     ctx.globalAlpha=alpha;
+  }
   }
   const rolling=unit(elapsed/SUN_DICE_LAND_MS);
   const scale=w*(.115+.018*(reduced?1:ease(rolling/.25)));

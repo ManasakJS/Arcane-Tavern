@@ -16,3 +16,9 @@ describe('Hybrid result panels',()=>{
   expect(grokResultLines({...base,cinematic:'infernalPillar',pillarMark:{power:4,index:13}})).toEqual([]);
  });
 });
+
+it('retains the resolved meteor damage and Codex cap without inventing health or mana gains',()=>{
+ expect(grokResultLines({...base,cinematic:'legendaryMeteor',grayResult:[['HP 9','HP damage 9'],['เกราะ 3','Armor absorbed 3']]}).map(r=>r[1])).toEqual(['HP damage 9','Armor absorbed 3']);
+ expect(grokResultLines({...base,cinematic:'arcaneCodex',grayResult:[['ขีดจำกัด +10','Blue Max Mana cap +10']]})).toEqual([['ขีดจำกัด +10','Blue Max Mana cap +10']]);
+ expect(grokResultLines({...base,cinematic:'legendaryMeteor'})).toEqual([]);
+});

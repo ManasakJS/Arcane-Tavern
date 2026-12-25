@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -84,7 +84,8 @@ export function drawCathedralJudgment(c:CanvasRenderingContext2D,at:Point,width:
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.8);
  bg.addColorStop(0,'#335e8e99');bg.addColorStop(.37,'#192845c7');bg.addColorStop(1,'#050712f7');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'purge',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'purge',p,Math.min(w*.98,r*3.4),ms,life,reduced,mark);
+ if(!grok){
  // A three-dimensional doorway advances toward the board, surrounded by a rotating,
  // independently animated stained-glass wheel and architectural silhouette.
  for(let i=0;i<11;i++){const ang=i*tau/11+ms*.00032,q=reduced?.7:(t*1.9+i*.21)%1,rr=r*(.45+q*1.72);
@@ -104,11 +105,12 @@ export function drawCathedralJudgment(c:CanvasRenderingContext2D,at:Point,width:
  for(let i=0;i<2;i++){const sign=i===0?-1:1;const curve=(q:number)=>cubic(center,{x:p.x+sign*r*.65,y:p.y-r*.80},{x:p.x+sign*r*1.5,y:p.y+r*.85},{x:p.x+sign*r*1.64,y:p.y+r*.28},q);
   c.globalAlpha=alpha*open*.68;ribbon(c,curve,reduced?1:clamp(open*1.2),.88,r*.034,i?'#79c8ff':'#ffd179',compact);
  }
+ }
  // Net balance is read from real public game counters. Energy from each board
  // half curls inward toward its corresponding pan before judgment is released.
  const a=mark.rows[0]?.net??0,b=mark.rows[1]?.net??0,tilt=(b-a)/Math.max(1,a+b)*.22;
  const scaleP={x:p.x,y:p.y+r*.15+(1-weigh)*r*.32};
- if(weigh>0){c.globalAlpha=alpha*weigh;glow(c,scaleP,r*.75,'#fff0b2ba');c.save();c.translate(scaleP.x,scaleP.y);
+ if(!grok&&weigh>0){c.globalAlpha=alpha*weigh;glow(c,scaleP,r*.75,'#fff0b2ba');c.save();c.translate(scaleP.x,scaleP.y);
   c.rotate(reduced?tilt:tilt*weigh+Math.sin(ms*.014)*.15*(1-weigh));sprite(c,scales,{x:0,y:0},r*1.30);c.restore();}
  for(let i=0;i<mark.rows.length;i++){const row=mark.rows[i],sign=i===0?-1:1,pan={x:scaleP.x+sign*r*.31,y:scaleP.y+r*.19};
   const sideT=reduced?1:clamp((t-.34)/.39);

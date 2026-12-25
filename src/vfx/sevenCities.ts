@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import bookSrc from './ledger-book.webp';
 import wardSrc from './ledger-ward.webp';
 import cardSrc from './armory-card.webp';
@@ -121,7 +121,7 @@ export function drawSevenCities(ctx:CanvasRenderingContext2D,cue:SpellCue,ms:num
   ctx.save();
   const fade=smooth(ms/250)*(1-smooth((ms-(lifetime-450))/450)),r=Math.min(vw*.36,vh*.40);
   if(!reduced){ctx.globalAlpha=fade;const dark=ctx.createRadialGradient(at.x,at.y,r*.05,at.x,at.y,Math.max(vw,vh)*.75);dark.addColorStop(0,'#88724b50');dark.addColorStop(.6,'#433a32b9');dark.addColorStop(1,'#0b101ced');ctx.fillStyle=dark;ctx.fillRect(0,0,vw,vh);}
-  const grok=drawGrokMotion(ctx,'ledger',at,w,ms,lifetime,reduced);
+  const grok=drawGrokPrimary(ctx,'ledger',at,w,ms,lifetime,reduced,cue);
   const f=Math.floor(ms*.015);
   const high = !reduced && !compact;
   const ready = high ? hdAtlases?.map(img => img.complete && img.naturalWidth === TILE_W * 2 * HD_COLS) ?? [] : [];

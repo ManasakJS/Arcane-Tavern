@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {drawGrayResult,type GrayResultLine} from './grayResultSummary';
 import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameEvent } from '@/engine';
@@ -50,7 +50,7 @@ export function drawTimeChaos(ctx:CanvasRenderingContext2D,cue:SpellCue,elapsed:
   const w=Math.min(vw*.96,vh*1.25,Math.max(260,(cue.width??445)*1.04)),h=w*H/W;
   const x=Math.max(w*.5,Math.min(vw-w*.5,cue.at.x)),y=Math.max(h*.51,Math.min(vh-h*.51,cue.at.y));
   ctx.save();
-  if(!(waves&&(drawGrokMotion(ctx,'chaos',{x,y},w,elapsed,motion,reduced)||drawLegendaryIntro(ctx,'dec12-gray-059',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5))))) {
+  if(!(waves&&(drawGrokPrimary(ctx,'chaos',{x,y},w,elapsed,motion,reduced,cue)||drawLegendaryIntro(ctx,'dec12-gray-059',t,{x,y,w,h},reduced,!compact,Math.min(1,t*10,(1-t)*6.5))))) {
     ctx.globalAlpha=Math.sin(t*Math.PI)*.75;ctx.strokeStyle='#a7b5dd';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(x-20,y-18);ctx.lineTo(x-5,y-3);ctx.lineTo(x+9,y-10);
     ctx.lineTo(x+20,y+20);ctx.stroke();

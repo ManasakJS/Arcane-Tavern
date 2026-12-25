@@ -720,7 +720,7 @@ export function drawSpellMotion(ctx: CanvasRenderingContext2D, c: SpellCue, elap
   if(c.cinematic==='animalBarrow'&&c.barrowMark){drawAnimalBarrow(ctx,c.at,c.width??400,c.barrowMark,elapsed,compact||quality==='low',reduced);return;}
   if(c.cinematic==='wildGathering'&&c.wildGathering){drawWildGathering(ctx,c.at,c.width??400,c.wildGathering,elapsed,compact||quality==='low',reduced);return;}
   if(c.cinematic==='naturalSelection'&&c.naturalSelection){drawNaturalSelection(ctx,c.at,c.width??400,c.naturalSelection,elapsed,compact||quality==='low',reduced);return;}
-  if(c.cinematic==='frostwaterStorm'&&c.frostwaterMark){if(c.frostwaterMark.summary){drawFrostwaterSummary(ctx,c.frostwaterMark,elapsed,reduced);return;}drawFrostwaterStorm(ctx,c.at,c.width??400,c.frostwaterMark.status,elapsed,compact||quality==='low',reduced);return;}
+  if(c.cinematic==='frostwaterStorm'&&c.frostwaterMark){if(c.frostwaterMark.summary){drawFrostwaterSummary(ctx,c.frostwaterMark,elapsed,reduced);return;}drawFrostwaterStorm(ctx,c.at,c.width??400,c.frostwaterMark.status,elapsed,compact||quality==='low',reduced,c.frostwaterMark);return;}
   if(c.cinematic==='frostwaterSword'&&c.frostwaterMark){const m=c.frostwaterMark;drawFrostwaterSword(ctx,c.at,c.from??c.at,m.status,m.index,m.applied,elapsed,compact||quality==='low',reduced);return;}
   if(c.cinematic==='hellSun'){drawHellSun(ctx,c.at,c.width??400,c.hellSunRows??[],elapsed,compact||quality==='low',reduced);return;}
   if(c.cinematic==='infernalPillar'&&c.pillarMark){drawInfernalPillar(ctx,c.at,c.width??70,c.pillarMark,elapsed,compact||quality==='low',reduced);return;}

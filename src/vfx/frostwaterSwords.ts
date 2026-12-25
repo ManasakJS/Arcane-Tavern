@@ -1,3 +1,4 @@
+import {drawFeatheredMotionTile,fitGrokScene} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState} from '@/engine/types';
 import type {Point} from './types';
@@ -77,7 +78,8 @@ export function drawFrostwaterGrokLayer(ctx:CanvasRenderingContext2D,image:HTMLI
  const f=frostwaterGrokFrame(elapsed),w=r*3.5,h=w*f.height/f.width;
  ctx.save();ctx.globalCompositeOperation='lighter';
  ctx.globalAlpha*=.82*smooth(elapsed/180)*(1-smooth((elapsed-1700)/980));
- ctx.drawImage(image,f.x,f.y,f.width,f.height,at.x-w/2,at.y-h/2,w,h);
+ const fitted=fitGrokScene(ctx,at,w,h);
+ drawFeatheredMotionTile(ctx,image,{...f,index:(f.y/GROK_TILE_H)*GROK_COLUMNS+f.x/GROK_TILE_W},fitted.at,fitted.width,fitted.height);
  ctx.restore();return true;
 }
 export function frostwaterStormLifetime(mark:FrostwaterMark|undefined,reduced:boolean){
@@ -117,7 +119,8 @@ function glow(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,kind:Eleme
  ctx.save();ctx.globalAlpha*=clamp(alpha);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,Math.max(1,r),0,tau);ctx.fill();ctx.restore();
 }
 /** Opening twin-blade crest and rotating full-field storm; actual impacts use the public marks separately. */
-export function drawFrostwaterStorm(ctx:CanvasRenderingContext2D,at:Point,width:number,kind:Element,elapsed:number,compact:boolean,reduced:boolean){
+const primaryStorm=new WeakMap<object,boolean>();
+export function drawFrostwaterStorm(ctx:CanvasRenderingContext2D,at:Point,width:number,kind:Element,elapsed:number,compact:boolean,reduced:boolean,mark:object=at){
  warmFrostwaterSwords();const duration=reduced?FROSTWATER_REDUCED_MS:FROSTWATER_STORM_MS;
  if(elapsed<0||elapsed>=duration)return;
  const {w,h}=viewport(ctx),t=elapsed/duration,r=Math.max(25,Math.min(w*.36,h*.30,width*.30));
@@ -128,11 +131,19 @@ export function drawFrostwaterStorm(ctx:CanvasRenderingContext2D,at:Point,width:
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
  glow(ctx,x,y,r*1.5,kind,.7);
  // Generated motion is atmosphere only; native sword cues still own the actual hits.
- const hybrid=drawFrostwaterGrokLayer(ctx,grokStormImage,{x,y},r,elapsed,reduced);
+ let hybrid=!reduced&&primaryStorm.get(mark)===true;
+ if(!reduced&&!primaryStorm.has(mark)){
+   const ready=grokStormImage?.complete&&grokStormImage.naturalWidth===GROK_TILE_W*GROK_COLUMNS&&grokStormImage.naturalHeight===GROK_TILE_H*(GROK_FRAMES/GROK_COLUMNS);
+   hybrid=!!ready;
+   if(ready||elapsed>=250||typeof CanvasRenderingContext2D==='undefined'||!(ctx instanceof CanvasRenderingContext2D))primaryStorm.set(mark,hybrid);
+   else hybrid=true; // short loading lead-in, no flash of the old opening
+ }
+ if(hybrid)drawFrostwaterGrokLayer(ctx,grokStormImage,{x,y},r,elapsed,reduced);
+ if(!hybrid){
  const rotate=reduced?0:t*7;
  for(let i=0;i<4;i++){
   const rr=r*(.55+i*.18+(!reduced?.03*Math.sin(t*12+i):0));
-  ctx.globalAlpha=fade*(.7-i*.10)*(hybrid?.50:1);ctx.strokeStyle=i%2?'#45b6ef':'#dcf7ff';ctx.lineWidth=compact?1.4:2.4;
+  ctx.globalAlpha=fade*(.7-i*.10);ctx.strokeStyle=i%2?'#45b6ef':'#dcf7ff';ctx.lineWidth=compact?1.4:2.4;
   ctx.beginPath();ctx.ellipse(x,y,rr*1.35,rr*.46,rotate*.15,rotate+i*.9,rotate+i*.9+tau*.78);ctx.stroke();
  }
  const opening=reduced?1:1-smooth((elapsed-660)/320);
@@ -142,11 +153,12 @@ export function drawFrostwaterStorm(ctx:CanvasRenderingContext2D,at:Point,width:
  const angle=.58+(!reduced?.12*Math.sin(elapsed*.008):0);
  blade(ctx,'wet',x-r*.13,y-r*.10,height,angle,opening*(kind==='wet'?1:.82));
  blade(ctx,'freeze',x+r*.13,y-r*.10,height,-angle,opening*(kind==='freeze'?1:.82));
+ }
  // The bright rift is the single launch point for every sword in this volley.
  const launchGlow=(reduced?.75:.60+.20*Math.sin(elapsed*.025));
  glow(ctx,x,y,r*.30,kind,launchGlow);
  ctx.globalAlpha=fade*.85;ctx.fillStyle='#e8fbff';ctx.beginPath();ctx.arc(x,y,Math.max(3,r*.025),0,tau);ctx.fill();
- if(!reduced)for(let i=0;i<(compact?16:30);i++){
+ if(!hybrid&&!reduced)for(let i=0;i<(compact?16:30);i++){
   const a=rnd(i+153)*tau+t*10,rr=r*(.55+rnd(i*7+41)*1.1),px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*.45;
   ctx.globalAlpha=fade*(.2+.55*rnd(i+2));ctx.strokeStyle=i%3?'#8de3ff':'#f0fbff';ctx.lineWidth=compact?1:1.7;
   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.sin(a)*14,py-Math.cos(a)*8);ctx.stroke();

@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import {findCardDef} from '@/engine/cardRegistry';
@@ -154,27 +154,29 @@ export function drawEdenGarden(c:CanvasRenderingContext2D,at:Point,width:number,
  const p={x:at.x,y:at.y-r*.04},floor={x:p.x,y:p.y+r*.64};
  const rise=reduced?1:ease(t/.26),flow=reduced?1:ease((t-.20)/.24),release=reduced?1:ease((t-.57)/.27);
  const bg=c.createRadialGradient(p.x,p.y,r*.08,p.x,p.y,Math.max(w,h)*.75);bg.addColorStop(0,'#d5f0c969');bg.addColorStop(.42,'#2b756586');bg.addColorStop(1,'#081c2edb');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'garden',p,Math.min(w*.98,r*3.4),elapsed,duration,reduced,0.77);
- light(c,p,r*1.6,'#d7ffda48');c.globalAlpha=fade*rise*.50;ring(c,floor,r*1.18*rise,elapsed*.0006,compact);
+ const grok=drawGrokPrimary(c,'garden',p,Math.min(w*.98,r*3.4),elapsed,duration,reduced,m,1);
+ if(!grok){light(c,p,r*1.6,'#d7ffda48');c.globalAlpha=fade*rise*.50;ring(c,floor,r*1.18*rise,elapsed*.0006,compact);
  for(let i=0;i<5;i++){const a=i*2.399+elapsed*.00017;c.globalAlpha=fade*rise*.36;light(c,{x:p.x+Math.cos(a)*r*.98,y:p.y+Math.sin(a)*r*.55},r*.53,'#c4ffed38');}
+ }
  if(m.mode==='enter'){
   // The whole floating sanctuary emerges from the floor, its waterfalls and
   // foreground blossoms then animate independently as it settles into Field.
   const hIsland=Math.min(r*1.77,floor.y-29),wIsland=hIsland*(island?.naturalWidth&&island?.naturalHeight?island.naturalWidth/island.naturalHeight:.93);
   const hover=reduced?0:Math.sin(elapsed*.0032)*r*.023,center={x:p.x,y:floor.y-hIsland/2+hover+(1-rise)*r*.38},top=center.y-hIsland/2,left=center.x-wIsland/2;
-  c.globalAlpha=fade*rise;c.save();c.beginPath();c.rect(0,floor.y-hIsland*rise-8,w,hIsland*rise+20);c.clip();sprite(c,island,center,hIsland);c.restore();
+  if(!grok){c.globalAlpha=fade*rise;c.save();c.beginPath();c.rect(0,floor.y-hIsland*rise-8,w,hIsland*rise+20);c.clip();sprite(c,island,center,hIsland);c.restore();
   if(flow>0){for(const [x,y,dx,dy,ww] of [[.64,.60,.66,.94,.12],[.66,.37,.66,.51,.075],[.91,.47,.91,.70,.075],[.43,.48,.43,.59,.06]] as const){
    const start={x:left+x*wIsland,y:top+y*hIsland},end={x:left+dx*wIsland,y:top+dy*hIsland};
    c.globalAlpha=fade*flow*.86;cascade(c,start,end,wIsland*ww,reduced?.35:elapsed*.0017+x,compact,reduced);
   }}
   for(let i=0;i<5;i++){const a=i*tau/5+elapsed*.00015,rr=r*.94,f=reduced?1:ease((t-.17-i*.033)/.36);if(f<=0)continue;c.globalAlpha=fade*f;bloom(c,{x:floor.x+Math.cos(a)*rr,y:floor.y+Math.sin(a)*rr*.32},r*.15,f,elapsed*.004+i,reduced);}
+  }
   if(release>0){c.globalAlpha=fade*release;arc(c,p,m.field,release,r,compact,'#aaeeca');if(release>=1){light(c,m.field,r*.29,'#e5ffdaa9');ring(c,m.field,r*.25,elapsed*.003,compact);}}
   c.globalAlpha=fade;title(c,'AURA ACTIVE  •  0 / 80',{x:p.x,y:Math.min(h-20,floor.y+r*.16)},compact?13:20);
  }else{
   // Each activation brings the raised fountain into focus. The visible
   // crystal and water ribbons circulate, then resolve only actual outcomes.
   const fountainP={x:p.x,y:p.y+(1-rise)*r*.33+(reduced?0:Math.sin(elapsed*.0027)*r*.016)},fH=r*1.66,fW=fH*(fountain?.naturalWidth&&fountain?.naturalHeight?fountain.naturalWidth/fountain.naturalHeight:1.12),fTop=fountainP.y-fH/2,fLeft=fountainP.x-fW/2;
-  c.globalAlpha=fade*rise;sprite(c,fountain,fountainP,fH);
+  if(!grok){c.globalAlpha=fade*rise;sprite(c,fountain,fountainP,fH);
   for(const [x,y,dx,dy,ww] of [[.35,.44,.33,.58,.048],[.65,.44,.67,.58,.048],[.25,.60,.23,.76,.078],[.75,.60,.77,.76,.078]] as const){
    c.globalAlpha=fade*flow*.82;cascade(c,{x:fLeft+x*fW,y:fTop+y*fH},{x:fLeft+dx*fW,y:fTop+dy*fH},fW*ww,reduced?.3:elapsed*.002+x,compact,reduced);
   }
@@ -182,6 +184,7 @@ export function drawEdenGarden(c:CanvasRenderingContext2D,at:Point,width:number,
    c.globalAlpha=fade*flow*.70;fountainJet(c,start,end,r*.64,reduced?.65:elapsed*.0016+i*.21,compact,i%2?1:-1,reduced);
   }
   for(let i=0;i<4;i++){const a=i*tau/4+elapsed*.00018,cP={x:floor.x+Math.cos(a)*r*.85,y:floor.y+Math.sin(a)*r*.34};c.globalAlpha=fade*flow;bloom(c,cP,r*.135,flow,elapsed*.0035+i,reduced);}
+  }
   c.globalAlpha=fade*flow;title(c,'RESERVE '+m.before+' → '+m.after+' / 80',{x:p.x,y:Math.min(h-27,floor.y+r*.11)},compact?13:20);
   const origin={x:p.x,y:p.y-r*.29};
   if(release>0&&m.heal>0&&m.hero){c.globalAlpha=fade;arc(c,origin,m.hero,release,r,compact,'#c1f5b0');if(release>=1){light(c,m.hero,r*.26,'#e6ffb8da');ring(c,m.hero,r*.21,elapsed*.002,compact);title(c,'+'+m.heal+' HP',{x:m.hero.x,y:Math.max(20,m.hero.y-34)},compact?16:23,'#e3ffca');}}

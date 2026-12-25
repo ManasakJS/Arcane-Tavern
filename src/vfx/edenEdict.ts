@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId,ManaColor} from '@/engine/types';
 import {findCardDef} from '@/engine/cardRegistry';
@@ -100,8 +100,9 @@ export function drawEdenEdict(c:CanvasRenderingContext2D,at:Point,width:number,m
  const scrollP={x:p.x+r*.55,y:p.y-r*.04+Math.sin(elapsed*.004)*r*.035};
  c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.76);bg.addColorStop(0,'#c5dfff64');bg.addColorStop(.40,'#243f65c1');bg.addColorStop(1,'#080e22f0');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'edict',p,Math.min(w*.98,r*3.4),elapsed,life,reduced,0.77);
- const portal={x:p.x,y:p.y-r*.19};glow(c,portal,r*1.46,'#aad3ff62');
+ const grok=drawGrokPrimary(c,'edict',p,Math.min(w*.98,r*3.4),elapsed,life,reduced,mark,1);
+ const portal={x:p.x,y:p.y-r*.19};
+ if(!grok){glow(c,portal,r*1.46,'#aad3ff62');
  // Heavenly aperture resolves in several rotating layers; the luminous opening
  // widens and emits feather-like comets that move out from its circumference.
  c.globalAlpha=fade*appear;circle(c,portal,r*(.52+.35*spread),elapsed*.00090,false,compact);
@@ -119,6 +120,7 @@ export function drawEdenEdict(c:CanvasRenderingContext2D,at:Point,width:number,m
   c.globalAlpha=fade*edict;glow(c,scrollP,r*.79,'#ffe4ae8f');
   c.save();c.translate(scrollP.x,scrollP.y);c.rotate((1-edict)*-.23+Math.sin(elapsed*.004)*.015);c.scale(1,.24+.76*edict);sprite(c,scroll,{x:0,y:0},r*.82);c.restore();
   circle(c,scrollP,r*.48,elapsed*.0014,false,compact);
+ }
  }
  // Scroll and wing motion launch the real healing and owner-only card rays.
  const start={x:scrollP.x,y:scrollP.y+r*.12};

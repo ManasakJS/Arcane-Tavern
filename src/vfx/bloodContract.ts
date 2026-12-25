@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {BLOOD_CONTRACT} from '@/engine/manorBloodContract';
 import type {GameState,PlayerId,TargetRef} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -61,11 +61,12 @@ function stream(c:CanvasRenderingContext2D,a:Point,b:Point,r:number,q:number,ms:
  for(const sign of [-1,1]){const twist=(u:number)=>{const p=path(u),amp=Math.sin(Math.PI*u)*r*.04;return{x:p.x+Math.cos(u*18-ms*.011)*amp*sign,y:p.y+Math.sin(u*18-ms*.011)*amp*sign};};ribbon(c,twist,q,.52,Math.max(1,r*.013),'#ffcd92',compact);}
  glow(c,path(q),r*.17,'#ff799eb6');
 }
-export function drawContractOpening(c:CanvasRenderingContext2D,w:number,h:number,owners:readonly PlayerId[],ms:number,reduced:boolean,practice=false){
+export function drawContractOpening(c:CanvasRenderingContext2D,w:number,h:number,owners:readonly PlayerId[],ms:number,reduced:boolean,practice=false,visualMark:object=owners){
  const life=reduced?CONTRACT_REDUCED_MS:CONTRACT_INTRO_MS;if(ms<0||ms>=life||owners.length===0)return;warmBloodContract();
  const compact=w<640,r=Math.min(w*.37,h*.38),center={x:w*.50,y:h*.48},t=ms/life,fade=ease(t/.06)*(1-ease((t-.86)/.14));c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(center.x,center.y,r*.08,center.x,center.y,Math.max(w,h)*.74);bg.addColorStop(0,'#771b3d72');bg.addColorStop(.44,'#2f0b229d');bg.addColorStop(1,'#10050fbd');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'contract',center,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'contract',center,Math.min(w*.98,r*3.4),ms,life,reduced,visualMark);
+ if(!grok){
  const open=reduced?1:ease((ms-210)/880),meet=reduced?1:ease((ms-860)/1150),press=reduced?1:ease((ms-1730)/520),withdraw=reduced?1:ease((ms-2330)/580);
  const parchment={x:center.x,y:center.y+r*.34};
  glow(c,center,r*1.54,'#b51e437f');scroll(c,parchment,r*.75,open,ms,compact,reduced);wreath(c,parchment,r*.97,ms,compact);
@@ -77,6 +78,7 @@ export function drawContractOpening(c:CanvasRenderingContext2D,w:number,h:number
  if(ms>950&&!reduced&&ms<2150){const q=ease((ms-950)/870);stream(c,ring,signet,r,q,ms,compact,'#f6b16f');}
  if(ms>=1960||reduced){const stamp={x:parchment.x,y:parchment.y+r*.065};c.globalAlpha=fade*ease((ms-1950)/440);glow(c,stamp,r*.34,'#ff3b60b3');image(c,3,stamp,r*.39,-.07);if(!reduced)wreath(c,stamp,r*.51,ms*1.4,compact);}
  if(!reduced){const n=compact?12:30;for(let i=0;i<n;i++){const q=(i*.153+ms*.0009)%1,a=i*2.399+ms*.0017+q*4,rr=r*(.3+.68*q);c.globalAlpha=fade*Math.sin(q*Math.PI);c.fillStyle=i%3?'#d84a67':'#fbe0a5';c.beginPath();c.ellipse(center.x+Math.cos(a)*rr,center.y+Math.sin(a)*rr*.52-q*r*.55,1.4+2*q,1.1,a,0,tau);c.fill();}}
+ }
  c.globalAlpha=fade;label(c,'BLOOD CONTRACT',{x:center.x,y:Math.max(20,center.y-r*.82)},Math.min(27,Math.max(15,w*.036)));
  label(c,practice?'PRACTICE · CONTRACT ACTIVE':owners.length===2?'BOTH PLAYERS · CONTRACT ACTIVE':owners[0]==='player'?'YOUR CONTRACT ACTIVE':'OPPONENT CONTRACT ACTIVE',{x:center.x,y:Math.max(45,center.y-r*.82+25)},compact?11:14);
  if(ms>2160||reduced){label(c,'CORPSES → BLOOD',{x:center.x,y:Math.min(h-45,center.y+r*.83)},compact?15:22,'#ffb9a9');label(c,'4 HP LOST → +2 BLOOD  |  MAX 2 TRIGGERS / TURN',{x:center.x,y:Math.min(h-19,center.y+r*.83+24)},compact?9:13);}

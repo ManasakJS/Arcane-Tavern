@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -26,13 +26,15 @@ export function drawImperialCommand(c:CanvasRenderingContext2D,at:Point,width:nu
  const life=reduced?IMPERIAL_REDUCED_MS:IMPERIAL_MS;if(ms<0||ms>=life)return;warmImperial();
  const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,r=Math.min(w*.39,h*.41,Math.max(90,width*.46)),p={x:Math.max(r*.9,Math.min(w-r*.9,at.x)),y:Math.max(r*.93,Math.min(h-r*.93,at.y))},t=ms/life,alpha=ease(t/.09)*(1-ease((t-.87)/.13)),open=reduced?1:ease((ms-150)/950),press=reduced?1:ease((ms-1000)/460),lift=reduced?1:ease((ms-1500)/420);
  c.save();c.globalAlpha=alpha;const bg=c.createRadialGradient(p.x,p.y,r*.04,p.x,p.y,Math.max(w,h)*.74);bg.addColorStop(0,'#9e6b394a');bg.addColorStop(.46,'#452807c1');bg.addColorStop(1,'#0f0804eb');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'imperial',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'imperial',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
+ if(!grok){
  glow(c,p,r*1.38,'#e7b65b65');c.globalAlpha=alpha*open;
  for(let j=0;j<(compact?3:5);j++){const a=ms*.003+j*tau/5,curve=(u:number)=>{const angle=a+u*5.4,rr=r*(1-u*.54);return{x:p.x+Math.cos(angle)*rr,y:p.y+r*.48+Math.sin(angle)*rr*.31-u*r*.21}};ribbon(c,curve,1,.87,r*.028,'#ffc15b',compact);}
- const paper={x:p.x,y:p.y+r*.09};unroll(c,paper,r*1.05,open);
+ }
+ const paper={x:p.x,y:p.y+r*.09};if(!grok)unroll(c,paper,r*1.05,open);
  const stampP={x:Math.min(w-r*.58,p.x+r*.12+lift*r*.62),y:p.y-r*.58+press*r*.49-lift*r*.47};
- c.globalAlpha=alpha*open*(1-lift*.60);spr(c,1,stampP,r*.96,-.35+.45*press+.34*lift);
- c.globalAlpha=alpha*press;glow(c,paper,r*.42,'#fff3a9b5');spr(c,2,{x:p.x,y:p.y+r*.13},r*.44*press,0,1);
+ c.globalAlpha=alpha*open*(1-lift*.60);if(!grok)spr(c,1,stampP,r*.96,-.35+.45*press+.34*lift);
+ c.globalAlpha=alpha*press;glow(c,paper,r*.42,'#fff3a9b5');if(!grok)spr(c,2,{x:p.x,y:p.y+r*.13},r*.44*press,0,1);
  const n=m.discounts.length;
  for(let i=0;i<n;i++){const q=reduced?1:ease((ms-1620-i*110)/520);if(q<=0)continue;const dst={x:p.x+(i-(n-1)/2)*r*.50,y:p.y+r*.59},route=(u:number)=>cubic(paper,{x:paper.x,y:paper.y-r*.42},{x:dst.x,y:dst.y-r*.4},dst,u);const pos=route(q);c.globalAlpha=alpha;if(q<1&&!reduced)ribbon(c,route,q,.7,r*.021,'#ffd17b',compact);spr(c,2,pos,r*.45,Math.sin(ms*.003+i)*.07,.82+.18*Math.abs(Math.cos(ms*.003+i)));if(q>.8)text(c,'−'+m.discounts[i],pos,compact?14:21);}
  for(let i=0;i<m.count;i++){const q=reduced?1:ease((ms-2230-i*135)/730);if(q<=0)continue;const start=m.deck??{x:p.x-r*.66,y:p.y-r*.15},dst=m.hand,route=(u:number)=>cubic(start,{x:p.x-r*.3+i*r*.17,y:p.y-r*.92},{x:dst.x+(i-1)*r*.15,y:dst.y-r*.70},dst,u),pos=route(q);

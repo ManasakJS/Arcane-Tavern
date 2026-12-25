@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type { GameEvent } from '@/engine/events';
 import type { Point } from './types';
 import type { SpellCue, SpellAnchors } from './spellShowcase';
@@ -45,7 +45,7 @@ export function drawInfernalPillar(ctx:CanvasRenderingContext2D,at:Point,spacing
   const g=ctx.createRadialGradient(0,0,0,0,0,w*.83);
   g.addColorStop(0,'#fff3a8c0');g.addColorStop(.34,'#ff711786');g.addColorStop(1,'#ff321000');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,w*.83,0,Math.PI*2);ctx.fill();ctx.restore();
-  if(drawGrokMotion(ctx,'pillars',{x:0,y:-h*.43},h*1.85,elapsed,duration,reduced)){ /* actual slot and power remain native */ }else if(pillar?.complete&&pillar.naturalWidth){
+  if(drawGrokPrimary(ctx,'pillars',{x:0,y:-h*.43},h*1.85,elapsed,duration,reduced,mark)){ /* actual slot and power remain native */ }else if(pillar?.complete&&pillar.naturalWidth){
     // Reveal the generated floor seal first, then the full column rises directly from it.
     ctx.save();ctx.beginPath();ctx.rect(-w*.64,-h*(.22+.78*rise),w*1.28,h*(.35+.78*rise));ctx.clip();
     const sway=reduced?0:Math.sin(t*15+mark.index)*w*.018;

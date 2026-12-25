@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {getRandomCollectibleCards} from '@/engine/cardRegistry';
 import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -111,7 +111,8 @@ export function drawWildGathering(ctx:CanvasRenderingContext2D,at:Point,width:nu
  const destination={x:Math.max(14,Math.min(w-14,mark.destination.x)),y:Math.max(14,Math.min(h-14,mark.destination.y))};
  ctx.save();ctx.globalAlpha=fade;
  const shade=ctx.createRadialGradient(x,y,r*.12,x,y,Math.max(w,h)*.76);shade.addColorStop(0,'#72bd4e32');shade.addColorStop(.58,'#11382785');shade.addColorStop(1,'#02150ea6');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
- const grok=drawGrokMotion(ctx,'mountain',{x,y},Math.min(w*.98,mw*1.60),elapsed,duration,reduced,1);
+ const grok=drawGrokPrimary(ctx,'mountain',{x,y},Math.min(w*.98,mw*1.60),elapsed,duration,reduced,mark,1);
+ if(!grok){
  halo(ctx,x,y,r*1.6,'#6acc7175',rise);
  if(!reduced)terrainRitual(ctx,x,bottom-mh*.09,r,mh,elapsed,fade,compact);
  const scale=reduced?1:.68+.32*rise,by=bottom+mh*.62*(1-rise)+(reduced?0:Math.sin(elapsed*.006)*4);
@@ -126,6 +127,7 @@ export function drawWildGathering(ctx:CanvasRenderingContext2D,at:Point,width:nu
    const q=turn(i*.149+elapsed*.00071),a=i*2.399+elapsed*.0018,px=throneX+Math.cos(a)*r*(.09+.91*q),py=throneY+Math.sin(a)*mh*.24*q-mh*.2*q;
    ctx.globalAlpha=fade*rise*Math.sin(q*Math.PI)*.82;ctx.fillStyle=i%3?'#a9fb94':'#ffe5a0';ctx.beginPath();ctx.ellipse(px,py,1.6+q*2,1.3,a,0,tau);ctx.fill();
   }
+ }
  }
  ctx.globalAlpha=fade;
  const n=mark.tiers.length,size=Math.max(30,Math.min(compact?48:68,mw*.115));

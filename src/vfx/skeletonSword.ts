@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {Point} from './types';
 import type {SpellAnchors,SpellCue} from './spellShowcase';
@@ -47,14 +47,14 @@ export function drawSkeletonSword(c:CanvasRenderingContext2D,at:Point,width:numb
  const r=Math.min(w*.40,h*.38,Math.max(100,width*.35)),center={x:Math.max(r*.63,Math.min(w-r*.63,at.x)),y:Math.max(r*.85,Math.min(h-r*.85,at.y))};
  c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(center.x,center.y,r*.07,center.x,center.y,Math.max(w,h)*.78);bg.addColorStop(0,'#7b329c44');bg.addColorStop(.44,'#2a0c419e');bg.addColorStop(1,'#100419dc');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'sword',center,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'sword',center,Math.min(w*.98,r*3.4),ms,Math.min(life,2250),reduced,m,1);
  const start=reduced?1:ease(ms/500),assembly=reduced?1:ease((ms-760)/930),charge=ease((ms-1460)/800),flight=reduced?1:clamp((ms-2250)/1000);
  const floor={x:center.x,y:center.y+r*.54},source=m.grave??floor,forge={x:center.x,y:center.y-r*.06};
  glow(c,forge,r*1.55,'#6b1eb292');
  if(!reduced){
   c.globalAlpha=fade*start*(1-.80*ease((ms-2100)/750));
-  image(c,3,{x:floor.x,y:floor.y+r*.2*(1-start)},r*.47,Math.sin(ms*.005)*.022);
-  coil(c,floor,r*.98,ms,compact);
+  if(!grok)image(c,3,{x:floor.x,y:floor.y+r*.2*(1-start)},r*.47,Math.sin(ms*.005)*.022);
+  if(!grok)coil(c,floor,r*.98,ms,compact);
   // Bone fragments emerge from the grave and swirl into the forging altar.
   const visible=Math.min(m.exiled,compact?7:12);
   for(let i=0;i<visible;i++){
@@ -67,7 +67,7 @@ export function drawSkeletonSword(c:CanvasRenderingContext2D,at:Point,width:numb
   for(let i=0;i<particles;i++){const q=(i*.137+ms*.0010)%1,a=i*2.399+ms*.0028+q*3.2,rr=r*(.12+.86*q);c.globalAlpha=fade*Math.sin(q*Math.PI)*(1-flight);c.fillStyle=i%3?'#b47cff':'#fff0cc';c.beginPath();c.ellipse(forge.x+Math.cos(a)*rr,forge.y+Math.sin(a)*rr*.56-r*q*.47,1+q*2.6,1+q,a,0,tau);c.fill();}
  }
  const swordH=r*1.68;
- if(flight===0){c.globalAlpha=fade*start;const swing=-.17+Math.sin(ms*.005)*.075-charge*.74;sword(c,{x:forge.x,y:forge.y-r*.04*charge},swordH,swing,assembly,ms);if(!reduced){coil(c,forge,r*.52*charge+8,ms*1.5,compact);}}
+ if(flight===0){c.globalAlpha=fade*start;const swing=-.17+Math.sin(ms*.005)*.075-charge*.74;if(!grok)sword(c,{x:forge.x,y:forge.y-r*.04*charge},swordH,swing,assembly,ms);if(!reduced){coil(c,forge,r*.52*charge+8,ms*1.5,compact);}}
  else if(flight<1){
   // Anticipation -> approach with edge held back -> high-velocity rotational slash
   // -> follow-through. At the contact phase the blade crosses the actual target.

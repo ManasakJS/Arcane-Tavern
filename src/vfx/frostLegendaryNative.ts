@@ -1,4 +1,3 @@
-import {drawGrokMotion} from './grokMotion';
 import manifest from '@/data/frost-legendary-vfx.json';
 import type { Point } from './types';
 import {greenLegendaryFrameAt,greenLegendaryBounds,type NativeAtlas,type NativeAtlasTier} from './greenLegendaryNative';
@@ -51,7 +50,6 @@ export function warmFrostLegendary(key:FrostLegendaryClip|undefined,hd:boolean) 
 export function drawFrostLegendary(ctx:CanvasRenderingContext2D,key:FrostLegendaryClip,ms:number,at:Point,
   vw:number,vh:number,hd:boolean,limitW:number,limitH:number) {
   const clip=clips[key];if(!clip)return false;
-  if(key.startsWith('academy')&&drawGrokMotion(ctx,'academy',at,Math.min(vw*.96,limitW),ms,frostLegendaryDuration(key,0),false))return true;
   const tier=hd?clip.high:clip.low;
   const frame=greenLegendaryFrameAt(tier,ms,clip.fps,clip.frames);
   if(!frame)return false;

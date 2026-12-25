@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import { drawLegendaryIntro } from './legendaryRefresh';
 import type { GameState } from '@/engine/types';
 import type { Point } from './types';
@@ -66,7 +66,7 @@ export function drawArcaneCodex(ctx: CanvasRenderingContext2D, at: Point,
   const x=Math.max(w*.5,Math.min(vw-w*.5,at.x));
   const y=Math.max(h*.52,Math.min(vh-h*.52,at.y-h*.07));
   ctx.save();
-  if(!(drawGrokMotion(ctx,'codex',{x,y},w,elapsed,ARCANE_CODEX_MS,reduced)||drawLegendaryIntro(ctx,'dec11-blue-019',t,{x,y,w,h},reduced,!compact,cap(t*17)*cap((1-t)*8)))) {
+  if(!(drawGrokPrimary(ctx,'codex',{x,y},w,elapsed,ARCANE_CODEX_MS,reduced,at)||drawLegendaryIntro(ctx,'dec11-blue-019',t,{x,y,w,h},reduced,!compact,cap(t*17)*cap((1-t)*8)))) {
     const a=Math.sin(Math.PI*t),r=w*(reduced?.10:.076+.085*t);
     mark(ctx,{x,y},r,a*.71,0,reduced);
     if (!reduced) mark(ctx,{x,y},r*.68,a*.55,1,false);

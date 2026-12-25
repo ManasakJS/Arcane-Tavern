@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type{GameEvent}from '@/engine/events';import type{PlayerId}from '@/engine/types';import type{Point}from './types';import type{SpellCue,SpellAnchors}from './spellShowcase';import{cubic,ribbon}from './cathedralJudgment';
 import palace from './midas-castle-palace.webp';import door from './midas-castle-door.webp';import ore from './midas-castle-ore.webp';import large from './midas-castle-large.webp';import miner from './midas-castle-miner.webp';import pick from './midas-castle-pick.webp';
 export const MIDAS_CASTLE_ID='dec13-midas-013',CASTLE_ENTER_MS=3670,CASTLE_ROLL_MS=4380,CASTLE_REDUCED_MS=680;
@@ -25,10 +25,10 @@ function worker(c:CanvasRenderingContext2D,p:Point,h:number,ms:number,reduced:bo
 export function drawMidasCastle(c:CanvasRenderingContext2D,at:Point,width:number,m:MidasCastleMark,ms:number,compact:boolean,reduced:boolean){
  const life=castleDuration(m.mode,reduced);if(ms<0||ms>=life)return;warmMidasCastle();const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,r=Math.min(w*.39,h*.40,Math.max(100,width*.45)),p={x:Math.max(r*.97,Math.min(w-r*.97,at.x)),y:Math.max(r*.94,Math.min(h-r*.94,at.y))},t=ms/life,fade=ease(t/.09)*(1-ease((t-.89)/.11)),rise=reduced?1:ease(ms/750),entry=m.mode==='enter',reveal=reduced?1:ease((ms-(entry?650:2000))/500),open=entry?reveal:m.success?reveal:0;
  c.save();c.globalAlpha=fade;const bg=c.createRadialGradient(p.x,p.y,r*.03,p.x,p.y,Math.max(w,h)*.72);bg.addColorStop(0,'#b4823555');bg.addColorStop(.48,'#48300ba5');bg.addColorStop(1,'#130c08ef');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'castle',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
- glow(c,p,r*1.40,'#ffc76678');c.globalAlpha=fade*rise;spr(c,0,{x:p.x,y:p.y+(1-rise)*r*.42},r*1.70*rise,0,.87+.13*rise);
- const arch={x:p.x-r*.36,y:p.y+r*.23};c.globalAlpha=fade*rise;glow(c,arch,r*.52,'#fff2bf99');doors(c,arch,r*.69*rise,open);
- if(!reduced)wave(c,{x:p.x,y:p.y+r*.54},r*.92,ms,compact);
+ const grok=drawGrokPrimary(c,'castle',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
+ glow(c,p,r*1.40,'#ffc76678');c.globalAlpha=fade*rise;if(!grok)spr(c,0,{x:p.x,y:p.y+(1-rise)*r*.42},r*1.70*rise,0,.87+.13*rise);
+ const arch={x:p.x-r*.36,y:p.y+r*.23};c.globalAlpha=fade*rise;glow(c,arch,r*.52,'#fff2bf99');if(!grok)doors(c,arch,r*.69*rise,open);
+ if(!grok&&!reduced)wave(c,{x:p.x,y:p.y+r*.54},r*.92,ms,compact);
  if(entry){const q=reduced?1:ease((ms-1880)/760);if(q>0){const dst=m.field,path=(u:number)=>cubic(arch,{x:arch.x+r*.6,y:arch.y-r*.70},{x:dst.x-r*.4,y:dst.y-r*.35},dst,u);c.globalAlpha=fade*(1-ease((ms-2900)/450));ribbon(c,path,q,.61,r*.039,'#ffd575',compact);glow(c,path(q),r*.22,'#fff4b4cc');}}
  else{
  const total=m.small+m.large,n=Math.min(total,10);for(let i=0;i<n;i++){const big=i<m.large,a=i*tau/Math.max(1,n)+ms*.0032,orbit={x:p.x+Math.cos(a)*r*.73,y:p.y+Math.sin(a)*r*.40},q=reduced?1:ease((ms-750-i*35)/1000);if(q<=0)continue;const to=arch,path=(u:number)=>cubic(orbit,{x:orbit.x,y:orbit.y-r*.4},{x:to.x+r*.26,y:to.y-r*.55},to,u),pos=path(q);c.globalAlpha=fade*(1-ease((ms-1860)/330));if(!reduced)ribbon(c,path,q,.52,r*.018,'#dfab52',compact);spr(c,big?3:2,pos,r*(big?.39:.25),ms*.002+i,.82+.18*Math.abs(Math.cos(ms*.005+i)));}

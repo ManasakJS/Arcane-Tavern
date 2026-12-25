@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {FOREST_WRATH} from '@/engine/batchTwenty';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -55,7 +55,8 @@ export function drawForestWrath(c:CanvasRenderingContext2D,at:Point,width:number
  const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,t=elapsed/duration,fade=ease(t/.08)*(1-ease((t-.86)/.14)),r=Math.min(w*.40,h*.56,Math.max(width*.46,120)),p={x:at.x,y:at.y};
  c.save();c.globalAlpha=fade;
  const bg=c.createRadialGradient(p.x,p.y,r*.1,p.x,p.y,Math.max(w,h)*.75);bg.addColorStop(0,'#69a83939');bg.addColorStop(.56,'#22371989');bg.addColorStop(1,'#09140dcb');c.fillStyle=bg;c.fillRect(0,0,w,h);
- const grok=drawGrokMotion(c,'forest',p,Math.min(w*.98,r*3.4),elapsed,duration,reduced,1);
+ const grok=drawGrokPrimary(c,'forest',p,Math.min(w*.98,r*3.4),elapsed,duration,reduced,mark,1);
+ if(!grok){
  const rise=reduced?1:ease(elapsed/800);glow(c,p,r*1.4,'#96ea5482');
  if(!reduced){for(let i=0;i<(compact?9:16);i++){
   const a=i*tau/(compact?9:16),q=ease((elapsed-i*27)/720),rad=r*(.6+.35*Math.sin(i*2.3)**2),tip={x:p.x+Math.cos(a)*rad,y:p.y+Math.sin(a)*rad*.42};
@@ -65,6 +66,7 @@ export function drawForestWrath(c:CanvasRenderingContext2D,at:Point,width:number
  if(!grok&&roots?.complete&&roots.naturalWidth){const ar=roots.naturalHeight/roots.naturalWidth,aw=r*1.9,ah=Math.min(h*.54,aw*ar);c.save();c.beginPath();c.rect(p.x-aw/2,p.y+ah*.42-ah*rise,aw,ah*rise+1);c.clip();c.drawImage(roots,p.x-aw/2,p.y-ah*.58+Math.sin(elapsed*.005)*2,aw,ah);c.restore();}
  if(!reduced){for(let i=0;i<3;i++){c.globalAlpha=fade*(.8-i*.18);c.strokeStyle=i===0?'#dffeb1':'#79b944';c.lineWidth=compact?1.5:2.6;c.beginPath();c.ellipse(p.x,p.y+r*.16,Math.max(1,r*(.56+i*.16)*rise),Math.max(1,r*(.16+i*.04)*rise),0,t*tau+i,t*tau+i+tau*.81);c.stroke();}
  for(let i=0;i<(compact?24:50);i++){const u=(i*.127+t*1.85)%1,a=i*2.399+t*2,cx=p.x+Math.cos(a)*r*(.25+.75*u),cy=p.y+Math.sin(a)*r*.33-u*r*.63;c.globalAlpha=fade*Math.sin(u*Math.PI);c.fillStyle=i%3?'#a9ed6c':'#e8cc7b';c.beginPath();c.ellipse(cx,cy,2+u*3,1.3,a,0,tau);c.fill();}}
+ }
  for(let i=0;i<mark.hits.length;i++){
   const hit=mark.hits[i]!,start=1000+i*105,q=reduced?1:clamp((elapsed-start)/700);if(q<=0)continue;
   c.globalAlpha=fade*(q<1?1:Math.max(.15,1-(elapsed-start-700)/800));tendril(c,p,hit.at,ease(q),i,compact?8:13,compact);

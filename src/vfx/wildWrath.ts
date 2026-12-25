@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import {WILD_WRATH} from '@/engine/batchTwenty';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {GameEvent} from '@/engine/events';
@@ -69,7 +69,8 @@ export function drawWildWrath(c:CanvasRenderingContext2D,at:Point,width:number,m
  const w=c.canvas.clientWidth||c.canvas.width||960,h=c.canvas.clientHeight||c.canvas.height||540,t=elapsed/life,fade=ease(t/.08)*(1-ease((t-.86)/.14)),r=Math.min(w*.4,h*.54,Math.max(120,width*.45));
  const p={x:at.x,y:at.y},rise=reduced?1:ease(elapsed/650),floor={x:p.x,y:p.y+r*.18};
  c.save();c.globalAlpha=fade;const bg=c.createRadialGradient(p.x,p.y,r*.05,p.x,p.y,Math.max(w,h)*.74);bg.addColorStop(0,'#81b3433f');bg.addColorStop(.45,'#224b2c87');bg.addColorStop(1,'#081a11c5');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'beasts',p,Math.min(w*.98,r*3.4),elapsed,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'beasts',p,Math.min(w*.98,r*3.4),elapsed,Math.min(life,1750),reduced,mark);
+ if(!grok){
  aura(c,p,r*1.7,'#8dec797a');
  c.globalAlpha=fade*rise;ring(c,floor,r*.86*rise,elapsed*.0017,compact);
  if(!reduced){
@@ -77,17 +78,18 @@ export function drawWildWrath(c:CanvasRenderingContext2D,at:Point,width:number,m
   for(let i=0;i<(compact?14:32);i++){const a=i*2.399+elapsed*.0014,q=(i*.137+elapsed*.00085)%1,rr=r*(.38+q*.62);c.globalAlpha=fade*Math.sin(q*Math.PI);c.fillStyle=i%3?'#baf89a':'#ffe49c';c.beginPath();c.ellipse(p.x+Math.cos(a)*rr,floor.y+Math.sin(a)*rr*.36-r*q*.78,2+q*3,1.5,a,0,tau);c.fill();}
   for(let i=0;i<5;i++){const a=i*tau/5+elapsed*.0013,px=floor.x+Math.cos(a)*r*.54,py=floor.y+Math.sin(a)*r*.20,high=r*(.25+.3*Math.sin(elapsed*.004+i)**2)*rise;c.globalAlpha=fade*.32;const g=c.createLinearGradient(px,py-high,px,py);g.addColorStop(0,'#b9f37a00');g.addColorStop(1,'#d5ff9c99');c.fillStyle=g;c.beginPath();c.moveTo(px-4,py);c.lineTo(px-18,py-high);c.lineTo(px+18,py-high);c.lineTo(px+4,py);c.closePath();c.fill();}
  }
+ }
  // The three spirit types run in formation around the opening, then break off
  // individually toward the actual friendly recipients. No summon or enemy hit implied.
  const size=Math.max(75,Math.min(compact?130:220,r*.63));
  const formationFade=reduced?1:1-ease((elapsed-970)/550);
- if(formationFade>0)for(let i=0;i<3;i++){
+ if(!grok&&formationFade>0)for(let i=0;i<3;i++){
   const q=reduced?1:ease((elapsed-160-i*100)/550);if(q<=0)continue;
   const a=(i-1)*.87+Math.sin(elapsed*.0025)*.20,fx=p.x+Math.sin(a)*r*.72*q,fy=p.y-r*.04+Math.cos(a)*r*.14;
   c.globalAlpha=fade*q*formationFade;aura(c,{x:fx,y:fy},size*.60,'#a8ff7e70');spirit(c,{x:fx,y:fy},size*(.55+.45*q),i,elapsed*.020+i*1.2,i===0?-1:1,reduced);
  }
  for(let i=0;i<mark.buffs.length;i++){
-  const b=mark.buffs[i]!,start=1090+i*95,q=reduced?1:clamp((elapsed-start)/880);if(q<=0)continue;
+  const b=mark.buffs[i]!,start=(grok?1750:1090)+i*95,q=reduced?1:clamp((elapsed-start)/880);if(q<=0)continue;
   const from={x:p.x+(i%3-1)*r*.34,y:p.y+r*.06};
   if(q<1){const v=ease(q),pos=path(from,b.at,v,i),prev=path(from,b.at,Math.max(0,v-.045),i);c.globalAlpha=fade;trail(c,from,b.at,v,i,size,compact);aura(c,pos,size*.48,'#bafc90a0');spirit(c,pos,size*(.8-.37*v),i%3,elapsed*.026+i*1.3,pos.x>=prev.x?1:-1,false);}
   else{const age=reduced?140:elapsed-start-880,s=Math.max(28,Math.min(compact?48:76,r*.20));c.globalAlpha=fade;

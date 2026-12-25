@@ -1,4 +1,4 @@
-import {drawGrokMotion} from './grokMotion';
+import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
 import type {GameState,PlayerId} from '@/engine/types';
 import type {Point} from './types';
@@ -59,15 +59,15 @@ export function drawNoRetreat(c:CanvasRenderingContext2D,at:Point,width:number,m
  const grow=reduced?1:ease(ms/730),open=reduced?1:ease((ms-380)/910),swing=reduced?0:Math.sin(ms*.006)*.026;
  c.save();c.globalAlpha=alpha;
  const bg=c.createRadialGradient(p.x,p.y,r*.08,p.x,p.y,Math.max(w,h)*.7);bg.addColorStop(0,'#c69a3e40');bg.addColorStop(.48,'#362308b5');bg.addColorStop(1,'#0d0805ee');c.fillStyle=bg;c.fillRect(0,0,w,h);
- drawGrokMotion(c,'retreat',p,Math.min(w*.98,r*3.4),ms,life,reduced,0.77);
+ const grok=drawGrokPrimary(c,'retreat',p,Math.min(w*.98,r*3.4),ms,life,reduced,m,1);
  const staff={x:p.x-r*.28,y:p.y+(1-grow)*r*.50};glow(c,p,r*1.45,'#ffb83046');
  c.globalAlpha=alpha*grow;swirl(c,{x:p.x,y:p.y+r*.64},r*.93,ms,compact);
  // A planted standard anticipates the silk release; the flag follows with a
  // progressive horizontal unfurl and living wind deformation.
- sprite(c,0,staff,r*1.64*grow,swing);flag(c,{x:staff.x+r*.015,y:staff.y-r*.16},r*1.14,open,ms,reduced);
+ if(!grok){sprite(c,0,staff,r*1.64*grow,swing);flag(c,{x:staff.x+r*.015,y:staff.y-r*.16},r*1.14,open,ms,reduced);}
  const charge=reduced?1:ease((ms-950)/580);
  c.globalAlpha=alpha*charge;glow(c,{x:p.x,y:p.y+r*.36},r*.72,'#ffd78791');
- if(!reduced)swirl(c,{x:p.x,y:p.y+r*.32},r*.65,ms*1.4,compact);
+ if(!grok&&!reduced)swirl(c,{x:p.x,y:p.y+r*.32},r*.65,ms*1.4,compact);
  m.buffs.forEach((b,i)=>{
   const start=1370+i*(m.buffs.length>4?70:100),q=reduced?1:ease((ms-start)/650);if(q<=0)return;
   const origin={x:staff.x,y:staff.y-r*.29},dest=b.at,curve=(u:number)=>cubic(origin,{x:origin.x+(dest.x-origin.x)*.3,y:origin.y-r*.8},{x:dest.x-(dest.x-origin.x)*.22,y:dest.y-m.direction*r*.7},dest,u);
