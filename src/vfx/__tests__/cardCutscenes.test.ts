@@ -5,8 +5,9 @@ import {
   finishCardCutscene,
   getActiveCardCutscene,
   getCardCutscene,
-  gorvathCutsceneUrl,
-  isGorvathCutsceneActive,
+  grokCreatureCutsceneUrl,
+  hasPlayedGrokCreatureInBatch,
+  isGrokCreatureCutsceneActive,
   subscribeCutsceneActivity,
   markCutscenePlayedForEvent,
   playCardCutscene,
@@ -37,27 +38,51 @@ describe('cardCutscenes registry & controller', () => {
   });
 
   it('selects the 360p asset only on touch/mobile devices', () => {
-    expect(gorvathCutsceneUrl('Desktop Chrome', false, false, 1280, 720)).toBe('/vfx/cutscenes/gbr-v2-red-126.mp4');
-    expect(gorvathCutsceneUrl('Android')).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
-    expect(gorvathCutsceneUrl('Desktop Safari', false, true, 820, 1180)).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
-    expect(gorvathCutsceneUrl('Desktop Chrome', true)).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
-    expect(gorvathCutsceneUrl('Desktop Chrome', false, true, 1920, 1080)).toBe('/vfx/cutscenes/gbr-v2-red-126.mp4');
+    expect(grokCreatureCutsceneUrl('gbr-v2-red-126', 'Desktop Chrome', false, false, 1280, 720)).toBe('/vfx/cutscenes/gbr-v2-red-126.mp4');
+    expect(grokCreatureCutsceneUrl('gbr-v2-red-126', 'Android')).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
+    expect(grokCreatureCutsceneUrl('gbr-v2-red-126', 'Desktop Safari', false, true, 820, 1180)).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
+    expect(grokCreatureCutsceneUrl('gbr-v2-red-126', 'Desktop Chrome', true)).toBe('/vfx/cutscenes/gbr-v2-red-126-mobile.mp4');
+    expect(grokCreatureCutsceneUrl('gbr-v2-red-126', 'Desktop Chrome', false, true, 1920, 1080)).toBe('/vfx/cutscenes/gbr-v2-red-126.mp4');
   });
 
   it('notifies arena pause/resume without treating passive observers as a video player', async () => {
     const states: boolean[] = [];
-    const unsub = subscribeCutsceneActivity(() => states.push(isGorvathCutsceneActive()));
+    const unsub = subscribeCutsceneActivity(() => states.push(isGrokCreatureCutsceneActive()));
     try {
       expect(await playCardCutscene({cardId:'gbr-v2-red-126',playerId:'player',instanceId:'m1'})).toEqual({status:'fallback'});
       const overlay = subscribeCardCutscene(() => {});
       try {
         const pending = playCardCutscene({cardId:'gbr-v2-red-126',playerId:'player',instanceId:'m2'});
-        expect(isGorvathCutsceneActive()).toBe(true);
+        expect(isGrokCreatureCutsceneActive()).toBe(true);
         finishCardCutscene(getActiveCardCutscene()!.id,'completed');
         expect(await pending).toEqual({status:'completed'});
         expect(states).toEqual([true,false]);
       } finally { overlay(); }
     } finally { unsub(); }
+  });
+
+  it('registers all three active red Grok creatures and keeps independent beats and assets', () => {
+    for (const id of ['gbr-v2-red-124','gbr-v2-red-125','gbr-v2-red-126']) {
+      const def=getCardCutscene(id)!;
+      expect(def.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+      expect(def.climaxBeatSec).toBeGreaterThan(def.titleRevealSec!);
+      expect(def.trimEndSec).toBeGreaterThan(def.climaxBeatSec!);
+      expect(def.fadeOutMs).toBe(720);
+    }
+  });
+
+  it('pauses/resumes for Valkarian, Azrath and Xingling', async () => {
+    const overlay = subscribeCardCutscene(() => {});
+    try {
+      for(const id of ['gbr-v2-red-124','gbr-v2-red-125','gbr-v2-blue-151']) {
+        const p=playCardCutscene({cardId:id,playerId:'player',instanceId:'m1'});
+        expect(isGrokCreatureCutsceneActive()).toBe(true);
+        cancelActiveCutscene();
+        expect((await p).status).toBe('skipped');
+        expect(isGrokCreatureCutsceneActive()).toBe(false);
+      }
+    } finally { overlay(); }
   });
 
   it('registers Xingling, Master of Frostwater Swords (gbr-v2-blue-151) with tight frost-bloom choreography', () => {
@@ -66,12 +91,31 @@ describe('cardCutscenes registry & controller', () => {
     expect(def?.videoUrl).toBe('/vfx/cutscenes/gbr-v2-blue-151.mp4');
     expect(def?.titleTh).toContain('ซิงหลิง');
     expect(def?.titleEn).toBe('XINGLING, MASTER OF FROSTWATER SWORDS');
-    expect(def?.trimStartSec).toBeGreaterThan(0);
+    expect(def?.trimStartSec).toBe(0);
     expect(def?.trimEndSec).toBeGreaterThan(def?.climaxBeatSec ?? 0);
     expect(def?.climaxBeatSec).toBeGreaterThan(def?.titleRevealSec ?? 0);
     expect(def?.exitTransition).toBe('frost-bloom');
   });
 
+  it('registers all six blue clips with separate desktop/mobile video assets', () => {
+    for (const id of ['dec11-blue-035','dec11-blue-038','dec11-blue-042','dec11-blue-065','gbr-v2-blue-151','gbr-v2-blue-154']) {
+      const def = getCardCutscene(id)!;
+      expect(def.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+      expect(def.exitTransition).toBe('frost-bloom');
+      expect(def.climaxBeatSec).toBeGreaterThan(def.titleRevealSec!);
+      expect(def.trimEndSec).toBeGreaterThan(def.climaxBeatSec!);
+    }
+  });
+  it('shares only repeated registered creature cinematics within the same event batch', () => {
+    const seen = new Set<string>();
+    expect(hasPlayedGrokCreatureInBatch('gbr-v2-blue-154',seen)).toBe(false);
+    seen.add('gbr-v2-blue-154');
+    expect(hasPlayedGrokCreatureInBatch('gbr-v2-blue-154',seen)).toBe(true);
+    expect(hasPlayedGrokCreatureInBatch('gbr-v2-blue-151',seen)).toBe(false);
+    expect(hasPlayedGrokCreatureInBatch('gbr-v2-blue-154',new Set())).toBe(false);
+    expect(hasPlayedGrokCreatureInBatch('unregistered',new Set(['unregistered']))).toBe(false);
+  });
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'cinematic' })).toBe(true);

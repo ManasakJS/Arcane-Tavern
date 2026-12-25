@@ -36,6 +36,7 @@ import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import {
   cancelActiveCutscene,
+  hasPlayedGrokCreatureInBatch,
   markCutscenePlayedForEvent,
   playCardCutscene,
   shouldPlayCardCutscene,
@@ -2712,6 +2713,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       infernoSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
     }
 
+    const playedCreatureCutscenes = new Set<string>();
     try {
       for (const event of events) {
         if (sessionId !== activeSessionId) return;
@@ -2773,7 +2775,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             typeof window !== 'undefined' &&
             Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
           const documentHidden = typeof document !== 'undefined' && document.hidden;
-          if (
+          if (hasPlayedGrokCreatureInBatch(event.cardId, playedCreatureCutscenes)) {
+            markCutscenePlayedForEvent(event.id);
+          } else if (
             shouldPlayCardCutscene(event.cardId, {
               vfxPreset: get().settings.vfxPreset,
               reducedMotion,
@@ -2788,6 +2792,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             });
             if (sessionId !== activeSessionId) return;
             if (cutsceneRes.status !== 'fallback') {
+              playedCreatureCutscenes.add(event.cardId);
               markCutscenePlayedForEvent(event.id);
             }
           }
