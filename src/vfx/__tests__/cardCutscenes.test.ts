@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   cancelActiveCutscene,
+  actualCreatureFormCinematic,
+  collectCreatureFormCinematics,
   creatureCinematicIdForEvent,
   ANCIENT_DRAGON_AWAKEN_CUTSCENE,
   clearPlayedCutsceneEvents,
@@ -133,6 +135,23 @@ describe('cardCutscenes registry & controller', () => {
     expect(creatureCinematicIdForEvent({type:'ABILITY_ACTIVATED',cardId:'dec13-time-007'})).toBeUndefined();
     expect(creatureCinematicIdForEvent({type:'STATUS_REMOVED',cardId:'dec13-time-007'})).toBeUndefined();
     expect(getCardCutscene(ANCIENT_DRAGON_AWAKEN_CUTSCENE)?.subtitle).toBe('AWAKENING');
+  });
+  it('registers five Green cinematics at both media tiers', () => {
+    for(const id of ['glo-grn-014','dec11-grn-king-hedgehog','dec13-green-001','dec13-green-015','dec13-green-016']) {
+      expect(getCardCutscene(id)?.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+    }
+  });
+  it('uses the actual queen form only for a matching same-instance authoritative transformation', () => {
+    const day={instanceId:'q',cardId:'dec13-green-015',ownerId:'player'} as const;
+    const night={...day,cardId:'dec13-green-016'} as const;
+    expect(actualCreatureFormCinematic(day.cardId,night.cardId)).toBe(night.cardId);
+    expect(actualCreatureFormCinematic(night.cardId,day.cardId)).toBe(day.cardId);
+    expect(actualCreatureFormCinematic(day.cardId,'glo-grn-014')).toBeUndefined();
+    expect(collectCreatureFormCinematics([day],[night])).toEqual([night]);
+    expect(collectCreatureFormCinematics([day],[day])).toEqual([]);
+    expect(collectCreatureFormCinematics([day],[{...night,instanceId:'other'}])).toEqual([]);
+    expect(collectCreatureFormCinematics([], [night])).toEqual([]);
   });
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
