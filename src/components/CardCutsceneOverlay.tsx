@@ -3,7 +3,7 @@ import { audioBus } from '@/audio/audioBus';
 import { useGameStore } from '@/store/useGameStore';
 import {
   finishCardCutscene,
-  GORVATH_CUTSCENE_ID,
+  isGrokCreatureCutscene,
   playCardCutscene,
   subscribeCardCutscene,
   type CardCutsceneRequest,
@@ -201,7 +201,7 @@ export const CardCutsceneOverlay: React.FC = () => {
     targetVolumeRef.current = targetVol;
 
     if (video) {
-      const shouldMute = request.def.cardId === GORVATH_CUTSCENE_ID || settings.muted || targetVol <= 0.001;
+      const shouldMute = isGrokCreatureCutscene(request.def.cardId) || settings.muted || targetVol <= 0.001;
       video.muted = shouldMute;
       video.volume = shouldMute ? 0 : 0.02;
       video.playbackRate = request.def.playbackRate ?? 1;
@@ -230,7 +230,7 @@ export const CardCutsceneOverlay: React.FC = () => {
     }
 
     // Cold/unavailable networks must not hold the summon queue for seconds.
-    const startupTimer = request.def.cardId === GORVATH_CUTSCENE_ID
+    const startupTimer = isGrokCreatureCutscene(request.def.cardId)
       ? window.setTimeout(() => { if (!videoReadyRef.current) settle(request, 'fallback', true); }, 2200)
       : null;
 
@@ -398,9 +398,9 @@ export const CardCutsceneOverlay: React.FC = () => {
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded}
           onError={handleError}
-          className={`h-full w-full ${def.cardId === GORVATH_CUTSCENE_ID ? 'object-contain' : 'object-cover'} ${videoReady && def.cardId !== GORVATH_CUTSCENE_ID ? 'cutscene-video-motion' : ''}`}
+          className={`h-full w-full ${isGrokCreatureCutscene(def.cardId) ? 'object-contain' : 'object-cover'} ${videoReady && !isGrokCreatureCutscene(def.cardId) ? 'cutscene-video-motion' : ''}`}
           style={{
-            filter: def.cardId === GORVATH_CUTSCENE_ID ? undefined : 'contrast(1.06) saturate(1.12) brightness(1.02)',
+            filter: isGrokCreatureCutscene(def.cardId) ? undefined : 'contrast(1.06) saturate(1.12) brightness(1.02)',
           }}
         >
           {def.fallbackVideoUrl && <source src={def.videoUrl} type="video/mp4" />}
@@ -443,7 +443,7 @@ export const CardCutsceneOverlay: React.FC = () => {
       )}
 
       {/* Subtle Rising Ember Sparks */}
-      {videoReady && def.cardId !== GORVATH_CUTSCENE_ID && (
+      {videoReady && !isGrokCreatureCutscene(def.cardId) && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           {emberStyles.map(({ spec, style }) => (
             <span

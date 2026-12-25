@@ -58,64 +58,60 @@ export function resolvePublicVfxUrl(relativePath: string): string {
   return `${PUBLIC_BASE}${relativePath.replace(/^\/+/, '')}`;
 }
 
-export const GORVATH_CUTSCENE_ID = 'gbr-v2-red-126';
+// Each Grok creature has independently choreographed source footage and title.
+const GROK_CREATURES = {
+  'gbr-v2-red-124': { titleTh: 'วัลคาเรียน เตาหลอมนิรันดร์', titleEn: 'VALKARIAN, ETERNAL FURNACE', accentColor: '#ff9b36', titleRevealSec: 1.2, climaxBeatSec: 3.42 },
+  'gbr-v2-red-125': { titleTh: 'อัซราธ จักรพรรดิแห่งเถ้าถ่าน', titleEn: 'AZRATH, EMPEROR OF ASH', accentColor: '#ef6040', titleRevealSec: 1.1, climaxBeatSec: 2.46 },
+  'gbr-v2-red-126': { titleTh: 'กอร์วาธ ผู้ทำลายล้างโลก', titleEn: 'GORVATH, WORLD DESTROYER', accentColor: '#ff5a2a', titleRevealSec: 1.2, climaxBeatSec: 3.05 },
+  'dec11-blue-035': { titleTh: 'มหาจอมเวทอาร์เคน', titleEn: 'GRAND ARCANE ARCHMAGE', accentColor: '#8db7ff', titleRevealSec: 1.18, climaxBeatSec: 3.13 },
+  'dec11-blue-038': { titleTh: 'เลวีอาธานแห่งท้องทะเล', titleEn: 'LEVIATHAN OF THE SEAS', accentColor: '#38d5c8', titleRevealSec: 1.08, climaxBeatSec: 2.45 },
+  'dec11-blue-042': { titleTh: 'เมธิดาคลื่นหิมะ', titleEn: 'MERIDA OF THE SNOW TIDE', accentColor: '#b9edff', titleRevealSec: 1.1, climaxBeatSec: 2.52 },
+  'dec11-blue-065': { titleTh: 'ยักษ์ภูเขาน้ำแข็ง', titleEn: 'GIANT ICE MOUNTAIN', accentColor: '#91d9ff', titleRevealSec: 1.12, climaxBeatSec: 3.05 },
+  'gbr-v2-blue-151': { titleTh: 'ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี', titleEn: 'XINGLING, MASTER OF FROSTWATER SWORDS', accentColor: '#38bdf8', titleRevealSec: 1.17, climaxBeatSec: 2.5 },
+  'gbr-v2-blue-154': { titleTh: 'ดาบวารีเหมันต์', titleEn: 'FROSTWATER SWORD', accentColor: '#83ddff', titleRevealSec: 1.0, climaxBeatSec: 3.42 },
+} as const;
 
-/** Desktop stays at 720p; phones and compact touch tablets load only 360p. */
-export function gorvathCutsceneUrl(userAgent = '', mobileHint = false, coarse = false, width = 1280, height = 720): string {
-  const mobile = mobileHint || /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || (coarse && Math.min(width, height) < 900);
-  return resolvePublicVfxUrl(mobile ? 'vfx/cutscenes/gbr-v2-red-126-mobile.mp4' : 'vfx/cutscenes/gbr-v2-red-126.mp4');
+export function isGrokCreatureCutscene(cardId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(GROK_CREATURES, cardId);
 }
 
-const gorvathVideoUrl = typeof window === 'undefined' ? gorvathCutsceneUrl() : gorvathCutsceneUrl(
-  navigator.userAgent,
-  Boolean((navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile),
-  Boolean(window.matchMedia?.('(pointer: coarse)').matches),
-  window.innerWidth, window.innerHeight,
+/** Desktop stays at 720p; phones and compact touch tablets load only 360p. */
+export function grokCreatureCutsceneUrl(cardId: string, userAgent = '', mobileHint = false, coarse = false, width = 1280, height = 720): string {
+  const mobile = mobileHint || /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || (coarse && Math.min(width, height) < 900);
+  return resolvePublicVfxUrl(`vfx/cutscenes/${cardId}${mobile ? '-mobile' : ''}.mp4`);
+}
+
+function grokVideoUrl(cardId: string): string {
+  return typeof window === 'undefined' ? grokCreatureCutsceneUrl(cardId) : grokCreatureCutsceneUrl(
+    cardId, navigator.userAgent,
+    Boolean((navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile),
+    Boolean(window.matchMedia?.('(pointer: coarse)').matches),
+    window.innerWidth, window.innerHeight,
+  );
+}
+
+const grokCreatureCutscenes = Object.fromEntries(
+  Object.entries(GROK_CREATURES).map(([cardId, scene]): [string, CardCutsceneDef] => [cardId, {
+    cardId, videoUrl: grokVideoUrl(cardId), ...scene,
+    subtitle: 'LEGENDARY CREATURE',
+    titleRevealAt: scene.titleRevealSec / 5,
+    trimStartSec: 0, trimEndSec: 4.95, playbackRate: 1,
+    exitTransition: cardId.includes('-blue-') ? 'frost-bloom' : 'ember-bloom', maxDurationMs: 9000, fadeOutMs: 720,
+  }]),
 );
 
 export const CARD_CUTSCENES: Readonly<Record<string, CardCutsceneDef>> = {
-  [GORVATH_CUTSCENE_ID]: {
-    cardId: GORVATH_CUTSCENE_ID,
-    videoUrl: gorvathVideoUrl,
-    titleTh: 'กอร์วาธ ผู้ทำลายล้างโลก',
-    titleEn: 'GORVATH, WORLD DESTROYER',
-    subtitle: 'LEGENDARY CREATURE',
-    accentColor: '#ff5a2a',
-    titleRevealAt: 0.52,
-    // Grok wingless drake: ignition, weighty step, roar/fire breath,
-    // moving fade into the actual summon and ETB sequence.
-    trimStartSec: 0,
-    trimEndSec: 4.95,
-    playbackRate: 1,
-    titleRevealSec: 1.2,
-    climaxBeatSec: 3.05,
-    exitTransition: 'ember-bloom',
-    maxDurationMs: 9000,
-    fadeOutMs: 720,
-  },
-  'gbr-v2-blue-151': {
-    cardId: 'gbr-v2-blue-151',
-    videoUrl: resolvePublicVfxUrl('vfx/cutscenes/gbr-v2-blue-151.mp4'),
-    titleTh: 'ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี',
-    titleEn: 'XINGLING, MASTER OF FROSTWATER SWORDS',
-    subtitle: 'LEGENDARY CREATURE',
-    accentColor: '#38bdf8',
-    titleRevealAt: 0.55,
-    // Tight ~4.8s wuxia choreography on gbr-v2-blue-151.mp4:
-    // 1.8s icy crescent sweep -> 3.0-4.8s water ribbon dance & leap -> 4.95s title sweep -> 6.0s sword slam ice-spike shockwave -> 7.55s frost-bloom exit
-    trimStartSec: 1.8,
-    trimEndSec: 7.55,
-    playbackRate: 1.18,
-    titleRevealSec: 4.95,
-    climaxBeatSec: 6.0,
-    exitTransition: 'frost-bloom',
-    maxDurationMs: 12000,
-    fadeOutMs: 480,
-  },
+  ...grokCreatureCutscenes,
+
 };
 
 export function getCardCutscene(cardId: string): CardCutsceneDef | null {
   return CARD_CUTSCENES[cardId] ?? null;
+}
+
+/** Repeated copies summoned within one event batch share one cinematic; each game event still resolves. */
+export function hasPlayedGrokCreatureInBatch(cardId: string, playedCards: ReadonlySet<string>): boolean {
+  return isGrokCreatureCutscene(cardId) && playedCards.has(cardId);
 }
 
 export interface CutscenePolicyOptions {
@@ -141,7 +137,22 @@ const warmedVideos = new Map<string, HTMLVideoElement>();
 export function warmCardCutscene(cardId: string): void {
   if (typeof document === 'undefined') return;
   const def = getCardCutscene(cardId);
-  if (!def || warmedVideos.has(def.cardId)) return;
+  if (!def) return;
+  const warmed = warmedVideos.get(def.cardId);
+  if (warmed) {
+    warmedVideos.delete(def.cardId);
+    warmedVideos.set(def.cardId, warmed);
+    return;
+  }
+  // Never accumulate a complete catalogue of detached video decoders.
+  if (warmedVideos.size >= 3) {
+    const oldest = warmedVideos.keys().next().value;
+    if (oldest !== undefined) {
+      const stale = warmedVideos.get(oldest);
+      warmedVideos.delete(oldest);
+      try { stale?.pause(); stale?.removeAttribute('src'); stale?.load(); } catch { /* best effort */ }
+    }
+  }
   try {
     const video = document.createElement('video');
     video.preload = 'auto';
@@ -167,8 +178,8 @@ export function subscribeCutsceneActivity(listener: () => void): () => void {
   activityObservers.add(listener);
   return () => { activityObservers.delete(listener); };
 }
-export function isGorvathCutsceneActive(): boolean {
-  return activeRequest?.def.cardId === GORVATH_CUTSCENE_ID;
+export function isGrokCreatureCutsceneActive(): boolean {
+  return !!activeRequest && isGrokCreatureCutscene(activeRequest.def.cardId);
 }
 
 // Bounded set of MINION_SUMMONED event IDs whose video cutscene actually played,
