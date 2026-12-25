@@ -106,6 +106,14 @@ const GROK_CREATURES = {
   "dec13-midas-036": { titleTh: "ราชินิ อาเธอเรีย เพนทากอน", titleEn: "QUEEN AETHERIA PENTAGON", accentColor: "#f3d697", titleRevealSec: 1.15, climaxBeatSec: 2.90 },
   "dec13-midas-039": { titleTh: "นักรบโล่ระดับตำนาน", titleEn: "LEGENDARY SHIELD WARRIOR", accentColor: "#e7be64", titleRevealSec: 1.20, climaxBeatSec: 3.05 },
   "dec13-midas-046": { titleTh: "นักธนูระดับตำนาน", titleEn: "LEGENDARY ARCHER", accentColor: "#fad27a", titleRevealSec: 1.10, climaxBeatSec: 3.20 },
+  "million-year-token-amargasaurus": { titleTh: "อมาร์กาซอรัส หนามเพชร", titleEn: "AMARGASAURUS, DIAMOND SPINES", accentColor: "#c0d68b", titleRevealSec: 1.10, climaxBeatSec: 2.90 },
+  "million-year-001": { titleTh: "ไททันแรนโนซอรัส ราชันเหนือกาลเวลา", titleEn: "TYRANNOSAURUS, SOVEREIGN OF AGES", accentColor: "#cca15d", titleRevealSec: 1.15, climaxBeatSec: 3.05 },
+  "million-year-002": { titleTh: "คาร์คาโรดอนโทซอรัส ทรราชเขี้ยวโลหิต", titleEn: "CARCHARODONTOSAURUS, BLOODFANG TYRANT", accentColor: "#d58d62", titleRevealSec: 1.20, climaxBeatSec: 3.20 },
+  "million-year-token-mosasaurus": { titleTh: "โมซาซอรัส อสูรห้วงลึก", titleEn: "MOSASAURUS", accentColor: "#95cde8", titleRevealSec: 1.10, climaxBeatSec: 3.35 },
+  "million-year-token-baryonyx": { titleTh: "แบริออนิกซ์ เขี้ยวลาวา", titleEn: "BARYONYX", accentColor: "#e6af64", titleRevealSec: 1.15, climaxBeatSec: 2.90 },
+  "million-year-token-megaraptor": { titleTh: "เมก้า แร็พเตอร์", titleEn: "MEGA RAPTOR", accentColor: "#c9a6d2", titleRevealSec: 1.20, climaxBeatSec: 3.05 },
+  "ex-neutral-033": { titleTh: "อัลดัน ผู้เฝ้าเส้นทางค้า", titleEn: "ALDAN, KEEPER OF THE ROAD", accentColor: "#dacbb5", titleRevealSec: 1.10, climaxBeatSec: 3.20 },
+  "ex-neutral-034": { titleTh: "โคลอสซัสเมืองสัญญา", titleEn: "COLOSSUS OF THE ACCORD", accentColor: "#c1c8d5", titleRevealSec: 1.15, climaxBeatSec: 3.35 },
 } as const;
 
 const CINEMATIC_FORM_PAIRS = [

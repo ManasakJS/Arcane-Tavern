@@ -179,6 +179,12 @@ describe('cardCutscenes registry & controller', () => {
       expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
     }
   });
+  it('registers all six Multi-color and two Colorless Legendary summons', () => {
+    for(const id of ["million-year-token-amargasaurus", "million-year-001", "million-year-002", "million-year-token-mosasaurus", "million-year-token-baryonyx", "million-year-token-megaraptor", "ex-neutral-033", "ex-neutral-034"]) {
+      expect(getCardCutscene(id)?.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+    }
+  });
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'cinematic' })).toBe(true);
