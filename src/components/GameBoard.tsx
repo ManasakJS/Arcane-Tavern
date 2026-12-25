@@ -10,7 +10,7 @@ import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
 import {BoardKeepChoiceModal} from './BoardKeepChoiceModal';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -82,6 +82,7 @@ import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
 import { VfxCanvas } from './VfxCanvas';
 import { CardCutsceneOverlay } from './CardCutsceneOverlay';
+import { isGorvathCutsceneActive, subscribeCutsceneActivity } from '@/vfx/cardCutscenes';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
 import './arena-lanterns.css';
@@ -95,6 +96,7 @@ function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolea
 export const GameBoard: React.FC = () => {
   const { t } = useLocale();
   const practiceCardId = useGameStore((s) => s.practiceCardId);
+  const gorvathCutsceneActive = useSyncExternalStore(subscribeCutsceneActivity, isGorvathCutsceneActive, () => false);
   const resetPractice = useGameStore((s) => s.rematch);
   const exitPractice = useGameStore((s) => s.returnToLobby);
   const displayState = useGameStore((s) => s.displayState);
@@ -559,7 +561,7 @@ export const GameBoard: React.FC = () => {
         </div>
       )}
       <Arena3DCanvas
-        paused={pveSettled}
+        paused={pveSettled || gorvathCutsceneActive}
         frameRef={arenaFrameRef}
         stageRef={arenaStageRef}
         enable3DCards={enable3DCards}
