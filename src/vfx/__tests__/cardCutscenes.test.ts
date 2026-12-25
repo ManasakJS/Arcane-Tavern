@@ -160,6 +160,19 @@ describe('cardCutscenes registry & controller', () => {
       expect(getCardCutscene(id)?.exitTransition).toBe('fade');
     }
   });
+  it('registers all nine Black Legendary summons at both quality tiers', () => {
+    for(const id of ["black-v2-158", "manor-v2-005", "dec12-black-033", "dec12-black-086", "dec12-black-035", "dec12-black-031", "dec13-purple-001", "dec13-purple-002", "dec13-purple-018"]) {
+      expect(getCardCutscene(id)?.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+    }
+  });
+  it('maps genuine day/night Valerian and Evangeline changes in both directions', () => {
+    for(const [night,day] of [['dec12-black-086','manor-v2-005'],['dec13-purple-001','dec13-purple-002']]) {
+      expect(actualCreatureFormCinematic(night,day)).toBe(day);
+      expect(actualCreatureFormCinematic(day,night)).toBe(night);
+      expect(collectCreatureFormCinematics([{instanceId:'royal',cardId:night,ownerId:'player'}],[{instanceId:'royal',cardId:day,ownerId:'player'}]).map(c=>c.cardId)).toEqual([day]);
+    }
+  });
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'cinematic' })).toBe(true);

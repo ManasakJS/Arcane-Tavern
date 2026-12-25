@@ -90,10 +90,21 @@ const GROK_CREATURES = {
   "dec13-eden-027": { titleTh: "เมนูเต้าหู้เห็ดทรัฟเฟิล", titleEn: "TRUFFLE TOFU", accentColor: "#b8d3a5", titleRevealSec: 1.20, climaxBeatSec: 2.90 },
   "dec13-eden-028": { titleTh: "เมนูเต้าหู้ตุ๋นจักรพรรดิ", titleEn: "EMPEROR’S STEWED TOFU", accentColor: "#f4daa1", titleRevealSec: 1.10, climaxBeatSec: 3.05 },
   "dec13-eden-031": { titleTh: "ราเกล ผู้ดูแลความยุติธรรม มหาเทวทูตแห่งอีเดน", titleEn: "RAQUEL, ARCHANGEL OF EDEN’S JUSTICE", accentColor: "#b8d4ff", titleRevealSec: 1.15, climaxBeatSec: 3.20 },
+  "black-v2-158": { titleTh: "ร่างจำแลงเลือดแวมไพร์", titleEn: "VAMPIRIC BLOOD AVATAR", accentColor: "#ee448f", titleRevealSec: 1.10, climaxBeatSec: 2.90 },
+  "manor-v2-005": { titleTh: "วาเลเรียนผู้แฝงตัวเป็นพนักงานทั่วไป", titleEn: "VALERIAN IN DISGUISE", accentColor: "#a79594", titleRevealSec: 1.15, climaxBeatSec: 3.05 },
+  "dec12-black-033": { titleTh: "จ้าวแห่งความโกลาหล DOOM", titleEn: "DOOM, LORD OF CHAOS", accentColor: "#ec5cbd", titleRevealSec: 1.20, climaxBeatSec: 3.20 },
+  "dec12-black-086": { titleTh: "วาเลเรียน เจ้าชายคฤหาสน์แวมไพร์", titleEn: "VALERIAN, PRINCE OF VAMPIRE MANOR", accentColor: "#bd3360", titleRevealSec: 1.10, climaxBeatSec: 3.35 },
+  "dec12-black-035": { titleTh: "ราชินีโครงกระดูก", titleEn: "SKELETON QUEEN", accentColor: "#62b9ac", titleRevealSec: 1.15, climaxBeatSec: 2.90 },
+  "dec12-black-031": { titleTh: "ดาเรส ผู้สำรวจสุสาน", titleEn: "DARES, GRAVEYARD EXPLORER", accentColor: "#bc8f67", titleRevealSec: 1.20, climaxBeatSec: 3.05 },
+  "dec13-purple-001": { titleTh: "เอวานเจลีน ชายาเจ้าชายวาเลเรียน", titleEn: "EVANGELINE, CONSORT OF VALERIAN", accentColor: "#d54a79", titleRevealSec: 1.10, climaxBeatSec: 3.20 },
+  "dec13-purple-002": { titleTh: "เอวานเจลีนผู้แฝงตัวกับมนุษย์", titleEn: "EVANGELINE IN HUMAN DISGUISE", accentColor: "#ad8096", titleRevealSec: 1.15, climaxBeatSec: 3.35 },
+  "dec13-purple-018": { titleTh: "ราชินีโลหิตเน่า", titleEn: "ROTTEN BLOOD QUEEN", accentColor: "#a197a3", titleRevealSec: 1.20, climaxBeatSec: 2.90 },
 } as const;
 
 const CINEMATIC_FORM_PAIRS = [
   ['dec13-green-015', 'dec13-green-016'],
+  ['dec12-black-086', 'manor-v2-005'],
+  ['dec13-purple-001', 'dec13-purple-002'],
 ] as const;
 export interface CinematicCreatureForm { readonly instanceId: string; readonly cardId: string; readonly ownerId: PlayerId; }
 
