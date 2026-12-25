@@ -113,11 +113,9 @@
     "colors": [
       "GRAY"
     ],
-    "cost": 1,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "GRAY": 1
-      },
+      "colored": {},
       "generic": 0
     },
     "rarity": "COMMON",
@@ -719,10 +717,10 @@
     "colors": [
       "GRAY"
     ],
-    "cost": 4,
+    "cost": 2,
     "manaCost": {
       "colored": {
-        "GRAY": 4
+        "GRAY": 2
       },
       "generic": 0
     },
