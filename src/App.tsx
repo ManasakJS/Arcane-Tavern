@@ -204,7 +204,25 @@ const AppContent: React.FC = () => {
   return (
     <>
       {screen === 'LOBBY' ? <LobbyScreen onOpenPve={() => showDeckDoor(openPveCampaign, loadPveCampaign)} onLibraryViewChange={setMusicLibraryOpen} onStartTutorial={() => setTutorial(true)} onOpenGlojoReview={import.meta.env.VITE_GLOJO_REVIEW === 'true' ? () => setGlojoReview(true) : undefined} /> : (
-        <Suspense fallback={<div role="status" className="p-6 text-amber-100">{t('กำลังเปิดสนาม…', 'Loading arena…')}</div>}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed inset-0 z-[45] flex items-center justify-center bg-[#0e0a08]"
+            >
+              <div className="flex items-center gap-3 rounded-full border border-amber-400/50 bg-[#120d0a]/90 px-5 py-2.5 text-amber-100 shadow-[0_10px_35px_rgba(0,0,0,0.65)]">
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 rounded-full border-2 border-amber-400/30 border-t-amber-300 animate-spin"
+                />
+                <span className="text-sm font-semibold tracking-wide">
+                  {t('กำลังโหลดสนาม…', 'Loading arena…')}
+                </span>
+              </div>
+            </div>
+          }
+        >
           <GameBoard />
         </Suspense>
       )}

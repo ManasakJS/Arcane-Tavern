@@ -157,6 +157,8 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
     );
 
     expect(capturedCanvasEl).not.toBeNull();
+    // Loading indicator badge is visible immediately while WebGL boots before first frame
+    expect(screen.getByTestId('arena-3d-loading-indicator').textContent).toContain('กำลังโหลดสนาม');
     mockDisposeCardTextureCache.mockClear();
 
     const retiredCanvas = capturedCanvasEl!;

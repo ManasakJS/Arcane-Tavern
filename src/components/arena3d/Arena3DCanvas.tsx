@@ -1,4 +1,5 @@
 import { useViewportMode } from '@/hooks/useViewportMode';
+import { useLocale } from '@/i18n/Locale';
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
@@ -583,6 +584,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   cycleProgress,
 }) => {
   const { isMobile, isTouch } = useViewportMode();
+  const { t } = useLocale();
   const compactGpu = isMobile && isTouch;
   const [tabHidden, setTabHidden] = useState<boolean>(
     () => typeof document !== 'undefined' && document.hidden,
@@ -807,6 +809,27 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             />
           )}
       </div>
+      {/* Non-blocking themed loading badge shown while 3D arena initializes, then smoothly unmounted */}
+      {!backdropUnmounted && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="arena-3d-loading-indicator"
+          className={`fixed inset-0 z-[45] pointer-events-none flex items-center justify-center transition-opacity duration-300 ${
+            sceneReady ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <div className="flex items-center gap-3 rounded-full border border-amber-400/50 bg-[#120d0a]/90 px-5 py-2.5 text-amber-100 shadow-[0_10px_35px_rgba(0,0,0,0.65)]">
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 rounded-full border-2 border-amber-400/30 border-t-amber-300 animate-spin"
+            />
+            <span className="text-sm font-semibold tracking-wide">
+              {t('กำลังโหลดสนาม…', 'Loading arena…')}
+            </span>
+          </div>
+        </div>
+      )}
     </Arena3DErrorBoundary>
   );
 };
