@@ -82,7 +82,7 @@ import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, getLegendarySummonArtwork, type LegendarySummon,
 } from '@/vfx/legendarySummon';
-import { isGrokCreatureCutscene, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
+import { ANCIENT_DRAGON_AWAKEN_CUTSCENE, isGrokCreatureCutscene, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import {hasGrayResultOutro} from '@/vfx/grayResultSummary';
@@ -214,6 +214,9 @@ export function VfxCanvas() {
       if (!document.hidden && !reduceMotion?.matches && state.settings.vfxPreset !== 'minimal') {
         const candidate = hand?.find(card => isGrokCreatureCutscene(card.cardId));
         if (candidate) warmCardCutscene(candidate.cardId);
+        if (Object.values(state.gameState?.players ?? {}).some(p =>
+          p.board.some(m => m?.cardId === 'dec13-time-007' && !m.timeDragonAwake)
+        )) warmCardCutscene(ANCIENT_DRAGON_AWAKEN_CUTSCENE);
       }
       if(!document.hidden&&hand?.some(card=>card.cardId===RESTLESS_DEAD_ID))warmRestlessDead();
       if(!document.hidden&&hand?.some(card=>card.cardId===BLOOD_ARMY_ID))warmBloodArmy();

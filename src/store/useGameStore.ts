@@ -36,6 +36,7 @@ import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import {
   cancelActiveCutscene,
+  creatureCinematicIdForEvent,
   hasPlayedGrokCreatureInBatch,
   markCutscenePlayedForEvent,
   playCardCutscene,
@@ -2014,6 +2015,11 @@ function applyVisualEventToDisplayState(
       }
       break;
     }
+    case 'TIME_DRAGON_AWAKENED': {
+      const m = findMinionOnAnyBoard(next, event.instanceId);
+      if (m) { m.timeDragonAwake = true; m.statuses.sleep = 0; }
+      break;
+    }
     case 'STATUS_REMOVED': {
       if (event.innateFreeze && event.target.kind === 'MINION') {
         const minion = findMinionOnAnyBoard(next, event.target.instanceId);
@@ -2770,15 +2776,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         // Fullscreen Legendary video cutscene (when registered & enabled):
         // Awaits completion/skip before committing the summon & ETB damage/status VFX to the board.
-        if (event.type === 'MINION_SUMMONED') {
+        if (event.type === 'MINION_SUMMONED' || event.type === 'TIME_DRAGON_AWAKENED') {
+          const cinematicId = creatureCinematicIdForEvent(event)!;
           const reducedMotion =
             typeof window !== 'undefined' &&
             Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
           const documentHidden = typeof document !== 'undefined' && document.hidden;
-          if (hasPlayedGrokCreatureInBatch(event.cardId, playedCreatureCutscenes)) {
+          if (hasPlayedGrokCreatureInBatch(cinematicId, playedCreatureCutscenes)) {
             markCutscenePlayedForEvent(event.id);
           } else if (
-            shouldPlayCardCutscene(event.cardId, {
+            shouldPlayCardCutscene(cinematicId, {
               vfxPreset: get().settings.vfxPreset,
               reducedMotion,
               instantMode: instantAnimationsMode,
@@ -2786,13 +2793,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             })
           ) {
             const cutsceneRes = await playCardCutscene({
-              cardId: event.cardId,
+              cardId: cinematicId,
               playerId: event.playerId,
               instanceId: event.instanceId,
             });
             if (sessionId !== activeSessionId) return;
             if (cutsceneRes.status !== 'fallback') {
-              playedCreatureCutscenes.add(event.cardId);
+              playedCreatureCutscenes.add(cinematicId);
               markCutscenePlayedForEvent(event.id);
             }
           }

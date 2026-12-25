@@ -69,7 +69,21 @@ const GROK_CREATURES = {
   'dec11-blue-065': { titleTh: 'ยักษ์ภูเขาน้ำแข็ง', titleEn: 'GIANT ICE MOUNTAIN', accentColor: '#91d9ff', titleRevealSec: 1.12, climaxBeatSec: 3.05 },
   'gbr-v2-blue-151': { titleTh: 'ซิงหลิง มหาจอมยุทธ์หญิงผู้ใช้ดาบเหมันต์วารี', titleEn: 'XINGLING, MASTER OF FROSTWATER SWORDS', accentColor: '#38bdf8', titleRevealSec: 1.17, climaxBeatSec: 2.5 },
   'gbr-v2-blue-154': { titleTh: 'ดาบวารีเหมันต์', titleEn: 'FROSTWATER SWORD', accentColor: '#83ddff', titleRevealSec: 1.0, climaxBeatSec: 3.42 },
+  'dec12-gray-026': { titleTh: 'มหาจอมเวทเหนือกาลเวลาอิลอนไทม์', titleEn: 'ILONTIME, ARCHMAGE BEYOND TIME', accentColor: '#aec4e0', titleRevealSec: 1.1, climaxBeatSec: 2.72 },
+  'dec12-gray-031': { titleTh: 'มังกรเหนือกาลเวลาโครนอส', titleEn: 'CHRONOS, DRAGON BEYOND TIME', accentColor: '#b4bfd4', titleRevealSec: 1.15, climaxBeatSec: 3.04 },
+  'dec12-gray-058': { titleTh: 'เจ้าสาว AFK', titleEn: 'AFK BRIDE', accentColor: '#d7d5e2', titleRevealSec: 1.22, climaxBeatSec: 3.08 },
+  'dec13-time-007': { titleTh: 'มังกรโบราณผู้หลับใหล', titleEn: 'ANCIENT SLEEPING DRAGON', accentColor: '#b6cfed', titleRevealSec: 1.05, climaxBeatSec: 3.5 },
+  'dec13-time-007-awaken': { titleTh: 'มังกรโบราณตื่นขึ้น', titleEn: 'THE ANCIENT DRAGON AWAKENS', accentColor: '#c6e0ff', titleRevealSec: 1.6, climaxBeatSec: 3.45 },
 } as const;
+
+export const ANCIENT_DRAGON_AWAKEN_CUTSCENE = 'dec13-time-007-awaken';
+
+/** Map only real engine events to their cinematic; wake attempts without a success event have no video. */
+export function creatureCinematicIdForEvent(event: {type: string; cardId?: string}): string | undefined {
+  if (event.type === 'TIME_DRAGON_AWAKENED') return ANCIENT_DRAGON_AWAKEN_CUTSCENE;
+  if (event.type === 'MINION_SUMMONED') return event.cardId;
+  return undefined;
+}
 
 export function isGrokCreatureCutscene(cardId: string): boolean {
   return Object.prototype.hasOwnProperty.call(GROK_CREATURES, cardId);
@@ -93,10 +107,10 @@ function grokVideoUrl(cardId: string): string {
 const grokCreatureCutscenes = Object.fromEntries(
   Object.entries(GROK_CREATURES).map(([cardId, scene]): [string, CardCutsceneDef] => [cardId, {
     cardId, videoUrl: grokVideoUrl(cardId), ...scene,
-    subtitle: 'LEGENDARY CREATURE',
+    subtitle: cardId === ANCIENT_DRAGON_AWAKEN_CUTSCENE ? 'AWAKENING' : 'LEGENDARY CREATURE',
     titleRevealAt: scene.titleRevealSec / 5,
     trimStartSec: 0, trimEndSec: 4.95, playbackRate: 1,
-    exitTransition: cardId.includes('-blue-') ? 'frost-bloom' : 'ember-bloom', maxDurationMs: 9000, fadeOutMs: 720,
+    exitTransition: cardId.includes('-blue-') ? 'frost-bloom' : cardId.includes('-red-') ? 'ember-bloom' : 'fade', maxDurationMs: 9000, fadeOutMs: 720,
   }]),
 );
 

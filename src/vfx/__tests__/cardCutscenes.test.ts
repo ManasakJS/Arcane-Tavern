@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   cancelActiveCutscene,
+  creatureCinematicIdForEvent,
+  ANCIENT_DRAGON_AWAKEN_CUTSCENE,
   clearPlayedCutsceneEvents,
   finishCardCutscene,
   getActiveCardCutscene,
@@ -115,6 +117,22 @@ describe('cardCutscenes registry & controller', () => {
     expect(hasPlayedGrokCreatureInBatch('gbr-v2-blue-151',seen)).toBe(false);
     expect(hasPlayedGrokCreatureInBatch('gbr-v2-blue-154',new Set())).toBe(false);
     expect(hasPlayedGrokCreatureInBatch('unregistered',new Set(['unregistered']))).toBe(false);
+  });
+  it('registers four gray summons and the separate awakening clip at both device tiers', () => {
+    for (const id of ['dec12-gray-026','dec12-gray-031','dec12-gray-058','dec13-time-007',ANCIENT_DRAGON_AWAKEN_CUTSCENE]) {
+      const def = getCardCutscene(id)!;
+      expect(def.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+      expect(def.exitTransition).toBe('fade');
+      expect(def.climaxBeatSec).toBeGreaterThan(def.titleRevealSec!);
+    }
+  });
+  it('uses the sleeping summon only on entry and the awakening clip only on the authoritative success event', () => {
+    expect(creatureCinematicIdForEvent({type:'MINION_SUMMONED',cardId:'dec13-time-007'})).toBe('dec13-time-007');
+    expect(creatureCinematicIdForEvent({type:'TIME_DRAGON_AWAKENED'})).toBe(ANCIENT_DRAGON_AWAKEN_CUTSCENE);
+    expect(creatureCinematicIdForEvent({type:'ABILITY_ACTIVATED',cardId:'dec13-time-007'})).toBeUndefined();
+    expect(creatureCinematicIdForEvent({type:'STATUS_REMOVED',cardId:'dec13-time-007'})).toBeUndefined();
+    expect(getCardCutscene(ANCIENT_DRAGON_AWAKEN_CUTSCENE)?.subtitle).toBe('AWAKENING');
   });
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
