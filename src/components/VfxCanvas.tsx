@@ -82,7 +82,7 @@ import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, getLegendarySummonArtwork, type LegendarySummon,
 } from '@/vfx/legendarySummon';
-import { warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
+import { GORVATH_CUTSCENE_ID, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import {hasGrayResultOutro} from '@/vfx/grayResultSummary';
@@ -211,6 +211,7 @@ export function VfxCanvas() {
     const narrativeWantsHD = () => prefersLedgerHD(qualityRef.current, narrativeFxMobile(), Boolean(reduceMotion?.matches));
     const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
       const hand = state.gameState?.players.player.hand;
+      if (!document.hidden && !reduceMotion?.matches && state.settings.vfxPreset !== 'minimal' && hand?.some(card => card.cardId === GORVATH_CUTSCENE_ID)) warmCardCutscene(GORVATH_CUTSCENE_ID);
       if(!document.hidden&&hand?.some(card=>card.cardId===RESTLESS_DEAD_ID))warmRestlessDead();
       if(!document.hidden&&hand?.some(card=>card.cardId===BLOOD_ARMY_ID))warmBloodArmy();
       if(!document.hidden&&hand?.some(card=>card.cardId===SKELETON_SWORD_ID))warmSkeletonSword();
