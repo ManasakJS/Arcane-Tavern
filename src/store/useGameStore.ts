@@ -1,3 +1,4 @@
+import {JURASSIC_ID,planMillionYearEntry,planMillionYearResult,millionYearDuration} from '@/vfx/millionYearVfx';
 import { grayV2ActingSeat,isGrayV2AutoTurn } from '@/engine/grayV2Timeline';
 import {GRAY_V2_CINEMATIC_IDS,GRAY_V2_CINEMATIC_REDUCED_MS} from '@/vfx/grayV2Cinematic';
 import{MONUMENT_ID,monumentDuration,planMonumentEntry,planMonumentResult}from '@/vfx/heroicMonument';
@@ -2185,6 +2186,9 @@ function getEventDurationMs(event: GameEvent): number {
     case 'KING_MANA_RESOLVED':
       if(typeof document==='undefined'||document.hidden)return 0;
       return kingDuration(event.mode,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    case 'MILLION_YEAR_RESOLVED':
+      if(typeof document==='undefined'||document.hidden||event.mode==='threshold'||event.mode==='start')return 0;
+      return millionYearDuration(!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     case 'MONUMENT_VFX':
       if(event.mode==='point'||event.mode==='double'||typeof document==='undefined'||document.hidden)return 0;
       return monumentDuration(event.mode,!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -2246,6 +2250,7 @@ function getEventDurationMs(event: GameEvent): number {
     case 'MINION_SUMMONED':
       return 200;
     case 'FIELD_PLAYED':
+      if(event.cardId===JURASSIC_ID){if(typeof document==='undefined'||document.hidden)return 0;return millionYearDuration(!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===MONUMENT_ID){if(typeof document==='undefined'||document.hidden)return 0;return monumentDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===MIDAS_CASTLE_ID){if(typeof document==='undefined'||document.hidden)return 0;return castleDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
       if(event.cardId===VAMPIRE_MANOR_ID){if(typeof document==='undefined'||document.hidden)return 0;return manorDuration('enter',!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);}
@@ -2972,6 +2977,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           }
           case 'FIELD_PLAYED': {
             sfx.play('field_play');
+            if(event.cardId===JURASSIC_ID){const cue=planMillionYearEntry(event,{board:side=>{const at=getBoardSideCenter(side);return {x:at?.x??window.innerWidth/2,y:at?.y??window.innerHeight*(side==='player'?.72:.28),width:Math.min(window.innerWidth*.78,720)};},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),graveyard:getGraveyardCenter,deck:getDeckCenter,draw:side=>{const box=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return box&&box.width>0?{x:box.left+box.width/2,y:box.top+box.height*.4}:null;}});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;}
             if(event.cardId===MONUMENT_ID){const cue=planMonumentEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;}
             if(event.cardId===MIDAS_CASTLE_ID){const cue=planMidasCastleEntry(event,{board:side=>{const at=getBoardSideCenter(side);return at?{...at,width:Math.min(window.innerWidth*.78,720)}:null;},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD')});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;}
             if(event.cardId===VAMPIRE_MANOR_ID){
@@ -3147,6 +3153,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             const cue=planUnclothedKing(event,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:Math.min(window.innerWidth*.67,580)}:null;}});
             if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});
             break;
+          }
+          case 'MILLION_YEAR_RESOLVED': {
+            if(typeof document==='undefined'||document.hidden)break;
+            const cue=planMillionYearResult(event,{board:side=>{const at=getBoardSideCenter(side);return {x:at?.x??window.innerWidth/2,y:at?.y??window.innerHeight*(side==='player'?.72:.28),width:Math.min(window.innerWidth*.78,720)};},hero:side=>getTargetCenter({kind:'HERO',playerId:side}),field:id=>getFieldCenter(id)??getSlotCenter(event.playerId,0,'FIELD'),graveyard:getGraveyardCenter,deck:getDeckCenter,draw:side=>{const box=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return box&&box.width>0?{x:box.left+box.width/2,y:box.top+box.height*.4}:null;}});if(cue)vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});break;
           }
           case 'MONUMENT_VFX': {
             if(typeof document==='undefined'||document.hidden)break;

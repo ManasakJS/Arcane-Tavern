@@ -1,3 +1,4 @@
+import {MILLION_YEAR_RAPTOR,millionYearRaptorPairAttack} from './millionYear';
 import {gbrRedId} from './redGbr';
 import {emberId,emberInferno} from './redEmber';
 import { MIDAS_QUEEN_ID } from './midasQueen';
@@ -129,22 +130,29 @@ export function getEffectiveCreatureStats(
 ): EffectiveCreatureStats {
   const owner = state.players[minion.ownerId];
   const cardDef = findCardDef(minion.cardId);
+  const enabled = !minion.myrSeal;
 
   let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
   let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
-  if (minion.cardId==='w7-white-013' && owner.board.some(m=>m?.w7Oath&&!m.diveState)) healthBonus++;
-  if(minion.w7Oath)healthBonus+=owner.board.filter(m=>m?.cardId==='w7-white-020'&&m.instanceId!==minion.instanceId&&!m.diveState).length;
+  const adaptation=state.combat?.myrAdaptation?.[minion.instanceId];
+  if(adaptation&&!minion.myrSeal){
+    attackBonus+=adaptation.attack;
+    healthBonus+=adaptation.health;
+    for(const keyword of adaptation.keywords)keywordSet.add(keyword);
+  }
+  if (enabled && minion.cardId==='w7-white-013' && owner.board.some(m=>m?.w7Oath&&!m.diveState&&!m.myrSeal)) healthBonus++;
+  if(minion.w7Oath)healthBonus+=owner.board.filter(m=>m?.cardId==='w7-white-020'&&m.instanceId!==minion.instanceId&&!m.diveState&&!m.myrSeal).length;
   if (minion.counterstrokeAttack !== undefined && state.combat) keywordSet.add('FIRST_STRIKE');
 
-  if(minion.cardId==='dec13-time-021'){
+  if(enabled&&minion.cardId==='dec13-time-021'){
     if(isFlankSlot(minion.slotIndex)){keywordSet.add('REACH');keywordSet.add('FLYING');}
     else if(isCenterSlot(minion.slotIndex))keywordSet.add('WALL');
     else{attackBonus+=3;healthBonus+=3;}
   }
   // 1. Self position rule (FLANK / CENTER)
-  if (cardDef?.positionRule) {
+  if (enabled && cardDef?.positionRule) {
     const rule = cardDef.positionRule;
     const matchesSelf =
       (rule.kind === 'FLANK' && isFlankSlot(minion.slotIndex)) ||
@@ -160,7 +168,7 @@ export function getEffectiveCreatureStats(
   }
 
   // 2. Adjacent friendly ADJACENT_AURA rules
-  const adjacent = getAdjacentMinions(owner.board, minion.slotIndex).filter(m=>!m.diveState);
+  const adjacent = getAdjacentMinions(owner.board, minion.slotIndex).filter(m=>!m.diveState&&!m.myrSeal);
   for (const neighbor of adjacent) {
     const neighborDef = findCardDef(neighbor.cardId);
     const direction = neighbor.slotIndex > minion.slotIndex ? 'left' : 'right';
@@ -186,7 +194,7 @@ export function getEffectiveCreatureStats(
   // Only creatures currently in play grant this aura. Matching uses a
   // stable catalog ID, never the text of a localized display name.
   for (const ally of owner.board) {
-    if (!ally||ally.diveState) continue;
+    if (!ally||ally.diveState||ally.myrSeal) continue;
     const definition = findCardDef(ally.cardId);
     const relativeAura = ally.slotIndex === minion.slotIndex ? undefined
       : definition?.directionalFriendlyAura?.[minion.slotIndex < ally.slotIndex ? 'left' : 'right'];
@@ -200,10 +208,19 @@ export function getEffectiveCreatureStats(
       attackBonus += global.attack;
       healthBonus += global.health;
     }
-    if (aura && ('cardId' in aura
+    if (aura && (!aura.tribe || cardDef?.tribe === aura.tribe) && ('cardId' in aura
       ? aura.cardId === minion.cardId : cardDef?.name.includes(aura.nameIncludes))) {
       attackBonus += aura.attack;
       healthBonus += aura.health;
+    }
+  }
+
+  // Provisional scope: each other live allied hatchling, independent stable pair draw.
+  if(!minion.myrSeal&&minion.cardId===MILLION_YEAR_RAPTOR&&minion.millionYearRaptorSeed!==undefined&&!minion.diveState){
+    for(const partner of owner.board){
+      if(!partner||partner.cardId!==MILLION_YEAR_RAPTOR||partner.instanceId===minion.instanceId||partner.diveState||partner.myrSeal||partner.millionYearRaptorSeed===undefined)continue;
+      if(millionYearRaptorPairAttack(minion.millionYearRaptorSeed,partner.millionYearRaptorSeed))attackBonus++;
+      else healthBonus++;
     }
   }
 
@@ -226,7 +243,7 @@ export function getEffectiveCreatureStats(
   }
 
   // 4. Day / Night crest bonus
-  const dayNight = getDayNightCrestBonus(state, minion);
+  const dayNight = enabled?getDayNightCrestBonus(state, minion):{attackBonus:0,healthBonus:0,grantKeywords:[]};
   attackBonus += dayNight.attackBonus;
   healthBonus += dayNight.healthBonus;
   for (const kw of dayNight.grantKeywords) {
@@ -234,7 +251,7 @@ export function getEffectiveCreatureStats(
   }
 
   // 5. Low-HP bonus (Black risk-reward creatures)
-  if (cardDef?.lowHpBonus && owner.hero.hp <= cardDef.lowHpBonus.threshold) {
+  if (enabled && cardDef?.lowHpBonus && owner.hero.hp <= cardDef.lowHpBonus.threshold) {
     attackBonus += cardDef.lowHpBonus.attackBonus ?? 0;
     healthBonus += cardDef.lowHpBonus.healthBonus ?? 0;
     for (const kw of cardDef.lowHpBonus.grantKeywords ?? []) {
@@ -242,7 +259,7 @@ export function getEffectiveCreatureStats(
     }
   }
 
-  if (minion.cardId==='dec13-purple-018') {
+  if (enabled && minion.cardId==='dec13-purple-018') {
     if(owner.hero.hp<=20)attackBonus+=7;
     if(owner.hero.hp<=15) {
       keywordSet.add('REACH');
@@ -253,7 +270,7 @@ export function getEffectiveCreatureStats(
   if (minion.grantedFrontDamageFinal) keywordSet.add('FINAL_TRIGGER');
   if (minion.poisonGrantOwnerTurns) keywordSet.add('INFLICT_POISON');
 
-  if(minion.cardId==='gbr-v2-blue-154'&&owner.board.some(m=>m?.cardId==='gbr-v2-blue-151'&&m.health>0))keywordSet.delete('WALL');
+  if(minion.cardId==='gbr-v2-blue-154'&&owner.board.some(m=>m?.cardId==='gbr-v2-blue-151'&&!m.myrSeal&&m.health>0))keywordSet.delete('WALL');
   let removeTimedFlying = false;
   for (const modifier of minion.timedKeywords ?? []) {
     if (modifier.throughTurn < state.turnNumber) continue;
@@ -262,11 +279,11 @@ export function getEffectiveCreatureStats(
     else keywordSet.delete(modifier.keyword);
   }
 
-  if (cardDef?.whiteFlyIfAllyInjured && owner.board.some(m=>m && m.instanceId!==minion.instanceId && m.health>0 && m.health<m.maxHealth))
+  if (enabled && cardDef?.whiteFlyIfAllyInjured && owner.board.some(m=>m && m.instanceId!==minion.instanceId && m.health>0 && m.health<m.maxHealth))
     keywordSet.add('FLYING');
   const groundedByBargain=(minion.whiteGroundedThroughTurn??-1)>=state.turnNumber;
   if ((minion.whiteGroundedBuffThroughTurn??-1)>=state.turnNumber) {attackBonus+=2;healthBonus+=2;}
-  if (cardDef?.whiteAurelia) {
+  if (enabled && cardDef?.whiteAurelia) {
     const mask=minion.whiteAureliaMask??0;
     keywordSet.clear();
     if(!(mask&1)&&!groundedByBargain)keywordSet.add('FLYING');
@@ -286,14 +303,14 @@ export function getEffectiveCreatureStats(
     }
   }
   if (groundedByBargain || minion.grayPermanentGrounded || removeTimedFlying) keywordSet.delete('FLYING');
-  if (cardDef?.edenTofuScaling !== undefined) {
+  if (enabled && cardDef?.edenTofuScaling !== undefined) {
     const count = owner.graveyard.filter(card=>card.cardId==="dec11-white-057").length;
     const cap=cardDef.edenTofuScaling;
     attackBonus += Math.min(count,minion.cardId==="dec13-eden-016" ? cap : Math.max(0,cap-(cardDef.attack??0)));
     healthBonus += Math.min(count,minion.cardId==="dec13-eden-016" ? cap : Math.max(0,cap-(cardDef.health??0)));
-    if(minion.cardId==="dec13-eden-001" && owner.board.some(m=>m?.cardId==="dec13-eden-002"))healthBonus++;
+    if(minion.cardId==="dec13-eden-001" && owner.board.some(m=>m?.cardId==="dec13-eden-002"&&!m.myrSeal))healthBonus++;
   }
-  if (cardDef?.whiteGraveSelfBuffCap !== undefined) {
+  if (enabled && cardDef?.whiteGraveSelfBuffCap !== undefined) {
     const count = owner.graveyard.filter(card=>card.cardId===minion.cardId).length;
     attackBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.attack));
     healthBonus += Math.min(count,Math.max(0,cardDef.whiteGraveSelfBuffCap-minion.maxHealth));
@@ -307,7 +324,7 @@ export function getEffectiveCreatureStats(
 
   const turnReduction = minion.turnAttackReduction?.turnNumber === state.turnNumber
     ? minion.turnAttackReduction.amount : 0;
-  const asraelBlocking=state.combat?.attackingPlayer===minion.ownerId?false:getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).some(m=>m.cardId==='core-white-v2-152'&&state.combat?.blockers[m.instanceId]?.includes(minion.instanceId));
+  const asraelBlocking=state.combat?.attackingPlayer===minion.ownerId?false:getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).some(m=>m.cardId==='core-white-v2-152'&&!m.myrSeal&&state.combat?.blockers[m.instanceId]?.includes(minion.instanceId));
   const asraelReduction=asraelBlocking?({COMMON:1,RARE:2,EPIC:3,LEGENDARY:4}[cardDef?.rarity??'COMMON']):0;
   const combatReduction = (state.combat?.attackReductions?.[minion.instanceId] ?? 0)+asraelReduction;
 
@@ -316,23 +333,23 @@ export function getEffectiveCreatureStats(
     0,
   ) ?? 0;
 
-  if (minion.health < minion.maxHealth) attackBonus += cardDef?.damagedAttackBonus ?? 0;
+  if (enabled && minion.health < minion.maxHealth) attackBonus += cardDef?.damagedAttackBonus ?? 0;
   if (minion.edenStatsLocked || cardDef?.cannotGainStats) {
     attackBonus = Math.min(0, attackBonus);
     healthBonus = Math.min(0, healthBonus);
   }
   if(cardDef?.colors.includes('RED')&&cardDef.cost>=6&&owner.field?.cardId===emberId(24))attackBonus+=owner.hero.hp<=15?3:2;
-  if(minion.cardId===emberId(13)&&owner.hero.hp<=8)attackBonus+=3;
-  if(minion.cardId===gbrRedId(97)){if(isCenterSlot(minion.slotIndex)){keywordSet.add('HASTE');keywordSet.add('ARMOR_PIERCE');}if(isFlankSlot(minion.slotIndex)){keywordSet.add('WALL');keywordSet.add('REACH');}}
-  if(minion.cardId===emberId(7)&&emberInferno(state,minion.ownerId))keywordSet.add('HASTE');
-  if(state.combat?.attackers.includes(minion.instanceId)){
+  if(enabled&&minion.cardId===emberId(13)&&owner.hero.hp<=8)attackBonus+=3;
+  if(enabled&&minion.cardId===gbrRedId(97)){if(isCenterSlot(minion.slotIndex)){keywordSet.add('HASTE');keywordSet.add('ARMOR_PIERCE');}if(isFlankSlot(minion.slotIndex)){keywordSet.add('WALL');keywordSet.add('REACH');}}
+  if(enabled&&minion.cardId===emberId(7)&&emberInferno(state,minion.ownerId))keywordSet.add('HASTE');
+  if(enabled&&state.combat?.attackers.includes(minion.instanceId)){
     if(minion.cardId===emberId(5)&&minion.emberWolfAttack)attackBonus+=2;
     if(minion.emberLastBreath){attackBonus+=minion.emberLastBreathAttack??3;keywordSet.add('TRAMPLE');keywordSet.add('ARMOR_PIERCE');}
   }
-  if(minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
+  if(enabled&&minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
   if(minion.greenFlyingRemoved)keywordSet.delete('FLYING');
-  const baseWithBonus=minion.attack+attackBonus+(minion.souls??0);
-  const effectiveAttack = Math.max(0, (cardDef?.whiteCannotGainAttack?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
+  const baseWithBonus=minion.attack+attackBonus+(enabled?(minion.souls??0):0);
+  const effectiveAttack = Math.max(0, ((cardDef?.whiteCannotGainAttack||cardDef?.cannotGainAttack)?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   return {
     attack: (minion.coreWhiteZeroThroughTurn??-1)>=state.turnNumber || (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
@@ -340,7 +357,7 @@ export function getEffectiveCreatureStats(
     health: minion.health + healthBonus,
     maxHealth: Math.max(1, minion.maxHealth + healthBonus),
     armor: Math.max(0, minion.armor + armorBonus),
-    keywords: [...keywordSet],
+    keywords: minion.myrSeal?[]:[...keywordSet],
     statuses: { ...minion.statuses, weakened },
   };
 }

@@ -175,7 +175,9 @@ export interface CreatureTargetFilter {
   requiredManaColor?: ManaColor;
   requiredCardId?: string;
   requiredNameIncludes?: string;
+  requiredTribe?: 'ANIMAL'|'DINOSAUR';
   requiredRarity?: CardRarity;
+  allowedRarities?: CardRarity[];
   nonToken?: true;
   notLegendary?: true;
 }
@@ -401,7 +403,7 @@ export type CardEffect =
   | { type: 'DAMAGE_OPPOSING_HERO'; amount: number }
   | { type: 'DRAW_HIGHEST_CREATURE_BOTH_SIDES' }
   | { type: 'FETCH_OR_GENERATE_DISCOUNTED_CREATURE'; deckCardId: string; generatedCardId: string; color: ManaColor }
-  | { type: 'HEAL_TARGET'; amount: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
+  | { type: 'HEAL_TARGET'; amount: number; creatureBonus?: number; dayBonus?: number; maxHpIfFriendlyDied?: number }
   | { type: 'DRAIN_TARGET'; amount: number; onlyAt?: TimeOfDay }
   | { type: 'EXILE_BOARD_BY_COST'; maxCost: number }
   | { type: 'EXILE_NON_LEGENDARY_BOARD' }
@@ -525,6 +527,10 @@ export type CardEffect =
   | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
   | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
   | { type: 'GAIN_GRAVEYARD_RESOURCE'; color: ManaColor; amount: number }
+  | { type:'MILLION_YEAR_AMBER_CONSUME'; count:number }
+  | { type:'MILLION_YEAR_TARGET_DAMAGE'; amount:number; turns?:number; targetId?:string }
+  | { type:'MYR';num:number;mode:string }
+  | { type: 'MILLION_YEAR'; mode:'SAICHANIA_DEATH'|'DRAW_EXILE'|'DRAW_BOTTOM'|'ANKYLOSAURUS_ETB'|'ANKYLOSAURUS_DEATH'|'THERIZINOSAURUS_ETB'|'ARGENTINOSAURUS_ETB'|'PACHYCEPHALOSAURUS_ETB'|'ALLOSAURUS_CLASH'|'DEVOUR_MARK' }
   | { type: 'UPGRADE_FLAME_FOR_MATCH' }
   | { type: 'UPGRADE_FERTILIZER_FOR_MATCH' }
   | { type: 'HYDRA_QUEEN_SACRIFICE' }
@@ -719,10 +725,10 @@ export interface CardDefinition {
   soulHarvestEffects?: CardEffect[];
   soulHarvestEffectOnly?: true;
   infectionThreshold?: number;
-  predator?: {limit:number;mode:'BEAR'|'WOLF'|'WASP'|'CROCODILE'|'TIGER'|'CAVE_BEAR'|'VULTURE'|'SPIDER'};
+  predator?: {limit:number;mode:'DINOSAUR'|'BEAR'|'WOLF'|'WASP'|'CROCODILE'|'TIGER'|'CAVE_BEAR'|'VULTURE'|'SPIDER'|'STEGOSAURUS'|'CARNOTAURUS'};
   /** Food is a subtype, not a spell timing/type. */
   food?: true;
-  tribe?: 'ANIMAL';
+  tribe?: 'ANIMAL' | 'DINOSAUR';
   infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
@@ -820,6 +826,7 @@ export interface CardDefinition {
   poisonImmune?: true;
   /** Rejects effects that would increase this creature's ATK or maximum HP. */
   cannotGainStats?: true;
+  cannotGainAttack?: true;
   replacesFlameDamageWithBurn?: true;
   damagedAttackBonus?: number;
   creatureDeathReaction?: CreatureDeathReaction;
@@ -837,7 +844,7 @@ export interface CardDefinition {
   poisonOnFlyingDamage?: number;
   autoCastOnDraw?: true;
   startOfGameContract?:true;
-  namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number };
+  namedFriendlyAura?: ({ cardId: string } | { nameIncludes: string }) & { attack: number; health: number; tribe?: 'ANIMAL' | 'DINOSAUR' };
   selfClockCostMs?: number;
   graveResourceCost?: {color: ManaColor; amount: number; spendUpTo?: number; spendMultipleOf?: number};
   lowHpBonus?: LowHpBonus;
@@ -858,6 +865,8 @@ export interface DeckPreset {
 }
 
 export interface CardInstance {
+
+  myrEgg?:import('./millionYearEggRules').DinosaurEgg;myrHatch?:string;
   gbrRedExpiryTurn?:number; gbrRedExpiryDamage?:number; gbrRedCommandMark?:boolean; gbrRedExpiryExile?:boolean;
   pansaGrowth?: number;
   monumentYellowDiscount?: number;
@@ -907,6 +916,7 @@ export interface CardInstance {
 export type DrawHandDestination = 'DISCARD' | 'BOTTOM' | 'BURY_CREATURE';
 
 export interface PendingBoardKeepChoice {
+  myr?:import('./millionYearCampaign').Prompt;
   grayV2ContractSnapshot?: import('./grayV2Contracts').GrayV2ContractSnapshot;
   grayV2GachaPaid?:number;
   grayV2WheelTarget?:string;
@@ -955,6 +965,11 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  myrRevivalHp?:true;
+  myrSeal?:{hp:number;attempts:number};myrRest?:boolean;myrStrike?:boolean;
+  myrHurt?:Partial<Record<PlayerId,number>>;myrChase?:{turn:number;count:number};myrReturnTraits?:Keyword[];
+
+  myrEgg?:import('./millionYearEggRules').DinosaurEgg;myrHatch?:string;
   gbrRedThresholdBuff?:boolean; gbrRedPositionBuff?:boolean; gbrRedNoFieldTurns?:number; gbrRedAfterburnDone?:boolean; gbrRedInfernoDone?:boolean;
   w7ChimePermanent3?: boolean;
   w7ChimePermanent7?: boolean;
@@ -991,6 +1006,10 @@ export interface MinionInstance {
   schoolBladeWater?: true;
   schoolBladeIce?: true;
   greenFlyingRemoved?: true;
+  millionYearDevourMarks?: readonly {casterId:PlayerId;sourceId:string}[];
+  millionYearRaptorSeed?: number;
+  millionYearRaptorEggTurns?: number;
+  millionYearAnkylosaurus?: 'WALL'|'BLEED';
   predatorUses?: number;
   predatorFrenzy?: 'READY'|'SPENT';
   sporeHeartOwners?: PlayerId[];
@@ -1177,6 +1196,8 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  myrDiscount?:'GREEN'|'GRAY';myrAmber?:{last:number;green:number;time:number};
+  myrJobs?:import('./millionYearCampaign').Job[];
   coreWhitePacts?:CoreWhitePact[];
   coreWhiteLastHeroDamage?:{turn:number;ids:string[]};
   coreWhiteLastAttackers?:{turn:number;ids:string[]};
@@ -1336,6 +1357,7 @@ export type TurnStep =
   | 'MAIN_2';
 
 export interface CombatState {
+  myrAdaptation?:Record<string,{attack:number;health:number;keywords:Keyword[]}>;
   attackingPlayer: PlayerId;
   defendingPlayer: PlayerId;
   attackers: string[];
@@ -1385,6 +1407,7 @@ export interface PveObjectiveState {
 }
 
 export interface GameState {
+  myrQueue?:import('./millionYearCampaign').Prompt[];myrBusy?:boolean;
   coreWhiteLastHealTurn?:number;
   gbrRedSolarOwner?:PlayerId; gbrRedSolarWallUntil?:number;
   purpleDarknessRestore?: { timeOfDay: TimeOfDay; atTurn: number };

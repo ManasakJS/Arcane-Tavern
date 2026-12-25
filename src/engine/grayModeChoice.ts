@@ -230,6 +230,7 @@ export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|un
   emitClockUpdated(draft,events);
 }
 export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId,chooser:PlayerId):string|undefined{
+  if(state.pendingBoardKeepChoice?.myr)return state.pendingBoardKeepChoice.myr.options[0];
   if(id===GRAY_V2_HOURGLASS)return pickGrayV2HourglassMode(state,chooser);
   if(id===TIME_GACHA){const canPay=state.pendingBoardKeepChoice?.eligibleInstanceIds?.includes(GACHA_PAY)&&state.clock.remainingMs[chooser]>=90_000;return canPay?GACHA_PAY:GACHA_STOP;}
   if(id==='gray-v2-127')return 'gray-bank-draw';

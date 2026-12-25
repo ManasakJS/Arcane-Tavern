@@ -1,3 +1,5 @@
+import {myrBlocks} from './millionYearCampaign';
+import {spendGrayCardTime} from './grayCore';
 import {grayV2OnAttack} from './grayV2';
 import {gbrRedCombatAllowed} from './redGbr';
 import { gainNaturalW7Faith,declareW7Attack,declareCoreWhiteAttack,declareCoreWhiteBlock,settleCoreWhiteAttackSentence } from './effects';
@@ -16,6 +18,7 @@ import {
   buffCreature,
   exileCreature,
   checkHeroDeath,
+  checkClockExpiration,
   cloneGameState,
   emitClockUpdated,
   findMinionOnBoard,
@@ -86,7 +89,7 @@ export function applyOnDamageStatuses(
   events: GameEvent[],
   overflow = false,
 ): void {
-  if (hpDamageDealt <= 0) return;
+  if (hpDamageDealt <= 0 || sourceMinion.myrSeal) return;
   const def = findCardDef(sourceMinion.cardId);
   const statuses = def?.onDamageStatuses;
   const extraBleed = hasKeyword(sourceMinion, 'INFLICT_BLEED', draft) ? 1 : 0;
@@ -111,6 +114,30 @@ export function applyOnDamageStatuses(
   if(def)emberBurnExtra(draft,sourcePlayerId,def.id,events,before);
 }
 
+/**
+ * Card-triggered creature clash, matching the existing coordinated-clash rule:
+ * snapshot both attacks, exchange creature damage/keywords, then resolve all
+ * deaths before the next clash. It is not a new declaration/combat phase and
+ * does not consume taps, pass priority, or damage a hero through overflow.
+ */
+export function resolveEffectClash(draft:GameState,attacker:MinionInstance,defender:MinionInstance,events:GameEvent[]):{defenderKilled:boolean} {
+  if(attacker.instanceId===defender.instanceId||attacker.diveState||defender.diveState||
+      !findMinionOnBoard(draft,attacker.instanceId)||!findMinionOnBoard(draft,defender.instanceId)||
+      getEffectiveCreatureStats(draft,attacker).health<=0||getEffectiveCreatureStats(draft,defender).health<=0)return {defenderKilled:false};
+  const a=getEffectiveCreatureStats(draft,attacker).attack;
+  const d=getEffectiveCreatureStats(draft,defender).attack;
+  const start=events.length;
+  const target:TargetRef={kind:'MINION',instanceId:defender.instanceId};
+  const self:TargetRef={kind:'MINION',instanceId:attacker.instanceId};
+  const struck=applyDamage(draft,attacker.ownerId,attacker.instanceId,attacker.cardId,target,a,events,{piercing:hasKeyword(attacker,'ARMOR_PIERCE',draft)});
+  applyOnDamageStatuses(draft,attacker.ownerId,attacker,target,struck,events);
+  const retaliation=applyDamage(draft,defender.ownerId,defender.instanceId,defender.cardId,self,d,events,{piercing:hasKeyword(defender,'ARMOR_PIERCE',draft)});
+  applyOnDamageStatuses(draft,defender.ownerId,defender,self,retaliation,events);
+  resolveDeaths(draft,events);
+  checkHeroDeath(draft,events);
+  return {defenderKilled:struck>0&&events.slice(start).some(e=>e.type==='MINION_DIED'&&e.instanceId===defender.instanceId)};
+}
+
 function applyAttackDamage(
   draft:GameState, owner:PlayerId, source:MinionInstance,
   target:TargetRef, amount:number, events:GameEvent[], piercing:boolean,
@@ -120,7 +147,7 @@ function applyAttackDamage(
     const used = draft.combat.heroRedirectUsedIds ??= [];
     for (const guardian of getBoardMinions(draft.players[target.playerId])) {
       const quota = findCardDef(guardian.cardId)?.interceptHeroAttack ?? 0;
-      if (quota <= 0 || amount <= 0 || used.includes(guardian.instanceId) || getEffectiveCreatureStats(draft,guardian).health <= 0) continue;
+      if (guardian.myrSeal || quota <= 0 || amount <= 0 || used.includes(guardian.instanceId) || getEffectiveCreatureStats(draft,guardian).health <= 0) continue;
       const redirected = Math.min(quota,amount);
       used.push(guardian.instanceId);
       amount -= redirected;
@@ -898,6 +925,7 @@ export function handleConfirmBlockers(
     if(draft.phase==='GAME_OVER')return {state:draft,events};
     for(const [id,ids] of Object.entries(combat.blockers))combat.blockers[id]=ids.filter(i=>!!findMinionOnBoard(draft,i));
   }
+  myrBlocks(draft,combat.blockers,events);
   const rejected=new Set<string>(),seenConfirmed=new Set<string>();
   for(const ids of Object.values(combat.blockers))for(const id of ids)if(!seenConfirmed.has(id)){seenConfirmed.add(id);const m=findMinionOnBoard(draft,id)?.minion;if(m&&!gbrRedCombatAllowed(draft,m,events))rejected.add(id);}
   for(const [id,ids] of Object.entries(combat.blockers))combat.blockers[id]=ids.filter(i=>!rejected.has(i));
@@ -929,10 +957,18 @@ export function handleConfirmBlockers(
       assignedBlockerIds.add(blkId);
     }
   }
+  for(const id of assignedBlockerIds){
+    const blocker=findMinionOnBoard(draft,id)?.minion;
+    if(blocker?.cardId!=='million-year-008')continue;
+    setCreatureTapped(draft,defendingPlayer,blocker,true,events,true);
+    spendGrayCardTime(draft,defendingPlayer,30_000,events);
+    checkClockExpiration(draft,events);
+    if(draft.winner)return {state:draft,events};
+  }
   for(const sourceId of assignedBlockerIds){
     const source=findMinionOnBoard(draft,sourceId)?.minion;
     const def=source&&findCardDef(source.cardId);
-    if(!def?.coBlockHealth)continue;
+    if(source?.myrSeal||!def?.coBlockHealth)continue;
     for(const blockId of assignedBlockerIds){
       const ally=blockId!==sourceId?findMinionOnBoard(draft,blockId)?.minion:undefined;
       if(ally)buffCreature(draft,ally,0,def.coBlockHealth,true,undefined,events);
@@ -953,7 +989,7 @@ export function handleConfirmBlockers(
       }
       for (const neighbor of getBoardMinions(draft.players[defendingPlayer])) {
         const buff=findCardDef(neighbor.cardId)?.adjacentBlockBuff;
-        if (!buff || Math.abs(neighbor.slotIndex-found.minion.slotIndex)!==1) continue;
+        if (neighbor.myrSeal || !buff || Math.abs(neighbor.slotIndex-found.minion.slotIndex)!==1) continue;
         const priorMax = found.minion.maxHealth;
         buffCreature(draft,found.minion,0,buff.health,false,undefined,events);
         const increase = found.minion.maxHealth - priorMax;

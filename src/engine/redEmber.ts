@@ -67,7 +67,7 @@ function flame(s:GameState,p:PlayerId,n:number,sourceCardId:string,events:GameEv
 }
 export function emberBurnExtra(s:GameState,owner:PlayerId,cardId:string,events:GameEvent[],eventStart:number){
   if(cardId===EMBER_QUEEN||s.players[owner].emberQueenBonusTurn===s.turnNumber||
-      !getBoardMinions(s.players[owner]).some(m=>m.cardId===EMBER_QUEEN&&m.health>0))return;
+      !getBoardMinions(s.players[owner]).some(m=>m.cardId===EMBER_QUEEN&&!m.myrSeal&&m.health>0))return;
   const targets:TargetRef[]=[];
   for(const e of events.slice(eventStart)){
     if(e.type!=='STATUS_APPLIED'||e.status!=='burn'||e.sourcePlayerId!==owner||e.amount<=0)continue;

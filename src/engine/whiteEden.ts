@@ -51,7 +51,7 @@ export function edenCookingOutcome(kind:Cookware,chefs:number,chance:number){
   return 'menu';
 }
 function cook(s:GameState,owner:PlayerId,kind:Cookware){
-  const chefs=getBoardMinions(s.players[owner]).filter(m=>m.cardId===edenId(10)).length;
+  const chefs=getBoardMinions(s.players[owner]).filter(m=>m.cardId===edenId(10)&&!m.myrSeal).length;
   for(let i=0;i<2;i++){
     const outcome=edenCookingOutcome(kind,chefs,roll(s,100));
     const menu=outcome==='legendary'?random(s,LEGENDARY_MENU)!:outcome==='rice'?edenId(33):outcome==='burnt'?EDEN_BURNT:
