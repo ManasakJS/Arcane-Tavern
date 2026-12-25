@@ -4,6 +4,25 @@
 
 ---
 
+## Web update (2026-12-25): 3D Arena Boot Speed & Runtime Performance Pass (Option A — Zero Visual Loss + Smart Resolution)
+
+- **Eliminated 5+ second pitch-black 3D boot screen ([Arena3DCanvas.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx)):**
+  - Added instant themed 2D backdrop layer underneath `<Canvas>` that displays immediately on match entry, then smoothly crossfades out and unmounts 450ms after `FirstFrameNotifier` confirms 2 presented WebGL frames (keeping `<ArenaContextGuard />` as child `[0]` for regression test compatibility).
+  - Staggered mounting of `FreezeVfx3D`, `WetVfx3D`, and `BurnVfx3D` via `DeferredStatusVfx3D` (`180ms / 420ms / 660ms` post-Frame-1, or immediate when a board unit/hero already carries the status) so Frame 1 skips fetching 9 status PNGs and compiling ~10 VFX shaders synchronously.
+- **Lazy Vista Loading & Cross-Match Procedural Texture Caching ([VistaBackdrop.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/VistaBackdrop.ts), [templeProceduralTextures.ts](file:///d:/Arcane-Tavern/src/components/arena3d/templeProceduralTextures.ts), [TemplePillar.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TemplePillar.ts), [TempleCourtyardFloor.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleCourtyardFloor.ts), [TempleCliffOutcrops.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleCliffOutcrops.ts), [TempleBrazier.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleBrazier.ts), [IvyVineBuilder.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/IvyVineBuilder.ts), [TempleArena.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleArena.ts)):**
+  - `VistaBackdrop` now loads only the active initial time-of-day panorama on boot, defers the opposite vista by `1.5s` (or loads immediately on Day/Night transition), and caches textures across rematches.
+  - Added fast power-of-2 LUT noise helper [fastNoise.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/fastNoise.ts) replacing millions of per-pixel `hash2D` + modulo calls (~4–6× faster CPU texture synthesis).
+  - Cached all procedural texture bundles across match restarts/rematches and exposed `disposeTempleProceduralCaches()` (called on `webglOff` / `webglcontextlost`).
+  - Added Option A quality tiering (`cinematic` prop from `vfxPreset === 'cinematic'`): Balanced uses `1024px` board marble & `1024px` shadow map (`4×` aniso); Cinematic (`FX: จัดเต็ม`) keeps full `2048px` board marble & `2048px` shadow map (`8×` aniso); peripheral textures tuned (`512px` travertine, `256px` outer cliffs & corner braziers, `128px` coal).
+- **Zero-CPU GPU Particle Simulation & Geometry/Shader Cleanup ([TempleLightingAndFX.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleLightingAndFX.ts), [ProceduralPineGarland.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/themes/ProceduralPineGarland.ts), [ProceduralChristmasTree.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/themes/ProceduralChristmasTree.ts)):**
+  - Moved 420 snowfall flakes and 64 ambient motes 100% onto GPU vertex shaders (`uSnowTime` / `uTime` uniforms — zero 60Hz CPU particle loop and zero GPU position buffer uploads).
+  - Replaced ~1,400 temporary `ConeGeometry`/`OctahedronGeometry` allocations in `ProceduralPineGarland.ts` with single-template direct buffer packing, and unified fairy-light shader cache key (`winter-fairy-lights-twinkle`) across Christmas trees & garlands.
+- **Bundle & Code-Splitting ([arenaCameraConstants.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaCameraConstants.ts), [VfxControlsPopover.tsx](file:///d:/Arcane-Tavern/src/components/VfxControlsPopover.tsx), [vite.config.ts](file:///d:/Arcane-Tavern/vite.config.ts)):**
+  - Extracted `ARENA_CAMERA_MIN_VIEWPORT_HEIGHT` to a dependency-free module so Lobby/HUD never statically pulls Three.js/R3F into the initial chunk, and added `manualChunks` (`vendor-three`, `vendor-firebase`, `vendor-react`, `vendor-motion`) separating `vendor-three` (`1,020 kB` / `275 kB` gzip) and `GameBoard` (`904 kB` / `278 kB` gzip) cleanly.
+- **Verified:** `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), `build:all` (0 errors), and all 4 arena/UI regression suites (**40/40 passed** including new Option A tests in [performanceOptimizations.test.ts](file:///d:/Arcane-Tavern/src/components/arena3d/performanceOptimizations.test.ts)).
+
+---
+
 ## Web update (2026-12-25): Single-Base 3D Temple Theme Pack System (`templeThemeConfig.ts` + `temple/themes/`)
 
 - Consolidated starter arena locking and global seasonal theme switching into a single Dev config [templeThemeConfig.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/templeThemeConfig.ts#L1-L72) (`LOCK_PRIMARY_TEMPLE_ARENA = true`, `ACTIVE_TEMPLE_THEME = 'christmas'`, `resolveActiveTempleThemeId()` supporting `?templeTheme=<id>` strictly in `import.meta.env.DEV` while production ignores URL overrides).

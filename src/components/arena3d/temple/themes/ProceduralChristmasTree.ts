@@ -600,7 +600,7 @@ export function createProceduralChristmasTree(
     metalness: 0.1,
     toneMapped: false,
   });
-  attachFairyTwinkleShader(fairyMat, fairyUniforms, 'christmas-tree-fairy-twinkle');
+  attachFairyTwinkleShader(fairyMat, fairyUniforms, 'winter-fairy-lights-twinkle');
 
   const fairyInst = new THREE.InstancedMesh(fairyGeo, fairyMat, fairyCount);
   fairyInst.name = 'ChristmasTreeFairyLights';

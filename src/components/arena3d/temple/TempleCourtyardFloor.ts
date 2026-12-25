@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARENA_HALF_DEPTH, ARENA_HALF_WIDTH, ARENA_SURFACE_Y } from '../arenaSlotCoords';
 import { TEMPLE_REAR_CLIFF_Z } from '../abandonedTempleConfig';
+import { createFastNoiseTable, sampleFastFbm, sampleFastNoise2D } from './fastNoise';
 import {
   createTemplePillarMaterials,
   type TemplePillarMaterials,
@@ -73,44 +74,6 @@ function canUseCanvas2D(): boolean {
   return true;
 }
 
-function hash2D(ix: number, iy: number, seed: number): number {
-  let n = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
-  n = (n ^ (n >>> 13)) * 1274126177;
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-function valueNoise2D(x: number, y: number, period: number, seed: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const p = Math.max(1, period);
-  const wrap = (v: number) => ((v % p) + p) % p;
-
-  const v00 = hash2D(wrap(x0), wrap(y0), seed);
-  const v10 = hash2D(wrap(x0 + 1), wrap(y0), seed);
-  const v01 = hash2D(wrap(x0), wrap(y0 + 1), seed);
-  const v11 = hash2D(wrap(x0 + 1), wrap(y0 + 1), seed);
-
-  return (v00 + (v10 - v00) * ux) * (1 - uy) + (v01 + (v11 - v01) * ux) * uy;
-}
-
-function fbmTileable(u: number, v: number, baseFreq: number, octaves: number, seed: number): number {
-  let sum = 0;
-  let amp = 0.5;
-  let norm = 0;
-  let freq = baseFreq;
-  for (let o = 0; o < octaves; o += 1) {
-    sum += amp * valueNoise2D(u * freq, v * freq, freq, seed + o * 29);
-    norm += amp;
-    amp *= 0.5;
-    freq *= 2;
-  }
-  return norm > 0 ? sum / norm : 0.5;
-}
-
 function configureTexture(
   tex: THREE.Texture,
   isColor: boolean,
@@ -137,6 +100,25 @@ interface CourtyardLimestoneTextureSet {
   roughnessMap: THREE.Texture;
 }
 
+const courtyardStoneCache = new Map<string, CourtyardLimestoneTextureSet>();
+const mortarSandCache = new Map<string, THREE.Texture>();
+let cachedFlatMossTex: THREE.Texture | null = null;
+
+export function disposeTempleCourtyardTextureCache(): void {
+  for (const set of courtyardStoneCache.values()) {
+    set.map.dispose();
+    set.bumpMap.dispose();
+    set.roughnessMap.dispose();
+  }
+  courtyardStoneCache.clear();
+  for (const tex of mortarSandCache.values()) {
+    tex.dispose();
+  }
+  mortarSandCache.clear();
+  cachedFlatMossTex?.dispose();
+  cachedFlatMossTex = null;
+}
+
 /**
  * Synthesizes 512x512 seamless softened Courtyard Limestone PBR maps (ZERO grid lines):
  * - Gentle travertine grain, warm sand dust, 2-3 fine hairline cracks
@@ -146,12 +128,19 @@ function createSoftenedCourtyardLimestoneTextures(
   size = 512,
   seed = 151,
 ): CourtyardLimestoneTextureSet {
-  if (!canUseCanvas2D()) {
-    return {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${seed}_${hasCanvas ? 1 : 0}`;
+  const cached = courtyardStoneCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
+    const fb: CourtyardLimestoneTextureSet = {
       map: createSolidFallback(238, 232, 220, true),
       bumpMap: createSolidFallback(128, 128, 128, false),
       roughnessMap: createSolidFallback(224, 224, 224, false),
     };
+    courtyardStoneCache.set(cacheKey, fb);
+    return fb;
   }
 
   const aCanvas = document.createElement('canvas');
@@ -178,6 +167,10 @@ function createSoftenedCourtyardLimestoneTextures(
   const bData = bImg.data;
   const rData = rImg.data;
 
+  const lutA = createFastNoiseTable(64, seed);
+  const lutB = createFastNoiseTable(64, seed + 137);
+  const lutPore = createFastNoiseTable(64, seed + 277);
+
   // Neutral bright warm base (~#ede8de) so per-slab setColorAt (#d8ceba..#b8afa0) tints cleanly without double-darkening
   const baseR = 238;
   const baseG = 234;
@@ -190,12 +183,12 @@ function createSoftenedCourtyardLimestoneTextures(
       const idx = (y * size + x) * 4;
 
       // Horizontal Travertine sedimentary banding + gentle mineral blotches & sand dust
-      const travertineBand = fbmTileable(u * 0.45, v * 2.6, 4, 3, seed + 17);
-      const macro = fbmTileable(u, v, 3, 4, seed);
-      const blotch = fbmTileable(u + 0.43, v + 0.27, 5, 3, seed + 137);
-      const fine = fbmTileable(u, v, 14, 3, seed + 89);
-      const dust = fbmTileable(u + 0.31, v + 0.17, 6, 3, seed + 193);
-      const pore = valueNoise2D(u * 42, v * 28, 42, seed + 277);
+      const travertineBand = sampleFastFbm(lutA, u * 0.45, v * 2.6, 4, 3);
+      const macro = sampleFastFbm(lutA, u, v, 4, 4);
+      const blotch = sampleFastFbm(lutB, u + 0.43, v + 0.27, 4, 3);
+      const fine = sampleFastFbm(lutA, u + 0.19, v + 0.61, 16, 3);
+      const dust = sampleFastFbm(lutB, u + 0.31, v + 0.17, 6, 3);
+      const pore = sampleFastNoise2D(lutPore, u * 42, v * 28, 42, 42);
       const poreMask = pore < 0.14 ? (0.14 - pore) / 0.14 : 0;
 
       const delta =
@@ -268,19 +261,28 @@ function createSoftenedCourtyardLimestoneTextures(
   strokePts(bCtx, 'rgba(54, 54, 54, 0.55)', 1.2);
   strokePts(rCtx, 'rgba(236, 236, 236, 0.65)', 1.2);
 
-  return {
+  const result: CourtyardLimestoneTextureSet = {
     map: configureTexture(new THREE.CanvasTexture(aCanvas), true, 1, 1),
     bumpMap: configureTexture(new THREE.CanvasTexture(bCanvas), false, 1, 1),
     roughnessMap: configureTexture(new THREE.CanvasTexture(rCanvas), false, 1, 1),
   };
+  courtyardStoneCache.set(cacheKey, result);
+  return result;
 }
 
 /**
  * Synthesizes 256x256 bright warm sand mortar bed texture (#ded3be) softened ~25-30% closer to stone tone so seams blend smoothly.
  */
 function createMortarSandTexture(size = 256, seed = 211): THREE.Texture {
-  if (!canUseCanvas2D()) {
-    return createSolidFallback(222, 211, 190, true); // #ded3be
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${seed}_${hasCanvas ? 1 : 0}`;
+  const cached = mortarSandCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
+    const fb = createSolidFallback(222, 211, 190, true); // #ded3be
+    mortarSandCache.set(cacheKey, fb);
+    return fb;
   }
 
   const canvas = document.createElement('canvas');
@@ -291,14 +293,15 @@ function createMortarSandTexture(size = 256, seed = 211): THREE.Texture {
 
   const img = ctx.createImageData(size, size);
   const d = img.data;
+  const lut = createFastNoiseTable(64, seed);
   // Soft warm sand #ded3be -> (222, 211, 190) closer to travertine slab value
   for (let y = 0; y < size; y += 1) {
     const v = y / size;
     for (let x = 0; x < size; x += 1) {
       const u = x / size;
       const idx = (y * size + x) * 4;
-      const n1 = fbmTileable(u, v, 8, 3, seed);
-      const grit = valueNoise2D(u * 48, v * 48, 48, seed + 61);
+      const n1 = sampleFastFbm(lut, u, v, 8, 3);
+      const grit = sampleFastNoise2D(lut, u * 48, v * 48, 48, 48);
       const delta = (n1 - 0.5) * 12 + (grit - 0.5) * 8;
       d[idx] = Math.max(0, Math.min(255, Math.round(222 + delta)));
       d[idx + 1] = Math.max(0, Math.min(255, Math.round(211 + delta * 0.96)));
@@ -307,17 +310,21 @@ function createMortarSandTexture(size = 256, seed = 211): THREE.Texture {
     }
   }
   ctx.putImageData(img, 0, 0);
-  return configureTexture(new THREE.CanvasTexture(canvas), true, 12, 10);
+  const tex = configureTexture(new THREE.CanvasTexture(canvas), true, 12, 10);
+  mortarSandCache.set(cacheKey, tex);
+  return tex;
 }
 
 /**
  * Synthesizes 128x128 Alpha-Cutout flat organic olive moss patch texture (#556c3a, zero spiky grass blades).
  */
 function createFlatMossPatchTexture(size = 128): THREE.Texture {
+  if (cachedFlatMossTex) return cachedFlatMossTex;
   if (!canUseCanvas2D()) {
     const tex = new THREE.DataTexture(new Uint8Array([85, 108, 58, 255]), 1, 1, THREE.RGBAFormat);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
+    cachedFlatMossTex = tex;
     return tex;
   }
 
@@ -367,6 +374,7 @@ function createFlatMossPatchTexture(size = 128): THREE.Texture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
+  cachedFlatMossTex = tex;
   return tex;
 }
 
@@ -482,7 +490,7 @@ varying vec2 vCourtyardXZ;`,
   });
 
   if (tracker) {
-    textures.forEach((t) => tracker.tex(t));
+    // Cached procedural textures persist across matches; only track per-instance materials
     tracker.mat(courtyardLimestone);
     tracker.mat(copingLimestone);
     tracker.mat(mortarSand);

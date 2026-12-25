@@ -88,6 +88,38 @@ export interface VistaBackdropRig {
   planeMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   setNightMix: (nightMix: number, elapsedTime: number) => void;
   syncToCamera: (camera: THREE.Camera) => void;
+  dispose: () => void;
+}
+
+const vistaTextureCache = new Map<string, THREE.Texture>();
+
+function getOrLoadVistaTexture(path: string, highFx: boolean): THREE.Texture {
+  const cached = vistaTextureCache.get(path);
+  if (cached) {
+    cached.anisotropy = Math.max(cached.anisotropy, highFx ? 4 : 2);
+    return cached;
+  }
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load(path);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = highFx ? 4 : 2;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  vistaTextureCache.set(path, tex);
+  return tex;
+}
+
+export function disposeVistaTextureCache(): void {
+  for (const tex of vistaTextureCache.values()) {
+    tex.dispose();
+  }
+  vistaTextureCache.clear();
+}
+
+export function getVistaTextureCacheSize(): number {
+  return vistaTextureCache.size;
 }
 
 function isBrowserWithImages(): boolean {
@@ -133,18 +165,22 @@ export function buildVistaBackdrop(
 
   let dayMap: THREE.Texture;
   let nightMap: THREE.Texture;
+  const canLoadImages = isBrowserWithImages();
+  const startInNight = initialNightMix > 0.5;
+  let dayLoaded = !canLoadImages || !startInNight;
+  let nightLoaded = !canLoadImages || startInNight;
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  let disposed = false;
 
-  if (isBrowserWithImages()) {
-    const loader = new THREE.TextureLoader();
-    dayMap = tracker.tex(loader.load(dayPath));
-    nightMap = tracker.tex(loader.load(nightPath));
-    for (const tex of [dayMap, nightMap]) {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = THREE.ClampToEdgeWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      tex.anisotropy = highFx ? 8 : 2;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.magFilter = THREE.LinearFilter;
+  if (canLoadImages) {
+    // Load ONLY the initial active time-of-day vista immediately; defer the opposite vista
+    // so initial map load skips downloading a second ~0.8–2.0 MB panorama before Frame 1.
+    if (startInNight) {
+      dayMap = tracker.tex(createFallbackSkyTex(fbDay[0], fbDay[1], fbDay[2]));
+      nightMap = getOrLoadVistaTexture(nightPath, highFx);
+    } else {
+      dayMap = getOrLoadVistaTexture(dayPath, highFx);
+      nightMap = tracker.tex(createFallbackSkyTex(fbNight[0], fbNight[1], fbNight[2]));
     }
   } else {
     dayMap = tracker.tex(createFallbackSkyTex(fbDay[0], fbDay[1], fbDay[2]));
@@ -246,13 +282,42 @@ export function buildVistaBackdrop(
     }
   };
 
+  const ensureOppositeLoaded = () => {
+    if (disposed || !canLoadImages) return;
+    if (!nightLoaded) {
+      nightLoaded = true;
+      mat.uniforms.uNightMap.value = getOrLoadVistaTexture(nightPath, highFx);
+    }
+    if (!dayLoaded) {
+      dayLoaded = true;
+      mat.uniforms.uDayMap.value = getOrLoadVistaTexture(dayPath, highFx);
+    }
+  };
+
+  if (canLoadImages && (!dayLoaded || !nightLoaded)) {
+    idleTimer = setTimeout(() => {
+      idleTimer = null;
+      ensureOppositeLoaded();
+    }, 1500);
+  }
+
   return {
     group,
     planeMesh,
     setNightMix: (nightMix: number, elapsedTime: number) => {
+      if (canLoadImages && ((nightMix > 0.01 && !nightLoaded) || (nightMix < 0.99 && !dayLoaded))) {
+        ensureOppositeLoaded();
+      }
       mat.uniforms.uNightMix.value = nightMix;
       mat.uniforms.uTime.value = elapsedTime;
     },
     syncToCamera,
+    dispose: () => {
+      disposed = true;
+      if (idleTimer !== null) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    },
   };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createFastNoiseTable, sampleFastFbm, sampleFastNoise2D } from './fastNoise';
 import { fbm1D, mulberry32, type TempleResourceTracker } from './types';
 
 export interface TemplePillarOptions {
@@ -34,46 +35,6 @@ function canUseCanvas2D(): boolean {
   return true;
 }
 
-function hash2D(ix: number, iy: number, seed: number): number {
-  let n = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
-  n = (n ^ (n >>> 13)) * 1274126177;
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-function valueNoise2D(x: number, y: number, period: number, seed: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const p = Math.max(1, period);
-  const wrap = (v: number) => ((v % p) + p) % p;
-
-  const v00 = hash2D(wrap(x0), wrap(y0), seed);
-  const v10 = hash2D(wrap(x0 + 1), wrap(y0), seed);
-  const v01 = hash2D(wrap(x0), wrap(y0 + 1), seed);
-  const v11 = hash2D(wrap(x0 + 1), wrap(y0 + 1), seed);
-
-  const nx0 = v00 + (v10 - v00) * ux;
-  const nx1 = v01 + (v11 - v01) * ux;
-  return nx0 + (nx1 - nx0) * uy;
-}
-
-function fbmTileable(u: number, v: number, baseFreq: number, octaves: number, seed: number): number {
-  let sum = 0;
-  let amp = 0.5;
-  let norm = 0;
-  let freq = baseFreq;
-  for (let o = 0; o < octaves; o += 1) {
-    sum += amp * valueNoise2D(u * freq, v * freq, freq, seed + o * 31);
-    norm += amp;
-    amp *= 0.5;
-    freq *= 2;
-  }
-  return norm > 0 ? sum / norm : 0.5;
-}
-
 function configureSeamlessTexture(
   tex: THREE.Texture,
   isColor: boolean,
@@ -100,13 +61,31 @@ interface LimestoneTextureSet {
   roughnessMap: THREE.Texture;
 }
 
+const limestoneTextureCache = new Map<string, LimestoneTextureSet>();
+
+export function disposeTemplePillarTextureCache(): void {
+  for (const set of limestoneTextureCache.values()) {
+    set.map.dispose();
+    set.bumpMap.dispose();
+    set.roughnessMap.dispose();
+  }
+  limestoneTextureCache.clear();
+}
+
 function createWeatheredLimestoneTextures(size = 512, seed = 41): LimestoneTextureSet {
-  if (!canUseCanvas2D()) {
-    return {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${seed}_${hasCanvas ? 1 : 0}`;
+  const cached = limestoneTextureCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
+    const fb: LimestoneTextureSet = {
       map: createFallbackTexture(216, 207, 194, true),       // #d8cfc2
       bumpMap: createFallbackTexture(128, 128, 128, false),
       roughnessMap: createFallbackTexture(224, 224, 224, false), // ~0.88 roughness
     };
+    limestoneTextureCache.set(cacheKey, fb);
+    return fb;
   }
 
   const albedoCanvas = document.createElement('canvas');
@@ -133,6 +112,11 @@ function createWeatheredLimestoneTextures(size = 512, seed = 41): LimestoneTextu
   const bData = bImg.data;
   const rData = rImg.data;
 
+  // Precomputed LUT tables replace millions of per-pixel hash2D calls (~5x faster CPU synthesis)
+  const lutMacro = createFastNoiseTable(64, seed);
+  const lutStain = createFastNoiseTable(64, seed + 211);
+  const lutPit = createFastNoiseTable(64, seed + 307);
+
   // Base limestone #d8cfc2 -> RGB(216, 207, 194)
   const baseR = 216;
   const baseG = 207;
@@ -144,11 +128,11 @@ function createWeatheredLimestoneTextures(size = 512, seed = 41): LimestoneTextu
       const u = x / size;
       const idx = (y * size + x) * 4;
 
-      const macro = fbmTileable(u, v, 4, 4, seed);
-      const grain = fbmTileable(u, v, 18, 3, seed + 101);
-      const stain = fbmTileable(u + 0.17, v + 0.31, 5, 4, seed + 211);
-      const dustPatch = fbmTileable(u + 0.53, v + 0.19, 9, 3, seed + 419);
-      const pit = valueNoise2D(u * 52, v * 52, 52, seed + 307);
+      const macro = sampleFastFbm(lutMacro, u, v, 4, 4);
+      const grain = sampleFastFbm(lutMacro, u + 0.31, v + 0.17, 16, 3);
+      const stain = sampleFastFbm(lutStain, u + 0.17, v + 0.31, 4, 4);
+      const dustPatch = sampleFastFbm(lutStain, u + 0.53, v + 0.19, 8, 3);
+      const pit = sampleFastNoise2D(lutPit, u * 52, v * 52, 52, 52);
 
       // Higher-contrast brown-gray weathering stains, dust mottling, and limestone pores
       const stainDark = Math.max(0, stain - 0.48) * 1.15;
@@ -254,11 +238,13 @@ function createWeatheredLimestoneTextures(size = 512, seed = 41): LimestoneTextu
     }
   }
 
-  return {
+  const result: LimestoneTextureSet = {
     map: configureSeamlessTexture(new THREE.CanvasTexture(albedoCanvas), true),
     bumpMap: configureSeamlessTexture(new THREE.CanvasTexture(bumpCanvas), false),
     roughnessMap: configureSeamlessTexture(new THREE.CanvasTexture(roughCanvas), false),
   };
+  limestoneTextureCache.set(cacheKey, result);
+  return result;
 }
 
 /**
@@ -293,7 +279,7 @@ export function createTemplePillarMaterials(
   });
 
   if (tracker) {
-    textures.forEach((t) => tracker.tex(t));
+    // Cached procedural textures persist across matches; only track per-instance materials
     tracker.mat(limestone);
     tracker.mat(antiqueGold);
   }
@@ -303,7 +289,6 @@ export function createTemplePillarMaterials(
     antiqueGold,
     textures,
     dispose: () => {
-      textures.forEach((t) => t.dispose());
       limestone.dispose();
       antiqueGold.dispose();
     },

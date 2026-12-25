@@ -10,6 +10,7 @@ import {
 export interface AbandonedTempleArena3DProps {
   timeOfDay: ArenaTimeOfDay;
   fxQuality: ArenaFxQuality;
+  cinematic?: boolean;
   compactGpu?: boolean;
   themeId?: TempleThemeId;
 }
@@ -17,18 +18,27 @@ export interface AbandonedTempleArena3DProps {
 export const AbandonedTempleArena3D: React.FC<AbandonedTempleArena3DProps> = ({
   timeOfDay,
   fxQuality,
+  cinematic,
   compactGpu = false,
   themeId,
 }) => {
   const { scene, camera, size } = useThree();
   const highFx = fxQuality === 'high' && !compactGpu;
+  const resolvedCinematic = cinematic ?? highFx;
   const initialMode: TempleTimeMode = timeOfDay === 'DAY' ? 'day' : 'night';
 
   const manager = useMemo(
-    () => createTempleArena({ highFx, compactGpu, initialMode, themeId }),
+    () =>
+      createTempleArena({
+        highFx,
+        cinematic: resolvedCinematic,
+        compactGpu,
+        initialMode,
+        themeId,
+      }),
     // Re-create only when quality tier or active Theme Pack changes; Day/Night transitions smoothly
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [highFx, compactGpu, themeId],
+    [highFx, resolvedCinematic, compactGpu, themeId],
   );
 
   useEffect(() => {

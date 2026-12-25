@@ -3,7 +3,7 @@ import { Sparkles } from '@/components/ArcaneIcons';
 import { sfx } from '@/audio/sfx';
 import { useLocale } from '@/i18n/Locale';
 import { useGameStore, type ArenaCameraAngle } from '@/store/useGameStore';
-import { ARENA_CAMERA_MIN_VIEWPORT_HEIGHT } from '@/components/arena3d/ArenaGroundLayout';
+import { ARENA_CAMERA_MIN_VIEWPORT_HEIGHT } from '@/components/arena3d/arenaCameraConstants';
 import type { VfxPreset } from '@/vfx/types';
 
 interface VfxControlsPopoverProps {

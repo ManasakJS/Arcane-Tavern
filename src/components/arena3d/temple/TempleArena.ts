@@ -1,16 +1,31 @@
 import * as THREE from 'three';
 import {
   createTempleTextureBundle,
+  disposeTempleTextureBundleCache,
   type TempleTextureBundle,
 } from '../templeProceduralTextures';
-import { buildVistaBackdrop, type VistaBackdropRig } from './VistaBackdrop';
+import {
+  buildVistaBackdrop,
+  disposeVistaTextureCache,
+  type VistaBackdropRig,
+} from './VistaBackdrop';
 import { buildTempleFloorAndCliff, type TempleFloorAndCliffRig } from './TempleFloorAndCliff';
 import { buildClassicalRuins } from './ClassicalRuins';
 import { buildBrazierProps, type BrazierPropsRig } from './BrazierProps';
 import { buildDebrisAndFoliage } from './DebrisAndFoliage';
 import { buildTempleLightingAndFX, type TempleLightingAndFxRig } from './TempleLightingAndFX';
-import { createTemplePillarMaterials } from './TemplePillar';
-import { createIvyMaterials, type IvyMaterials } from './IvyVineBuilder';
+import {
+  createTemplePillarMaterials,
+  disposeTemplePillarTextureCache,
+} from './TemplePillar';
+import {
+  createIvyMaterials,
+  disposeIvyTextureCache,
+  type IvyMaterials,
+} from './IvyVineBuilder';
+import { disposeTempleCourtyardTextureCache } from './TempleCourtyardFloor';
+import { disposeTempleCliffTextureCache } from './TempleCliffOutcrops';
+import { disposeTempleBrazierTextureCache } from './TempleBrazier';
 import {
   TempleResourceTracker,
   type TempleArenaOptions,
@@ -75,6 +90,7 @@ export class TempleArenaManager {
 
   constructor(options: TempleArenaOptions) {
     const highFx = options.highFx;
+    const cinematic = options.cinematic ?? highFx;
     const compactGpu = options.compactGpu ?? false;
     this.theme = getTempleThemePack(options.themeId);
     this.themeId = this.theme.id;
@@ -85,7 +101,7 @@ export class TempleArenaManager {
 
     this.root.name = 'AbandonedTempleArena3D';
     this.root.userData.templeThemeId = this.themeId;
-    this.textures = createTempleTextureBundle(highFx);
+    this.textures = createTempleTextureBundle(highFx, cinematic);
 
     // Cohesive shared PBR materials across all 6 modules (Honed Calacatta Marble + Luminous Brushed Gold centerpiece)
     const inlaidAstrolabeGold = this.tracker.mat(
@@ -284,6 +300,7 @@ export class TempleArenaManager {
       this.currentDayFactor,
       this.theme.lighting,
       this.theme.particles,
+      cinematic,
     );
 
     this.fog = this.lightingAndFx.fog;
@@ -355,6 +372,7 @@ export class TempleArenaManager {
   }
 
   public dispose(): void {
+    this.vista.dispose();
     this.seasonalProps?.dispose?.();
     this.tracker.dispose();
     this.textures.dispose();
@@ -380,4 +398,19 @@ export class TempleArenaManager {
 
 export function createTempleArena(options: TempleArenaOptions): TempleArenaManager {
   return new TempleArenaManager(options);
+}
+
+/**
+ * Releases all module-level cached procedural & vista textures across the 3D Temple arena.
+ * Called automatically when WebGL is disabled or context is lost so match-to-match restarts
+ * reuse cached GPU textures instantaneously without leaking VRAM.
+ */
+export function disposeTempleProceduralCaches(): void {
+  disposeTempleTextureBundleCache();
+  disposeTemplePillarTextureCache();
+  disposeTempleCourtyardTextureCache();
+  disposeTempleCliffTextureCache();
+  disposeTempleBrazierTextureCache();
+  disposeIvyTextureCache();
+  disposeVistaTextureCache();
 }

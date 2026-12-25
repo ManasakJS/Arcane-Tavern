@@ -38,6 +38,39 @@ export default defineConfig(({ command, mode }) => {
     },
   }],
   clearScreen: false,
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            id.includes('/three/') ||
+            id.includes('\\three\\') ||
+            id.includes('@react-three') ||
+            id.includes('postprocessing')
+          ) {
+            return 'vendor-three';
+          }
+          if (id.includes('firebase')) {
+            return 'vendor-firebase';
+          }
+          if (id.includes('framer-motion')) {
+            return 'vendor-motion';
+          }
+          if (
+            id.includes('/react/') ||
+            id.includes('\\react\\') ||
+            id.includes('react-dom') ||
+            id.includes('scheduler') ||
+            id.includes('zustand')
+          ) {
+            return 'vendor-react';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       'node:crypto': path.resolve(__dirname, 'src/net/browserRandom.ts'),

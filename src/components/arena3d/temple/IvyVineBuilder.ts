@@ -54,15 +54,30 @@ function canUseCanvas2D(): boolean {
   return true;
 }
 
+const ivyLeafTextureCache = new Map<string, THREE.Texture>();
+
+export function disposeIvyTextureCache(): void {
+  for (const tex of ivyLeafTextureCache.values()) {
+    tex.dispose();
+  }
+  ivyLeafTextureCache.clear();
+}
+
 /**
  * Synthesizes a 256x256 transparent-background English Ivy leaf texture (5-lobed silhouette,
  * natural #4c6b32 -> #6d8c45 gradient, delicate pale leaf veins, and crisp alpha cutout).
  */
 export function createProceduralIvyLeafTexture(size = 256): THREE.Texture {
-  if (!canUseCanvas2D()) {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${hasCanvas ? 1 : 0}`;
+  const cached = ivyLeafTextureCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
     const tex = new THREE.DataTexture(new Uint8Array([92, 124, 59, 255]), 1, 1, THREE.RGBAFormat);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
+    ivyLeafTextureCache.set(cacheKey, tex);
     return tex;
   }
 
@@ -187,6 +202,7 @@ export function createProceduralIvyLeafTexture(size = 256): THREE.Texture {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
+  ivyLeafTextureCache.set(cacheKey, texture);
   return texture;
 }
 
@@ -258,7 +274,7 @@ export function createIvyMaterials(tracker?: TempleResourceTracker): IvyMaterial
   attachIvyWindSwayHook(stemMaterial, windTimeUniform, 'temple-ivy-stem-wind-sway');
 
   if (tracker) {
-    tracker.tex(leafTexture);
+    // Cached ivy leaf texture persists across matches; only track per-instance materials
     tracker.mat(leafMaterial);
     tracker.mat(stemMaterial);
   }
@@ -272,7 +288,6 @@ export function createIvyMaterials(tracker?: TempleResourceTracker): IvyMaterial
       windTimeUniform.value = elapsedTime;
     },
     dispose: () => {
-      leafTexture.dispose();
       leafMaterial.dispose();
       stemMaterial.dispose();
     },

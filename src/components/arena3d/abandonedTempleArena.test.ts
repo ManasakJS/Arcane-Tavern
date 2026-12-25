@@ -1675,9 +1675,14 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     expect(snowMat.opacity).toBeGreaterThanOrEqual(0.5);
     expect(snowMat.opacity).toBeLessThanOrEqual(0.7);
     expect(snowMat.color.getHexString()).toBe('ffffff');
-    const snowPosBeforeY = snowfall.geometry.attributes.position.getY(0);
+    // Snowfall motion runs 100% on GPU vertex shader (zero CPU position buffer uploads at 60Hz!)
+    const snowPosAttr = snowfall.geometry.attributes.position as THREE.BufferAttribute;
+    const snowVersionBefore = snowPosAttr.version;
+    expect(snowfall.geometry.attributes.aSnowSeed).toBeDefined();
+    expect(snowfall.userData.gpuSnowUniforms).toBeDefined();
     winter.update(0.05, 0.5);
-    expect(snowfall.geometry.attributes.position.getY(0)).toBeLessThan(snowPosBeforeY);
+    expect(snowfall.userData.gpuSnowUniforms.uSnowTime.value).toBeCloseTo(0.5, 4);
+    expect(snowPosAttr.version).toBe(snowVersionBefore);
 
     // 5. Winter Warm vs. Cool Lighting, Fog, Brazier Reach/Flicker & Glare-Free Center Marble (isolated from default)
     const winterLighting = winter.root.getObjectByName('TempleLightingAndFX') as THREE.Group;

@@ -8,7 +8,8 @@ import {
   getCardFrontTexture,
   MAX_CARD_FRONT_CACHE_ENTRIES,
 } from './cardTextureCache';
-import { createTempleArena } from './TempleArenaManager';
+import { createTempleArena, disposeTempleProceduralCaches } from './TempleArenaManager';
+import { getTempleTextureBundleCacheSize } from './templeProceduralTextures';
 import {
   computeAiActionAsync,
   hasActiveAiWorker,
@@ -34,6 +35,7 @@ function makeMockCard(id: string): CardDefinition {
 describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)', () => {
   afterEach(() => {
     disposeCardTextureCache();
+    disposeTempleProceduralCaches();
     terminateAiWorker();
     vi.unstubAllGlobals();
   });
@@ -181,5 +183,67 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     terminateAiWorker();
     expect(terminateSpy).toHaveBeenCalledTimes(1);
     expect(hasActiveAiWorker()).toBe(false);
+  });
+
+  it('caches procedural textures across rematches, tiers shadow resolution by preset, runs particles on GPU, and shares fairy-light shader keys', () => {
+    // 1. Balanced tier (highFx: true, cinematic: false) uses 1024px shadows; Cinematic uses 2048px
+    const balanced = createTempleArena({
+      highFx: true,
+      cinematic: false,
+      initialMode: 'day',
+      themeId: 'christmas',
+    });
+    const balLighting = balanced.root.getObjectByName('TempleLightingAndFX') as THREE.Group;
+    const balDir = balLighting.children.find(
+      (c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight && c.castShadow,
+    )!;
+    expect(balDir.shadow.mapSize.x).toBe(1024);
+    expect(balDir.shadow.mapSize.y).toBe(1024);
+
+    // 2. Ambient particles + snowfall run on GPU vertex shaders (position.version never increments!)
+    const ambientPts = balLighting.getObjectByName('TempleAmbientParticles') as THREE.Points;
+    const snowPts = balLighting.getObjectByName('TempleSnowfall') as THREE.Points;
+    const ambPosAttr = ambientPts.geometry.attributes.position as THREE.BufferAttribute;
+    const snowPosAttr = snowPts.geometry.attributes.position as THREE.BufferAttribute;
+    const ambVer0 = ambPosAttr.version;
+    const snowVer0 = snowPosAttr.version;
+    balanced.update(0.016, 1.25);
+    expect(ambPosAttr.version).toBe(ambVer0);
+    expect(snowPosAttr.version).toBe(snowVer0);
+    expect(ambientPts.userData.gpuParticleUniforms.uTime.value).toBeCloseTo(1.25, 4);
+    expect(snowPts.userData.gpuSnowUniforms.uSnowTime.value).toBeCloseTo(1.25, 4);
+
+    // 3. Christmas tree fairy lights & garland fairy lights share one shader cache key
+    const props = balanced.root.getObjectByName('TempleSeasonalProps_christmas') as THREE.Group;
+    const treeLights = props.getObjectByName('ChristmasTreeFairyLights') as THREE.InstancedMesh;
+    const garlandLights = props.getObjectByName('TempleGarlandLights') as THREE.InstancedMesh;
+    const treeKey = (treeLights.material as THREE.MeshStandardMaterial).customProgramCacheKey?.();
+    const garlandKey = (garlandLights.material as THREE.MeshStandardMaterial).customProgramCacheKey?.();
+    expect(treeKey).toBe('winter-fairy-lights-twinkle');
+    expect(garlandKey).toBe(treeKey);
+
+    // 4. Reusing cached procedural textures across rematch keeps cache warm until explicit disposal
+    const cacheSizeBeforeDispose = getTempleTextureBundleCacheSize();
+    expect(cacheSizeBeforeDispose).toBeGreaterThanOrEqual(1);
+    balanced.dispose();
+    expect(getTempleTextureBundleCacheSize()).toBe(cacheSizeBeforeDispose);
+
+    // 5. Cinematic tier keeps full 2048px shadows
+    const cinematic = createTempleArena({
+      highFx: true,
+      cinematic: true,
+      initialMode: 'day',
+      themeId: 'christmas',
+    });
+    const cinLighting = cinematic.root.getObjectByName('TempleLightingAndFX') as THREE.Group;
+    const cinDir = cinLighting.children.find(
+      (c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight && c.castShadow,
+    )!;
+    expect(cinDir.shadow.mapSize.x).toBe(2048);
+    expect(cinDir.shadow.mapSize.y).toBe(2048);
+
+    cinematic.dispose();
+    disposeTempleProceduralCaches();
+    expect(getTempleTextureBundleCacheSize()).toBe(0);
   });
 });

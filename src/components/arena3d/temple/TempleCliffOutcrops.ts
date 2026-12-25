@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ARENA_SURFACE_Y } from '../arenaSlotCoords';
+import { createFastNoiseTable, sampleFastFbmXY, sampleFastNoise2D } from './fastNoise';
 import {
   createTemplePillarMaterials,
   type TemplePillarMaterials,
@@ -93,47 +94,6 @@ function canUseCanvas2D(): boolean {
   return true;
 }
 
-function hash2D(ix: number, iy: number, seed: number): number {
-  let n = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
-  n = (n ^ (n >>> 13)) * 1274126177;
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-function valueNoise2D(x: number, y: number, periodX: number, periodY: number, seed: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const px = Math.max(1, periodX);
-  const py = Math.max(1, periodY);
-  const wx = (v: number) => ((v % px) + px) % px;
-  const wy = (v: number) => ((v % py) + py) % py;
-
-  const v00 = hash2D(wx(x0), wy(y0), seed);
-  const v10 = hash2D(wx(x0 + 1), wy(y0), seed);
-  const v01 = hash2D(wx(x0), wy(y0 + 1), seed);
-  const v11 = hash2D(wx(x0 + 1), wy(y0 + 1), seed);
-  return (v00 + (v10 - v00) * ux) * (1 - uy) + (v01 + (v11 - v01) * ux) * uy;
-}
-
-function fbmTileable(u: number, v: number, fx: number, fy: number, octaves: number, seed: number): number {
-  let sum = 0;
-  let amp = 0.5;
-  let norm = 0;
-  let freqX = fx;
-  let freqY = fy;
-  for (let o = 0; o < octaves; o += 1) {
-    sum += amp * valueNoise2D(u * freqX, v * freqY, freqX, freqY, seed + o * 31);
-    norm += amp;
-    amp *= 0.5;
-    freqX *= 2;
-    freqY *= 2;
-  }
-  return norm > 0 ? sum / norm : 0.5;
-}
-
 function createSolidFallback(r: number, g: number, b: number, isColor: boolean): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1, THREE.RGBAFormat);
   tex.wrapS = THREE.RepeatWrapping;
@@ -148,16 +108,33 @@ interface CliffStrataTextureSet {
   bumpMap: THREE.Texture;
 }
 
+const cliffStrataCache = new Map<string, CliffStrataTextureSet>();
+
+export function disposeTempleCliffTextureCache(): void {
+  for (const set of cliffStrataCache.values()) {
+    set.map.dispose();
+    set.bumpMap.dispose();
+  }
+  cliffStrataCache.clear();
+}
+
 /**
  * Synthesizes seamless procedural Horizontal Sedimentary Strata albedo + bumpMap
  * (neutral bright stone base so Vertex Color bridging tints warm top <-> grey-brown sides accurately).
  */
-export function createStratifiedRockTextures(size = 512, seed = 617): CliffStrataTextureSet {
-  if (!canUseCanvas2D()) {
-    return {
+export function createStratifiedRockTextures(size = 256, seed = 617): CliffStrataTextureSet {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${seed}_${hasCanvas ? 1 : 0}`;
+  const cached = cliffStrataCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
+    const fb: CliffStrataTextureSet = {
       map: createSolidFallback(236, 232, 224, true),
       bumpMap: createSolidFallback(128, 128, 128, false),
     };
+    cliffStrataCache.set(cacheKey, fb);
+    return fb;
   }
 
   const aCanvas = document.createElement('canvas');
@@ -178,6 +155,9 @@ export function createStratifiedRockTextures(size = 512, seed = 617): CliffStrat
   const aData = aImg.data;
   const bData = bImg.data;
 
+  const lutStrata = createFastNoiseTable(64, seed);
+  const lutGrain = createFastNoiseTable(64, seed + 97);
+
   // Neutral high-value limestone base (~236, 232, 226) -> multiplied cleanly by Vertex Colors
   for (let y = 0; y < size; y += 1) {
     const v = y / size;
@@ -186,13 +166,13 @@ export function createStratifiedRockTextures(size = 512, seed = 617): CliffStrat
       const idx = (y * size + x) * 4;
 
       // Strong horizontal sedimentary bedding planes with slight organic wave warp
-      const warp = (fbmTileable(u, v, 3, 3, 3, seed + 17) - 0.5) * 0.045;
+      const warp = (sampleFastFbmXY(lutGrain, u, v, 3, 3, 3) - 0.5) * 0.045;
       const vStrata = v + warp;
-      const strataFine = fbmTileable(u, vStrata, 2, 16, 4, seed);
+      const strataFine = sampleFastFbmXY(lutStrata, u, vStrata, 2, 16, 4);
       const strataBand = Math.sin(vStrata * Math.PI * 12) * 0.5 + 0.5;
       const seamCrack = Math.pow(Math.abs(Math.sin(vStrata * Math.PI * 6)), 0.35);
-      const grain = fbmTileable(u, v, 14, 14, 3, seed + 97);
-      const pit = valueNoise2D(u * 44, v * 44, 44, 44, seed + 223);
+      const grain = sampleFastFbmXY(lutGrain, u, v, 14, 14, 3);
+      const pit = sampleFastNoise2D(lutGrain, u * 44, v * 44, 44, 44);
       const pitMask = pit < 0.16 ? (0.16 - pit) / 0.16 : 0;
 
       const seamDark = (1 - seamCrack) * 42;
@@ -294,14 +274,17 @@ export function createStratifiedRockTextures(size = 512, seed = 617): CliffStrat
   bumpMap.anisotropy = 4;
   bumpMap.needsUpdate = true;
 
-  return { map, bumpMap };
+  const result: CliffStrataTextureSet = { map, bumpMap };
+  cliffStrataCache.set(cacheKey, result);
+  return result;
 }
 
 export function createStratifiedCliffMaterial(
   highFx = true,
   tracker?: TempleResourceTracker,
 ): THREE.MeshStandardMaterial {
-  const texSet = createStratifiedRockTextures(highFx ? 512 : 256);
+  // Peripheral outer canyon flanks sit behind fog/snow -> 256px (highFx) / 128px (lowFx) saves 4x CPU & VRAM cleanly
+  const texSet = createStratifiedRockTextures(highFx ? 256 : 128);
   const mat = new THREE.MeshStandardMaterial({
     color: '#ffffff', // Driven by Vertex Color bridging (#d4c7b0 top <-> #6b6257 / #4a4642 cliff walls)
     map: texSet.map,
@@ -314,8 +297,7 @@ export function createStratifiedCliffMaterial(
   });
 
   if (tracker) {
-    tracker.tex(texSet.map);
-    tracker.tex(texSet.bumpMap);
+    // Cached procedural textures persist across matches; only track per-instance materials
     tracker.mat(mat);
   }
   return mat;

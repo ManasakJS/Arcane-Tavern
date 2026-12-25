@@ -75,6 +75,7 @@ export function buildTempleLightingAndFX(
   initialDayFactor: number,
   lightingSpec?: TempleLightingThemeSpec,
   particlesSpec?: TempleParticlesThemeSpec,
+  cinematic = highFx,
 ): TempleLightingAndFxRig {
   const group = new THREE.Group();
   group.name = 'TempleLightingAndFX';
@@ -134,8 +135,10 @@ export function buildTempleLightingAndFX(
   mainLight.position.set(-13.8, 8.6, -5.8);
   mainLight.target.position.set(0, 0, 0);
   if (highFx) {
+    // Option A shadow tiering: 1024px in Balanced (~4x fewer shadow texels), full 2048px in Cinematic
+    const shadowSize = cinematic ? 2048 : 1024;
     mainLight.castShadow = true;
-    mainLight.shadow.mapSize.set(2048, 2048);
+    mainLight.shadow.mapSize.set(shadowSize, shadowSize);
     mainLight.shadow.camera.near = 1;
     mainLight.shadow.camera.far = 34;
     mainLight.shadow.camera.left = -10.5;
@@ -193,7 +196,6 @@ export function buildTempleLightingAndFX(
   const ambientCount = highFx ? 64 : 36;
   const ambientPos = new Float32Array(ambientCount * 3);
   const ambientCol = new Float32Array(ambientCount * 3);
-  const ambientBase = new Float32Array(ambientCount * 3);
   const ambientSeeds = new Float32Array(ambientCount);
   const ambientPhases = new Float32Array(ambientCount);
   const aRand = mulberry32(8411);
@@ -212,9 +214,6 @@ export function buildTempleLightingAndFX(
       }
     }
     const y = ARENA_SURFACE_Y + 0.45 + aRand() * 3.5;
-    ambientBase[i * 3] = x;
-    ambientBase[i * 3 + 1] = y;
-    ambientBase[i * 3 + 2] = z;
     ambientPos[i * 3] = x;
     ambientPos[i * 3 + 1] = y;
     ambientPos[i * 3 + 2] = z;
@@ -225,11 +224,13 @@ export function buildTempleLightingAndFX(
   const ambientGeo = tracker.geo(new THREE.BufferGeometry());
   const ambientPosAttr = new THREE.BufferAttribute(ambientPos, 3);
   const ambientColAttr = new THREE.BufferAttribute(ambientCol, 3);
+  const ambientSeedAttr = new THREE.BufferAttribute(ambientSeeds, 1);
   const ambientPhaseAttr = new THREE.BufferAttribute(ambientPhases, 1);
-  ambientPosAttr.setUsage(THREE.DynamicDrawUsage);
+  // Position & seed buffers are 100% static: drift + twinkle run entirely in the GPU vertex/fragment shader
   ambientColAttr.setUsage(THREE.DynamicDrawUsage);
   ambientGeo.setAttribute('position', ambientPosAttr);
   ambientGeo.setAttribute('color', ambientColAttr);
+  ambientGeo.setAttribute('aSeed', ambientSeedAttr);
   ambientGeo.setAttribute('aTwinklePhase', ambientPhaseAttr);
 
   const particleUniforms = {
@@ -257,13 +258,18 @@ export function buildTempleLightingAndFX(
       .replace(
         '#include <common>',
         `#include <common>
+uniform float uTime;
+attribute float aSeed;
 attribute float aTwinklePhase;
 varying float vTwinklePhase;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-vTwinklePhase = aTwinklePhase;`,
+vTwinklePhase = aTwinklePhase;
+transformed.x += sin(uTime * (0.30 + aSeed * 0.25) + aSeed * 20.0) * 0.48;
+transformed.y += sin(uTime * (0.38 + aSeed * 0.32) + aSeed * 14.0) * 0.30;
+transformed.z += cos(uTime * (0.26 + aSeed * 0.22) + aSeed * 17.0) * 0.40;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -282,6 +288,7 @@ diffuseColor.a *= mix(nightTwinkle, 1.0, uDayFactor);
   };
   const ambientPts = new THREE.Points(ambientGeo, ambientMat);
   ambientPts.name = 'TempleAmbientParticles';
+  ambientPts.userData.gpuParticleUniforms = particleUniforms;
   ambientPts.frustumCulled = false;
   ambientPts.renderOrder = 13;
   group.add(ambientPts);
@@ -336,14 +343,22 @@ diffuseColor.a *= mix(nightTwinkle, 1.0, uDayFactor);
   let leafPosAttr: THREE.BufferAttribute | null = null;
   let leafMat: THREE.PointsMaterial | null = null;
   let leafPts: THREE.Points | null = null;
+  const snowUniforms = {
+    uSnowTime: { value: 0 },
+    uSnowSpeed: { value: fallingSpeed },
+    uMinY: { value: ARENA_SURFACE_Y + 0.05 },
+    uSpanY: { value: 8.5 },
+  };
 
   if (leafCount > 0) {
     const leafGeo = tracker.geo(new THREE.BufferGeometry());
     leafPosAttr = new THREE.BufferAttribute(leafPos, 3);
-    leafPosAttr.setUsage(THREE.DynamicDrawUsage);
+    const isSnow = fallingMode === 'snowfall';
+    if (!isSnow) {
+      leafPosAttr.setUsage(THREE.DynamicDrawUsage);
+    }
     leafGeo.setAttribute('position', leafPosAttr);
 
-    const isSnow = fallingMode === 'snowfall';
     const fallingTex = isSnow ? createSnowflakeTexture(tracker) : textures.autumnLeaf;
     leafMat = tracker.mat(
       new THREE.PointsMaterial({
@@ -361,13 +376,35 @@ diffuseColor.a *= mix(nightTwinkle, 1.0, uDayFactor);
     );
     if (isSnow) {
       leafGeo.setAttribute('aFlakeSize', new THREE.BufferAttribute(flakeSizes, 1));
-      leafMat.customProgramCacheKey = () => 'temple-snowfall-varied-size';
+      leafGeo.setAttribute('aSnowSeed', new THREE.BufferAttribute(leafSeeds, 1));
+      leafMat.customProgramCacheKey = () => 'temple-snowfall-gpu-motion';
       leafMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSnowTime = snowUniforms.uSnowTime;
+        shader.uniforms.uSnowSpeed = snowUniforms.uSnowSpeed;
+        shader.uniforms.uMinY = snowUniforms.uMinY;
+        shader.uniforms.uSpanY = snowUniforms.uSpanY;
         shader.vertexShader = shader.vertexShader
           .replace(
             '#include <common>',
             `#include <common>
-attribute float aFlakeSize;`,
+uniform float uSnowTime;
+uniform float uSnowSpeed;
+uniform float uMinY;
+uniform float uSpanY;
+attribute float aFlakeSize;
+attribute float aSnowSeed;`,
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+{
+  float fallSpeed = (0.48 + aSnowSeed * 0.42) * uSnowSpeed;
+  float yRel = transformed.y - uMinY;
+  transformed.y = uMinY + mod(mod(yRel - uSnowTime * fallSpeed, uSpanY) + uSpanY, uSpanY);
+  float driftFreq = 0.65 + aSnowSeed * 0.55;
+  transformed.x += sin(uSnowTime * driftFreq + aSnowSeed * 23.0) * 0.65;
+  transformed.z += cos(uSnowTime * (0.52 + aSnowSeed * 0.38) + aSnowSeed * 17.0) * 0.42;
+}`,
           )
           .replace(
             'gl_PointSize = size;',
@@ -377,6 +414,9 @@ attribute float aFlakeSize;`,
     }
     leafPts = new THREE.Points(leafGeo, leafMat);
     leafPts.name = isSnow ? 'TempleSnowfall' : 'TempleAutumnLeaves';
+    if (isSnow) {
+      leafPts.userData.gpuSnowUniforms = snowUniforms;
+    }
     leafPts.frustumCulled = false;
     leafPts.renderOrder = 14;
     group.add(leafPts);
@@ -437,17 +477,12 @@ attribute float aFlakeSize;`,
       if (godRayMeshes[i]) godRayMeshes[i].visible = showDayFx;
     }
 
-    // Ambient Dust / Night Sparks & Moonlight Motes (zero per-frame color buffer upload when static!)
+    // Ambient Dust / Night Sparks & Moonlight Motes (100% GPU drift/twinkle — zero per-frame buffer upload!)
     particleUniforms.uTime.value = elapsedTime;
     particleUniforms.uDayFactor.value = dayFactor;
     const updateColors = Math.abs(dayFactor - lastColorDayFactor) > 0.0005;
-    for (let i = 0; i < ambientCount; i += 1) {
-      const s = ambientSeeds[i];
-      ambientPos[i * 3] = ambientBase[i * 3] + Math.sin(elapsedTime * (0.30 + s * 0.25) + s * 20) * 0.48;
-      ambientPos[i * 3 + 1] = ambientBase[i * 3 + 1] + Math.sin(elapsedTime * (0.38 + s * 0.32) + s * 14) * 0.30;
-      ambientPos[i * 3 + 2] = ambientBase[i * 3 + 2] + Math.cos(elapsedTime * (0.26 + s * 0.22) + s * 17) * 0.40;
-
-      if (updateColors) {
+    if (updateColors) {
+      for (let i = 0; i < ambientCount; i += 1) {
         const nightTarget = i % 2 === 0 ? ambientNightColorA : ambientNightColorB;
         tmpColor.lerpColors(nightTarget, ambientDayColor, dayFactor);
         const boost = THREE.MathUtils.lerp(1.38, 0.96, dayFactor);
@@ -455,15 +490,12 @@ attribute float aFlakeSize;`,
         ambientCol[i * 3 + 1] = tmpColor.g * boost;
         ambientCol[i * 3 + 2] = tmpColor.b * boost;
       }
-    }
-    ambientPosAttr.needsUpdate = true;
-    if (updateColors) {
       ambientColAttr.needsUpdate = true;
       lastColorDayFactor = dayFactor;
     }
     ambientMat.opacity = THREE.MathUtils.lerp(ambientNightOpacity, ambientDayOpacity, dayFactor);
 
-    // Falling Elements (Autumn Leaves or Continuous Snowfall)
+    // Falling Elements (Snowfall runs 100% on GPU vertex shader — zero CPU loop or GPU upload at 60Hz!)
     if (leafPts && leafMat && leafPosAttr) {
       const showFalling = !fallingDayOnly || showDayFx;
       leafPts.visible = showFalling;
@@ -472,31 +504,7 @@ attribute float aFlakeSize;`,
         leafMat.opacity = THREE.MathUtils.lerp(0.64, 0.58, dayFactor);
         leafMat.color.lerpColors(fallingColorNight, fallingColorDay, dayFactor);
         if (showFalling) {
-          for (let i = 0; i < leafCount; i += 1) {
-            const s = leafSeeds[i];
-            const driftFreq = 0.65 + s * 0.55;
-            let x = leafPos[i * 3] + Math.sin(elapsedTime * driftFreq + s * 23.0) * dt * 0.42 * fallingSpeed;
-            let y = leafPos[i * 3 + 1] - dt * (0.48 + s * 0.42) * fallingSpeed;
-            let z = leafPos[i * 3 + 2] + Math.cos(elapsedTime * (0.52 + s * 0.38) + s * 17.0) * dt * 0.24 * fallingSpeed;
-            if (y < ARENA_SURFACE_Y + 0.05) {
-              const depthBand = i % 10;
-              if (depthBand < 4) {
-                x = (i % 2 === 0 ? -1 : 1) * (4.6 + s * 6.4);
-                z = -5.6 + ((s * 3.17) % 1) * 13.8;
-              } else if (depthBand < 7) {
-                x = (((s * 2.31) % 1) - 0.5) * 21.0;
-                z = -9.6 + ((s * 4.11) % 1) * 5.6;
-              } else {
-                x = (((s * 1.73) % 1) - 0.5) * 18.5;
-                z = -2.2 + ((s * 2.41) % 1) * 10.8;
-              }
-              y = ARENA_SURFACE_Y + 7.2 + s * 1.6;
-            }
-            leafPos[i * 3] = x;
-            leafPos[i * 3 + 1] = y;
-            leafPos[i * 3 + 2] = z;
-          }
-          leafPosAttr.needsUpdate = true;
+          snowUniforms.uSnowTime.value = elapsedTime;
         }
       } else {
         leafMat.opacity = dayFactor * 0.78;

@@ -39,10 +39,14 @@ function resetCamera(camera: PerspectiveCamera) {
   camera.updateProjectionMatrix();
 }
 
+import {
+  ARENA_CAMERA_MIN_VIEWPORT_HEIGHT,
+  CAMERA_GLIDE_DURATION_MS,
+} from './arenaCameraConstants';
+
 export type ArenaCameraAngle = 'cinematic' | 'balanced' | 'tactical';
 
-export const ARENA_CAMERA_MIN_VIEWPORT_HEIGHT = 540;
-export const CAMERA_GLIDE_DURATION_MS = 280;
+export { ARENA_CAMERA_MIN_VIEWPORT_HEIGHT, CAMERA_GLIDE_DURATION_MS };
 
 const CAMERA_TOP_FLOOR_RATIO: Record<ArenaCameraAngle, number> = {
   cinematic: 0.285,

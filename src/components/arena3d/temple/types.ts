@@ -6,6 +6,8 @@ export type TempleTimeMode = 'day' | 'night';
 
 export interface TempleArenaOptions {
   highFx: boolean;
+  /** True for ultra/cinematic tier (2048px board marble & 2048px shadow map); defaults to `highFx` when omitted. */
+  cinematic?: boolean;
   compactGpu?: boolean;
   initialMode?: TempleTimeMode;
   themeId?: TempleThemeId;

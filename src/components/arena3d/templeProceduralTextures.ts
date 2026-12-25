@@ -1234,8 +1234,35 @@ function createSoftParticleTexture(mode: 'fire' | 'smoke' | 'leaf', size = 64): 
   return tex;
 }
 
-export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle {
-  if (!canUseCanvas2D()) {
+const cachedTempleBundles = new Map<string, TempleTextureBundle>();
+
+export function disposeTempleTextureBundleCache(): void {
+  for (const bundle of cachedTempleBundles.values()) {
+    bundle.dispose();
+  }
+  cachedTempleBundles.clear();
+}
+
+export function getTempleTextureBundleCacheSize(): number {
+  return cachedTempleBundles.size;
+}
+
+export function createTempleTextureBundle(
+  highFx: boolean,
+  cinematic = highFx,
+): TempleTextureBundle {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${highFx ? 'h' : 'l'}_${cinematic ? 'c' : 'b'}_${hasCanvas ? 'dom' : 'fb'}`;
+  const existing = cachedTempleBundles.get(cacheKey);
+  if (existing) {
+    return {
+      ...existing,
+      // Cached textures persist across match restarts; freed via disposeTempleTextureBundleCache()
+      dispose: () => {},
+    };
+  }
+
+  if (!hasCanvas) {
     const fallbackAo = createFallbackTexture(255, 255, 255);
     fallbackAo.channel = 0;
     const boardLimestone = {
@@ -1260,7 +1287,7 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
     const particleDot = createFallbackTexture(255, 220, 150, 255);
     const autumnLeaf = createFallbackTexture(220, 160, 68, 255);
 
-    return {
+    const fbBundle: TempleTextureBundle = {
       boardLimestone,
       travertineColumn,
       brushedGold,
@@ -1287,16 +1314,22 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
         autumnLeaf.dispose();
       },
     };
+    cachedTempleBundles.set(cacheKey, fbBundle);
+    return { ...fbBundle, dispose: () => {} };
   }
 
-  const aniso = highFx ? 16 : 4;
-  const heroBoardSize = highFx ? 2048 : 1024;
-  const colSize = highFx ? 1024 : 512;
+  // Option A quality tiering:
+  // - Balanced (highFx, !cinematic): 1024px board marble (~1:1 on 1080p, -75% VRAM/Sobel) & 4x aniso
+  // - Cinematic (FX: จัดเต็ม): full 2048px board marble & 8x aniso
+  // - Peripheral column/arch travertine: 512px (indistinguishable at gameplay distance, 4x faster Sobel)
+  const aniso = cinematic ? 8 : highFx ? 4 : 2;
+  const heroBoardSize = highFx ? (cinematic ? 2048 : 1024) : 512;
+  const colSize = highFx ? 512 : 256;
 
-  // 1. Hero Playable Board: 2048x2048 Honed Calacatta White Marble PBR
+  // 1. Hero Playable Board: Honed Calacatta White Marble PBR
   const boardLimestone = createArchitecturalBoardPbr(heroBoardSize, aniso);
 
-  const travertineColumn = createTravertineColumnPbr(colSize, highFx ? 8 : 2);
+  const travertineColumn = createTravertineColumnPbr(colSize, highFx ? 4 : 2);
   const brushedGold = createBrushedGoldPbr(highFx ? 512 : 256, aniso);
 
   const ivyLeafCluster = createLushIvyClusterTexture(256);
@@ -1305,7 +1338,7 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
   const particleDot = createSoftParticleTexture('fire', 64);
   const autumnLeaf = createSoftParticleTexture('leaf', 64);
 
-  return {
+  const bundle: TempleTextureBundle = {
     boardLimestone,
     travertineColumn,
     brushedGold,
@@ -1332,4 +1365,7 @@ export function createTempleTextureBundle(highFx: boolean): TempleTextureBundle 
       autumnLeaf.dispose();
     },
   };
+
+  cachedTempleBundles.set(cacheKey, bundle);
+  return { ...bundle, dispose: () => {} };
 }

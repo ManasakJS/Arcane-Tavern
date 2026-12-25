@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createFastNoiseTable, sampleFastFbm } from './fastNoise';
 import {
   createTemplePillarMaterials,
   type TemplePillarMaterials,
@@ -85,44 +86,6 @@ function canUseCanvas2D(): boolean {
   return true;
 }
 
-function hash2D(ix: number, iy: number, seed: number): number {
-  let n = (ix * 374761393 + iy * 668265263 + seed * 1442695041) | 0;
-  n = (n ^ (n >>> 13)) * 1274126177;
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
-function valueNoise2D(x: number, y: number, period: number, seed: number): number {
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const p = Math.max(1, period);
-  const wrap = (v: number) => ((v % p) + p) % p;
-
-  const v00 = hash2D(wrap(x0), wrap(y0), seed);
-  const v10 = hash2D(wrap(x0 + 1), wrap(y0), seed);
-  const v01 = hash2D(wrap(x0), wrap(y0 + 1), seed);
-  const v11 = hash2D(wrap(x0 + 1), wrap(y0 + 1), seed);
-
-  return (v00 + (v10 - v00) * ux) * (1 - uy) + (v01 + (v11 - v01) * ux) * uy;
-}
-
-function fbmTileable(u: number, v: number, baseFreq: number, octaves: number, seed: number): number {
-  let sum = 0;
-  let amp = 0.5;
-  let norm = 0;
-  let freq = baseFreq;
-  for (let o = 0; o < octaves; o += 1) {
-    sum += amp * valueNoise2D(u * freq, v * freq, freq, seed + o * 37);
-    norm += amp;
-    amp *= 0.5;
-    freq *= 2;
-  }
-  return norm > 0 ? sum / norm : 0.5;
-}
-
 function configureTexture(tex: THREE.Texture, isColor: boolean, repeatX = 1, repeatY = 1): THREE.Texture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -144,19 +107,42 @@ interface OxidizedBronzeTextureSet {
   bumpMap: THREE.Texture;
 }
 
+const bronzeTextureCache = new Map<string, OxidizedBronzeTextureSet>();
+const coalEmissiveCache = new Map<string, THREE.Texture>();
+
+export function disposeTempleBrazierTextureCache(): void {
+  for (const set of bronzeTextureCache.values()) {
+    set.map.dispose();
+    set.roughnessMap.dispose();
+    set.bumpMap.dispose();
+  }
+  bronzeTextureCache.clear();
+  for (const tex of coalEmissiveCache.values()) {
+    tex.dispose();
+  }
+  coalEmissiveCache.clear();
+}
+
 /**
- * Synthesizes 512x512 Oxidized Bronze PBR maps:
+ * Synthesizes Oxidized Bronze PBR maps (cached across matches):
  * - Deep bronze base (#4d3c2d) mottled with Verdigris green patina blotches (#3b6357)
  * - Roughness map: bare bronze ~0.42 vs matte verdigris patina ~0.85
  * - Hammered metal & patina crust bump map
  */
-function createOxidizedBronzeTextures(size = 512, seed = 73): OxidizedBronzeTextureSet {
-  if (!canUseCanvas2D()) {
-    return {
+function createOxidizedBronzeTextures(size = 256, seed = 73): OxidizedBronzeTextureSet {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${seed}_${hasCanvas ? 1 : 0}`;
+  const cached = bronzeTextureCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
+    const fb: OxidizedBronzeTextureSet = {
       map: createSolidFallback(77, 60, 45, true),       // #4d3c2d
       roughnessMap: createSolidFallback(124, 124, 124, false),
       bumpMap: createSolidFallback(128, 128, 128, false),
     };
+    bronzeTextureCache.set(cacheKey, fb);
+    return fb;
   }
 
   const aCanvas = document.createElement('canvas');
@@ -183,6 +169,9 @@ function createOxidizedBronzeTextures(size = 512, seed = 73): OxidizedBronzeText
   const rData = rImg.data;
   const bData = bImg.data;
 
+  const lutMacro = createFastNoiseTable(64, seed);
+  const lutPatina = createFastNoiseTable(64, seed + 131);
+
   // Deep bronze #3d2e22 -> (61, 46, 34); High-contrast Verdigris patina #3f6f62 -> (63, 111, 98)
   for (let y = 0; y < size; y += 1) {
     const v = y / size;
@@ -190,9 +179,9 @@ function createOxidizedBronzeTextures(size = 512, seed = 73): OxidizedBronzeText
       const u = x / size;
       const idx = (y * size + x) * 4;
 
-      const macro = fbmTileable(u, v, 5, 4, seed);
-      const patinaNoise = fbmTileable(u + 0.23, v + 0.41, 6, 4, seed + 131);
-      const fineHammer = fbmTileable(u, v, 24, 3, seed + 257);
+      const macro = sampleFastFbm(lutMacro, u, v, 5, 4);
+      const patinaNoise = sampleFastFbm(lutPatina, u + 0.23, v + 0.41, 6, 4);
+      const fineHammer = sampleFastFbm(lutMacro, u + 0.47, v + 0.13, 24, 3);
 
       // Higher-contrast Verdigris teal-green blotches concentrated across weathered outer bowl patches
       const bandBoost = Math.sin(v * Math.PI) * 0.10;
@@ -237,19 +226,28 @@ function createOxidizedBronzeTextures(size = 512, seed = 73): OxidizedBronzeText
   rCtx.putImageData(rImg, 0, 0);
   bCtx.putImageData(bImg, 0, 0);
 
-  return {
+  const result: OxidizedBronzeTextureSet = {
     map: configureTexture(new THREE.CanvasTexture(aCanvas), true, 2, 1),
     roughnessMap: configureTexture(new THREE.CanvasTexture(rCanvas), false, 2, 1),
     bumpMap: configureTexture(new THREE.CanvasTexture(bCanvas), false, 2, 1),
   };
+  bronzeTextureCache.set(cacheKey, result);
+  return result;
 }
 
 /**
  * Synthesizes glowing orange-red ember crevice emissiveMap (#ff4500 -> #ffaa00) for charcoal chunks.
  */
-function createCoalEmissiveTexture(size = 256, seed = 91): THREE.Texture {
-  if (!canUseCanvas2D()) {
-    return createSolidFallback(255, 96, 12, true);
+function createCoalEmissiveTexture(size = 128, seed = 91): THREE.Texture {
+  const hasCanvas = canUseCanvas2D();
+  const cacheKey = `${size}_${seed}_${hasCanvas ? 1 : 0}`;
+  const cached = coalEmissiveCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (!hasCanvas) {
+    const fb = createSolidFallback(255, 96, 12, true);
+    coalEmissiveCache.set(cacheKey, fb);
+    return fb;
   }
 
   const canvas = document.createElement('canvas');
@@ -262,13 +260,14 @@ function createCoalEmissiveTexture(size = 256, seed = 91): THREE.Texture {
 
   const img = ctx.createImageData(size, size);
   const d = img.data;
+  const lut = createFastNoiseTable(64, seed);
   for (let y = 0; y < size; y += 1) {
     const v = y / size;
     for (let x = 0; x < size; x += 1) {
       const u = x / size;
       const idx = (y * size + x) * 4;
-      const n1 = fbmTileable(u, v, 6, 3, seed);
-      const n2 = fbmTileable(u + 0.37, v + 0.19, 12, 3, seed + 53);
+      const n1 = sampleFastFbm(lut, u, v, 6, 3);
+      const n2 = sampleFastFbm(lut, u + 0.37, v + 0.19, 12, 3);
       // Brighter, wider glowing ridges where noise crosses 0.5 so orange-red cracks read clearly from afar
       const crack = Math.max(0, 1.0 - Math.abs(n1 - 0.5) * 7.2);
       const hotSpot = Math.max(0, (n2 - 0.48) * 2.4) * crack;
@@ -282,13 +281,15 @@ function createCoalEmissiveTexture(size = 256, seed = 91): THREE.Texture {
     }
   }
   ctx.putImageData(img, 0, 0);
-  return configureTexture(new THREE.CanvasTexture(canvas), true, 1, 1);
+  const tex = configureTexture(new THREE.CanvasTexture(canvas), true, 1, 1);
+  coalEmissiveCache.set(cacheKey, tex);
+  return tex;
 }
 
 /**
  * Builds or reuses the complete TempleBrazier PBR material bundle:
  * - Weathered Limestone + Antique Gold (shared from TemplePillar.ts)
- * - Oxidized Bronze (512px procedural patina map + roughnessMap 0.42/0.85 + bumpMap)
+ * - Oxidized Bronze (256px procedural patina map + roughnessMap 0.42/0.85 + bumpMap)
  * - Charcoal Ember (matte #1b1715 + glowing #ff4500-#ffaa00 emissiveMap)
  * - Ivy Materials (shared from IvyVineBuilder.ts)
  */
@@ -303,8 +304,9 @@ export function createTempleBrazierMaterials(
   const pMats = pillarMaterials ?? createTemplePillarMaterials(highFx, tracker);
   const iMats = ivyMaterials ?? createIvyMaterials(tracker);
 
-  const bronzeTex = createOxidizedBronzeTextures(highFx ? 512 : 256);
-  const coalEmissiveTex = createCoalEmissiveTexture(highFx ? 256 : 128);
+  // Corner brazier bowls are compact outer-corner props -> 256px bronze / 128px coal cuts CPU/VRAM 4x seamlessly
+  const bronzeTex = createOxidizedBronzeTextures(highFx ? 256 : 128);
+  const coalEmissiveTex = createCoalEmissiveTexture(highFx ? 128 : 64);
   const textures = [
     bronzeTex.map,
     bronzeTex.roughnessMap,
@@ -335,7 +337,7 @@ export function createTempleBrazierMaterials(
   });
 
   if (tracker) {
-    textures.forEach((t) => tracker.tex(t));
+    // Cached procedural textures persist across matches; only track per-instance materials
     tracker.mat(oxidizedBronze);
     tracker.mat(charcoalEmber);
   }
@@ -348,7 +350,6 @@ export function createTempleBrazierMaterials(
     ivyMaterials: iMats,
     textures,
     dispose: () => {
-      textures.forEach((t) => t.dispose());
       oxidizedBronze.dispose();
       charcoalEmber.dispose();
       if (ownedPillarMats) pMats.dispose();

@@ -18,6 +18,7 @@ import { AbandonedTempleArena3D } from './AbandonedTempleArena3D';
 import { isAbandonedTempleStarterActive } from './abandonedTempleConfig';
 import { resolveActiveTempleThemeId, type TempleThemeId } from './templeThemeConfig';
 import {
+  disposeTempleProceduralCaches,
   disposeTempleThemeModelCache,
   getTempleThemePack,
 } from './TempleArenaManager';
@@ -400,6 +401,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
           <AbandonedTempleArena3D
             timeOfDay={timeOfDay}
             fxQuality={fxQuality}
+            cinematic={vfxPreset === 'cinematic'}
             compactGpu={compactGpu}
             themeId={templeThemeId}
           />
@@ -477,6 +479,88 @@ function MobileArenaFrameDriver() {
   return null;
 }
 
+/**
+ * Notifies the host once WebGL has presented its first 2 frames so the instant 2D
+ * loading backdrop underneath `<Canvas>` can fade out smoothly with zero black flash.
+ */
+function FirstFrameNotifier({ onReady }: { onReady: () => void }) {
+  const framesRef = useRef(0);
+  const firedRef = useRef(false);
+  useFrame(() => {
+    if (firedRef.current) return;
+    framesRef.current += 1;
+    if (framesRef.current >= 2) {
+      firedRef.current = true;
+      onReady();
+    }
+  });
+  return null;
+}
+
+/**
+ * Staggers mounting of the 3 heavy status VFX systems (Freeze / Wet / Burn) until
+ * after Frame 1 has painted so initial map boot never fetches 9 extra PNGs or compiles
+ * ~10 custom VFX shaders synchronously on Frame 1. If a match already has an active
+ * status (e.g. reconnect / practice), that VFX mounts immediately.
+ */
+function DeferredStatusVfx3D({
+  sceneReady,
+  fxQuality,
+  gameState,
+}: {
+  sceneReady: boolean;
+  fxQuality: ArenaFxQuality;
+  gameState: GameState | null;
+}) {
+  const [stage, setStage] = useState(0);
+
+  const activeStatuses = useMemo(() => {
+    let freeze = false;
+    let wet = false;
+    let burn = false;
+    if (!gameState) return { freeze, wet, burn };
+    for (const side of [gameState.players.player, gameState.players.ai]) {
+      const hs = side.hero.statuses;
+      if ((hs.freeze ?? 0) > 0) freeze = true;
+      if ((hs.wet ?? 0) > 0) wet = true;
+      if ((hs.burn ?? 0) > 0) burn = true;
+      for (const m of side.board) {
+        if (!m) continue;
+        if ((m.statuses.freeze ?? 0) > 0) freeze = true;
+        if ((m.statuses.wet ?? 0) > 0) wet = true;
+        if ((m.statuses.burn ?? 0) > 0) burn = true;
+      }
+    }
+    return { freeze, wet, burn };
+  }, [gameState]);
+
+  useEffect(() => {
+    if (!sceneReady || stage >= 3) return;
+    const t1 = setTimeout(() => setStage((s) => Math.max(s, 1)), 180);
+    const t2 = setTimeout(() => setStage((s) => Math.max(s, 2)), 420);
+    const t3 = setTimeout(() => setStage((s) => Math.max(s, 3)), 660);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [sceneReady, stage]);
+
+  return (
+    <>
+      {(stage >= 1 || activeStatuses.freeze) && (
+        <FreezeVfx3D fxQuality={fxQuality} gameState={gameState} />
+      )}
+      {(stage >= 2 || activeStatuses.wet) && (
+        <WetVfx3D fxQuality={fxQuality} gameState={gameState} />
+      )}
+      {(stage >= 3 || activeStatuses.burn) && (
+        <BurnVfx3D fxQuality={fxQuality} gameState={gameState} />
+      )}
+    </>
+  );
+}
+
 export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   paused = false,
   frameRef,
@@ -518,17 +602,35 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     () => fxQuality === 'low' ? null : checkWebGLSupport(compactGpu),
   );
   const [contextLost, setContextLost] = useState(false);
-  const handleContextLost = useCallback(() => setContextLost(true), []);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [backdropUnmounted, setBackdropUnmounted] = useState(false);
+  const handleContextLost = useCallback(() => {
+    setContextLost(true);
+    setSceneReady(false);
+    setBackdropUnmounted(false);
+  }, []);
+  const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
   useEffect(() => {
     if (fxQuality === 'low') {
       // An explicit switch back to High can retry after a GPU reset.
       setContextLost(false);
       setWebglAvailable(null);
+      setSceneReady(false);
+      setBackdropUnmounted(false);
     } else if (webglAvailable === null) {
       setWebglAvailable(checkWebGLSupport(compactGpu));
     }
   }, [compactGpu, fxQuality, webglAvailable]);
+
+  useEffect(() => {
+    if (!sceneReady) {
+      setBackdropUnmounted(false);
+      return;
+    }
+    const timer = setTimeout(() => setBackdropUnmounted(true), 450);
+    return () => clearTimeout(timer);
+  }, [sceneReady]);
 
   const webglOff = fxQuality === 'low' || !webglAvailable || contextLost;
 
@@ -554,6 +656,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     if (webglOff) {
       disposeCardTextureCache();
       disposeTempleThemeModelCache();
+      disposeTempleProceduralCaches();
     }
   }, [webglOff]);
 
@@ -602,6 +705,17 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
       >
+        {/* Instant 2D theme backdrop shown immediately while WebGL boots & compiles, then unmounted cleanly */}
+        {!backdropUnmounted && (
+          <div
+            data-testid="arena-3d-boot-backdrop"
+            className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
+              sceneReady ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            {fallback}
+          </div>
+        )}
         <Canvas
           frameloop={isPaused || compactGpu ? 'never' : 'always'}
           key="arena-webgl-alpha"
@@ -624,6 +738,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
           }}
         >
           <ArenaContextGuard onLost={handleContextLost} />
+          <FirstFrameNotifier onReady={handleSceneReady} />
           <StaticShadowMapDriver
             enabled={fxQuality === 'high' && !compactGpu}
             timeOfDay={timeOfDay}
@@ -672,9 +787,11 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               timeOfDay={timeOfDay}
             />
           )}
-          <FreezeVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
-          <WetVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
-          <BurnVfx3D fxQuality={sceneQuality} gameState={gameState ?? null} />
+          <DeferredStatusVfx3D
+            sceneReady={sceneReady}
+            fxQuality={sceneQuality}
+            gameState={gameState ?? null}
+          />
         </Canvas>
         {/* Subtle theme-driven edge vignette on Desktop High FX (preserves WebGL alpha transparency) */}
         {isStarterBackdropActive &&

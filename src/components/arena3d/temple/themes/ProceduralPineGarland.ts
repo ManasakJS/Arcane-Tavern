@@ -110,23 +110,28 @@ const GARLAND_PINE_DARK = new THREE.Color('#163d26');
 const GARLAND_PINE_MID = new THREE.Color('#1d4c30');
 const GARLAND_PINE_LIGHT = new THREE.Color('#235737');
 
-function createNeedleTuftGeometry(color: THREE.Color): THREE.BufferGeometry {
-  // Compact 5-sided diamond-cone sprig giving lush, bristled pine-garland texture
+function createNeedleTuftTemplate(): { pos: Float32Array; norm: Float32Array } {
+  // Single compact 5-sided diamond-cone sprig template reused across all ~1,000+ sprigs
   const geo = new THREE.ConeGeometry(0.052, 0.145, 5);
   geo.rotateX(Math.PI * 0.5);
   const nonIdx = geo.toNonIndexed();
   geo.dispose();
-  if (nonIdx.attributes.uv) nonIdx.deleteAttribute('uv');
-  const count = nonIdx.attributes.position.count;
-  const cols = new Float32Array(count * 3);
-  for (let i = 0; i < count; i += 1) {
-    cols[i * 3] = color.r;
-    cols[i * 3 + 1] = color.g;
-    cols[i * 3 + 2] = color.b;
-  }
-  nonIdx.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   nonIdx.computeVertexNormals();
-  return nonIdx;
+  const pos = new Float32Array(nonIdx.attributes.position.array as Float32Array);
+  const norm = new Float32Array(nonIdx.attributes.normal.array as Float32Array);
+  nonIdx.dispose();
+  return { pos, norm };
+}
+
+function createSnowDotTemplate(): { pos: Float32Array; norm: Float32Array } {
+  const geo = new THREE.OctahedronGeometry(0.032, 0);
+  const nonIdx = geo.index ? geo.toNonIndexed() : geo.clone();
+  geo.dispose();
+  nonIdx.computeVertexNormals();
+  const pos = new Float32Array(nonIdx.attributes.position.array as Float32Array);
+  const norm = new Float32Array(nonIdx.attributes.normal.array as Float32Array);
+  nonIdx.dispose();
+  return { pos, norm };
 }
 
 function createColumnSpiralCurve(spec: ColumnGarlandSpec): THREE.CatmullRomCurve3 {
@@ -185,36 +190,37 @@ function attachGarlandTwinkleShader(
   material: THREE.MeshStandardMaterial,
   uniforms: { uTime: { value: number }; uDayFactor: { value: number } },
 ): void {
-  material.customProgramCacheKey = () => 'winter-garland-warm-lights';
+  // Shared cache key & identical GLSL hook with ProceduralChristmasTree fairy lights (1 WebGL program instead of 2)
+  material.customProgramCacheKey = () => 'winter-fairy-lights-twinkle';
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uGarlandTime = uniforms.uTime;
-    shader.uniforms.uGarlandDayFactor = uniforms.uDayFactor;
+    shader.uniforms.uFairyTime = uniforms.uTime;
+    shader.uniforms.uFairyDayFactor = uniforms.uDayFactor;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 attribute float aTwinklePhase;
-varying float vGarlandPhase;`,
+varying float vFairyPhase;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-vGarlandPhase = aTwinklePhase;`,
+vFairyPhase = aTwinklePhase;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-uniform float uGarlandTime;
-uniform float uGarlandDayFactor;
-varying float vGarlandPhase;`,
+uniform float uFairyTime;
+uniform float uFairyDayFactor;
+varying float vFairyPhase;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 {
-  float twinkle = 0.72 + 0.28 * sin(uGarlandTime * 2.7 + vGarlandPhase);
-  totalEmissiveRadiance *= mix(twinkle, 0.88 + 0.12 * twinkle, uGarlandDayFactor);
+  float twinkle = 0.68 + 0.32 * sin(uFairyTime * 3.1 + vFairyPhase) * cos(uFairyTime * 1.7 + vFairyPhase * 0.6);
+  totalEmissiveRadiance *= mix(twinkle, 0.85 + 0.15 * twinkle, uFairyDayFactor);
 }`,
       );
   };
@@ -238,19 +244,53 @@ export function buildProceduralPineGarlands(
   group.name = 'TempleWinterGarlands';
 
   const foliageParts: THREE.BufferGeometry[] = [];
-  const snowParts: THREE.BufferGeometry[] = [];
+  const sprigTemplate = createNeedleTuftTemplate();
+  const snowTemplate = createSnowDotTemplate();
+  const sprigPosOut: number[] = [];
+  const sprigNormOut: number[] = [];
+  const sprigColOut: number[] = [];
+  const snowPosOut: number[] = [];
+  const snowNormOut: number[] = [];
   const lightPositions: THREE.Vector3[] = [];
 
   const tmpColor = new THREE.Color();
   const mat4 = new THREE.Matrix4();
+  const normMat3 = new THREE.Matrix3();
   const quat = new THREE.Quaternion();
   const euler = new THREE.Euler();
   const scaleV = new THREE.Vector3();
   const upVec = new THREE.Vector3(0, 1, 0);
+  const unitZ = new THREE.Vector3(0, 0, 1);
   const tang = new THREE.Vector3();
   const radial = new THREE.Vector3();
   const side = new THREE.Vector3();
   const samplePt = new THREE.Vector3();
+  const dirVec = new THREE.Vector3();
+  const snowPosVec = new THREE.Vector3();
+  const vTmp = new THREE.Vector3();
+  const nTmp = new THREE.Vector3();
+
+  const appendTemplate = (
+    tpl: { pos: Float32Array; norm: Float32Array },
+    matrix: THREE.Matrix4,
+    posOut: number[],
+    normOut: number[],
+    colOut?: number[],
+    color?: THREE.Color,
+  ) => {
+    normMat3.getNormalMatrix(matrix);
+    const pArr = tpl.pos;
+    const nArr = tpl.norm;
+    for (let i = 0; i < pArr.length; i += 3) {
+      vTmp.set(pArr[i], pArr[i + 1], pArr[i + 2]).applyMatrix4(matrix);
+      nTmp.set(nArr[i], nArr[i + 1], nArr[i + 2]).applyMatrix3(normMat3).normalize();
+      posOut.push(vTmp.x, vTmp.y, vTmp.z);
+      normOut.push(nTmp.x, nTmp.y, nTmp.z);
+      if (colOut && color) {
+        colOut.push(color.r, color.g, color.b);
+      }
+    }
+  };
 
   const populateCurve = (
     curve: THREE.CatmullRomCurve3,
@@ -276,7 +316,7 @@ export function buildProceduralPineGarlands(
     nonIdxCore.computeVertexNormals();
     foliageParts.push(nonIdxCore);
 
-    // Dense bristled pine needle sprigs radiating along the garland curve
+    // Dense bristled pine needle sprigs radiating along the garland curve (zero temp BufferGeometries!)
     for (let ri = 0; ri < tuftRings; ri += 1) {
       const t = (ri + 0.5) / tuftRings;
       curve.getPointAt(t, samplePt);
@@ -293,34 +333,26 @@ export function buildProceduralPineGarlands(
 
       for (let ti = 0; ti < tuftsPerRing; ti += 1) {
         const ringAng = (ti / tuftsPerRing) * Math.PI * 2 + ri * 0.72 + (rand() - 0.5) * 0.35;
-        const dir = radial
-          .clone()
+        dirVec
+          .copy(radial)
           .multiplyScalar(Math.cos(ringAng) * 0.75 + 0.25)
           .addScaledVector(side, Math.sin(ringAng) * 0.85)
           .addScaledVector(tang, 0.35 + rand() * 0.25)
           .normalize();
 
         tmpColor.copy(GARLAND_PINE_DARK).lerp(GARLAND_PINE_MID, rand() * 0.7).lerp(GARLAND_PINE_LIGHT, rand() * 0.45);
-        const sprig = createNeedleTuftGeometry(tmpColor);
-        quat.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+        quat.setFromUnitVectors(unitZ, dirVec);
         scaleV.set(0.85 + rand() * 0.35, 0.85 + rand() * 0.35, 0.85 + rand() * 0.40);
         mat4.compose(samplePt, quat, scaleV);
-        sprig.applyMatrix4(mat4);
-        foliageParts.push(sprig);
+        appendTemplate(sprigTemplate, mat4, sprigPosOut, sprigNormOut, sprigColOut, tmpColor);
 
         // Light frost-snow dusting strictly on upward-facing sprigs
-        if (dir.y > 0.35 && rand() < 0.42) {
-          const snowDot = new THREE.OctahedronGeometry(0.032, 0);
-          const snowNonIdx = snowDot.index ? snowDot.toNonIndexed() : snowDot.clone();
-          snowDot.dispose();
-          if (snowNonIdx.attributes.uv) snowNonIdx.deleteAttribute('uv');
+        if (dirVec.y > 0.35 && rand() < 0.42) {
           euler.set(rand() * Math.PI, rand() * Math.PI, 0);
           quat.setFromEuler(euler);
-          const snowPos = samplePt.clone().addScaledVector(dir, 0.055).addScaledVector(upVec, 0.018);
-          mat4.compose(snowPos, quat, scaleV.set(1.15, 0.52, 1.15));
-          snowNonIdx.applyMatrix4(mat4);
-          snowNonIdx.computeVertexNormals();
-          snowParts.push(snowNonIdx);
+          snowPosVec.copy(samplePt).addScaledVector(dirVec, 0.055).addScaledVector(upVec, 0.018);
+          mat4.compose(snowPosVec, quat, scaleV.set(1.15, 0.52, 1.15));
+          appendTemplate(snowTemplate, mat4, snowPosOut, snowNormOut);
         }
       }
     }
@@ -369,6 +401,15 @@ export function buildProceduralPineGarlands(
     );
   }
 
+  // Pack all pine sprigs into 1 BufferGeometry and merge with the 6 core tubes
+  if (sprigPosOut.length > 0) {
+    const sprigMerged = new THREE.BufferGeometry();
+    sprigMerged.setAttribute('position', new THREE.Float32BufferAttribute(sprigPosOut, 3));
+    sprigMerged.setAttribute('normal', new THREE.Float32BufferAttribute(sprigNormOut, 3));
+    sprigMerged.setAttribute('color', new THREE.Float32BufferAttribute(sprigColOut, 3));
+    foliageParts.push(sprigMerged);
+  }
+
   // Merge all pine garlands into 1 single foliage draw call + 1 frosted snow draw call
   const foliageGeo = mergeGeometries(foliageParts, false)!;
   foliageParts.forEach((g) => g.dispose());
@@ -393,9 +434,10 @@ export function buildProceduralPineGarlands(
   foliageMesh.receiveShadow = true;
   group.add(foliageMesh);
 
-  if (snowParts.length > 0) {
-    const snowGeo = mergeGeometries(snowParts, false)!;
-    snowParts.forEach((g) => g.dispose());
+  if (snowPosOut.length > 0) {
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowPosOut, 3));
+    snowGeo.setAttribute('normal', new THREE.Float32BufferAttribute(snowNormOut, 3));
     const snowMat = new THREE.MeshStandardMaterial({
       color: '#e8f1f8',
       roughness: 0.90,

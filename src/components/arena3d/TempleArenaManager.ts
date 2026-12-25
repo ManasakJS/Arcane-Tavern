@@ -4,6 +4,7 @@
  */
 export {
   createTempleArena,
+  disposeTempleProceduralCaches,
   disposeTempleThemeModelCache,
   getTempleThemePack,
   isOutsidePlayableBoard,
