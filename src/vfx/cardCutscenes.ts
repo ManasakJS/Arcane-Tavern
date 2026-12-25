@@ -99,6 +99,13 @@ const GROK_CREATURES = {
   "dec13-purple-001": { titleTh: "เอวานเจลีน ชายาเจ้าชายวาเลเรียน", titleEn: "EVANGELINE, CONSORT OF VALERIAN", accentColor: "#d54a79", titleRevealSec: 1.10, climaxBeatSec: 3.20 },
   "dec13-purple-002": { titleTh: "เอวานเจลีนผู้แฝงตัวกับมนุษย์", titleEn: "EVANGELINE IN HUMAN DISGUISE", accentColor: "#ad8096", titleRevealSec: 1.15, climaxBeatSec: 3.35 },
   "dec13-purple-018": { titleTh: "ราชินีโลหิตเน่า", titleEn: "ROTTEN BLOOD QUEEN", accentColor: "#a197a3", titleRevealSec: 1.20, climaxBeatSec: 2.90 },
+  "glo-yel-014": { titleTh: "อัศวินวีรชน", titleEn: "อัศวินวีรชน", accentColor: "#f4d586", titleRevealSec: 1.10, climaxBeatSec: 2.90 },
+  "glo-yel-015": { titleTh: "นักรบระดับตำนาน", titleEn: "นักรบระดับตำนาน", accentColor: "#e5b857", titleRevealSec: 1.15, climaxBeatSec: 3.05 },
+  "glo-yel-023": { titleTh: "จักรพรรดิแห่งสมรภูมิ", titleEn: "จักรพรรดิแห่งสมรภูมิ", accentColor: "#f2c96e", titleRevealSec: 1.20, climaxBeatSec: 3.20 },
+  "dec13-midas-001": { titleTh: "กษัตริย์ทองคำไมดาส", titleEn: "MIDAS, THE GOLDEN KING", accentColor: "#ffcf65", titleRevealSec: 1.10, climaxBeatSec: 3.35 },
+  "dec13-midas-036": { titleTh: "ราชินิ อาเธอเรีย เพนทากอน", titleEn: "QUEEN AETHERIA PENTAGON", accentColor: "#f3d697", titleRevealSec: 1.15, climaxBeatSec: 2.90 },
+  "dec13-midas-039": { titleTh: "นักรบโล่ระดับตำนาน", titleEn: "LEGENDARY SHIELD WARRIOR", accentColor: "#e7be64", titleRevealSec: 1.20, climaxBeatSec: 3.05 },
+  "dec13-midas-046": { titleTh: "นักธนูระดับตำนาน", titleEn: "LEGENDARY ARCHER", accentColor: "#fad27a", titleRevealSec: 1.10, climaxBeatSec: 3.20 },
 } as const;
 
 const CINEMATIC_FORM_PAIRS = [

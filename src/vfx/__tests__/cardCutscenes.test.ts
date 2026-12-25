@@ -173,6 +173,12 @@ describe('cardCutscenes registry & controller', () => {
       expect(collectCreatureFormCinematics([{instanceId:'royal',cardId:night,ownerId:'player'}],[{instanceId:'royal',cardId:day,ownerId:'player'}]).map(c=>c.cardId)).toEqual([day]);
     }
   });
+  it('registers all seven Yellow Legendary summons at both quality tiers', () => {
+    for(const id of ["glo-yel-014", "glo-yel-015", "glo-yel-023", "dec13-midas-001", "dec13-midas-036", "dec13-midas-039", "dec13-midas-046"]) {
+      expect(getCardCutscene(id)?.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
+      expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
+    }
+  });
   it('enforces VFX preset, reduced-motion, instant-mode, and hidden-tab policies', () => {
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'balanced' })).toBe(true);
     expect(shouldPlayCardCutscene('gbr-v2-red-126', { vfxPreset: 'cinematic' })).toBe(true);
