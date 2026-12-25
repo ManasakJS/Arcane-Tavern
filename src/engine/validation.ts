@@ -1,3 +1,5 @@
+import {myrRequirement,myrTarget} from './millionYearCampaign';
+import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {blueReserve, GBR_TOWER} from './gbrBlue';
 import {gbrRedPlayRequirement,gbrRedId,isMonoRed} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
@@ -123,6 +125,7 @@ export function hasKeyword(
   keyword: Keyword,
   state?: GameState,
 ): boolean {
+  if(minion.myrSeal)return false;
   const keywords = state
     ? getEffectiveCreatureStats(state, minion).keywords
     : [...minion.keywords, ...minion.tempKeywords];
@@ -219,6 +222,8 @@ function checkCreatureTargetFilter(
   filter: CardDefinition['creatureTargetFilter'],
 ): string | null {
   if (!filter) return null;
+  if(filter.requiredTribe&&findCardDef(minion.cardId)?.tribe!==filter.requiredTribe)return 'เผ่าครีเชอร์ไม่ตรงเงื่อนไข';
+  if(filter.allowedRarities&&!filter.allowedRarities.some(r=>r===findCardDef(minion.cardId)?.rarity))return 'ระดับการ์ดไม่ตรงเงื่อนไข';
   if (filter.requiredCardId && minion.cardId !== filter.requiredCardId) return 'เลือกได้เฉพาะครีเชอร์ที่ระบุ';
   if (filter.requiredNameIncludes || filter.requiredRarity) {
     const def = findCardDef(minion.cardId);
@@ -292,6 +297,9 @@ export function getTargetRejectionReason(
   reqOrCardDef: TargetRequirement | CardDefinition,
   target: TargetRef,
 ): string | null {
+  if(typeof reqOrCardDef!=='string'&&reqOrCardDef.id.startsWith('million-year-')){
+    const error=myrTarget(state,reqOrCardDef.id,target);if(error)return error;
+  }
   const req: TargetRequirement =
     typeof reqOrCardDef === 'string' ? reqOrCardDef : reqOrCardDef.targetRequirement;
   const cardDef: CardDefinition | undefined =
@@ -653,8 +661,13 @@ export function canPlayCard(
     return {valid:false,reason:'ไม่มีการ์ดในมือที่ตรงเงื่อนไข',requiresTarget:false};
   if(getCardDef(card.cardId).effects.some(e=>e.type==='BONE_BANK') && !batchNineGraveCards(state,playerId,'BONE_BANK').length)
     return {valid:false,reason:'ต้องมีการ์ดโครงกระดูกในสุสาน',requiresTarget:false};
+  if(card.cardId===MILLION_YEAR_AMBER_FEAST&&!millionYearAmberLimit(player))
+    return {valid:false,reason:'ต้องมีอำพันดึกดําบรรพ์ในสุสาน',requiresTarget:false};
   const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, state, playerId,
     emberGraveIds?.length??Math.min(fuel.length,5));
+  if(cardDef.id.startsWith('million-year-')){
+    const reason=myrRequirement(state,playerId,cardDef.id);if(reason)return {valid:false,reason,requiresTarget:false};
+  }
   if(cardDef.id==='manor-v2-055'&&(player.field?.cardId!=='dec12-black-051'||state.turnStep!=='COMBAT_TRICKS'||state.combat?.defendingPlayer!==playerId||state.combat.attackers.length<4))return {valid:false,reason:'ต้องมีคฤหาสน์และผู้โจมตีศัตรูอย่างน้อยสี่ตัว',requiresTarget:true};
   if(cardDef.id==='manor-v2-032'&&!manorChoiceCandidates(state,playerId,'MANOR_CALL_DECK').length)return {valid:false,reason:'ต้องมีการ์ดคฤหาสน์ในเด็ค',requiresTarget:false};
   if(cardDef.id==='manor-v2-028'&&!getBoardMinions(player).some(m=>['dec12-black-086','manor-v2-005','dec13-purple-001','dec13-purple-002'].includes(m.cardId)))return {valid:false,reason:'ต้องมีวาเลเรียนหรือเอวานเจลีนบนสนาม',requiresTarget:false};
@@ -662,6 +675,7 @@ export function canPlayCard(
   if(cardDef.id==='manor-v2-050'&&!getBoardMinions(player).some(m=>m.cardId==='dec12-black-044')&&!player.hand.some(c=>c.cardId==='dec12-black-044'))return {valid:false,reason:'ต้องมีคนรับใช้สาวฝั่งเรา',requiresTarget:false};
   if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))return {valid:false,reason:'มีแวมไพร์อาวุโสแล้ว',requiresTarget:false};
   if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
+  if(cardDef.id==='million-year-token-amber-prison'||cardDef.id==='million-year-004')return {valid:false,reason:'การ์ดนี้ทำงานอัตโนมัติ',requiresTarget:false};
   if(cardDef.id===BLOOD_CONTRACT&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
@@ -980,6 +994,10 @@ export function canActivateAbility(
     return { valid: false, reason: 'Ability source not found on board', requiresTarget: false };
   }
 
+  if(minionSource?.myrSeal)return {valid:false,reason:'เป้าหมายถูกผนึก',requiresTarget:false};
+  if(abilityId?.startsWith('myr-')){
+    const reason=myrRequirement(state,playerId,abilityId);if(reason)return {valid:false,reason,requiresTarget:false};
+  }
   if(minionSource?.diveState&&(minionSource.cardId!==LEVIATHAN_ID||minionSource.diveState.dueAfter!==undefined||minionSource.leviathanDiveUsed))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
   const ability = [cardDef?.activatedAbility,cardDef?.secondaryActivatedAbility].find(a=>a?.id===abilityId);
@@ -1366,6 +1384,7 @@ export function canAttackCreature(
   }
   if (getWhiteZone(state,minion,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: โจมตีไม่ได้'};
   if ((minion.cannotFightThroughTurn ?? -1) >= state.turnNumber) return {valid:false,reason:'คำสั่งห้าม: โจมตีหรือบล็อกไม่ได้'};
+  if(minion.myrSeal)return {valid:false,reason:'ถูกผนึกหรือตรึงไว้'};
   if (hasKeyword(minion, 'WALL', state)) {
     return {
       valid: false,
@@ -1404,6 +1423,7 @@ export function canBlockAttacker(
   state?: GameState,
 ): boolean {
   if (state && isGrayAfk(state, blocker.ownerId)) return false;
+  if(blocker.myrSeal)return false;
   if ((blocker.diveState && !(blocker.cardId===FLYING_FISH&&blocker.diveState.level==='ABYSSAL'&&hasKeyword(attacker,'FLYING',state))) || findCardDef(blocker.cardId)?.cannotBlock ||
       blocker.tapped || isFrozen(blocker.statuses) ||
       (state !== undefined && (blocker.cannotFightThroughTurn ?? -1) >= state.turnNumber)) {

@@ -344,6 +344,13 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
 
     for (const card of allCards) {
       if (card.graveyardOnly || card.startOfGameContract || TRANSFORM_ONLY_CARDS.has(card.id)) continue;
+      if(card.id==='million-year-token-amber-prison'){
+        const state=buildRichAuditState(card),display=state.players.player.hand.find(c=>c.cardId===card.id);
+        // This definition is a status display, not a spell; actual prison application
+        // is covered through 011 in Million Year Collection practice tests.
+        if(display)expect(canPlayCard(state,'player',display.instanceId).valid).toBe(false);
+        continue;
+      }
       const s = buildRichAuditState(card);
       if (card.boardSlotPair?.scope==='TAPPED_FIELD') s.players.player.field={cardId:'dec13-frost-002',instanceId:'audit-tapped-field',ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
       const handCard = s.players.player.hand.find(c => c.cardId === card.id)!;

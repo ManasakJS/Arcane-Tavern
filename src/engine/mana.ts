@@ -67,6 +67,10 @@ export function instanceManaCost(
     descriptionEn:'Mana stored: Cast for free during your Main Phase to refresh 2 blue mana.',
   };
   if (!instance) return def;
+  const fieldOwner=state&&ownerId?state.players[ownerId]:undefined;
+  const discount=fieldOwner?.field?.cardId==='million-year-003'&&fieldOwner.myrDiscount;
+  if(discount&&def.colors.length===2&&def.colors.includes('GREEN')&&def.colors.includes('GRAY'))
+    instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,[discount]:(instance.coloredManaDiscount?.[discount]??0)+1}};
   if(def.id==='gray-v2-093'){const amount=Math.max(0,Math.min(10,instance.timeReturnX??0));return {...def,effects:[{type:'GAIN_COLOR_MANA',color:'GRAY',amount,temporaryUntilTurnEnd:true}],description:'รับมานาเทา '+amount+' หน่วย',descriptionEn:'Gain '+amount+' Gray mana.'};}
   if(instance.coreWhiteGenericCost!==undefined){const cost=Math.max(0,instance.coreWhiteGenericCost-(instance.coloredManaDiscount?.GENERIC??0));return {...def,cost,manaCost:{colored:{},generic:cost,...(def.manaCost.hasX&&{hasX:true,minX:def.manaCost.minX,maxX:def.manaCost.maxX})}};}
   if(def.id==='ccr-blue-058'&&instance.reservedWaterHeal!==undefined){
@@ -116,7 +120,7 @@ export function instanceManaCost(
   const exileDiscount = (def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0)+(def.id==='gray-v2-153'&&state&&ownerId?7*Math.floor(state.stats.cardsPlayed[ownerId]/7):0);
   const midasDiscount = def.id==='dec13-midas-001' && state && ownerId
     ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
-  const hedgehogDiscount=own&&def.id==='gbr-v2-green-150'&&own.board.some(m=>m?.cardId==='dec11-grn-king-hedgehog'&&!m.diveState&&m.health>0)?4:0;
+  const hedgehogDiscount=own&&def.id==='gbr-v2-green-150'&&own.board.some(m=>m?.cardId==='dec11-grn-king-hedgehog'&&!m.myrSeal&&!m.diveState&&m.health>0)?4:0;
   const named = def.namedCreatureManaDiscount;
   const zones = own;
   const nightBlackDiscount = state?.timeOfDay==='NIGHT' ? def.nightBlackDiscount??0 : 0;
@@ -402,7 +406,7 @@ export function applyTurnStartManaAndUntap(player: PlayerState): PlayerState {
             tempKeywords: [...m.tempKeywords],
             statuses: { ...m.statuses },
             combatWear: m.combatWear ? { ...m.combatWear } : undefined,
-            tapped: m.diveState?.dueAfter!==undefined || (m.skipUntapOwnerTurns ?? 0) > 0,
+            tapped: m.diveState?.dueAfter!==undefined || (m.skipUntapOwnerTurns ?? 0) > 0 || !!m.millionYearDevourMarks?.length,
             skipUntapOwnerTurns: m.skipUntapOwnerTurns && m.skipUntapOwnerTurns > 0 ? m.skipUntapOwnerTurns - 1 : undefined,
             summoningSickness: false,
             activatedUsedThisTurn: false,

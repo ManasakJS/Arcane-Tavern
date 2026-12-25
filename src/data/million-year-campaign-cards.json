@@ -1,0 +1,2772 @@
+[
+  {
+    "id": "million-year-017",
+    "name": "หัวหน้าฝูงแรปเตอร์",
+    "nameEn": "Raptor Pack Leader",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "attack": 2,
+    "health": 3,
+    "tribe": "DINOSAUR",
+    "description": "Aura • ไดโนเสาร์ฝ่ายเราที่มีคำว่า “แรปเตอร์” ในชื่อได้ +1/+0",
+    "descriptionEn": "Aura: Allied Dinosaur creatures with “Raptor” in their name gain +1/+0.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "namedFriendlyAura": {
+      "nameIncludes": "แรปเตอร์",
+      "tribe": "DINOSAUR",
+      "attack": 1,
+      "health": 0
+    }
+  },
+  {
+    "id": "million-year-019",
+    "name": "อาร์คีออปเทอริกซ์",
+    "nameEn": "Archaeopteryx",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "attack": 3,
+    "health": 2,
+    "tribe": "DINOSAUR",
+    "description": "Flying • เมื่อทำดาเมจถึง HP ให้เป้าหมายติด Bleeding 1 ชั้น",
+    "descriptionEn": "Flying / Bleeding (1).",
+    "effects": [],
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "onDamageStatuses": {
+      "bleeding": 1
+    }
+  },
+  {
+    "id": "million-year-020",
+    "name": "เธอริซิโนซอรัส",
+    "nameEn": "Therizinosaurus",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "attack": 3,
+    "health": 3,
+    "tribe": "DINOSAUR",
+    "description": "เมื่อทำดาเมจถึง HP ให้เป้าหมายติด Bleeding 2 ชั้น",
+    "descriptionEn": "Bleeding (2).",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "onDamageStatuses": {
+      "bleeding": 2
+    }
+  },
+  {
+    "id": "million-year-027",
+    "name": "คาร์โนทอรัสกินเร่งรีบ",
+    "nameEn": "Hasty Carnotaurus Meal",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "จั่ว 3 ใบ สุ่มนำ 1 ใบที่เพิ่งจั่วออกจากเกม ยกเว้น Legendary ถ้าทั้ง 3 ใบเป็น Legendary ให้สุ่มจากทั้งสามตามปกติ",
+    "descriptionEn": "Draw 3 cards. Exile a random non-Legendary among them, or a random one if all three are Legendary.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "DRAW_EXILE"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-028",
+    "name": "โอวิแรปเตอร์นักขโมยไข่เก็บอาหารหน้าหนาว",
+    "nameEn": "Oviraptor Winter Cache",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "จั่ว 3 ใบ สุ่มนำ 1 ใบที่เพิ่งจั่วไปไว้ใต้เด็ค",
+    "descriptionEn": "Draw 3 cards, then put a random one of those cards on the bottom of your deck.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "DRAW_BOTTOM"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-034",
+    "name": "ไซคาเนียตัวเล็ก",
+    "nameEn": "Little Saichania",
+    "cost": 1,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "GRAY",
+    "colors": [
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 1,
+    "health": 1,
+    "tribe": "DINOSAUR",
+    "description": "เมื่อตาย • มีโอกาส 50% รับทรัพยากรเขียว 1",
+    "descriptionEn": "Final Trigger: 50% chance to gain 1 Green resource.",
+    "effects": [],
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "finalTrigger": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "SAICHANIA_DEATH"
+      }
+    ]
+  },
+  {
+    "id": "million-year-041",
+    "name": "อำพันดึกดําบรรพ์",
+    "nameEn": "Prehistoric Amber",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "รับทรัพยากรเขียว 2 และเทา 2",
+    "descriptionEn": "Gain 2 Green and 2 Gray resources.",
+    "effects": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 2
+      },
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GRAY",
+        "amount": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-042",
+    "name": "แตกกิ่งบรรพกาล",
+    "nameEn": "Ancestral Divergence",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เพิ่ม Max Mana เทา 1",
+    "descriptionEn": "Increase Gray Max Mana by 1.",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GRAY",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-043",
+    "name": "วิวัฒนาการเพื่อคงอยู่",
+    "nameEn": "Evolution to Survive",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เพิ่ม Max Mana เขียว 1",
+    "descriptionEn": "Increase Green Max Mana by 1.",
+    "effects": [
+      {
+        "type": "MODIFY_COLOR_MAX_MANA",
+        "color": "GREEN",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-044",
+    "name": "สัญญาณแห่งดึกดำบรรพ์",
+    "nameEn": "Prehistoric Signal",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "จั่ว 1 ใบ และสุ่มรับการ์ดอาหาร 1 ใบขึ้นมือ",
+    "descriptionEn": "Draw 1 card and gain 1 random Food card.",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      },
+      {
+        "type": "ADD_WILD_FOOD",
+        "count": 1
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-token-ankylosaurus-tail",
+    "name": "หางลูกตุ้มแองคิโลซอรัส",
+    "nameEn": "Ankylosaurus Tail Club",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "color": "GREEN",
+    "colors": [
+      "GREEN"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "ทำลายครีเชอร์ศัตรู 1 ตัวที่มีค่าร่ายรวมไม่เกิน 2",
+    "descriptionEn": "Destroy one enemy creature with cost 2 or less.",
+    "effects": [
+      {
+        "type": "DESTROY_MINION",
+        "maxCost": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-token-stegosaurus-aquatic",
+    "name": "สเตโกซอรัสวิวัฒนาการใต้ทะเล",
+    "nameEn": "Aquatic Stegosaurus",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "BLUE": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "BLUE"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 1,
+    "health": 6,
+    "tribe": "DINOSAUR",
+    "description": "Deep Dive",
+    "descriptionEn": "Deep Dive.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "diveOptions": [
+      "DEEP"
+    ]
+  },
+  {
+    "id": "million-year-token-stegosaurus-diamond",
+    "name": "สเตโกซอรัสเกราะเพชร",
+    "nameEn": "Diamond-Plated Stegosaurus",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 1,
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY",
+      "YELLOW"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 2,
+    "health": 8,
+    "tribe": "DINOSAUR",
+    "description": "Wall • Combat Wear −1/−1",
+    "descriptionEn": "Wall / Combat Wear [-1/-1].",
+    "effects": [],
+    "keywords": [
+      "WALL"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1,
+      "onAttack": true,
+      "onBlock": true
+    }
+  },
+  {
+    "id": "million-year-token-stegosaurus-frenzy",
+    "name": "สเตโกซอรัสวิวัฒนาการคลั่ง",
+    "nameEn": "Frenzied Stegosaurus",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 3,
+    "health": 3,
+    "tribe": "DINOSAUR",
+    "description": "ไม่มีความสามารถเพิ่มเติม",
+    "descriptionEn": "Evolved form — no abilities.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-token-stegosaurus-lava",
+    "name": "สเตโกซอรัสผิวลาวา",
+    "nameEn": "Lava-Skinned Stegosaurus",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "RED": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "RED"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 4,
+    "health": 1,
+    "tribe": "DINOSAUR",
+    "description": "ไม่มีความสามารถเพิ่มเติม",
+    "descriptionEn": "Evolved form — no abilities.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-037",
+    "name": "สเตโกซอรัสสัมผัสเส้นเวลา",
+    "nameEn": "Timeline-Touched Stegosaurus",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 2,
+    "health": 4,
+    "tribe": "DINOSAUR",
+    "description": "Predator 1 ครั้ง • สุ่มแปลงร่างเป็นสเตโกซอรัสผิวลาวา วิวัฒนาการคลั่ง วิวัฒนาการใต้ทะเล หรือเกราะเพชร",
+    "descriptionEn": "Predator (1): Evolve into one of four random Stegosaurus forms.",
+    "effects": [],
+    "keywords": [
+      "PREDATOR"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "predator": {
+      "limit": 1,
+      "mode": "STEGOSAURUS"
+    }
+  },
+  {
+    "id": "million-year-036",
+    "name": "แองคิโลซอรัสหุ้มเกราะ",
+    "nameEn": "Armored Ankylosaurus",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 2,
+    "health": 2,
+    "tribe": "DINOSAUR",
+    "description": "ลงสนาม • สุ่มรับ 1 ชุด\nWall และเมื่อตาย ฮีโร่เราได้เกราะ 4\nBleeding และเมื่อตาย รับหางลูกตุ้มแองคิโลซอรัส 1 ใบ",
+    "descriptionEn": "ETB: Randomly gain Wall and Final Trigger: gain 4 hero armor; or Bleeding (1) and Final Trigger: gain one Ankylosaurus Tail.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "ANKYLOSAURUS_ETB"
+      }
+    ],
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "finalTrigger": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "ANKYLOSAURUS_DEATH"
+      }
+    ]
+  },
+  {
+    "id": "million-year-047",
+    "name": "ยางไม้โบราณเกิดพอลิเมอไรเซชัน",
+    "nameEn": "Ancient Resin Polymerization",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "อีก 6 เทิร์นเรา เพิ่มอำพันดึกดำบรรพ์ 6 ใบลงสุสานเรา",
+    "descriptionEn": "At the start of your sixth following turn, add 6 Primordial Amber cards to your graveyard.",
+    "effects": [
+      {
+        "type": "SCHEDULE_TURN_EFFECTS",
+        "turns": 12,
+        "onceOn": "NEXT_OWNER_TURN",
+        "effects": [
+          {
+            "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
+            "cardId": "million-year-041",
+            "count": 6
+          }
+        ]
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-022",
+    "name": "คาร์โนทอรัสเปลือนเลือด",
+    "nameEn": "Bloodstained Carnotaurus",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "GREEN": 5,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "attack": 4,
+    "health": 6,
+    "tribe": "DINOSAUR",
+    "description": "Bleeding • Predator 1 ครั้ง ได้ +1/+1 และ Trample ถาวร",
+    "descriptionEn": "Bleeding (1) • Predator (1): Permanently gain +1/+1 and Trample.",
+    "effects": [],
+    "keywords": [
+      "PREDATOR"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "onDamageStatuses": {
+      "bleeding": 1
+    },
+    "predator": {
+      "limit": 1,
+      "mode": "CARNOTAURUS"
+    }
+  },
+  {
+    "id": "million-year-026",
+    "name": "แตกกิ่งหรือปรับตัว",
+    "nameEn": "Diverge or Adapt",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกเพิ่ม Max Mana เทา 2 หรือเขียว 2 ทันที หรือรอ 6 เทิร์นเราแล้วเพิ่มทั้งสองสีอย่างละ 2",
+    "descriptionEn": "Choose: +2 Gray Max Mana now, +2 Green Max Mana now, or gain both at the start of your sixth following turn.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "w7CastModes": [
+      {
+        "id": "million-gray",
+        "labelTh": "Max Mana เทา +2",
+        "labelEn": "+2 Gray Max Mana",
+        "effects": [
+          {
+            "type": "MODIFY_COLOR_MAX_MANA",
+            "color": "GRAY",
+            "amount": 2
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-green",
+        "labelTh": "Max Mana เขียว +2",
+        "labelEn": "+2 Green Max Mana",
+        "effects": [
+          {
+            "type": "MODIFY_COLOR_MAX_MANA",
+            "color": "GREEN",
+            "amount": 2
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-both",
+        "labelTh": "รอ 6 เทิร์น: Max Mana เทาและเขียว +2",
+        "labelEn": "Wait 6 owner turns: +2 Gray and Green Max Mana",
+        "effects": [
+          {
+            "type": "SCHEDULE_TURN_EFFECTS",
+            "turns": 12,
+            "onceOn": "NEXT_OWNER_TURN",
+            "effects": [
+              {
+                "type": "MODIFY_COLOR_MAX_MANA",
+                "color": "GRAY",
+                "amount": 2
+              },
+              {
+                "type": "MODIFY_COLOR_MAX_MANA",
+                "color": "GREEN",
+                "amount": 2
+              }
+            ]
+          }
+        ],
+        "minSinBefore": 0
+      }
+    ]
+  },
+  {
+    "id": "million-year-024",
+    "name": "ทีเร็กจู่โจม",
+    "nameEn": "T-Rex Ambush",
+    "cost": 7,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ 1 ตัว ทำดาเมจ 6 ทันที หรือรอ 2 เทิร์นเราแล้วทำดาเมจ 8 แทน",
+    "descriptionEn": "Choose one creature: deal 6 damage now, or deal 8 damage to that same creature at your second following turn.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "w7CastModes": [
+      {
+        "id": "million-rex-now",
+        "labelTh": "ทำ 6 ดาเมจทันที",
+        "labelEn": "Deal 6 damage now",
+        "effects": [
+          {
+            "type": "DAMAGE",
+            "amount": 6
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-rex-wait",
+        "labelTh": "รอ 2 เทิร์น ทำ 8 ดาเมจ",
+        "labelEn": "Wait 2 owner turns: 8 damage",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_TARGET_DAMAGE",
+            "amount": 8,
+            "turns": 2
+          }
+        ],
+        "minSinBefore": 0
+      }
+    ]
+  },
+  {
+    "id": "million-year-token-amargasaurus",
+    "name": "อมาร์กาซอรัส หนามเพชร",
+    "nameEn": "Amargasaurus, Diamond Spines",
+    "cost": 16,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4,
+        "GRAY": 6,
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY",
+      "YELLOW"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "attack": 10,
+    "health": 10,
+    "tribe": "DINOSAUR",
+    "description": "Wall • Reach • Combat Wear −2/−2\nลงสนาม • ฮีโร่เราได้เกราะ 6\nเมื่อตาย • รับทรัพยากรเหลือง 8",
+    "descriptionEn": "Wall / Reach / Combat Wear [-2/-2] • ETB: Gain 6 hero armor. • Final Trigger: Gain 8 Yellow resources.",
+    "effects": [
+      {
+        "type": "GAIN_ARMOR",
+        "target": "SELF_HERO",
+        "amount": 6
+      }
+    ],
+    "keywords": [
+      "WALL",
+      "REACH",
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": -2,
+      "onAttack": true,
+      "onBlock": true
+    },
+    "finalTrigger": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "YELLOW",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "id": "million-year-token-ancient-dino-meat",
+    "name": "เนื้อไดโนเสาร์ดึกดำบรรพ์",
+    "nameEn": "Primordial Dinosaur Meat",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกฟื้น HP ฮีโร่ 6 หรือฟื้น HP ไดโนเสาร์ในสนาม 8",
+    "descriptionEn": "Heal a target hero by 6 or a target Dinosaur creature by 8.",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 6,
+        "creatureBonus": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "food": true,
+    "creatureTargetFilter": {
+      "allowHero": true,
+      "requiredTribe": "DINOSAUR"
+    }
+  },
+  {
+    "id": "million-year-009",
+    "name": "เทอริซิโนซอรัสเคียวซีกกระชากกาลเวลา",
+    "nameEn": "Time-Rending Scythe Therizinosaurus",
+    "cost": 20,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8,
+        "GRAY": 12
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "attack": 10,
+    "health": 10,
+    "tribe": "DINOSAUR",
+    "description": "ลงสนาม • ทำดาเมจ 3 แก่ศัตรูในช่อง 1–4 และให้ศัตรูในช่อง 4–7 ติด Bleeding 1 ชั้น คิดตาม ATK ตัวนี้ ช่อง 4 ได้รับทั้งสองผล",
+    "descriptionEn": "ETB: Deal 3 damage to enemy slots 1–4; apply Bleeding 1 to enemy slots 4–7, using this creature’s ATK for Bleeding damage.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "THERIZINOSAURUS_ETB"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-025",
+    "name": "แทะอำพันเอาอาหาร",
+    "nameEn": "Amber Feast",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "นำอำพันดึกดำบรรพ์จากสุสานเราออกจากเกม1–9 ใบ รับทรัพยากรเขียวและเทาอย่างละ 1 ต่อใบที่นำออก",
+    "descriptionEn": "Choose 1–9 Primordial Amber cards in your graveyard to exile. Gain 1 Green and 1 Gray resource per card exiled.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "w7CastModes": [
+      {
+        "id": "million-amber-1",
+        "labelTh": "นำอำพันออก 1 ใบ • เขียว +1 เทา +1",
+        "labelEn": "Exile 1 Amber • Green +1, Gray +1",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 1
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-2",
+        "labelTh": "นำอำพันออก 2 ใบ • เขียว +2 เทา +2",
+        "labelEn": "Exile 2 Amber • Green +2, Gray +2",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 2
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-3",
+        "labelTh": "นำอำพันออก 3 ใบ • เขียว +3 เทา +3",
+        "labelEn": "Exile 3 Amber • Green +3, Gray +3",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 3
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-4",
+        "labelTh": "นำอำพันออก 4 ใบ • เขียว +4 เทา +4",
+        "labelEn": "Exile 4 Amber • Green +4, Gray +4",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 4
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-5",
+        "labelTh": "นำอำพันออก 5 ใบ • เขียว +5 เทา +5",
+        "labelEn": "Exile 5 Amber • Green +5, Gray +5",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 5
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-6",
+        "labelTh": "นำอำพันออก 6 ใบ • เขียว +6 เทา +6",
+        "labelEn": "Exile 6 Amber • Green +6, Gray +6",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 6
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-7",
+        "labelTh": "นำอำพันออก 7 ใบ • เขียว +7 เทา +7",
+        "labelEn": "Exile 7 Amber • Green +7, Gray +7",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 7
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-8",
+        "labelTh": "นำอำพันออก 8 ใบ • เขียว +8 เทา +8",
+        "labelEn": "Exile 8 Amber • Green +8, Gray +8",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 8
+          }
+        ],
+        "minSinBefore": 0
+      },
+      {
+        "id": "million-amber-9",
+        "labelTh": "นำอำพันออก 9 ใบ • เขียว +9 เทา +9",
+        "labelEn": "Exile 9 Amber • Green +9, Gray +9",
+        "effects": [
+          {
+            "type": "MILLION_YEAR_AMBER_CONSUME",
+            "count": 9
+          }
+        ],
+        "minSinBefore": 0
+      }
+    ]
+  },
+  {
+    "id": "million-year-035",
+    "name": "ลูกแรปเตอร์",
+    "nameEn": "Raptor Hatchling",
+    "cost": 2,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 1,
+    "health": 2,
+    "tribe": "DINOSAUR",
+    "description": "Aura • ลูกแรปเตอร์ตัวอื่นแต่ละตัวในฝั่งเรา สุ่มให้ตัวนี้ +1/+0 หรือ +0/+1 ตราบที่ยังอยู่ในสนาม",
+    "descriptionEn": "Aura: For each other allied Raptor Hatchling on board, randomly gain +1/+0 or +0/+1 while it remains.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-token-raptor-egg",
+    "name": "ไข่แรปเตอร์",
+    "nameEn": "Raptor Egg",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 1,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "attack": 0,
+    "health": 2,
+    "description": "เมื่อต้นเทิร์นที่ 2 ของเราหลังลงสนาม แปลงเป็นลูกแรปเตอร์ ระหว่างเป็นไข่ เพิ่ม ATK ไม่ได้",
+    "descriptionEn": "At your second following turn start, evolve into Raptor Hatchling. This egg cannot gain ATK.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "cannotGainAttack": true
+  },
+  {
+    "id": "million-year-046",
+    "name": "รังไข่ของฝูงแรปเตอร์",
+    "nameEn": "Raptor Pack Nest",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เรียกไข่แรปเตอร์ 0/2 จำนวน 3 ฟอง",
+    "descriptionEn": "Summon up to 3 Raptor Eggs (0/2) into open slots.",
+    "effects": [
+      {
+        "type": "SUMMON_TOKEN",
+        "tokenCardId": "million-year-token-raptor-egg",
+        "count": 3
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-008",
+    "name": "อาร์เจนติโนซอรัสไททันหลังภูเขายักษ์",
+    "nameEn": "Argentinosaurus, Mountainback Titan",
+    "cost": 24,
+    "manaCost": {
+      "colored": {
+        "GREEN": 12,
+        "GRAY": 12
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "attack": 12,
+    "health": 12,
+    "tribe": "DINOSAUR",
+    "description": "Titan • Wall • Reach\nลงสนาม • ไดโนเสาร์เราทั้งในสนาม มือ และเด็คได้ +2/+2 ถาวร\nเมื่อยืนยันบล็อก เสียเวลา 30 วินาที แม้บล็อก 2 ตัว\nเมื่อตาย • รับทรัพยากรเขียว 12",
+    "descriptionEn": "Titan / Wall / Reach • ETB: Allied Dinosaurs on board, in hand and deck gain +2/+2 permanently. • Lose 30 clock seconds once per confirmed block, regardless of number blocked. • Final Trigger: Gain 12 Green resources.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "ARGENTINOSAURUS_ETB"
+      }
+    ],
+    "keywords": [
+      "TITAN",
+      "WALL",
+      "REACH",
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "finalTrigger": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "GREEN",
+        "amount": 12
+      }
+    ]
+  },
+  {
+    "id": "million-year-021",
+    "name": "แพคิเซฟาโลซอรัสหัวเพชร",
+    "nameEn": "Diamondhead Pachycephalosaurus",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "attack": 4,
+    "health": 4,
+    "tribe": "DINOSAUR",
+    "description": "ลงสนาม • เลือกครีเชอร์ศัตรู 1 ตัว แล้วโจมตีตัวนั้น",
+    "descriptionEn": "ETB: Choose one enemy creature; attack it and take retaliatory damage.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "PACHYCEPHALOSAURUS_ETB"
+      }
+    ],
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-029",
+    "name": "อัลโลซอรัสกินไม่เลือก",
+    "nameEn": "Indiscriminate Allosaurus",
+    "cost": 6,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์เรา 1 ตัว ให้สุ่มโจมตีครีเชอร์ฝ่ายใดก็ได้สูงสุด 3 ครั้ง ทุกครั้งที่ฆ่าได้ ฟื้น HP ฮีโร่เราเท่าค่าร่ายของเหยื่อ หยุดเมื่อตัวโจมตีตาย",
+    "descriptionEn": "Choose an allied creature. It clashes with another random creature from either side up to 3 times. Heal your hero by the printed cost of each victim killed; stop when the attacker dies.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "ALLOSAURUS_CLASH"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    }
+  },
+  {
+    "id": "million-year-014",
+    "name": "กินกันเองเพื่อความอยู่รอด",
+    "nameEn": "Cannibalize to Survive",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GREEN": 8,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกไดโนเสาร์เรา 2 ตัวที่ไม่ใช่ Legendary ทำลายตัว ATK ต่ำกว่า ถ้าเท่ากันทำลายทั้งคู่ ทุกค่าร่ายรวม 4 หน่วยของตัวที่ตาย สับเนื้อไดโนเสาร์ดึกดำบรรพ์ 1 ใบเข้าเด็ค",
+    "descriptionEn": "Choose 2 non-Legendary allied Dinosaurs. Destroy the weaker ATK creature (both if tied). Shuffle 1 Primordial Dinosaur Meat into your deck per 4 total printed mana of creatures that died.",
+    "effects": [],
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "creatureTargetFilter": {
+      "requiredTribe": "DINOSAUR",
+      "notLegendary": true
+    },
+    "multiCreatureTargets": {
+      "min": 2,
+      "max": 2,
+      "effects": []
+    }
+  },
+  {
+    "id": "million-year-045",
+    "name": "ล่าซอรัสกินพื้น",
+    "nameEn": "Groundbound Saurus Hunt",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ Common หรือ Rare 1 ตัว ให้ Tap ค้างไว้ ทุกครั้งที่จบเทิร์นเรา ให้ตัวนั้น −0/−2 และฟื้น HP ฮีโร่เรา 2 ทำซ้ำจนตัวนั้นตาย",
+    "descriptionEn": "Keep one Common or Rare creature tapped. At each of your turn ends, give it permanent −0/−2 and heal your hero by 2, until it dies or leaves the board.",
+    "effects": [
+      {
+        "type": "MILLION_YEAR",
+        "mode": "DEVOUR_MARK"
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "creatureTargetFilter": {
+      "allowedRarities": [
+        "COMMON",
+        "RARE"
+      ]
+    }
+  },
+  {
+    "id": "million-year-001",
+    "name": "ไททันแรนโนซอรัส ราชันเหนือกาลเวลา",
+    "nameEn": "Tyrannosaurus, Sovereign of Ages",
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GREEN": 20,
+        "GRAY": 20
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ลงสนาม • สู้กับตัวอื่นทั้งสองฝ่ายทีละตัว เริ่มจาก ATK ต่ำสุด หยุดเมื่อตัวนี้ตาย ฆ่าศัตรูได้ตัวละ +2/+2 ถาวร\nเมื่อตาย • ถ้ามีเวลาอย่างน้อย 2 นาที เสีย 2 นาทีเพื่อเฟสออก 3 เทิร์นเรา กลับมาด้วย HP 13 คง ATK เดิมและไม่เปิดผลลงสนามซ้ำ",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 1,
+        "mode": "CAST"
+      }
+    ],
+    "attack": 15,
+    "health": 15,
+    "tribe": "DINOSAUR"
+  },
+  {
+    "id": "million-year-002",
+    "name": "คาร์คาโรดอนโทซอรัส ทรราชเขี้ยวโลหิต",
+    "nameEn": "Carcharodontosaurus, Bloodfang Tyrant",
+    "cost": 40,
+    "manaCost": {
+      "colored": {
+        "GREEN": 20,
+        "GRAY": 20
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ลงสนาม • ทำดาเมจ 2 แก่ตัวอื่นทุกตัว แล้วล่าตัวที่ ATK สูงสุด\nPredator • เมื่อครีเชอร์อื่นเสีย HP จากดาเมจ ล่าตัวนั้นโดยไม่ถูกสวน ฝั่งละครั้งต่อเทิร์น ถ้าฆ่าได้ สุ่มล่าต่อ รวมไม่เกิน 3 ครั้งต่อเทิร์น\nTap • พักล่าระหว่าง Tap ต้นเทิร์นหน้า การโจมตีครั้งถัดไปได้ ATK +12 ถ้าฆ่าได้ คัดลอกคีย์เวิร์ดสุ่ม 1 อย่างถาวรและใช้ผลเมื่อตายของเหยื่อด้วย",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "PREDATOR",
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 2,
+        "mode": "CAST"
+      }
+    ],
+    "attack": 18,
+    "health": 6,
+    "tribe": "DINOSAUR",
+    "activatedAbility": {
+      "name": "หมอบรอเหยื่อ",
+      "id": "myr-REST",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MYR",
+          "num": 2,
+          "mode": "REST"
+        }
+      ],
+      "tapSelf": true,
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "million-year-003",
+    "name": "มหาอาณาจักรจูราสสิก พันล้านปี",
+    "nameEn": "Kingdom of the Jurassic",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6,
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "FIELD",
+    "description": "ทุกเทิร์น • การ์ดเขียว–เทา 2 สีใบแรกที่เราร่าย สุ่มลดมานา 1 สีลง 1\nTap • สุ่ม 1 ข้อที่จ่ายได้\n• เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็ค แล้วสุ่มเร่งไข่เราสูงสุด 3 ใบ ใบละ 1 จังหวะ\n• จ่ายทรัพยากรเขียว 6 สุ่มให้ไดโนเสาร์ในมือสูงสุด 6 ใบได้ +1/+1\n• สุ่มนำอำพัน 4 ใบออกจากสุสานเรา ทอยลูกเต๋า 1–2 รับเนื้อ 3–4 รับไข่ (Common 70% Rare 20% Epic 10%) 5 สุ่มรับสายพันธุ์ที่หายไป 6 เลือก 1 จาก 3 สายพันธุ์",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "activatedAbility": {
+      "name": "ค้นพบสายพันธุ์",
+      "id": "myr-FIELD",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MYR",
+          "num": 3,
+          "mode": "FIELD"
+        }
+      ],
+      "tapSelf": true,
+      "oncePerTurn": true
+    },
+    "fieldBiome": "FOREST"
+  },
+  {
+    "id": "million-year-004",
+    "name": "เสียงเพรียกแห่งมหาอำพันโบราณกาลเวลา",
+    "nameEn": "Call of Ancient Amber",
+    "cost": 42,
+    "manaCost": {
+      "colored": {
+        "GREEN": 21,
+        "GRAY": 21
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "SORCERY",
+    "description": "เริ่มเกม • นำใบนี้ออกจากเด็คโดยไม่ต้องร่าย • ทุกครั้งที่เราเสียเวลาสะสม 1 นาที หรือได้ทรัพยากรเขียวครบ 10 สุ่มสับ 1 ใบต่อไปนี้เข้าเด็ค\n• แตกกิ่งบรรพกาล ฟรีมานาเทา เมื่อร่าย สับไข่ 1 ใบเข้าเด็คแล้วเร่งไข่ทั้งหมด 1 จังหวะ\n• วิวัฒนาการเพื่อคงอยู่ ฟรีมานาเขียว เมื่อร่าย จั่ว 1 ใบ สุ่มให้ไดโนเสาร์ในมือสูงสุด 3 ใบได้ +1/+1\n• แตกกิ่งหรือปรับตัว จ่ายเขียว 1 เทา 1 เมื่อร่าย สุ่มรับผลเสริมจาก 1 ใน 2 ใบข้างต้น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "startOfGameContract": true
+  },
+  {
+    "id": "million-year-token-mosasaurus",
+    "name": "โมซาซอรัส อสูรห้วงลึก",
+    "nameEn": "Mosasaurus",
+    "cost": 16,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6,
+        "BLUE": 6,
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "BLUE",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ลงสนาม • สุ่มทำดาเมจ 1 แก่ครีเชอร์ศัตรู 6 ครั้ง แต่ละครั้งมีโอกาส 25% ติด Wet และ Freeze พร้อมกัน\nเมื่อตาย • รับทรัพยากรฟ้า 8",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 108,
+        "mode": "CAST"
+      }
+    ],
+    "attack": 4,
+    "health": 8,
+    "tribe": "DINOSAUR",
+    "finalTrigger": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "BLUE",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "id": "million-year-token-baryonyx",
+    "name": "แบริออนิกซ์ เขี้ยวลาวา",
+    "nameEn": "Baryonyx",
+    "cost": 16,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6,
+        "RED": 6,
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "RED",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ลงสนาม • สุ่มทำดาเมจ 1 แก่ครีเชอร์ศัตรู 6 ครั้ง แต่ละครั้งมีโอกาส 25% ติด Burn\nเมื่อตาย • รับทรัพยากรแดง 8",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 109,
+        "mode": "CAST"
+      }
+    ],
+    "attack": 10,
+    "health": 1,
+    "tribe": "DINOSAUR",
+    "finalTrigger": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "RED",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "id": "million-year-token-megaraptor",
+    "name": "เมก้า แร็พเตอร์",
+    "nameEn": "Mega Raptor",
+    "cost": 16,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6,
+        "GREEN": 4,
+        "BLACK": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN",
+      "BLACK"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "LEGENDARY",
+    "type": "CREATURE",
+    "description": "ลงสนาม • ให้ครีเชอร์ศัตรู 1 ตัวติด Bleeding 2 ชั้น ดาเมจต่อชั้นคิดจาก 1 ใน 3 ของ ATK ตัวนี้\nเมื่อตาย • รับทรัพยากรม่วง 8",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 110,
+        "mode": "CAST"
+      }
+    ],
+    "attack": 8,
+    "health": 8,
+    "tribe": "DINOSAUR",
+    "finalTrigger": [
+      {
+        "type": "GAIN_GRAVEYARD_RESOURCE",
+        "color": "BLACK",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "id": "million-year-005",
+    "name": "สไปโนซอรัสแผ่นหลังเวลา",
+    "nameEn": "Timespine Spinosaurus",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GREEN": 5,
+        "GRAY": 5
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "เมื่อถูกบล็อก มีโอกาส 50% เฟสตัวเองออกและทำดาเมจเท่า ATK ของตัวนี้แก่ตัวที่บล็อก",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 5,
+    "health": 5,
+    "tribe": "DINOSAUR"
+  },
+  {
+    "id": "million-year-006",
+    "name": "กิก้าโนโตซอรัสฝ่าเส้นเวลา",
+    "nameEn": "Riftwalker Giganotosaurus",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4,
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "Trample • ก่อนครีเชอร์ตัวอื่นเฟสออก ทำดาเมจ 3 แก่ตัวนั้น ถ้ารอดให้เฟสตามปกติ ถ้าตายให้นำออกถาวร\nPredator ใช้ได้ 3 ครั้ง • เฟสตัวเองจนเทิร์นถัดไป เมื่อกลับ สุ่มรับ First Strike, Vigilance, Untappable, Armor Pierce หรือ Inflict Bleeding หนึ่งอย่าง (หาก Trigger 3 ครั้งพร้อมกัน เฟสครั้งเดียว รับ 3 แบบไม่ซ้ำ)",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "PREDATOR",
+      "TRAMPLE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 7,
+    "health": 6,
+    "tribe": "DINOSAUR",
+    "predator": {
+      "limit": 3,
+      "mode": "DINOSAUR"
+    }
+  },
+  {
+    "id": "million-year-007",
+    "name": "เควตซัลโคแอตลัสวิวัฒนาการกลายพันธุ์",
+    "nameEn": "Adaptive Quetzalcoatlus",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6,
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "CREATURE",
+    "description": "Flying • เมื่อถูกบล็อก ใช้สีที่มีค่าร่ายสูงสุดของตัวบล็อกเพื่อรับผลจนจบการต่อสู้ ถ้าเสมอให้สุ่ม 1 สี\nเหลือง +2/+2 • เขียว Armor Pierce และ Inflict Bleeding • ฟ้า +4/−2 • แดง −2/+4 • ขาว First Strike • ม่วง Vigilance และ Trample • เทา +1/+1 พร้อม Armor Pierce, Inflict Bleeding, First Strike และ Vigilance",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 4,
+    "health": 3,
+    "tribe": "DINOSAUR"
+  },
+  {
+    "id": "million-year-010",
+    "name": "วิวัฒนาการกรามฉีกกระชาก",
+    "nameEn": "Jaw Evolution",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GRAY": 6,
+        "GREEN": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "INSTANT",
+    "description": "เลือกไดโนเสาร์เรา 1 ตัว ให้ +12/−6 ถาวรทันที หรือรอ 6 เทิร์นเราแล้วให้ +12/+0 ถาวรแทน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 10,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-011",
+    "name": "ผนึกในอำพันโบราณ",
+    "nameEn": "Sealed in Amber",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4,
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ผนึกศัตรู 1 ตัว ให้โจมตี บล็อก และใช้ความสามารถไม่ได้ รวมถึง Aura\nต้นเทิร์นเจ้าของ เลือกจ่ายมานาหรือทรัพยากรสีเดียว 6 เพื่อทุบ 1 ครั้ง หรือ 9 เพื่อทุบ 2 ครั้ง\nทุบครบ 6 ครั้งเพื่อปลดผนึก (Legendary ใช้ 3 ครั้ง) ถ้าไม่ครบใน 3 เทิร์นของเจ้าของ ทำลายโดยไม่เปิดผลเมื่อตาย",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 11,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-012",
+    "name": "ฟาดหางไททันอาร์เจนติโนซอรัส",
+    "nameEn": "Titan Tail Sweep",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6,
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกซ้ายหรือขวา เลื่อนครีเชอร์ทั้งสองฝ่ายพร้อมกัน 3 ช่องไปทางนั้น ตัวที่ตกขอบซ้ายออกจากเกม ตัวที่ตกขอบขวาลงสุสาน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 12,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-013",
+    "name": "โอวิแรปเตอร์นักขโมยไข่มอบไข่ให้เลี้ยง",
+    "nameEn": "Oviraptor Foster Eggs",
+    "cost": 10,
+    "manaCost": {
+      "colored": {
+        "GREEN": 7,
+        "GRAY": 3
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "จั่ว 4 ใบ สุ่มแยกแต่ละใบที่จั่วได้ (60%) รับไข่ไดโนเสาร์ขึ้นมือ 1 ใบต่อครั้งที่สำเร็จ",
+    "descriptionEn": "Draw 4 cards. For each card actually drawn, independently roll a 60% chance to add 1 Dinosaur Egg to your hand.",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 13,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-015",
+    "name": "นักล่าอันดับสูงสุด",
+    "nameEn": "Apex Predator",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6,
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เรียกไดโนเสาร์ Rare ทั้ง 6 ชนิดอย่างละ 1 ตัวเท่าที่มีช่อง เปิดผลลงสนาม แล้วสุ่มจับคู่สู้กันคู่ละ 1 ครั้ง ตัวที่ไม่มีคู่ไม่สู้\nถ้าตายจากการจับคู่อย่างน้อย 3 ตัว เรียกกิก้าโนโตซอรัสฝ่าเส้นเวลา แล้วใช้ Predator 3 ครั้งทันที",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 15,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-016",
+    "name": "โอวิแรปเตอร์นักขโมยไข่คุ้ยหาไข่",
+    "nameEn": "Oviraptor Excavation",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4,
+        "GRAY": 8
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ส่งโอวิแรปเตอร์นักขโมยไข่ 1 ใบจากมือหรือสนามเราลงสุสาน\nต้นเทิร์นเรา สูงสุด 10 ครั้ง สุ่มนำการ์ดอื่น 1 ใบออกจากสุสานเรา ลุ้นสับไข่เข้าเด็คตามระดับใบนั้น\nเมื่อครบหรือไม่มีใบให้สุ่ม สับโอวิแรปเตอร์กลับเข้าเด็ค หากมันออกจากสุสานก่อน ให้หยุด",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 16,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-token-amber-prison",
+    "name": "ผนึกจองจำ",
+    "nameEn": "Amber Seal",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "ผนึกความสามารถทั้งหมดของเป้าหมาย ทุบ 6 ครั้งเพื่อปลดผนึก หรือ 3 ครั้งถ้าเป็น Legendary ใช้เวลาได้ 3 เทิร์นของเจ้าของ",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 11,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-018",
+    "name": "โอวิแรปเตอร์นักขโมยไข่",
+    "nameEn": "Oviraptor Egg Thief",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 2
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ลงสนาม • สับไข่ไดโนเสาร์ 3 ใบเข้าเด็ค\nTap • จ่ายทรัพยากรเขียว 2 หรือมานาเขียว 2 เพื่อจั่วไข่ไดโนเสาร์จากเด็ค 1 ใบ\nTap • จ่ายทรัพยากรเทา 2 หรือมานาเทา 2 อีก 2 เทิร์นเรา สับไข่ไดโนเสาร์ 2 ใบเข้าเด็ค",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 18,
+        "mode": "CAST"
+      }
+    ],
+    "attack": 3,
+    "health": 3,
+    "tribe": "DINOSAUR",
+    "activatedAbility": {
+      "name": "ค้นไข่ • จ่ายเขียว 2",
+      "id": "myr-FIND",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MYR",
+          "num": 18,
+          "mode": "FIND"
+        }
+      ],
+      "tapSelf": true,
+      "oncePerTurn": true
+    },
+    "secondaryActivatedAbility": {
+      "name": "ฝังไข่ • จ่ายเทา 2",
+      "id": "myr-BURY",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MYR",
+          "num": 18,
+          "mode": "BURY"
+        }
+      ],
+      "tapSelf": true,
+      "oncePerTurn": true
+    }
+  },
+  {
+    "id": "million-year-023",
+    "name": "กินเพื่อวิวัฒนาการ",
+    "nameEn": "Evolve by Devouring",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์เรา 1 ตัว ให้ต่อสู้กับตัวที่ติดกันทางซ้ายและขวา ถ้ารอดและฆ่าได้ รับ ATK และ HP ของตัวที่ฆ่าถาวร ถ้าตาย ตัวข้างเคียงที่สู้ด้วยได้รับครึ่งหนึ่งของพลังตัวที่เลือกแทน",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 23,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-030",
+    "name": "กองไข่ปริศนา",
+    "nameEn": "Mystery Clutch",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เรียกไข่ไดโนเสาร์ 2 ฟอง ไข่เหล่านี้ฟักเป็น Common 99% หรือ Rare 1%",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 30,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-031",
+    "name": "ฝูงแรปเตอร์",
+    "nameEn": "Raptor Pack",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 2,
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เรียกลูกแรปเตอร์ 4 ตัว ทุกตัวที่ลงไม่ได้ให้ +1/+1 แก่แรปเตอร์ตัวอื่นแทน อีก 3 เทิร์นเรา ถ้าช่องกลางว่าง เรียกหัวหน้าฝูงแรปเตอร์ลงช่องนั้น",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 31,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-032",
+    "name": "ไดพลอโดคัสไททันสะบัดหาง",
+    "nameEn": "Diplodocus Tail Slam",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GREEN": 4,
+        "GRAY": 4
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "เลือก 2 ช่องฝั่งศัตรู อีก 2 เทิร์นเรา ถ้ามีครีเชอร์อยู่ ให้ Tap และข้ามการ Untap ครั้งถัดไป ถ้าช่องว่าง ล็อกช่องนั้น 2 เทิร์นเรา",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 32,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-033",
+    "name": "คอลเล็คชั่นไข่ของโอวิแรปเตอร์นักขโมยไข่",
+    "nameEn": "Egg Collection",
+    "cost": 12,
+    "manaCost": {
+      "colored": {
+        "GREEN": 6,
+        "GRAY": 6
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "SORCERY",
+    "description": "สับไข่ไดโนเสาร์ 8 ใบเข้าเด็ค",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 33,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-token-dino-egg",
+    "name": "ไข่ไดโนเสาร์",
+    "nameEn": "Dinosaur Egg",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "RARE",
+    "type": "CREATURE",
+    "description": "ไข่ 0/2 • สุ่มเวลาฟัก 1–20 จังหวะ จบเทิร์นฝ่ายใดก็ลด 1 แม้อยู่ในมือหรือเด็ค\nเมื่อครบ สุ่มแปลงเป็นไดโนเสาร์ตามเวลาตั้งต้น รวม 4 สายพันธุ์พิเศษ ถ้าฟักในสนาม ไม่เปิดผลลงสนาม ถ้าอยู่ในมือหรือเด็ค จ่ายค่าร่ายใหม่ตามปกติ\nลงสุสานก่อนฟัก หยุดนับและไม่ให้ทรัพยากร",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 0,
+    "health": 2
+  },
+  {
+    "id": "million-year-038",
+    "name": "ไดพลอโดคัสหางยักษ์",
+    "nameEn": "Longtail Diplodocus",
+    "cost": 8,
+    "manaCost": {
+      "colored": {
+        "GRAY": 4,
+        "GREEN": 4
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "CREATURE",
+    "description": "Wall • Reach • เลือกใช้หนึ่งสกิล\nTap และจ่ายทรัพยากรเขียว 4 ทำดาเมจ 2 แก่ครีเชอร์ 1 ตัวทันที\nTap และจ่ายทรัพยากรเทา 2 เลือก 1 ช่อง เทิร์นถัดไปของเรา ทำดาเมจ 3 แก่ตัวในช่องนั้น ถ้าช่องว่างให้ข้าม",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [
+      "WALL",
+      "REACH"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "attack": 8,
+    "health": 8,
+    "tribe": "DINOSAUR",
+    "activatedAbility": {
+      "name": "ฟาดทันที",
+      "id": "myr-HIT",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "ANY_MINION",
+      "effects": [
+        {
+          "type": "MYR",
+          "num": 38,
+          "mode": "HIT"
+        }
+      ],
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "graveResourceCost": {
+        "color": "GREEN",
+        "amount": 4
+      }
+    },
+    "secondaryActivatedAbility": {
+      "name": "ฟาดล่วงหน้า",
+      "id": "myr-DELAY",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MYR",
+          "num": 38,
+          "mode": "DELAY"
+        }
+      ],
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "graveResourceCost": {
+        "color": "GRAY",
+        "amount": 2
+      }
+    }
+  },
+  {
+    "id": "million-year-039",
+    "name": "พละกำลังดึกดำบรรพ์",
+    "nameEn": "Primeval Strength",
+    "cost": 3,
+    "manaCost": {
+      "colored": {
+        "GRAY": 1,
+        "GREEN": 2
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "INSTANT",
+    "description": "เลือกครีเชอร์เรา 1 ตัว ให้ +2/+0 จนจบเทิร์นนี้ เทิร์นถัดไปตัวเดิมได้ +1/+1 ถาวร",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 39,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-040",
+    "name": "แรปเตอร์ล่าเป็นฝูง",
+    "nameEn": "Pack Hunt",
+    "cost": 4,
+    "manaCost": {
+      "colored": {
+        "GREEN": 3,
+        "GRAY": 1
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว สุ่มแรปเตอร์ของเราสูงสุด 3 ตัว แล้วเลือกหนึ่งทาง\nบุกทันที • โจมตีเป้าหมาย ถ้ามันตาย ผู้โจมตีที่รอดได้ +1/+1 ถาวร\nซุ่มรอ • เทิร์นถัดไป ให้ผู้โจมตีที่เลือกไว้ได้ +1/+2 ถาวรแล้วโจมตีเป้าหมายเดิม ถ้าเป้าหมายออกจากสนาม ยกเลิกทั้งผล",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 40,
+        "mode": "CAST"
+      }
+    ]
+  },
+  {
+    "id": "million-year-048",
+    "name": "รอยเท้าดึกดำบรรพ์สองรอย",
+    "nameEn": "Twin Footprints",
+    "cost": 5,
+    "manaCost": {
+      "colored": {
+        "GRAY": 2,
+        "GREEN": 3
+      },
+      "generic": 0
+    },
+    "colors": [
+      "GRAY",
+      "GREEN"
+    ],
+    "color": "MULTI",
+    "cardSet": "CAMPAIGN",
+    "rarity": "COMMON",
+    "type": "SORCERY",
+    "description": "เลือกรับไดโนเสาร์ Common สุ่ม 2 ใบทันที หรือรอ 2 เทิร์นเราเพื่อรับอำพันดึกดำบรรพ์และสัญญาณแห่งดึกดำบรรพ์อย่างละ 1 ใบ การ์ดแต่ละใบที่รับสุ่มลดค่าร่ายสีหนึ่ง 1 หน่วย",
+    "collectible": true,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MYR",
+        "num": 48,
+        "mode": "CAST"
+      }
+    ]
+  }
+]

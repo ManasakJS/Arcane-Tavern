@@ -81,7 +81,7 @@ export function w7MichaelChoiceNeeded(state:import('./types').GameState,side:imp
   const p=state.players[side];
   if(!p.w7)return false;
   const rings=(ability?card.activatedAbility?.effects:card.effects)?.reduce((sum,e)=>sum+(e.type==='W7_RING'?e.amount:0),0)??0;
-  if(!rings||!(p.board.some(m=>m?.cardId==='w7-white-040'&&!m.diveState&&m.health>0)||(!ability&&card.id==='w7-white-040')))return false;
+  if(!rings||!(p.board.some(m=>m?.cardId==='w7-white-040'&&!m.myrSeal&&!m.diveState&&m.health>0)||(!ability&&card.id==='w7-white-040')))return false;
   const window=state.activePlayer===side?state.turnNumber:Math.max(0,state.turnNumber-1);
   return ringW7(p.w7,rings,window).chimes.some(c=>c.threshold===7);
 }

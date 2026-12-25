@@ -1,3 +1,5 @@
+import {initAmber,eggId} from './millionYearCampaign';
+import {createDinosaurEgg} from './millionYearEggRules';
 import {prepareManorV2Practice} from './manorV2Practice';
 import {createW7State,isW7Card} from './w7Mechanics';
 import {FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD} from './frostWave';
@@ -376,6 +378,79 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(cardId==='core-white-v2-128')enemy.coreWhiteLastAttackers={turn:state.turnNumber-1,ids:enemy.board.filter(m=>m!==null).slice(0,2).map(m=>m.instanceId)};
   if(cardId==='core-white-v2-157'){player.coreWhiteCardDamage=9;player.coreWhiteFriendlyHeal=4;enemy.coreWhiteCardDamage=12;enemy.coreWhiteFriendlyHeal=3;}
   if(['core-white-v2-033','core-white-v2-097','core-white-v2-116','core-white-v2-138'].includes(cardId))enemy.hero.hp=20;
+  // Million Year uses real card instances and normal reducer validation.
+  if(cardId.startsWith('million-year-')){
+    const place=(side:'player'|'ai',id:string,slot:number)=>{
+      state.players[side].board[slot]=null;
+      const m=placeMinionInSlot(state,side,getCardDef(id),practiceCard(id).instanceId,slot);
+      m.summoningSickness=false;return m;
+    };
+    if(cardId==='million-year-004'){
+      initAmber(state);
+      player.hand=Array.from({length:5},()=>practiceCard('million-year-041'));
+      player.resources.GREEN=player.resources.GRAY=0;
+    }
+    if(cardId==='million-year-token-amber-prison'){
+      player.hand=[practiceCard('million-year-011')];
+      player.manaPool.GREEN=player.manaPool.GRAY=20;
+    }
+    if(cardId==='million-year-010')place('player','million-year-019',0);
+    if(cardId==='million-year-016')player.hand.push(practiceCard('million-year-018'));
+    if(cardId==='million-year-018'){
+      const result=createDinosaurEgg(state.rngState);state.rngState=result.nextState;
+      player.deck.unshift({...practiceCard(eggId),createdToken:true,myrEgg:result.egg});
+    }
+    if(cardId==='million-year-023'){
+      player.board.fill(null);
+      place('player','million-year-020',2);place('player','million-year-019',3);place('player','million-year-034',4);
+    }
+    if(cardId==='million-year-040')place('player','million-year-035',0);
+    if(cardId===eggId){
+      const result=createDinosaurEgg(state.rngState);state.rngState=result.nextState;
+      player.hand[0].myrEgg=result.egg;
+    }
+    if(cardId==='million-year-008'){
+      player.board.fill(null);place('player','million-year-019',0);
+      player.hand.push(practiceCard('million-year-020'));
+      player.deck.unshift(practiceCard('million-year-034'));
+    }
+    if(cardId==='million-year-009')for(let slot=0;slot<7;slot++){
+      const m=place('ai','iron_golem',slot);m.health=m.maxHealth=12;m.armor=0;
+    }
+    if(cardId==='million-year-014'){
+      player.board.fill(null);place('player','million-year-008',0);place('player','million-year-009',3);
+    }
+    if(cardId==='million-year-017'||cardId==='million-year-035'){
+      player.board.fill(null);place('player','million-year-035',0);place('player','million-year-035',6);
+    }
+    if(cardId==='million-year-021'||cardId==='million-year-024'){
+      const m=place('ai','iron_golem',0);m.health=m.maxHealth=12;m.armor=0;
+    }
+    if(cardId==='million-year-025'){
+      player.graveyard.push(...Array.from({length:9},()=>practiceCard('million-year-041')));
+      player.resources.GREEN=player.resources.GRAY=0;
+    }
+    if(cardId==='million-year-027'||cardId==='million-year-028'){
+      player.deck.unshift(practiceCard('million-year-034'),practiceCard('million-year-019'),practiceCard('dec13-time-007'));
+    }
+    if(cardId==='million-year-029'){
+      player.board.fill(null);const m=place('player','million-year-020',0);m.attack=8;m.health=m.maxHealth=20;
+      for(const slot of [0,3,6]){const enemyMinion=place('ai','million-year-034',slot);enemyMinion.armor=0;}
+      player.hero.hp=20;
+    }
+    if(cardId==='million-year-037'){
+      const ally=place('player','million-year-022',0);ally.attack=8;
+      const m=place('ai','iron_golem',0);m.health=m.maxHealth=12;m.armor=0;
+    }
+    if(cardId==='million-year-045'){
+      const m=place('ai','million-year-020',0);m.health=m.maxHealth=8;
+      player.hero.hp=20;
+    }
+    if(cardId==='million-year-token-ancient-dino-meat'){
+      player.hero.hp=20;const m=place('player','million-year-009',0);m.health=1;
+    }
+    if(cardId==='million-year-token-ankylosaurus-tail')place('ai','million-year-034',0);
+  }
   prepareManorV2Practice(state,card);
   if(cardId==='gray-v2-116')for(const m of enemy.board)if(m)m.enteredBoardAtTurn=1;
   return state;

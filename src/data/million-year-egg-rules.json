@@ -1,0 +1,93 @@
+{
+  "bands": [
+    {
+      "min": 1,
+      "max": 5,
+      "weights": {
+        "COMMON": 80,
+        "RARE": 18,
+        "EPIC": 2,
+        "LEGENDARY": 0
+      },
+      "digChance": 25
+    },
+    {
+      "min": 6,
+      "max": 10,
+      "weights": {
+        "COMMON": 50,
+        "RARE": 35,
+        "EPIC": 15,
+        "LEGENDARY": 0
+      },
+      "digChance": 50
+    },
+    {
+      "min": 11,
+      "max": 15,
+      "weights": {
+        "COMMON": 25,
+        "RARE": 40,
+        "EPIC": 30,
+        "LEGENDARY": 5
+      },
+      "digChance": 75
+    },
+    {
+      "min": 16,
+      "max": 20,
+      "weights": {
+        "COMMON": 10,
+        "RARE": 30,
+        "EPIC": 50,
+        "LEGENDARY": 10
+      },
+      "digChance": 100
+    }
+  ],
+  "mysteryPileWeights": {
+    "COMMON": 99,
+    "RARE": 1,
+    "EPIC": 0,
+    "LEGENDARY": 0
+  },
+  "pools": {
+    "LEGENDARY": [
+      "million-year-001",
+      "million-year-002",
+      "million-year-token-mosasaurus",
+      "million-year-token-baryonyx",
+      "million-year-token-megaraptor",
+      "million-year-token-amargasaurus"
+    ],
+    "EPIC": [
+      "million-year-005",
+      "million-year-006",
+      "million-year-007",
+      "million-year-008",
+      "million-year-009"
+    ],
+    "RARE": [
+      "million-year-017",
+      "million-year-018",
+      "million-year-019",
+      "million-year-020",
+      "million-year-021",
+      "million-year-022"
+    ],
+    "COMMON": [
+      "million-year-034",
+      "million-year-035",
+      "million-year-036",
+      "million-year-037",
+      "million-year-038"
+    ]
+  },
+  "fieldWeights": {
+    "COMMON": 70,
+    "RARE": 20,
+    "EPIC": 10,
+    "LEGENDARY": 0
+  },
+  "statusChance": 25
+}

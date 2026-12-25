@@ -1,3 +1,5 @@
+import {initAmber,announceAmberStart,playedMyr,renewDiscount,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
+import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {offerGrayV2TimelineSetup,settleGrayV2TimelineSetup,clearGrayV2AutoTurn} from './grayV2Timeline';
 import {noteGrayV2Activity,finishGrayV2Afk,settleGrayV2Choice,resumeGrayV2OwlDraw,grayV2OnPlay} from './grayV2';
 import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice} from './whiteCoreChoices';
@@ -374,6 +376,7 @@ export function createMatch(config: MatchConfig): { state: GameState; events: Ga
     },
   ];
 
+  initAmber(state);
   return { state, events };
 }
 
@@ -436,6 +439,7 @@ function handleConfirmMulligan(
     draft.turnNumber = 1;
     draft.roundNumber = 1;
 
+    announceAmberStart(draft,events);
     startTurn(draft, draft.firstPlayer, events);
     offerGrayV2TimelineSetup(draft);
     syncActiveClockPlayer(draft);
@@ -560,7 +564,9 @@ function handlePlayCard(
   const cardDef = alternateEffects ? {...pricedDef, effects:alternateEffects} : pricedDef;
   const cleanseMode = cardDef.cleanseModes?.find((mode) => mode.status === action.castMode);
   const miracle = action.castMode === 'w7-miracle';
-  const w7Mode=cardDef.w7CastModes?.find(mode=>mode.id===(action.castMode??cardDef.w7CastModes?.[0]?.id));
+  const preferredMode=cardDef.id===MILLION_YEAR_AMBER_FEAST ? 'million-amber-'+millionYearAmberLimit(caster) : cardDef.w7CastModes?.[0]?.id;
+  const w7Mode=cardDef.w7CastModes?.find(mode=>mode.id===(action.castMode??preferredMode));
+  if(cardDef.id===MILLION_YEAR_AMBER_FEAST&&(!w7Mode||w7Mode.effects.some(e=>e.type==='MILLION_YEAR_AMBER_CONSUME'&&e.count>millionYearAmberLimit(caster))))throw new Error('Invalid Amber quantity');
   if (cardDef.w7MiracleCost !== undefined) {
     if (action.castMode !== undefined && action.castMode !== 'w7-basic' && !miracle)
       throw new Error('Invalid Miracle mode');
@@ -784,6 +790,25 @@ function handlePlayCard(
       }
       return destroyed;
     }
+    if(cardDef.id==='million-year-014'&&effectiveTargets?.length===2){
+      const first=findMinionOnBoard(draft,effectiveTargets[0].instanceId)?.minion;
+      const second=findMinionOnBoard(draft,effectiveTargets[1].instanceId)?.minion;
+      if(!first||!second)return destroyed;
+      const a=getEffectiveCreatureStats(draft,first).attack,b=getEffectiveCreatureStats(draft,second).attack;
+      const victims=a===b?[first,second]:[a<b?first:second];
+      const start=events.length;
+      resolveDeaths(draft,events,new Set(victims.map(m=>m.instanceId)));
+      const died=new Set(events.slice(start).flatMap(e=>e.type==='MINION_DIED'?[e.instanceId]:[]));
+      const total= victims.filter(m=>died.has(m.instanceId)).reduce((sum,m)=>sum+(findCardDef(m.cardId)?.cost??0),0);
+      const count=Math.floor(total/4);
+      if(count){
+        const cards=Array.from({length:count},()=>({cardId:'million-year-token-ancient-dino-meat',instanceId:allocInstanceId(draft),createdToken:true as const}));
+        const shuffled=shuffleWithRng([...player.deck,...cards],draft.rngState);
+        draft.rngState=shuffled.nextState;player.deck=shuffled.items;
+        player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
+      }
+      return destroyed;
+    }
     if (multi?.sacrificeFirstForHalfBaseStats && effectiveTargets?.length === 2) {
       const [sacrificeRef, beneficiaryRef] = effectiveTargets;
       const tribute = findMinionOnBoard(draft, sacrificeRef.instanceId)?.minion;
@@ -893,6 +918,7 @@ function handlePlayCard(
     playedCard.instanceId,
   );
 
+  playedMyr(draft,action.playerId,playedCard,cardDef,events);
   if(player.imperialDiscounts?.length)player.imperialDiscounts=player.imperialDiscounts.slice(1);
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
     spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events,true);
@@ -929,7 +955,7 @@ function handlePlayCard(
         : cardDef.id===EVANGELINE && draft.timeOfDay==='DAY' ? getCardDef(EVANGELINE_DAY) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip,coreWhiteGenericCost:playedCard.coreWhiteGenericCost, soulHarvestSpent:playedCard.soulHarvestSpent },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip,coreWhiteGenericCost:playedCard.coreWhiteGenericCost, soulHarvestSpent:playedCard.soulHarvestSpent,myrEgg:playedCard.myrEgg,myrHatch:playedCard.myrHatch },
       events,
     );
 
@@ -992,6 +1018,8 @@ function handlePlayCard(
       activatedUsedThisTurn: false,
     };
     player.field = field;
+    delete player.myrDiscount;
+    if(field.cardId==='million-year-003')renewDiscount(draft,action.playerId);
     enterFrostAcademy(draft,action.playerId,events);
     draft.lastFieldPlayedBy = action.playerId;
 
@@ -1388,7 +1416,7 @@ function handleUseGraveyardResource(
           undefined,
           undefined,
           effectiveTarget,
-          1 + check.bonusAmount + (effectiveTarget.kind==='MINION'?getBoardMinions(player).filter(m=>m.cardId===gbrRedId(92)&&m.health>0).length:0),
+          1 + check.bonusAmount + (effectiveTarget.kind==='MINION'?getBoardMinions(player).filter(m=>m.cardId===gbrRedId(92)&&!m.myrSeal&&m.health>0).length:0),
           events,
         );
       }
@@ -1609,6 +1637,7 @@ function handleEndTurn(
   checkClockExpiration(draft,events);
   if((draft as GameState).phase==='GAME_OVER')return {state:draft,events};
   // 2. Cleanup temp buffs & clear Sleep on active player's creatures (NO auto-heal!)
+  myrEnd(draft,action.playerId,events);
   cleanupEndOfTurn(draft, events, action.playerId);
   for(const m of getBoardMinions(draft.players[action.playerId]))if(m.cardId===timeId(5))m.statuses.sleep=1;
   returnPhasedCreatures(draft, action.playerId, events, 'END');
@@ -2117,7 +2146,8 @@ function handleResolveBoardKeepChoice(
   }
   if(pending.outcome==='GRAY_MODE_CHOICE'){
     delete draft.pendingBoardKeepChoice;
-    applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
+    if(pending.myr)chooseMyr(draft,pending.myr,choices[0]??'',events);
+    else applyGrayModeChoice(draft,pending.casterId,pending.casterCardId,choices[0]??'',events,pending.sourceInstanceId,pending);
     if(pending.casterCardId?.startsWith('gbr-v2-red-')||pending.casterCardId==='gray-v2-125'||pending.casterCardId==='gray-v2-081'){resolveDeaths(draft,events);checkHeroDeath(draft,events);}
     if(pending.casterCardId==='ccr-blue-138'||pending.casterCardId==='dec13-frost-020'||pending.casterCardId==='black-v2-126')checkHeroDeath(draft,events);
     if(!draft.pendingBoardKeepChoice&&draft.turnStep==='COMBAT_TRICKS')advanceCombatTricksAfterInstant(draft,pending.casterId,events);
@@ -2586,7 +2616,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     throw new Error('AFK: only ending your turn is allowed');
   }
   const out=dispatchCoreAction(state,action);
-  if(out.state!==state){promoteW7Choice(out.state);resumeGrayV2OwlDraw(out.state,out.events);if(out.state.phase==='PLAYING'&&!out.state.pendingBoardKeepChoice&&!out.state.pendingDrawHandChoice){offerGrayV2TimelineSetup(out.state);syncActiveClockPlayer(out.state);}}
+  if(out.state!==state){promoteW7Choice(out.state);nextMyrChoice(out.state);resumeGrayV2OwlDraw(out.state,out.events);if(out.state.phase==='PLAYING'&&!out.state.pendingBoardKeepChoice&&!out.state.pendingDrawHandChoice){offerGrayV2TimelineSetup(out.state);syncActiveClockPlayer(out.state);}}
   if(out.state!==state)for(const seat of Object.values(out.state.players))for(const phased of seat.phasedOut){delete phased.minion.w7Oath;delete phased.minion.coreWhiteOath;delete phased.minion.coreWhitePriestDueTurn;}
   if(out.state!==state&&out.state.phase==='PLAYING'){
     if(out.events.some(e=>e.type==='TIME_OF_DAY_CHANGED'&&e.to==='NIGHT'))settleNightHounds(out.state,out.events);

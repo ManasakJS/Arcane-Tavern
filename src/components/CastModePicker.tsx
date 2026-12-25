@@ -1,3 +1,4 @@
+import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from '@/engine/millionYear';
 import {chestOptions,hasCargoShip} from '@/engine/salvage';
 import { useEffect, useRef } from 'react';
 import { canPlayCard, getCardDef, type GameState } from '@/engine';
@@ -46,7 +47,7 @@ export function CastModePicker({ state }: { state: GameState | null }) {
         <button type="button" className="min-h-11 rounded bg-slate-800" onClick={()=>play(picker.instanceId,{castMode:'w7-basic',slotIndex:picker.slotIndex})}>{t('ร่ายปกติ','Normal cast')}</button>
         <button type="button" className="min-h-11 rounded bg-slate-800" onClick={cancel}>{t('ยกเลิก','Cancel')}</button>
       </div>:def.w7CastModes?<div className="grid gap-2 mt-3">
-        {def.w7CastModes.map(mode=><button key={mode.id} type="button" disabled={mode.minSinBefore>0&&!state?.players.ai.board.some(m=>m&&!m.diveState&&(m.w7Sin??0)>=mode.minSinBefore)} className="min-h-11 rounded bg-amber-300 text-black font-bold disabled:opacity-40" onClick={()=>play(picker.instanceId,{castMode:mode.id,slotIndex:picker.slotIndex})}>{t(mode.labelTh,mode.labelEn)}</button>)}
+        {def.w7CastModes.map(mode=><button key={mode.id} type="button" disabled={(mode.minSinBefore>0&&!state?.players.ai.board.some(m=>m&&!m.diveState&&(m.w7Sin??0)>=mode.minSinBefore))||(def.id===MILLION_YEAR_AMBER_FEAST&&(!state||mode.effects.some(e=>e.type==='MILLION_YEAR_AMBER_CONSUME'&&e.count>millionYearAmberLimit(state.players.player))))} className="min-h-11 rounded bg-amber-300 text-black font-bold disabled:opacity-40" onClick={()=>play(picker.instanceId,{castMode:mode.id,slotIndex:picker.slotIndex})}>{t(mode.labelTh,mode.labelEn)}</button>)}
         <button type="button" className="min-h-11 rounded bg-slate-800" onClick={cancel}>{t('ยกเลิก','Cancel')}</button>
       </div>:def.salvageSpell&&state?<div className="grid gap-2 mt-3">
         <p className="text-sm">{t('รับผลทันที หรือสร้างหีบที่ทั้งสองฝ่ายแย่งกู้ได้','Take the normal effect now, or place a contested chest.')}</p>

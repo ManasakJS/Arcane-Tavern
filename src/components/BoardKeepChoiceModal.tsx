@@ -1,3 +1,4 @@
+import {myrOptions} from '../engine/millionYearCampaign';
 import {isWhiteCoreModeChoice,whiteCoreModeOptions,whiteCoreModeLabel,isWhiteCorePrivateChoice,whiteCoreChoiceLabels} from '@/engine/whiteCoreChoices';
 import {isGbrRedHandChoice} from '@/engine/redGbr';
 import {isBatchTwentyTwoHand,leechModeLabels} from '@/engine/batchTwentyTwo';
@@ -85,7 +86,7 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
   const timelineOptions=grayV2TimelineOptions;
   const modeChoice=timelineSetup||isWhiteCoreModeChoice(pending.outcome)||pending.outcome==='GRAY_MODE_CHOICE'||pansaMode||hatchMode;
   const excalibur=pending.outcome==='EXCALIBUR_CHOICE';
-  const options=timelineSetup?timelineOptions.filter(o=>pending.eligibleInstanceIds?.includes(o.id)):isWhiteCoreModeChoice(pending.outcome)?whiteCoreModeOptions(pending.outcome,pending.eligibleInstanceIds??[]):hatchMode?leechModeLabels():pansaMode?pansaModeLabels(pending.pansaMask??0,pending.eligibleInstanceIds??[]):modeChoice?grayModeOptions(pending.casterCardId).filter(o=>pending.eligibleInstanceIds?.includes(o.id)??true):[];
+  const options=timelineSetup?timelineOptions.filter(o=>pending.eligibleInstanceIds?.includes(o.id)):isWhiteCoreModeChoice(pending.outcome)?whiteCoreModeOptions(pending.outcome,pending.eligibleInstanceIds??[]):hatchMode?leechModeLabels():pansaMode?pansaModeLabels(pending.pansaMask??0,pending.eligibleInstanceIds??[]):pending.myr?myrOptions(pending.myr.options,pending.myr.kind):modeChoice?grayModeOptions(pending.casterCardId).filter(o=>pending.eligibleInstanceIds?.includes(o.id)??true):[];
   const ignissaUpkeep=modeChoice&&pending.casterCardId==='dec13-ember-012';
   const fateChoice=modeChoice&&pending.casterCardId==='gbr-v2-red-134';
   const gachaChoice=modeChoice&&pending.casterCardId==='gray-v2-124';

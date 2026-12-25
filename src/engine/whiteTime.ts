@@ -29,7 +29,7 @@ export function randomWhiteIndex(state:GameState,n:number) {
   return value;
 }
 export function whiteRemielMultiplier(state:GameState,owner:PlayerId,kind:'DAMAGE'|'HEAL'):number {
-  return state.players[owner].board.some(m=>m && m.health>0 && findCardDef(m.cardId)?.whiteRemiel &&
+  return state.players[owner].board.some(m=>m && !m.myrSeal && m.health>0 && findCardDef(m.cardId)?.whiteRemiel &&
     (kind==='HEAL' ? m.slotIndex===3 : isFlankSlot(m.slotIndex)))?2:1;
 }
 export function storeWhiteHealing(state:GameState,actual:number) {
