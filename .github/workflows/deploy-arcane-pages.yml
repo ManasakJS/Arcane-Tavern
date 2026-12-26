@@ -41,7 +41,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Check card filters and Frostwater VFX
-        run: npx vitest run deckBuilderFilters frostwaterSwords frostwaterGrok
+        run: npx vitest run deckBuilderFilters frostwaterSwords frostwaterGrok BoardKeepChoiceModal legendaryUiSettings
       - name: Build web app
         run: npm run build -- --base /Arcane-Tavern/
       - name: Smoke test compiled browser startup

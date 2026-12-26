@@ -193,6 +193,15 @@ export const VfxControlsPopover: React.FC<VfxControlsPopoverProps> = ({
 
           <div className="space-y-1.5 pt-1 border-t border-tavern-gold/20">
             <label className="flex items-center justify-between gap-2 cursor-pointer">
+              <span className="font-semibold text-tavern-parchment/90">{t('ปิดอนิเมชั่น Legendary','Disable Legendary animations')}</span>
+              <input type="checkbox" checked={!!settings.disableLegendaryAnimations}
+                onChange={e=>updateSettings({disableLegendaryAnimations:e.target.checked})}
+                className="h-4 w-4 accent-amber-400 cursor-pointer" />
+            </label>
+            <p className="text-[11px] leading-relaxed text-tavern-parchment/70">
+              {t('ข้ามฉากเวทและอัญเชิญ Legendary แต่ยังแสดงผลการ์ดตามปกติ','Skip Legendary spell and summon cinematics; normal card effects still resolve.')}
+            </p>
+            <label className="flex items-center justify-between gap-2 cursor-pointer">
               <span className="font-semibold text-tavern-parchment/90">
                 {t('ลดแฟลชสว่าง', 'Reduce Flashes')}
               </span>

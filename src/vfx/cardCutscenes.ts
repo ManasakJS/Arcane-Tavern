@@ -191,6 +191,7 @@ export function hasPlayedGrokCreatureInBatch(cardId: string, playedCards: Readon
 
 export interface CutscenePolicyOptions {
   readonly vfxPreset?: VfxPreset;
+  readonly disableLegendaryAnimations?: boolean;
   readonly reducedMotion?: boolean;
   readonly instantMode?: boolean;
   readonly documentHidden?: boolean;
@@ -198,7 +199,7 @@ export interface CutscenePolicyOptions {
 
 export function shouldPlayCardCutscene(cardId: string, opts: CutscenePolicyOptions = {}): boolean {
   if (!getCardCutscene(cardId)) return false;
-  if (opts.instantMode) return false;
+  if (opts.instantMode || opts.disableLegendaryAnimations) return false;
   if (opts.vfxPreset === 'minimal') return false;
   if (opts.reducedMotion) return false;
   if (opts.documentHidden) return false;

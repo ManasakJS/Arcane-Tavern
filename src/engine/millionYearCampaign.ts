@@ -259,7 +259,7 @@ export function myrOptions(keys: readonly string[], kind = '') {
             th = (tag === 'slot' ? 'ช่องเรา ' : 'ช่องคู่แข่ง ') + (Number(n) + 1);
         if (tag === 'pair')
             th = 'ช่อง ' + (Number(n) + 1) + ' กับ ' + (Number(cost) + 1);
-        if (tag === 'hand')
+        if (tag === 'hand' && n !== undefined)
             th = 'โอวิแรปเตอร์ในมือลำดับที่ ' + (Number(n) + 1);
         if (tag === 'pay')
             th = (n === 'mana' ? 'มานา' : 'ทรัพยากร') + thai[manaColors.indexOf(color as ManaColor)] + ' ' + cost + ' • ทุบ ' + (cost === '6' ? 1 : 2) + ' ครั้ง';
@@ -269,11 +269,41 @@ export function myrOptions(keys: readonly string[], kind = '') {
             th = getCardDef(special[Number(n)]).name;
         if(tag==='slot'||tag==='foe')en=(tag==='slot'?'Your slot ':'Enemy slot ')+(Number(n)+1);
         if(tag==='pair')en='Slots '+(Number(n)+1)+' and '+(Number(cost)+1);
-        if(tag==='hand')en='Oviraptor in hand #'+(Number(n)+1);
+        if(tag==='hand'&&n!==undefined)en='Oviraptor in hand #'+(Number(n)+1);
         if(tag==='pay')en='Pay '+cost+' '+color+' '+(n==='mana'?'mana':'resources')+' • break '+(cost==='6'?1:2);
         if(tag==='amber')en='Exile '+n+' Amber';
         if(tag==='rare')en=getCardDef(special[Number(n)]).nameEn;
-        return { id: key, th, en };
+        // Cost/choice labels are kept separate from the visible gameplay result.
+        // In particular the bare field-action "hand" is not a hand/<index> source.
+        let detailTh = '', detailEn = '';
+        const set=(thai:string,english:string)=>{detailTh=thai;detailEn=english;};
+        if(kind==='field-action'){
+            if(key==='time')set('สับไข่ไดโนเสาร์ 1 ใบเข้าเด็ค และเร่งไข่บนสนามฝ่ายเราทั้งหมด 1 จังหวะ','Shuffle one Dinosaur Egg into your deck and advance every egg on your board by one step.');
+            if(key==='hand')set('ไดโนเสาร์ทุกใบบนมือเราได้รับ +1/+1 ถาวร','All Dinosaurs currently in your hand permanently gain +1/+1.');
+            if(key==='fossil')set('สุ่มนำอำพัน 4 ใบออกจากสุสานแล้วทอยเต๋า: 1–4 รับไข่ 1 ใบ; 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป','Randomly exile 4 Amber from your graveyard and roll: 1–4 gain one egg; 5–6 choose one of two lost species.');
+        }else if(kind==='wheel'){
+            set(key==='spin'?'สุ่ม 1 ใน 4 ยุค โอกาสเท่ากัน (25% ต่อผล) จากนั้นยืนยันหรือจ่ายเวลาเพื่อสุ่มใหม่ได้หนึ่งครั้ง':'ไม่รับผลวงล้อในเทิร์นนี้',key==='spin'?'Roll one of four eras, each with a 25% chance. Accept or pay time for one reroll.':'Receive no wheel effect this turn.');
+        }else if(kind==='wheel-result'){
+            const eras=[['การ์ดเขียว–เทา 2 สีใบแรกที่เราร่ายเทิร์นนี้ลดมานาเขียวและเทาอย่างละ 1','Your first Green–Gray two-color card this turn costs one less Green and one less Gray mana.'],['เลือกไดโนเสาร์ฝ่ายเรา +2/+2 จนจบเทิร์นถัดไปของคู่แข่ง','Choose a friendly Dinosaur; it gets +2/+2 until the end of the opponent’s next turn.'],['สุ่มครีเชอร์ศัตรู 1 ตัวรับดาเมจ 4','Deal 4 damage to one random enemy creature.'],['ครีเชอร์ทั้งสองฝ่ายที่ไม่มีค่าร่ายเทารับดาเมจ 1','Deal 1 damage to creatures on both sides without a Gray mana cost.']];
+            const era=eras[Number(n)];
+            if(cost==='reroll')set('สุ่มใหม่หนึ่งครั้งด้วยโอกาสเท่ากัน แล้วรับผลใหม่ทันที (อาจได้ยุคเดิม)','Reroll once with equal odds and resolve the new result immediately (it may be the same era).');
+            else if(era)set(era[0]!,era[1]!);
+        }else if(kind==='wheel-dino')set('ครีเชอร์ที่เลือกได้รับ +2/+2 จนจบเทิร์นถัดไปของคู่แข่ง','Selected creature gains +2/+2 until the end of the opponent’s next turn.');
+        else if(kind==='dig')set('ส่งโอวิแรปเตอร์ที่เลือกลงสุสานเพื่อเริ่มคุ้ยไข่สูงสุด 10 เทิร์นเรา; หยุดทันทีหากใบนี้ออกจากสุสาน','Send the chosen Oviraptor to the graveyard to excavate eggs for up to 10 owner turns; stop if it leaves the graveyard.');
+        else if(kind==='digStop')set('การคุ้ยไข่สิ้นสุดแล้ว','The excavation has ended.');
+        else if(kind==='sweep')set('ครีเชอร์ทั้งสองฝ่ายย้ายหรือชน 3 จังหวะ; ชนกันทำดาเมจเท่า ATK ของแต่ละตัว (Legendary ไม่ตกขอบ)','Creatures on both sides move or collide three times, dealing their ATK on collision. Legendary creatures cannot fall off.');
+        else if(kind==='jaw')set('บัฟถาวรแก่ไดโนเสาร์ที่เลือก','Permanently buffs the chosen Dinosaur.');
+        else if(kind==='tracks')set('การ์ดแต่ละใบที่ได้รับสุ่มลดค่าร่ายสีหนึ่ง 1 หน่วย','Each received card gets a random one-mana colored discount.');
+        else if(kind==='hunt')set(key==='now'?'ผู้โจมตีที่รอดได้ +1/+1 ถาวรถ้าเป้าหมายตาย':'ผู้โจมตีที่เลือกจะได้ +1/+2 ถาวรแล้วโจมตีเทิร์นหน้า หากเป้าหมายออกจากสนาม ยกเลิกทั้งผล',key==='now'?'Surviving attackers permanently gain +1/+1 if the target dies.':'Next owner turn, selected attackers permanently gain +1/+2 then attack. Cancel if the target leaves the battlefield.');
+        else if(kind==='slam')set('อีก 2 เทิร์นเรา ครีเชอร์บนสองช่องนี้ถูก Tap และข้าม Untap ครั้งถัดไป; ช่องว่างถูกล็อก 2 เทิร์นเรา','In two owner turns, tap occupants of these slots and skip their next untap; lock empty slots for two owner turns.');
+        else if(kind==='tail')set('ต้นเทิร์นหน้าเราทำดาเมจ 3 แก่ตัวที่อยู่ในช่องนี้; ถ้าว่างให้ข้าม','At the start of your next turn, deal 3 damage to the creature in this slot (skip if empty).');
+        else if(kind==='seal')set(key==='pass'?'ไม่ทุบในเทิร์นนี้; ผนึกยังอยู่และนับเวลาตามปกติ':'ลดจำนวนครั้งที่ต้องทุบเพื่อปลดผนึกตามจำนวนที่จ่าย',key==='pass'?'Do not break the seal this turn; its normal countdown continues.':'Reduce remaining seal cracks by the number paid for.');
+        else if(kind==='FIND')set('จั่วไข่ไดโนเสาร์จากเด็ค 1 ใบ ถ้ามี','Draw one Dinosaur Egg from your deck if available.');
+        else if(kind==='BURY')set('อีก 2 เทิร์นเรา สับไข่ไดโนเสาร์ 2 ใบเข้าเด็ค','In two owner turns, shuffle two Dinosaur Eggs into your deck.');
+        else if(kind==='amber-summon')set('เรียกสายพันธุ์ที่เลือกลงสนามและทำงาน ETB','Summon the chosen species and resolve its ETB.');
+        else if(kind==='amber-etb')set('ใช้เป็นเป้าหมายความสามารถ ETB ของไดโนเสาร์ที่เพิ่งเรียก','Target for the newly summoned Dinosaur’s ETB.');
+        else if(kind==='rare')set('รับสายพันธุ์ที่เลือกขึ้นมือ','Add the chosen species to your hand.');
+        return { id: key, th, en, detailTh, detailEn };
     });
 }
 export type Prompt = MyrChoice & {

@@ -18,6 +18,26 @@ function stateFor(playerId:'ai'|'player'):GameState {
 }
 
 describe('Board keep modal', () => {
+  it('shows the actual Jurassic Field payment outcomes without NaN and submits the exact key',()=>{
+    const resolve=vi.fn();
+    act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
+    const state=stateFor('player'), options=['time','hand','fossil'];
+    state.pendingBoardKeepChoice={playerId:'player',casterId:'player',sourceInstanceId:'field',casterCardId:'million-year-003',
+      outcome:'GRAY_MODE_CHOICE',limit:1,casterMustMaximize:true,opponentMustMaximize:true,eligibleInstanceIds:options,
+      myr:{owner:'player',cardId:'million-year-003',source:'field',kind:'field-action',options}};
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    const [time,hand,fossil,submit]=screen.getAllByRole('button') as HTMLButtonElement[];
+    expect(time.textContent).toMatch(/45 วินาที|45 seconds/);
+    expect(time.textContent).toMatch(/เร่งไข่บนสนาม|advance every egg/);
+    expect(hand.textContent).toMatch(/ทรัพยากรเขียว 6|6 Green resources/);
+    expect(hand.textContent).toMatch(/\+1\/\+1/);
+    expect(fossil.textContent).toMatch(/1–4.*5–6/);
+    expect(screen.queryByText(/NaN/)).toBeNull();
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(hand);fireEvent.click(submit);
+    expect(resolve).toHaveBeenCalledWith(['hand']);
+  });
+
   it('shows exactly one enemy target for a summoned Vampire Attendant ETB',()=>{
     const resolve=vi.fn();
     act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));

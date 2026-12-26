@@ -100,6 +100,7 @@ import {INFERNAL_PILLARS_ID,warmInfernalPillar} from '@/vfx/infernalPillars';
 import {SOLAR_WALL_ID,warmSolarWall} from '@/vfx/solarWall';
 import {FATE_SUN_ID,warmFateCoinArt} from '@/vfx/fateOfSun';
 import type { SpellCue } from '@/vfx/spellShowcase';
+import {allowLegendaryAnimation,allowLegendaryEvent} from '@/vfx/legendaryAnimationPolicy';
 import type { Point } from '@/vfx/types';
 import { drawEresaShift, eresaShiftDuration, eresaShifts, prepareEresaShift, type EresaShift } from '@/vfx/eresaShift';
 import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
@@ -206,7 +207,7 @@ export function VfxCanvas() {
       resizeObserver.observe(canvas);
     }
 
-    const spellFx: Array<{ cue: SpellCue; start: number; outro:ReturnType<typeof grokResultLines> }> = [];
+    const spellFx: Array<{ cue: SpellCue; start: number; outro:ReturnType<typeof grokResultLines>; summaryOnly?:boolean }> = [];
     const stars:Star[]=[];
     const rites:RoyalFx[]=[];
     const midasProps: Array<{id:string;side:'player'|'ai';start:number;ritual?:boolean;portrait?:HTMLImageElement;edenClip?:string;at?:Point;resolvedAt?:Point}> = [];
@@ -253,7 +254,7 @@ export function VfxCanvas() {
 
     const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
       const hand = state.gameState?.players.player.hand;
-      if (document.hidden) return;
+      if (document.hidden||state.settings.disableLegendaryAnimations) return;
       if (!reduceMotion?.matches && state.settings.vfxPreset !== 'minimal') {
         const candidate = hand?.find(card => isGrokCreatureCutscene(card.cardId));
         if (candidate) enqueueWarm(`cutscene:${candidate.cardId}`, () => warmCardCutscene(candidate.cardId));
@@ -322,15 +323,25 @@ export function VfxCanvas() {
     const unsubscribe = vfxBus.subscribe((cmd) => {
       if (document.hidden) return;
       if(cmd.type==='FALLING_STAR'){
-        if(!reduceMotion?.matches){
+        if(!reduceMotion?.matches&&allowLegendaryAnimation(useGameStore.getState().settings.disableLegendaryAnimations,STARS_ID)){
           stars.push({at:cmd.at,index:cmd.index,start:performance.now()});
           wake();
         }
         return;
       }
       if (cmd.type === 'SPELL_SHOWCASE') {
-        const cues = cmd.cues.filter(cue => reduceMotion?.matches || cue.cardId!==ICE_STORM_ID).slice(0,8);
-        if (!cues.length) return; // The full Ice Storm cue is owned by AtmosphereFx.
+        const disabled=useGameStore.getState().settings.disableLegendaryAnimations;
+        const visible=cmd.cues.filter(cue => reduceMotion?.matches || cue.cardId!==ICE_STORM_ID).slice(0,8);
+        // Keep factual result cards (dice, coin, rewards, etc.), without preloading or drawing the cinematic.
+        const nowSummary=performance.now();
+        let summaryEnd=spellFx.reduce((end,fx)=>fx.summaryOnly?Math.max(end,fx.start+grayResultDuration(0,true,fx.outro.length)):end,nowSummary);
+        for(const cue of visible){
+          if(allowLegendaryAnimation(disabled,cue.cardId))continue;
+          const outro=cue.grayResult?.length?[...cue.grayResult]:grokResultLines(cue);
+          if(outro.length){spellFx.push({cue,start:summaryEnd,outro,summaryOnly:true});summaryEnd+=grayResultDuration(0,true,outro.length);}
+        }
+        const cues=visible.filter(cue=>allowLegendaryAnimation(disabled,cue.cardId));
+        if(!cues.length){if(spellFx.length)wake();return;}
         if(cues.some(cue=>cue.cinematic==='fateSun'))warmFateCoinArt();
         if(cues.some(cue=>cue.cinematic==='solarWall'))warmSolarWall();
         if(cues.some(cue=>cue.cinematic==='infernalPillar'))warmInfernalPillar();
@@ -437,7 +448,12 @@ export function VfxCanvas() {
         seenSummons.clear();
         seenChamberEvents.clear();ritualMarks.length=0;delete ritualSince.player;delete ritualSince.ai;
       }
-      if (!document.hidden && next.displayState !== previous.displayState) {
+      if(next.settings.disableLegendaryAnimations&&!previous.settings.disableLegendaryAnimations){
+        stars.length=0;summonFx.length=0;shifts.length=0;
+        for(let i=midasProps.length-1;i>=0;i--)if(!allowLegendaryAnimation(true,midasProps[i].id))midasProps.splice(i,1);
+        for(let i=spellFx.length-1;i>=0;i--){const fx=spellFx[i];if(!allowLegendaryAnimation(true,fx.cue.cardId)&&!fx.summaryOnly){if(fx.outro.length){fx.summaryOnly=true;fx.start=performance.now();}else spellFx.splice(i,1);}}
+      }
+      if (!next.settings.disableLegendaryAnimations&&!document.hidden && next.displayState !== previous.displayState) {
         const transformations = [
           ...eresaShifts(previous.displayState, next.displayState).map(shift => ({...shift, hydraQueen:false, evangeline:false})),
           ...evangelineShifts(previous.displayState, next.displayState).map(shift => ({...shift, hydraQueen:false, evangeline:true})),
@@ -478,6 +494,7 @@ export function VfxCanvas() {
         if(rites.length>16)rites.splice(0,rites.length-16);
         if(rites.length)wake();
       }
+      if(!allowLegendaryEvent(next.settings.disableLegendaryAnimations,event))return;
       if(event.type==='TIME_DRAGON_AWAKENED'&&!reduceMotion?.matches){
         const clip=edenLegendaryCardClip(TIME_DRAGON+'-wake');
         const at=getTargetCenter({kind:'MINION',instanceId:event.instanceId})??getSlotCenter(event.playerId,event.slotIndex,'CREATURE');
@@ -706,6 +723,11 @@ export function VfxCanvas() {
         for (let i = spellFx.length - 1; i >= 0; i--) {
           const fx = spellFx[i], age = nowMs - fx.start;
           const reduce = Boolean(reduceMotion?.matches);
+          if(fx.summaryOnly){
+            if(age>=grayResultDuration(0,true,fx.outro.length))spellFx.splice(i,1);
+            else if(age>=0)drawGrayResult(ctx,fx.outro,age,0,true);
+            continue;
+          }
           const motionLifetime = spellMotionLifetime(fx.cue, reduce);
           const outro=fx.outro;
           const rawLifetime=outro.length?grayResultDuration(motionLifetime,reduce,outro.length):motionLifetime;
