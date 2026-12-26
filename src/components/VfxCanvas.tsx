@@ -100,7 +100,7 @@ import {INFERNAL_PILLARS_ID,warmInfernalPillar} from '@/vfx/infernalPillars';
 import {SOLAR_WALL_ID,warmSolarWall} from '@/vfx/solarWall';
 import {FATE_SUN_ID,warmFateCoinArt} from '@/vfx/fateOfSun';
 import type { SpellCue } from '@/vfx/spellShowcase';
-import {allowLegendaryAnimation,allowLegendaryEvent} from '@/vfx/legendaryAnimationPolicy';
+import {allowLegendaryAnimation,allowLegendaryEvent,isGeneratedLegendaryCreature} from '@/vfx/legendaryAnimationPolicy';
 import type { Point } from '@/vfx/types';
 import { drawEresaShift, eresaShiftDuration, eresaShifts, prepareEresaShift, type EresaShift } from '@/vfx/eresaShift';
 import { ERESA_DAY, ERESA_NIGHT } from '@/engine/glojoConfirmed';
@@ -256,7 +256,7 @@ export function VfxCanvas() {
       const hand = state.gameState?.players.player.hand;
       if (document.hidden||state.settings.disableLegendaryAnimations) return;
       if (!reduceMotion?.matches && state.settings.vfxPreset !== 'minimal') {
-        const candidate = hand?.find(card => isGrokCreatureCutscene(card.cardId));
+        const candidate = hand?.find(card => isGrokCreatureCutscene(card.cardId) && !isGeneratedLegendaryCreature(card.cardId));
         if (candidate) enqueueWarm(`cutscene:${candidate.cardId}`, () => warmCardCutscene(candidate.cardId));
         if (Object.values(state.gameState?.players ?? {}).some(p =>
           p.board.some(m => m?.cardId === 'dec13-time-007' && !m.timeDragonAwake)
@@ -596,8 +596,10 @@ export function VfxCanvas() {
         if(event.cardId===EVANGELINE_CHAMBER)warmPurpleNative('chamber-entry',narrativeWantsHD());
         if ([EVANGELINE_VAMPIRE, EVANGELINE_HUMAN, ROTTEN_BLOOD_QUEEN, PURPLE_BLACK_HOLE].includes(event.cardId)) preparePurpleManorFx();
         warmGrayTimeSpell(event.cardId);
-        warmCardCutscene(event.cardId);
-        prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
+        if(!isGeneratedLegendaryCreature(event.cardId)){
+          warmCardCutscene(event.cardId);
+          prepareLegendaryImage(getLegendarySummon(event.cardId)?.url);
+        }
       } else if (event.type === 'MINION_SUMMONED' && !seenSummons.has(event.id)) {
         if (wasCutscenePlayedForEvent(event.id)) {
           if (seenSummons.size >= 128) seenSummons.delete(seenSummons.values().next().value!);

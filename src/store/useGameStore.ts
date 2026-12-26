@@ -155,7 +155,7 @@ import { PRIMEVAL_FOREST_ID, PRIMEVAL_FOREST_IMPACT_MS } from '@/vfx/primevalFor
 import { SIN_JUDGE_ID, SIN_JUDGE_VERDICT_MS } from '@/vfx/sinJudge';
 import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/arcaneCodex';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
-import {allowLegendaryAnimation, legendaryAnimationDelay} from '@/vfx/legendaryAnimationPolicy';
+import {allowLegendaryAnimation, isLegendaryTokenSummon, legendaryAnimationDelay} from '@/vfx/legendaryAnimationPolicy';
 import {planGrayV2ResolvedCinematic} from '@/vfx/grayV2Cinematic';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
@@ -2813,7 +2813,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         // Fullscreen Legendary video cutscene (when registered & enabled):
         // Awaits completion/skip before committing the summon & ETB damage/status VFX to the board.
-        if (event.type === 'MINION_SUMMONED' || event.type === 'TIME_DRAGON_AWAKENED') {
+        if ((event.type === 'MINION_SUMMONED' || event.type === 'TIME_DRAGON_AWAKENED') && !isLegendaryTokenSummon(event)) {
           const baseCinematicId = creatureCinematicIdForEvent(event)!;
           const cinematicId = event.type==='MINION_SUMMONED'
             ? actualCreatureFormCinematic(event.cardId,findMinionOnAnyBoard(finalState,event.instanceId)?.cardId) ?? baseCinematicId
@@ -3004,7 +3004,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             sfx.play('play_minion');
             const element = event.cardId === VAMPIRE_MANOR_MAID_ID ? 'shadow' : 'gold';
             const summonedDef = findCardDef(event.cardId);
-            if (summonedDef?.rarity === 'LEGENDARY' || event.cardId === VAMPIRE_MANOR_MAID_ID) {
+            if (!isLegendaryTokenSummon(event) && (summonedDef?.rarity === 'LEGENDARY' || event.cardId === VAMPIRE_MANOR_MAID_ID)) {
               if (!wasCutscenePlayedForEvent(event.id)) {
                 sfx.playLegendarySummon(event.cardId);
               }

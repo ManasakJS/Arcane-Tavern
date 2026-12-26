@@ -9,7 +9,18 @@ export function isLegendaryAnimationCard(cardId?:string):boolean {
 export function allowLegendaryAnimation(disabled:boolean|undefined,cardId?:string):boolean {
   return !disabled||!isLegendaryAnimationCard(cardId);
 }
+// A generated-only Legendary creature is a token, not a full cinematic entry.
+// Use the actual summon event so a genuine alternate-form transformation or
+// summon of a collectible Legendary is not mistaken for a generated token.
+export function isGeneratedLegendaryCreature(cardId:string):boolean {
+  const card=findCardDefView(cardId);
+  return card?.type==='CREATURE'&&card.rarity==='LEGENDARY'&&!card.collectible;
+}
+export function isLegendaryTokenSummon(event:GameEvent):boolean {
+  return event.type==='MINION_SUMMONED'&&event.isToken&&isGeneratedLegendaryCreature(event.cardId);
+}
 export function allowLegendaryEvent(disabled:boolean|undefined,event:GameEvent):boolean {
+  if(isLegendaryTokenSummon(event))return false;
   if(!disabled)return true;
   if(event.type==='TIME_DRAGON_AWAKENED'||event.type==='MONUMENT_VFX')return false;
   return allowLegendaryAnimation(disabled,'cardId' in event?event.cardId:undefined);
