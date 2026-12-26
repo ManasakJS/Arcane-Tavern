@@ -4,6 +4,13 @@
 
 ---
 
+## Web update (2026-12-26): Legendary token summon cinematics
+
+- Suppress the video/fallback intro and Legendary fanfare for generated-only Legendary creature summons (including Xingling's Frostwater Sword), even when Legendary animations are enabled. Keep normal summon timing, stats, ETB/ability effects, collectible Legendary and transformation cinematics unchanged.
+- Added regression coverage of generated-only Legendary creature events and the real Xingling summon sequence in `legendaryUiSettings.test.tsx`.
+
+---
+
 ## Web update (2026-12-26): WebGL Parallel Shader Pre-Compilation (`compileAsync`), Snow-Cap Shader Deduplication & Lobby Pooled Temple Prebuild
 
 - **Unified Snow-Cap Shader Cache Key ([surfaceShaders.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/themes/surfaceShaders.ts#L56-L59)):**
