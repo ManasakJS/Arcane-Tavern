@@ -5,6 +5,13 @@ import { createEmptyStatuses, type MinionInstance } from '@/engine';
 import { fitGroundCamera } from '../arena3d/ArenaGroundLayout';
 import {
   areAnchorsClose,
+  BACK_ROW_Z,
+  BACK_SLOT_COUNT,
+  BACK_SLOT_SIZE,
+  BACK_SLOT_X,
+  FIELD_SIZE,
+  getBackSlotWorldPos,
+  getCreatureSlotWorldPos,
   projectArenaAnchors,
 } from '../arena3d/arenaSlotCoords';
 import { SunMoonDial } from '../arena3d/SunMoonDial';
@@ -61,6 +68,8 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
 
       expect(anchors.creatures.ai).toHaveLength(7);
       expect(anchors.creatures.player).toHaveLength(7);
+      expect(anchors.backSlots.ai).toHaveLength(BACK_SLOT_COUNT);
+      expect(anchors.backSlots.player).toHaveLength(BACK_SLOT_COUNT);
 
       const allRects = [
         anchors.boardRect,
@@ -68,6 +77,8 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
         anchors.playerRowRect,
         ...anchors.creatures.ai,
         ...anchors.creatures.player,
+        ...anchors.backSlots.ai,
+        ...anchors.backSlots.player,
         anchors.fields.ai,
         anchors.fields.player,
         anchors.decks.ai,
@@ -96,6 +107,35 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
         expect(plCurr.left + plCurr.width).toBeLessThan(plNext.left);
       }
 
+      // Monotonic X ordering and zero overlap between adjacent back-row slots and Field
+      for (let i = 0; i < BACK_SLOT_COUNT - 1; i += 1) {
+        const aiBackCurr = anchors.backSlots.ai[i];
+        const aiBackNext = anchors.backSlots.ai[i + 1];
+        expect(aiBackCurr.left + aiBackCurr.width).toBeLessThan(aiBackNext.left);
+
+        const plBackCurr = anchors.backSlots.player[i];
+        const plBackNext = anchors.backSlots.player[i + 1];
+        expect(plBackCurr.left + plBackCurr.width).toBeLessThan(plBackNext.left);
+      }
+      expect(
+        anchors.backSlots.ai[BACK_SLOT_COUNT - 1].left +
+          anchors.backSlots.ai[BACK_SLOT_COUNT - 1].width,
+      ).toBeLessThan(anchors.fields.ai.left);
+      expect(
+        anchors.backSlots.player[BACK_SLOT_COUNT - 1].left +
+          anchors.backSlots.player[BACK_SLOT_COUNT - 1].width,
+      ).toBeLessThan(anchors.fields.player.left);
+
+      // Back-row slots sit on the same horizontal plane as the Field slot with matching Field dimensions
+      for (const side of ['ai', 'player'] as const) {
+        const fieldRect = anchors.fields[side];
+        for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
+          const slotRect = anchors.backSlots[side][i];
+          expect(Math.abs(slotRect.cy - fieldRect.cy)).toBeLessThan(1.5);
+          expect(Math.abs(slotRect.height - fieldRect.height)).toBeLessThan(1.5);
+        }
+      }
+
       // AI row strictly above Player row
       expect(anchors.aiRowRect.top + anchors.aiRowRect.height).toBeLessThan(
         anchors.playerRowRect.top,
@@ -115,8 +155,34 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
       );
 
       expect(areAnchorsClose(anchors, anchors)).toBe(true);
+
+      const shiftedBack = {
+        ...anchors,
+        backSlots: {
+          ...anchors.backSlots,
+          player: anchors.backSlots.player.map((r, i) =>
+            i === 1 ? { ...r, left: r.left + 3 } : r,
+          ),
+        },
+      };
+      expect(areAnchorsClose(anchors, shiftedBack)).toBe(false);
     },
   );
+
+  it('aligns the 3 back-row slots cleanly beneath creature slots 1–3 with exact Field dimensions', () => {
+    expect(BACK_SLOT_COUNT).toBe(3);
+    expect(BACK_SLOT_SIZE).toEqual(FIELD_SIZE);
+    for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
+      const [aiCreatureX] = getCreatureSlotWorldPos('ai', i);
+      const [aiBackX, , aiBackZ] = getBackSlotWorldPos('ai', i);
+      const [plBackX, , plBackZ] = getBackSlotWorldPos('player', i);
+
+      expect(aiBackX).toBeCloseTo(aiCreatureX, 5);
+      expect(plBackX).toBeCloseTo(BACK_SLOT_X[i], 5);
+      expect(aiBackZ).toBeCloseTo(BACK_ROW_Z.ai, 5);
+      expect(plBackZ).toBeCloseTo(BACK_ROW_Z.player, 5);
+    }
+  });
 
   it('renders BoardMinionToken in render3DOverlay mode with crisp 2D badges and without 2D card frame/name strip', () => {
     const minion = makeTestMinion();

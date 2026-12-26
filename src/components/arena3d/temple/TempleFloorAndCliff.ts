@@ -4,6 +4,7 @@ import {
   ARENA_HALF_WIDTH,
   ARENA_SURFACE_Y,
   BACK_ROW_Z,
+  BACK_SLOT_X,
   CARD_DEPTH,
   CARD_WIDTH,
   CREATURE_ROW_Z,
@@ -539,6 +540,13 @@ export function buildTempleFloorAndCliff(
       m.position.set(sx, ARENA_SURFACE_Y + 0.0007, CREATURE_ROW_Z[side]);
       group.add(m);
     }
+    for (let i = 0; i < BACK_SLOT_X.length; i += 1) {
+      const backM = new THREE.Mesh(fieldSlotGeo, grooveMat);
+      backM.name = `BackSlotGroove_${side}_${i}`;
+      backM.position.set(BACK_SLOT_X[i], ARENA_SURFACE_Y + 0.0007, BACK_ROW_Z[side]);
+      group.add(backM);
+    }
+
     const fieldM = new THREE.Mesh(fieldSlotGeo, grooveMat);
     fieldM.position.set(FIELD_X, ARENA_SURFACE_Y + 0.0007, BACK_ROW_Z[side]);
     group.add(fieldM);

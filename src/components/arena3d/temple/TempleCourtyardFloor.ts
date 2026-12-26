@@ -378,6 +378,12 @@ function createFlatMossPatchTexture(size = 128): THREE.Texture {
   return tex;
 }
 
+export function warmTempleCourtyardTextures(highFx = true): void {
+  createSoftenedCourtyardLimestoneTextures(highFx ? 512 : 256);
+  createMortarSandTexture(highFx ? 256 : 128);
+  createFlatMossPatchTexture(128);
+}
+
 export function createTempleCourtyardMaterials(
   highFx = true,
   pillarMaterials?: TemplePillarMaterials,

@@ -13,8 +13,8 @@ import templeWildflowersDayUrl from '../../assets/arena-painterly/temple-wildflo
 import templeWildflowersNightUrl from '../../assets/arena-painterly/temple-wildflowers-night.png';
 import sunlitTempleBackdropDayUrl from '../../assets/arena-painterly/sunlit-temple-backdrop-day.jpg';
 import sunlitTempleBackdropNightUrl from '../../assets/arena-painterly/sunlit-temple-backdrop-night.jpg';
-import christmasVistaDayUrl from '../../assets/arena-painterly/christmas-vista-day.jpg';
-import christmasVistaNightUrl from '../../assets/arena-painterly/christmas-vista-night.jpg';
+import christmasVistaDayUrl from '../../assets/arena-painterly/christmas-vista-day.webp';
+import christmasVistaNightUrl from '../../assets/arena-painterly/christmas-vista-night.webp';
 
 export const PAINTERLY_ARENA_URLS = {
   stoneDay: stoneDayUrl,

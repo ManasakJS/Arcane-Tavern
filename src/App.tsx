@@ -11,6 +11,7 @@ import { TutorialScreen } from './tutorial/TutorialScreen';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { useLocale } from './i18n/Locale';
 import { DeckDoorProvider, useDeckDoor } from './components/DeckDoorTransition';
+import { startLobbyArenaPrewarm } from './components/arena3d/arenaPrewarm';
 
 const loadPveCampaign = () => import('./components/PveCampaign');
 const PveCampaign = lazy(loadPveCampaign);
@@ -58,7 +59,17 @@ const AppContent: React.FC = () => {
   const cancelInteraction = useGameStore((s) => s.cancelInteraction);
   const tickTurnTimer = useGameStore((s) => s.tickTurnTimer);
   const tryAutoReconnectOnline = useGameStore((s) => s.tryAutoReconnectOnline);
-  const { isTouch } = useViewportMode();
+  const { isTouch, isMobile } = useViewportMode();
+
+  // Idle-prewarm GameBoard chunks, Day Vista WebP & temple procedural textures while in Lobby
+  useEffect(() => {
+    if (screen !== 'LOBBY') return;
+    return startLobbyArenaPrewarm({
+      fxQuality: settings.fxQuality,
+      vfxPreset: settings.vfxPreset,
+      compactGpu: isMobile && isTouch,
+    });
+  }, [isMobile, isTouch, screen, settings.fxQuality, settings.vfxPreset]);
 
   // Unlock Web Audio and start adaptive BGM on the player's first gesture
   useEffect(() => {

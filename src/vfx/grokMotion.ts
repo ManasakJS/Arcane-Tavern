@@ -1,5 +1,5 @@
 import type {Point} from './types';
-import {getGrokVideoFrame,warmGrokVideo} from './grokVideo';
+import {disposeGrokVideoCache,getGrokVideoFrame,warmGrokVideo} from './grokVideo';
 
 // Small, lazy-loaded keyed motion sheets. The video is decorative only:
 // gameplay cues, targets, counters and results remain in the native renderer.
@@ -23,6 +23,27 @@ function warmGrokAtlas(key:string){
  if(images.size>3){const first=images.keys().next().value;if(first!==undefined)images.delete(first);}
  return img;
 }
+/** Release decoded Grok spritesheet atlases, scratch canvases & video decoders to curb RAM across matches. */
+export function clearGrokMotionCache(): void {
+  images.clear();
+  lastTile = undefined;
+  if (tileCanvas) {
+    tileCanvas.width = 0;
+    tileCanvas.height = 0;
+    tileCanvas = undefined;
+  }
+  if (edgeMask) {
+    edgeMask.width = 0;
+    edgeMask.height = 0;
+    edgeMask = undefined;
+  }
+  disposeGrokVideoCache();
+}
+
+export function getGrokAtlasCacheSize(): number {
+  return images.size;
+}
+
 /** Preload the appropriate device tier, retaining the small atlas for unsupported
  * browsers. The actual high-res decoder is never shared with the fallback. */
 export function warmGrokMotion(key:string){

@@ -29,6 +29,11 @@ import { FreezeVfx3D } from './FreezeVfx3D';
 import { WetVfx3D } from './WetVfx3D';
 import { BurnVfx3D } from './BurnVfx3D';
 import { disposeCardTextureCache } from './cardTextureCache';
+import {
+  markArenaBuilt,
+  markArenaFirstFrame,
+  recordWebGLGpuInfo,
+} from './arenaBootPerf';
 import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
 import type { ArenaProjectedAnchors } from './arenaSlotCoords';
 import {
@@ -54,6 +59,7 @@ export interface Arena3DCanvasProps {
   isDraggingCard?: boolean;
   dragInsertIndex?: number | null;
   onAnchorsChange?: (anchors: ArenaProjectedAnchors | null) => void;
+  onSceneReady?: (ready: boolean) => void;
   timeOfDay: ArenaTimeOfDay;
   playerBiome: ArenaBiome;
   aiBiome: ArenaBiome;
@@ -405,6 +411,7 @@ const ArenaSceneContent: React.FC<ArenaSceneContentProps> = ({
             cinematic={vfxPreset === 'cinematic'}
             compactGpu={compactGpu}
             themeId={templeThemeId}
+            onArenaBuilt={markArenaBuilt}
           />
           {fxQuality === 'high' && !compactGpu && vfxPreset === 'cinematic' && (
             <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
@@ -572,6 +579,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   isDraggingCard = false,
   dragInsertIndex = null,
   onAnchorsChange,
+  onSceneReady,
   timeOfDay,
   playerBiome,
   aiBiome,
@@ -610,8 +618,13 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     setContextLost(true);
     setSceneReady(false);
     setBackdropUnmounted(false);
-  }, []);
-  const handleSceneReady = useCallback(() => setSceneReady(true), []);
+    onSceneReady?.(false);
+  }, [onSceneReady]);
+  const handleSceneReady = useCallback(() => {
+    setSceneReady(true);
+    markArenaFirstFrame();
+    onSceneReady?.(true);
+  }, [onSceneReady]);
 
   useEffect(() => {
     if (fxQuality === 'low') {
@@ -635,6 +648,19 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
   }, [sceneReady]);
 
   const webglOff = fxQuality === 'low' || !webglAvailable || contextLost;
+
+  useEffect(() => {
+    if (webglOff) {
+      markArenaFirstFrame();
+      onSceneReady?.(true);
+    }
+  }, [onSceneReady, webglOff]);
+
+  useEffect(() => {
+    if ((sceneReady || webglOff) && gameState?.matchId) {
+      markArenaFirstFrame();
+    }
+  }, [gameState?.matchId, sceneReady, webglOff]);
 
   const activeManaColors = useMemo(() => {
     const pool = gameState?.players.player.maxManaPool;
@@ -737,6 +763,7 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.setClearColor?.(0x000000, 0);
             camera.lookAt(0, -0.25, 0.15);
+            recordWebGLGpuInfo(gl.getContext());
           }}
         >
           <ArenaContextGuard onLost={handleContextLost} />

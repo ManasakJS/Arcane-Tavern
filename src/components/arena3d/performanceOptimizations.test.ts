@@ -8,8 +8,37 @@ import {
   getCardFrontTexture,
   MAX_CARD_FRONT_CACHE_ENTRIES,
 } from './cardTextureCache';
-import { createTempleArena, disposeTempleProceduralCaches } from './TempleArenaManager';
+import {
+  acquireCachedTempleArena,
+  createTempleArena,
+  disposeTempleProceduralCaches,
+  getCachedTempleArenaPoolSize,
+  releaseCachedTempleArena,
+} from './TempleArenaManager';
 import { getTempleTextureBundleCacheSize } from './templeProceduralTextures';
+import {
+  getArenaBootPerf,
+  isSoftwareWebGLRenderer,
+  markArenaBuilt,
+  markArenaFirstFrame,
+  markBoardMounted,
+  markMatchBootStart,
+  markVfxReady,
+  recordWebGLGpuInfo,
+  registerVfxMemoryReleaser,
+  releaseIdleVfxMemory,
+  resetArenaBootPerfForTests,
+} from './arenaBootPerf';
+import { startLobbyArenaPrewarm } from './arenaPrewarm';
+import { clearGrokMotionCache, getGrokAtlasCacheSize } from '@/vfx/grokMotion';
+import { clearWarmedCutscenes, getWarmedCutsceneCount } from '@/vfx/cardCutscenes';
+import {
+  EDEN_GARDEN_ID,
+  FROSTWATER_ID,
+  frostwaterRemaining,
+  hellSunActive,
+  solarWallActive,
+} from '@/vfx/vfxStateQueries';
 import {
   computeAiActionAsync,
   hasActiveAiWorker,
@@ -37,6 +66,9 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     disposeCardTextureCache();
     disposeTempleProceduralCaches();
     terminateAiWorker();
+    resetArenaBootPerfForTests();
+    clearGrokMotionCache();
+    clearWarmedCutscenes();
     vi.unstubAllGlobals();
   });
 
@@ -245,5 +277,154 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     cinematic.dispose();
     disposeTempleProceduralCaches();
     expect(getTempleTextureBundleCacheSize()).toBe(0);
+  });
+
+  it('reuses cached TempleArenaManager across rematches and disposes cleanly on tier/theme change or teardown', () => {
+    expect(getCachedTempleArenaPoolSize()).toBe(0);
+
+    // 1. First acquire builds fresh scene
+    const first = acquireCachedTempleArena({
+      highFx: true,
+      cinematic: false,
+      compactGpu: false,
+      initialMode: 'day',
+      themeId: 'christmas',
+    });
+    expect(first.reused).toBe(false);
+    expect(getCachedTempleArenaPoolSize()).toBe(1);
+
+    // Detach back into pool (simulating Rematch / Lobby exit)
+    const parent = new THREE.Group();
+    parent.add(first.manager.root);
+    releaseCachedTempleArena(first.manager);
+    expect(first.manager.root.parent).toBeNull();
+    expect(getCachedTempleArenaPoolSize()).toBe(1);
+
+    // 2. Second acquire with same options reuses exact cached TempleArenaManager & resets timeOfDay
+    const second = acquireCachedTempleArena({
+      highFx: true,
+      cinematic: false,
+      compactGpu: false,
+      initialMode: 'night',
+      themeId: 'christmas',
+    });
+    expect(second.reused).toBe(true);
+    expect(second.manager).toBe(first.manager);
+    expect(second.manager.getTimeOfDay()).toBe('night');
+    releaseCachedTempleArena(second.manager);
+
+    // 3. Switching theme disposes old pool entry and builds fresh scene
+    const disposeSpy = vi.spyOn(first.manager, 'dispose');
+    const third = acquireCachedTempleArena({
+      highFx: true,
+      cinematic: false,
+      compactGpu: false,
+      initialMode: 'day',
+      themeId: 'default',
+    });
+    expect(third.reused).toBe(false);
+    expect(third.manager).not.toBe(first.manager);
+    expect(disposeSpy).toHaveBeenCalledTimes(1);
+
+    // 4. Full procedural cache disposal cleans pooled scene completely
+    releaseCachedTempleArena(third.manager);
+    disposeTempleProceduralCaches();
+    expect(getCachedTempleArenaPoolSize()).toBe(0);
+  });
+
+  it('records boot timing milestones, detects Software WebGL GPUs, and triggers registered VFX memory releasers', () => {
+    expect(isSoftwareWebGLRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))')).toBe(true);
+    expect(isSoftwareWebGLRenderer('Microsoft Basic Render Driver')).toBe(true);
+    expect(isSoftwareWebGLRenderer('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
+    expect(isSoftwareWebGLRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)')).toBe(false);
+    expect(isSoftwareWebGLRenderer('ANGLE (AMD, AMD Radeon RX 580 Direct3D11)')).toBe(false);
+
+    markMatchBootStart('match-perf-1');
+    markBoardMounted();
+    markArenaBuilt({ buildMs: 42.56, reused: true });
+
+    const mockGl = {
+      RENDERER: 0x1f01,
+      VENDOR: 0x1f00,
+      getExtension: () => ({
+        UNMASKED_RENDERER_WEBGL: 0x9246,
+        UNMASKED_VENDOR_WEBGL: 0x9245,
+      }),
+      getParameter: (param: number) =>
+        param === 0x9246 ? 'ANGLE (Google, SwiftShader)' : 'Google Inc.',
+    } as unknown as WebGL2RenderingContext;
+    recordWebGLGpuInfo(mockGl);
+    markArenaFirstFrame();
+    markVfxReady();
+
+    const snap = getArenaBootPerf();
+    expect(snap.matchId).toBe('match-perf-1');
+    expect(snap.boardMountedMs).toBeGreaterThanOrEqual(0);
+    expect(snap.arenaBuildMs).toBeCloseTo(42.6, 1);
+    expect(snap.reusedTempleCache).toBe(true);
+    expect(snap.firstFrameMs).toBeGreaterThanOrEqual(0);
+    expect(snap.vfxReadyMs).toBeGreaterThanOrEqual(0);
+    expect(snap.isSoftwareGpu).toBe(true);
+    expect(window.__arcaneBootPerf?.matchId).toBe('match-perf-1');
+
+    // Registered VFX memory releasers run cleanly on lobby return and stay isolated from throws
+    const releaseSpy = vi.fn();
+    const unregister = registerVfxMemoryReleaser(releaseSpy);
+    releaseIdleVfxMemory();
+    expect(releaseSpy).toHaveBeenCalledTimes(1);
+    unregister();
+    releaseIdleVfxMemory();
+    expect(releaseSpy).toHaveBeenCalledTimes(1);
+
+    clearGrokMotionCache();
+    clearWarmedCutscenes();
+    expect(getGrokAtlasCacheSize()).toBe(0);
+    expect(getWarmedCutsceneCount()).toBe(0);
+  });
+
+  it('runs Lobby idle prewarm incrementally and stops queued steps immediately on cancel', async () => {
+    const executed: number[] = [];
+    let cancelRef: (() => void) | null = null;
+    await new Promise<void>((resolve) => {
+      cancelRef = startLobbyArenaPrewarm({
+        fxQuality: 'high',
+        vfxPreset: 'balanced',
+        compactGpu: false,
+        initialDelayMs: 0,
+        allowInTest: true,
+        stepsOverride: [
+          () => {
+            executed.push(1);
+          },
+          () => {
+            executed.push(2);
+            cancelRef?.();
+            setTimeout(resolve, 150);
+          },
+          () => {
+            executed.push(3);
+          },
+        ],
+      });
+    });
+
+    expect(executed).toEqual([1, 2]);
+    expect(getArenaBootPerf().prewarmStepsCompleted).toBeGreaterThanOrEqual(1);
+  });
+
+  it('evaluates lightweight vfxStateQueries without pulling heavy VFX modules', () => {
+    expect(EDEN_GARDEN_ID).toBe('dec13-eden-039');
+    expect(hellSunActive({ phase: 'PLAYING', timeOfDay: 'DAY', gbrRedSolarOwner: 'player' })).toBe(true);
+    expect(hellSunActive({ phase: 'PLAYING', timeOfDay: 'NIGHT', gbrRedSolarOwner: 'player' })).toBe(false);
+    expect(solarWallActive({ phase: 'PLAYING', turnNumber: 4, gbrRedSolarWallUntil: 5 })).toBe(true);
+    expect(solarWallActive({ phase: 'PLAYING', turnNumber: 6, gbrRedSolarWallUntil: 5 })).toBe(false);
+    const remaining = frostwaterRemaining({
+      phase: 'PLAYING',
+      players: {
+        player: { scheduledBlueEffects: [{ cardId: FROSTWATER_ID, sourceInstanceId: 'fw-1', turns: 2 }] },
+        ai: { scheduledBlueEffects: [] },
+      },
+    } as unknown as GameState);
+    expect(remaining).toEqual([{ side: 'player', source: 'fw-1', remaining: 2 }]);
   });
 });

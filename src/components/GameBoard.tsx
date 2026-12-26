@@ -1,16 +1,16 @@
 import {isGrayV2AutoTurn} from '@/engine/grayV2Timeline';
-import {BloodContractIntro} from './BloodContractIntro';
+import {BLOOD_CONTRACT} from '@/engine/manorBloodContract';
 import {FreeCargoReturn} from './SalvageControls';
 import {ConditionTracker} from './ConditionTracker';
 import {TimeBellReadout} from './TimeWaveReadouts';
 import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
 import {TimeCastPicker} from './TimeCastPicker';
 import {EmberChoiceModal} from './EmberChoiceModal';
-import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
+import {EDEN_GARDEN_ID,hellSunActive} from '@/vfx/vfxStateQueries';
 import {getActiveCombatWear} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
 import {BoardKeepChoiceModal} from './BoardKeepChoiceModal';
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -52,8 +52,8 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
-import {hellSunActive} from '@/vfx/hellSun';
-import { Arena3DCanvas, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { Arena3DCanvas, BACK_SLOT_COUNT, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { markBoardMounted } from './arena3d/arenaBootPerf';
 import { ENABLE_3D_COMBAT_EMBLEMS } from './arena3d/arenaVfxFlags';
 import { LOCK_PRIMARY_TEMPLE_ARENA } from './arena3d/templeThemeConfig';
 import { AudioControlsPopover } from './AudioControlsPopover';
@@ -80,8 +80,14 @@ import { PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
 import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
-import { VfxCanvas } from './VfxCanvas';
 import { CardCutsceneOverlay } from './CardCutsceneOverlay';
+
+const LazyVfxCanvas = lazy(() =>
+  import('./VfxCanvas').then((m) => ({ default: m.VfxCanvas })),
+);
+const LazyBloodContractIntro = lazy(() =>
+  import('./BloodContractIntro').then((m) => ({ default: m.BloodContractIntro })),
+);
 import { isGorvathCutsceneActive, subscribeCutsceneActivity } from '@/vfx/cardCutscenes';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
@@ -176,8 +182,22 @@ export const GameBoard: React.FC = () => {
     });
   }, []);
   const [arenaAnchors, setArenaAnchors] = useState<ArenaProjectedAnchors | null>(null);
+  const [arenaReady, setArenaReady] = useState<boolean>(
+    () => isMobilePortrait || settings.fxQuality === 'low',
+  );
   const enable3DCards = !isMobilePortrait && settings.fxQuality !== 'low';
   const is3DHybridActive = enable3DCards && arenaAnchors !== null;
+
+  useEffect(() => {
+    markBoardMounted();
+  }, []);
+
+  useEffect(() => {
+    if (arenaReady) return;
+    // Safety fallback so deferred VFX & BloodContractIntro always mount even if WebGL delays Frame 1
+    const timer = setTimeout(() => setArenaReady(true), 1200);
+    return () => clearTimeout(timer);
+  }, [arenaReady]);
 
   const handleDragStatusChange = useCallback((status: HandDragStatus) => {
     if (prevDraggingRef.current && !status.isDragging) {
@@ -570,6 +590,7 @@ export const GameBoard: React.FC = () => {
         isDraggingCard={dragStatus.isDragging}
         dragInsertIndex={dragStatus.insertIndex}
         onAnchorsChange={setArenaAnchors}
+        onSceneReady={setArenaReady}
         timeOfDay={state.timeOfDay}
         fieldShift={fieldShift}
         onFieldShiftComplete={completeFieldShift}
@@ -1131,7 +1152,20 @@ export const GameBoard: React.FC = () => {
                           compact
                         />
                       ) : (
-                        <div />
+                        <div
+                          aria-hidden="true"
+                          className="tavern-counter flex items-center gap-2 px-2 py-1 rounded-xl bg-black/60 border border-amber-500/25"
+                        >
+                          {Array.from({ length: BACK_SLOT_COUNT }, (_, idx) => (
+                            <div
+                              key={`ai-back-slot-${idx}`}
+                              data-board-side="ai"
+                              data-slot-kind="BACK_SLOT"
+                              data-slot-index={idx}
+                              className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner"
+                            />
+                          ))}
+                        </div>
                       )}
 
                       <div className="flex items-center gap-1.5 sm:gap-2">
@@ -1176,7 +1210,20 @@ export const GameBoard: React.FC = () => {
                           inSideRail={isMobilePortrait}
                         />
                       ) : (
-                        <div />
+                        <div
+                          aria-hidden="true"
+                          className="tavern-counter flex items-center gap-2 px-2 py-1 rounded-xl bg-black/60 border border-amber-500/25"
+                        >
+                          {Array.from({ length: BACK_SLOT_COUNT }, (_, idx) => (
+                            <div
+                              key={`player-back-slot-${idx}`}
+                              data-board-side="player"
+                              data-slot-kind="BACK_SLOT"
+                              data-slot-index={idx}
+                              className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner"
+                            />
+                          ))}
+                        </div>
                       )}
 
                       <div className="flex items-center gap-1.5 sm:gap-2">
@@ -1219,6 +1266,25 @@ export const GameBoard: React.FC = () => {
                 dragInsertIndex={dragStatus.insertIndex}
                 projectedAnchors={arenaAnchors}
               />
+
+              {(['ai', 'player'] as const).map((side) =>
+                arenaAnchors.backSlots[side].map((rect, idx) => (
+                  <div
+                    key={`projected-back-slot-${side}-${idx}`}
+                    aria-hidden="true"
+                    data-board-side={side}
+                    data-slot-kind="BACK_SLOT"
+                    data-slot-index={idx}
+                    style={{
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height,
+                    }}
+                    className="pointer-events-none absolute z-10 rounded-lg"
+                  />
+                )),
+              )}
 
               <div
                 style={{
@@ -1535,8 +1601,24 @@ export const GameBoard: React.FC = () => {
 
       {/* Overlays & Modals (Upright outside 3D plane) */}
       <CombatLinksOverlay />
-      {!pveSettled && <VfxCanvas />}
-      {!pveSettled && <BloodContractIntro state={state} practiceCardId={practiceCardId} />}
+      {!pveSettled && arenaReady && (
+        <Suspense fallback={null}>
+          <LazyVfxCanvas />
+        </Suspense>
+      )}
+      {!pveSettled &&
+        arenaReady &&
+        (state.players.player.manorBloodContract ||
+          state.players.ai.manorBloodContract ||
+          practiceCardId === BLOOD_CONTRACT) && (
+          <Suspense fallback={null}>
+            <LazyBloodContractIntro
+              state={state}
+              practiceCardId={practiceCardId}
+              ready={arenaReady}
+            />
+          </Suspense>
+        )}
       {!pveSettled && <CardCutsceneOverlay />}
       {!pveSettled && ENABLE_3D_COMBAT_EMBLEMS && <CombatEmblem3DOverlay />}
       <OpponentCardReveal />

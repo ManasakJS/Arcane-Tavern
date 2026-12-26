@@ -9,6 +9,12 @@ import {
 import { BOARD_CARD_FACE_MATERIAL_TUNING } from './ArenaCards3D';
 import { resolveBoardFitRect } from './ArenaGroundLayout';
 import {
+  BACK_ROW_Z,
+  BACK_SLOT_COUNT,
+  BACK_SLOT_X,
+  FIELD_SIZE,
+} from './arenaSlotCoords';
+import {
   createTempleFlutedDrumGeometries,
   createTemplePillar,
   createTemplePillarMaterials,
@@ -68,8 +74,8 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
   it('ships all panoramic Day/Night vistas on disk', () => {
     const publicRoot = path.resolve(process.cwd(), 'public');
     for (const rel of [
-      'textures/temple_vista_day.jpeg',
-      'textures/temple_vista_night.jpeg',
+      'textures/temple_vista_day.webp',
+      'textures/temple_vista_night.webp',
     ]) {
       const full = path.join(publicRoot, rel);
       expect(fs.existsSync(full), `${rel} must exist`).toBe(true);
@@ -1831,5 +1837,23 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
 
     compactWinter.dispose();
     winter.dispose();
+  });
+
+  it('inlays 3 Field-sized back-row slot grooves on both sides aligned under creature slots 1–3', () => {
+    const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
+    const size = new THREE.Vector3();
+    for (const side of ['ai', 'player'] as const) {
+      for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
+        const groove = manager.root.getObjectByName(`BackSlotGroove_${side}_${i}`) as THREE.Mesh;
+        expect(groove).toBeDefined();
+        expect(groove.position.x).toBeCloseTo(BACK_SLOT_X[i], 4);
+        expect(groove.position.z).toBeCloseTo(BACK_ROW_Z[side], 4);
+        groove.geometry.computeBoundingBox();
+        groove.geometry.boundingBox!.getSize(size);
+        expect(size.x).toBeCloseTo(FIELD_SIZE.width, 3);
+        expect(size.z).toBeCloseTo(FIELD_SIZE.depth, 3);
+      }
+    }
+    manager.dispose();
   });
 });

@@ -8,9 +8,10 @@ import type {ArenaProjectedAnchors,ScreenRect} from '../arena3d';
 
 const rect=(left:number,top:number,width:number,height:number):ScreenRect=>({left,top,width,height,cx:left+width/2,cy:top+height/2});
 const row=(y:number)=>Array.from({length:7},(_,i)=>rect(60+i*106,y,92,130));
+const backRow=(y:number)=>Array.from({length:3},(_,i)=>rect(60+i*106,y,65,60));
 const projected:ArenaProjectedAnchors={
  stageWidth:900,stageHeight:600,boardRect:rect(40,80,820,440),aiRowRect:rect(60,120,742,130),playerRowRect:rect(60,340,742,130),
- creatures:{ai:row(120),player:row(340)},fields:{ai:rect(810,120,65,105),player:rect(810,340,65,105)},decks:{ai:rect(25,120,30,60),player:rect(25,340,30,60)},graveyards:{ai:rect(25,190,30,60),player:rect(25,410,30,60)},
+ creatures:{ai:row(120),player:row(340)},backSlots:{ai:backRow(40),player:backRow(480)},fields:{ai:rect(810,120,65,105),player:rect(810,340,65,105)},decks:{ai:rect(25,120,30,60),player:rect(25,340,30,60)},graveyards:{ai:rect(25,190,30,60),player:rect(25,410,30,60)},
 };
 describe('Solar Wall persistent divider',()=>{
  it.each([false,true])('appears for exactly three turns and never takes input (projected=%s)',projectedMode=>{

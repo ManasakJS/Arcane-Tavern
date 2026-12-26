@@ -155,6 +155,23 @@ export function warmCardCutscene(cardId: string): void {
   }
 }
 
+export function clearWarmedCutscenes(): void {
+  for (const video of warmedVideos.values()) {
+    try {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    } catch {
+      // Best-effort cleanup.
+    }
+  }
+  warmedVideos.clear();
+}
+
+export function getWarmedCutsceneCount(): number {
+  return warmedVideos.size;
+}
+
 type CutsceneListener = (active: CardCutsceneRequest | null) => void;
 
 let nextCutsceneSeq = 1;

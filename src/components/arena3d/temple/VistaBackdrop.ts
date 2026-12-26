@@ -5,8 +5,8 @@ import type { TempleVistaThemeSpec } from './themes/types';
 const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
 export const VISTA_PANORAMA_PATHS = {
-  day: `${PUBLIC_BASE}textures/temple_vista_day.jpeg`,
-  night: `${PUBLIC_BASE}textures/temple_vista_night.jpeg`,
+  day: `${PUBLIC_BASE}textures/temple_vista_day.webp`,
+  night: `${PUBLIC_BASE}textures/temple_vista_night.webp`,
 } as const;
 
 const TEX_ASPECT = 2986 / 1280; // Exact 21:9 panorama aspect (~2.3328)
@@ -109,6 +109,11 @@ function getOrLoadVistaTexture(path: string, highFx: boolean): THREE.Texture {
   tex.magFilter = THREE.LinearFilter;
   vistaTextureCache.set(path, tex);
   return tex;
+}
+
+export function prefetchVistaTexture(path: string, highFx = true): void {
+  if (!isBrowserWithImages()) return;
+  getOrLoadVistaTexture(path, highFx);
 }
 
 export function disposeVistaTextureCache(): void {

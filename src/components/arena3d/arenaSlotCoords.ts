@@ -23,6 +23,14 @@ export const BACK_ROW_Z: Record<PlayerId, number> = {
 export const FIELD_SIZE = { width: 1.02, depth: 0.94 } as const;
 export const FIELD_X = 2.34;
 
+export const BACK_SLOT_COUNT = 3;
+export const BACK_SLOT_SIZE = FIELD_SIZE;
+export const BACK_SLOT_X = [
+  -3 * SLOT_STEP_X,
+  -2 * SLOT_STEP_X,
+  -1 * SLOT_STEP_X,
+] as const;
+
 export const PILE_SIZE = { width: 0.78, depth: 1.04 } as const;
 export const DECK_X = 3.46;
 export const GRAVEYARD_X = 4.42;
@@ -36,6 +44,14 @@ export function getCreatureSlotWorldPos(
 
 export function getFieldWorldPos(side: PlayerId): [number, number, number] {
   return [FIELD_X, ARENA_SURFACE_Y, BACK_ROW_Z[side]];
+}
+
+export function getBackSlotWorldPos(
+  side: PlayerId,
+  slotIndex: number,
+): [number, number, number] {
+  const clampedIdx = Math.max(0, Math.min(BACK_SLOT_COUNT - 1, slotIndex));
+  return [BACK_SLOT_X[clampedIdx], ARENA_SURFACE_Y, BACK_ROW_Z[side]];
 }
 
 export function getDeckWorldPos(side: PlayerId): [number, number, number] {
@@ -66,6 +82,10 @@ export interface ArenaProjectedAnchors {
   aiRowRect: ScreenRect;
   playerRowRect: ScreenRect;
   creatures: {
+    ai: ScreenRect[];
+    player: ScreenRect[];
+  };
+  backSlots: {
     ai: ScreenRect[];
     player: ScreenRect[];
   };
@@ -176,7 +196,7 @@ function unionRects(rects: readonly ScreenRect[], padding = 0): ScreenRect {
 }
 
 /**
- * Projects all 14 creature slots, 2 fields, 2 decks, and 2 graveyards into stage-local 2D screen rects.
+ * Projects all 14 creature slots, 6 back-row slots, 2 fields, 2 decks, and 2 graveyards into stage-local 2D screen rects.
  */
 export function projectArenaAnchors(
   camera: PerspectiveCamera,
@@ -186,6 +206,8 @@ export function projectArenaAnchors(
 ): ArenaProjectedAnchors {
   const aiCreatures: ScreenRect[] = [];
   const playerCreatures: ScreenRect[] = [];
+  const aiBackSlots: ScreenRect[] = [];
+  const playerBackSlots: ScreenRect[] = [];
 
   for (let i = 0; i < 7; i += 1) {
     const [ax, ay, az] = getCreatureSlotWorldPos('ai', i);
@@ -195,6 +217,35 @@ export function projectArenaAnchors(
     const [px, py, pz] = getCreatureSlotWorldPos('player', i);
     playerCreatures.push(
       projectFootprintToStage(camera, viewport, stageOffset, px, py, pz, CARD_WIDTH, CARD_DEPTH),
+    );
+  }
+
+  for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
+    const [abx, aby, abz] = getBackSlotWorldPos('ai', i);
+    aiBackSlots.push(
+      projectFootprintToStage(
+        camera,
+        viewport,
+        stageOffset,
+        abx,
+        aby,
+        abz,
+        BACK_SLOT_SIZE.width,
+        BACK_SLOT_SIZE.depth,
+      ),
+    );
+    const [pbx, pby, pbz] = getBackSlotWorldPos('player', i);
+    playerBackSlots.push(
+      projectFootprintToStage(
+        camera,
+        viewport,
+        stageOffset,
+        pbx,
+        pby,
+        pbz,
+        BACK_SLOT_SIZE.width,
+        BACK_SLOT_SIZE.depth,
+      ),
     );
   }
 
@@ -225,6 +276,10 @@ export function projectArenaAnchors(
     creatures: {
       ai: aiCreatures,
       player: playerCreatures,
+    },
+    backSlots: {
+      ai: aiBackSlots,
+      player: playerBackSlots,
     },
     fields: {
       ai: projectFootprintToStage(
@@ -334,6 +389,10 @@ export function areAnchorsClose(
   for (let i = 0; i < 7; i += 1) {
     if (!isRectClose(a.creatures.ai[i], b.creatures.ai[i], eps)) return false;
     if (!isRectClose(a.creatures.player[i], b.creatures.player[i], eps)) return false;
+  }
+  for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
+    if (!isRectClose(a.backSlots.ai[i], b.backSlots.ai[i], eps)) return false;
+    if (!isRectClose(a.backSlots.player[i], b.backSlots.player[i], eps)) return false;
   }
   return true;
 }

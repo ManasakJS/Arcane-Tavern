@@ -50,6 +50,7 @@ import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPvePr
 import { appendRecap, type RecapEntry } from './matchRecap';
 import { DECK_SIZE } from '@/engine/types';
 import { computeAiActionAsync, prewarmAiWorker, terminateAiWorker } from '@/workers/aiWorkerClient';
+import { markMatchBootStart, releaseIdleVfxMemory } from '@/components/arena3d/arenaBootPerf';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
 import {
@@ -4381,6 +4382,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const prevMatchId = get().online.matchId;
         const isSameMatchReconnect =
           prevMatchId === msg.matchId && msg.events.length === 0;
+        if (!isSameMatchReconnect) markMatchBootStart(msg.matchId);
 
         set((state) => ({
           gameMode: 'ONLINE',
@@ -4916,6 +4918,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
       }
       cancelSession();
+      releaseIdleVfxMemory();
       set((state) => ({
         gameMode: 'BOT',
         screen: 'LOBBY',
@@ -5141,6 +5144,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const current = get();
       if (!current.pveActiveNpcId || current.gameMode !== 'BOT') return;
       cancelSession();
+      releaseIdleVfxMemory();
       set({
         screen: 'PVE',
         gameState: null,
@@ -5190,6 +5194,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       } else {
         terminateAiWorker();
       }
+      markMatchBootStart(match.state.matchId);
       set({
         gameMode: 'BOT',
         screen: 'GAME',
@@ -5219,6 +5224,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       stopOpponentDisconnectTimer();
       cancelSession();
       instantAnimationsMode = false;
+      markMatchBootStart(state.matchId);
       set({
         gameMode: 'BOT',
         screen: 'GAME',
@@ -5307,6 +5313,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
 
       if (sessionId !== activeSessionId) return;
+      markMatchBootStart(state.matchId);
 
       set((prev) => ({
         gameMode: 'BOT',
@@ -6683,6 +6690,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const practice = get().practiceCardId;
       terminateAiWorker();
       cancelSession();
+      releaseIdleVfxMemory();
       set({
         screen: 'LOBBY',
         pveLastResult: null,

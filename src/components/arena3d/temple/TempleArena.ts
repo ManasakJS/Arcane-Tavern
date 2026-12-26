@@ -26,6 +26,8 @@ import {
 import { disposeTempleCourtyardTextureCache } from './TempleCourtyardFloor';
 import { disposeTempleCliffTextureCache } from './TempleCliffOutcrops';
 import { disposeTempleBrazierTextureCache } from './TempleBrazier';
+import { disposeTempleBalustradeTemplateCache } from './TempleBalustrade';
+import { disposeTempleArchwayTemplateCache } from './TempleArchway';
 import {
   TempleResourceTracker,
   type TempleArenaOptions,
@@ -400,12 +402,74 @@ export function createTempleArena(options: TempleArenaOptions): TempleArenaManag
   return new TempleArenaManager(options);
 }
 
+interface CachedTemplePoolEntry {
+  key: string;
+  manager: TempleArenaManager;
+}
+
+let cachedTemplePool: CachedTemplePoolEntry | null = null;
+
+function buildTemplePoolKey(options: TempleArenaOptions): string {
+  const highFx = options.highFx;
+  const cinematic = options.cinematic ?? highFx;
+  const compactGpu = options.compactGpu ?? false;
+  const themeId = getTempleThemePack(options.themeId).id;
+  return `${highFx ? 1 : 0}_${cinematic ? 1 : 0}_${compactGpu ? 1 : 0}_${themeId}`;
+}
+
 /**
- * Releases all module-level cached procedural & vista textures across the 3D Temple arena.
- * Called automatically when WebGL is disabled or context is lost so match-to-match restarts
- * reuse cached GPU textures instantaneously without leaking VRAM.
+ * Acquires a reusable TempleArenaManager keyed by quality tier & Theme Pack so
+ * rematches and Lobby <-> Match round-trips skip rebuilding ~397k triangles of
+ * procedural ruins/architecture (~400–1500 ms saved on CPU).
+ */
+export function acquireCachedTempleArena(
+  options: TempleArenaOptions,
+): { manager: TempleArenaManager; reused: boolean } {
+  const key = buildTemplePoolKey(options);
+  if (cachedTemplePool && cachedTemplePool.key === key) {
+    cachedTemplePool.manager.setTimeOfDay(options.initialMode ?? 'day', 0);
+    return { manager: cachedTemplePool.manager, reused: true };
+  }
+  if (cachedTemplePool) {
+    cachedTemplePool.manager.dispose();
+    cachedTemplePool = null;
+  }
+  const manager = new TempleArenaManager(options);
+  cachedTemplePool = { key, manager };
+  return { manager, reused: false };
+}
+
+/**
+ * Releases an acquired TempleArenaManager back to the single-slot pool (detaching
+ * its root Group without disposing GPU geometry/materials) or disposes it if superseded.
+ */
+export function releaseCachedTempleArena(manager: TempleArenaManager): void {
+  if (manager.root.parent) {
+    manager.root.parent.remove(manager.root);
+  }
+  if (cachedTemplePool?.manager !== manager) {
+    manager.dispose();
+  }
+}
+
+export function disposeCachedTempleArenas(): void {
+  if (cachedTemplePool) {
+    cachedTemplePool.manager.dispose();
+    cachedTemplePool = null;
+  }
+}
+
+export function getCachedTempleArenaPoolSize(): number {
+  return cachedTemplePool ? 1 : 0;
+}
+
+/**
+ * Releases all module-level cached procedural, geometry-template, pooled-scene & vista caches
+ * across the 3D Temple arena. Called automatically when WebGL is disabled or context is lost
+ * so match-to-match restarts reuse cached GPU resources instantaneously without leaking VRAM.
  */
 export function disposeTempleProceduralCaches(): void {
+  disposeCachedTempleArenas();
   disposeTempleTextureBundleCache();
   disposeTemplePillarTextureCache();
   disposeTempleCourtyardTextureCache();
@@ -413,4 +477,6 @@ export function disposeTempleProceduralCaches(): void {
   disposeTempleBrazierTextureCache();
   disposeIvyTextureCache();
   disposeVistaTextureCache();
+  disposeTempleBalustradeTemplateCache();
+  disposeTempleArchwayTemplateCache();
 }

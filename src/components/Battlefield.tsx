@@ -1,5 +1,5 @@
 import './solar-wall-field.css';
-import {solarWallActive} from '@/vfx/solarWall';
+import {solarWallActive} from '@/vfx/vfxStateQueries';
 import {DiveSlotButton,SalvageChestSlot} from './SalvageControls';
 import { isFrozen } from '@/engine/types';
 import arenaDividerUrl from '@/assets/mtga/arena-divider.svg';

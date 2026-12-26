@@ -41,6 +41,29 @@ const SPRING_Y = 2.04;
 const ARCH_OUTER_R = 1.18;
 const ARCH_TOP_Y = 3.26;
 
+// ── Geometry Template Cache (vertex-identical cloning across piers & archways) ─
+
+const archwayTemplateCache = new Map<string, THREE.BufferGeometry>();
+
+export function disposeTempleArchwayTemplateCache(): void {
+  for (const geo of archwayTemplateCache.values()) {
+    geo.dispose();
+  }
+  archwayTemplateCache.clear();
+}
+
+function getCachedArchwayGeo(
+  key: string,
+  factory: () => THREE.BufferGeometry,
+): THREE.BufferGeometry {
+  let tpl = archwayTemplateCache.get(key);
+  if (!tpl) {
+    tpl = factory();
+    archwayTemplateCache.set(key, tpl);
+  }
+  return tpl.clone();
+}
+
 // ── Shape & Geometry Builders ─────────────────────────────────────────────────
 
 function createRoundedRectShape(width: number, height: number, cornerRadius: number): THREE.Shape {
@@ -82,21 +105,25 @@ function createBeveledHorizontalSlab(
   bevelSize = 0.02,
   bevelThickness = 0.016,
 ): THREE.BufferGeometry {
-  const innerW = Math.max(0.06, width - bevelSize * 2);
-  const innerD = Math.max(0.06, depth - bevelSize * 2);
-  const coreH = Math.max(0.012, thickness - bevelThickness * 2);
-  const shape = createRoundedRectShape(innerW, innerD, Math.min(innerW, innerD) * 0.12);
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: coreH,
-    bevelEnabled: true,
-    bevelThickness,
-    bevelSize,
-    bevelSegments: 2,
-    curveSegments: 5,
+  const key = `ahs:${width.toFixed(4)}:${depth.toFixed(4)}:${thickness.toFixed(4)}:${bevelSize.toFixed(4)}:${bevelThickness.toFixed(4)}`;
+  const geo = getCachedArchwayGeo(key, () => {
+    const innerW = Math.max(0.06, width - bevelSize * 2);
+    const innerD = Math.max(0.06, depth - bevelSize * 2);
+    const coreH = Math.max(0.012, thickness - bevelThickness * 2);
+    const shape = createRoundedRectShape(innerW, innerD, Math.min(innerW, innerD) * 0.12);
+    const g = new THREE.ExtrudeGeometry(shape, {
+      depth: coreH,
+      bevelEnabled: true,
+      bevelThickness,
+      bevelSize,
+      bevelSegments: 2,
+      curveSegments: 5,
+    });
+    g.rotateX(-Math.PI * 0.5);
+    scaleUVs(g, 0.55, 0.55);
+    return g;
   });
-  geo.rotateX(-Math.PI * 0.5);
   geo.translate(centerX, bottomY + bevelThickness, centerZ);
-  scaleUVs(geo, 0.55, 0.55);
   return geo;
 }
 
@@ -113,20 +140,24 @@ function createBeveledBlock(
   bevel = 0.014,
 ): THREE.BufferGeometry {
   const b = Math.min(bevel, width * 0.2, height * 0.2, depth * 0.2);
-  const innerW = Math.max(0.02, width - b * 2);
-  const innerH = Math.max(0.02, height - b * 2);
   const coreD = Math.max(0.02, depth - b * 2);
-  const shape = createRoundedRectShape(innerW, innerH, Math.min(innerW, innerH) * 0.08);
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: coreD,
-    bevelEnabled: true,
-    bevelThickness: b,
-    bevelSize: b,
-    bevelSegments: 1,
-    curveSegments: 3,
+  const key = `abb:${width.toFixed(4)}:${height.toFixed(4)}:${depth.toFixed(4)}:${b.toFixed(4)}`;
+  const geo = getCachedArchwayGeo(key, () => {
+    const innerW = Math.max(0.02, width - b * 2);
+    const innerH = Math.max(0.02, height - b * 2);
+    const shape = createRoundedRectShape(innerW, innerH, Math.min(innerW, innerH) * 0.08);
+    const g = new THREE.ExtrudeGeometry(shape, {
+      depth: coreD,
+      bevelEnabled: true,
+      bevelThickness: b,
+      bevelSize: b,
+      bevelSegments: 1,
+      curveSegments: 3,
+    });
+    scaleUVs(g, 0.52, 0.52);
+    return g;
   });
   geo.translate(centerX, centerY, centerZ - coreD * 0.5);
-  scaleUVs(geo, 0.52, 0.52);
   return geo;
 }
 
@@ -141,21 +172,25 @@ function createRectGoldBand(
   centerX: number,
   bottomY: number,
 ): THREE.BufferGeometry {
-  const shape = createRoundedRectShape(outerW, outerD, Math.min(outerW, outerD) * 0.1);
-  const innerW = Math.max(0.04, outerW - bandThickness * 2);
-  const innerD = Math.max(0.04, outerD - bandThickness * 2);
-  const hole = createRoundedRectShape(innerW, innerD, Math.min(innerW, innerD) * 0.08);
-  shape.holes.push(hole);
+  const key = `agb:${outerW.toFixed(4)}:${outerD.toFixed(4)}:${bandThickness.toFixed(4)}:${bandHeight.toFixed(4)}`;
+  const geo = getCachedArchwayGeo(key, () => {
+    const shape = createRoundedRectShape(outerW, outerD, Math.min(outerW, outerD) * 0.1);
+    const innerW = Math.max(0.04, outerW - bandThickness * 2);
+    const innerD = Math.max(0.04, outerD - bandThickness * 2);
+    const hole = createRoundedRectShape(innerW, innerD, Math.min(innerW, innerD) * 0.08);
+    shape.holes.push(hole);
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: bandHeight,
-    bevelEnabled: true,
-    bevelThickness: Math.min(bandHeight * 0.22, 0.012),
-    bevelSize: Math.min(bandThickness * 0.35, 0.012),
-    bevelSegments: 2,
-    curveSegments: 5,
+    const g = new THREE.ExtrudeGeometry(shape, {
+      depth: bandHeight,
+      bevelEnabled: true,
+      bevelThickness: Math.min(bandHeight * 0.22, 0.012),
+      bevelSize: Math.min(bandThickness * 0.35, 0.012),
+      bevelSegments: 2,
+      curveSegments: 5,
+    });
+    g.rotateX(-Math.PI * 0.5);
+    return g;
   });
-  geo.rotateX(-Math.PI * 0.5);
   geo.translate(centerX, bottomY, 0);
   return geo;
 }
@@ -169,58 +204,72 @@ function createSunEmblemGeometries(
   rayCount: number,
   depth: number,
 ): THREE.BufferGeometry[] {
-  const parts: THREE.BufferGeometry[] = [];
+  const key = `asun_merged:${radius.toFixed(4)}:${rayCount}:${depth.toFixed(4)}`;
+  return [
+    getCachedArchwayGeo(key, () => {
+      const parts: THREE.BufferGeometry[] = [];
 
-  // Central flattened sun dome
-  const bossR = radius * 0.36;
-  const boss = new THREE.SphereGeometry(bossR, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  boss.rotateX(Math.PI * 0.5); // Pole points along +Z
-  boss.scale(1, 1, Math.max(0.28, depth / Math.max(0.01, bossR)));
-  parts.push(boss);
+      // Central flattened sun dome
+      const bossR = radius * 0.36;
+      const boss = new THREE.SphereGeometry(bossR, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+      boss.rotateX(Math.PI * 0.5); // Pole points along +Z
+      boss.scale(1, 1, Math.max(0.28, depth / Math.max(0.01, bossR)));
+      parts.push(boss);
 
-  // Thin circular collar ring around the sun boss
-  const collarShape = new THREE.Shape();
-  collarShape.absarc(0, 0, bossR * 1.18, 0, Math.PI * 2, false);
-  const collarHole = new THREE.Path();
-  collarHole.absarc(0, 0, bossR * 0.92, 0, Math.PI * 2, true);
-  collarShape.holes.push(collarHole);
-  const collar = new THREE.ExtrudeGeometry(collarShape, {
-    depth: depth * 0.45,
-    bevelEnabled: true,
-    bevelThickness: depth * 0.14,
-    bevelSize: radius * 0.025,
-    bevelSegments: 1,
-    curveSegments: 14,
-  });
-  parts.push(collar);
+      // Thin circular collar ring around the sun boss
+      const collarShape = new THREE.Shape();
+      collarShape.absarc(0, 0, bossR * 1.18, 0, Math.PI * 2, false);
+      const collarHole = new THREE.Path();
+      collarHole.absarc(0, 0, bossR * 0.92, 0, Math.PI * 2, true);
+      collarShape.holes.push(collarHole);
+      const collar = new THREE.ExtrudeGeometry(collarShape, {
+        depth: depth * 0.45,
+        bevelEnabled: true,
+        bevelThickness: depth * 0.14,
+        bevelSize: radius * 0.025,
+        bevelSegments: 1,
+        curveSegments: 14,
+      });
+      parts.push(collar);
 
-  // Sharp triangular rays alternating long and medium length
-  for (let i = 0; i < rayCount; i += 1) {
-    const angle = (i / rayCount) * Math.PI * 2;
-    const isMajor = i % 2 === 0;
-    const rayLen = radius * (isMajor ? 1.0 : 0.72);
-    const halfBase = radius * (isMajor ? 0.115 : 0.085);
-    const startR = bossR * 0.98;
+      const buildRayTemplate = (isMajor: boolean) => {
+        const rayLen = radius * (isMajor ? 1.0 : 0.72);
+        const halfBase = radius * (isMajor ? 0.115 : 0.085);
+        const startR = bossR * 0.98;
 
-    const rayShape = new THREE.Shape();
-    rayShape.moveTo(startR, -halfBase);
-    rayShape.lineTo(rayLen, 0);
-    rayShape.lineTo(startR, halfBase);
-    rayShape.closePath();
+        const rayShape = new THREE.Shape();
+        rayShape.moveTo(startR, -halfBase);
+        rayShape.lineTo(rayLen, 0);
+        rayShape.lineTo(startR, halfBase);
+        rayShape.closePath();
 
-    const rayGeo = new THREE.ExtrudeGeometry(rayShape, {
-      depth: depth * (isMajor ? 0.55 : 0.42),
-      bevelEnabled: true,
-      bevelThickness: depth * 0.14,
-      bevelSize: radius * 0.014,
-      bevelSegments: 1,
-      curveSegments: 1,
-    });
-    rayGeo.rotateZ(angle);
-    parts.push(rayGeo);
-  }
+        return new THREE.ExtrudeGeometry(rayShape, {
+          depth: depth * (isMajor ? 0.55 : 0.42),
+          bevelEnabled: true,
+          bevelThickness: depth * 0.14,
+          bevelSize: radius * 0.014,
+          bevelSegments: 1,
+          curveSegments: 1,
+        });
+      };
 
-  return parts;
+      const majorTpl = buildRayTemplate(true);
+      const minorTpl = buildRayTemplate(false);
+      for (let i = 0; i < rayCount; i += 1) {
+        const angle = (i / rayCount) * Math.PI * 2;
+        const rayGeo = (i % 2 === 0 ? majorTpl : minorTpl).clone();
+        rayGeo.rotateZ(angle);
+        parts.push(rayGeo);
+      }
+      majorTpl.dispose();
+      minorTpl.dispose();
+
+      const norm = parts.map((p) => normalizeArchGeometry(p, null));
+      const merged = mergeGeometries(norm, false)!;
+      norm.forEach((p) => p.dispose());
+      return merged;
+    }),
+  ];
 }
 
 /**
@@ -304,8 +353,10 @@ function normalizeArchGeometry(
   source: THREE.BufferGeometry,
   aoCtx: ArchStoneAoContext | null,
 ): THREE.BufferGeometry {
-  const geo = source.index ? source.toNonIndexed() : source.clone();
-  source.dispose();
+  const geo = source.index ? source.toNonIndexed() : source;
+  if (geo !== source) {
+    source.dispose();
+  }
 
   if (!geo.attributes.normal) {
     geo.computeVertexNormals();

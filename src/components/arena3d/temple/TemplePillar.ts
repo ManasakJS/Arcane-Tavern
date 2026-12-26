@@ -252,6 +252,10 @@ function createWeatheredLimestoneTextures(size = 512, seed = 41): LimestoneTextu
  * - Weathered Limestone (#d8cfc2 procedural map + bumpMap ~0.04 + roughnessMap 0.80-0.95 + vertexColors grounding)
  * - Antique Gold (#b89242, metalness 0.85, roughness 0.35)
  */
+export function warmTemplePillarTextures(highFx = true): void {
+  createWeatheredLimestoneTextures(highFx ? 512 : 256);
+}
+
 export function createTemplePillarMaterials(
   highFx = true,
   tracker?: TempleResourceTracker,

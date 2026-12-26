@@ -1,6 +1,7 @@
 import {grokResultLines} from '@/vfx/grokResult';
 import {drawGrayResult,grayResultDuration} from '@/vfx/grayResultSummary';
-import {drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS as grokCueAsset} from '@/vfx/grokMotion';
+import {clearGrokMotionCache,drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS as grokCueAsset} from '@/vfx/grokMotion';
+import {markVfxReady,registerVfxMemoryReleaser} from '@/components/arena3d/arenaBootPerf';
 import {warmMillionYear} from '@/vfx/millionYearVfx';
 import {warmGrayV2Cinematic} from '@/vfx/grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID,warmColorless} from '@/vfx/colorlessLegendary';
@@ -82,7 +83,7 @@ import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, getLegendarySummonArtwork, type LegendarySummon,
 } from '@/vfx/legendarySummon';
-import { GORVATH_CUTSCENE_ID, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
+import { clearWarmedCutscenes, GORVATH_CUTSCENE_ID, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import {hasGrayResultOutro} from '@/vfx/grayResultSummary';
@@ -109,6 +110,11 @@ type SummonFx = {
   particles: ReturnType<typeof legendaryParticles>; startedAt?: number; at?: Point;
   repeatFast?: boolean;
 };
+
+registerVfxMemoryReleaser(() => {
+  clearGrokMotionCache();
+  clearWarmedCutscenes();
+});
 
 
 export function VfxCanvas() {
@@ -150,8 +156,13 @@ export function VfxCanvas() {
 
     const engine = new ParticleEngine();
     engine.setQuality(qualityRef.current);
-    engine.preloadColorArtwork();
     engineRef.current = engine;
+    markVfxReady();
+
+    // Defer base combat sprite atlases slightly so lazy VFX mount never spikes a frame
+    const preloadArtworkTimer = setTimeout(() => {
+      if (!document.hidden) engine.preloadColorArtwork();
+    }, 200);
 
     let viewportW = canvas.clientWidth || window.innerWidth;
     let viewportH = canvas.clientHeight || window.innerHeight;
@@ -209,60 +220,96 @@ export function VfxCanvas() {
       Boolean(window.matchMedia?.('(pointer: coarse)').matches), navigator.maxTouchPoints > 0,
       (navigator as Navigator & {userAgentData?: {mobile?: boolean}}).userAgentData?.mobile);
     const narrativeWantsHD = () => prefersLedgerHD(qualityRef.current, narrativeFxMobile(), Boolean(reduceMotion?.matches));
+    // Staggered idle warm queue: loads held deck cinematics (e.g. Vampire / Grok MP4s)
+    // 1-by-1 every 250ms instead of launching 5+ network downloads & WebGL video decoders at once.
+    const warmQueue: Array<() => void> = [];
+    const queuedWarmKeys = new Set<string>();
+    let warmDrainTimer: ReturnType<typeof setTimeout> | null = null;
+    let warmDisposed = false;
+
+    const drainWarmQueue = () => {
+      warmDrainTimer = null;
+      if (warmDisposed || document.hidden || warmQueue.length === 0) return;
+      const nextTask = warmQueue.shift();
+      try {
+        nextTask?.();
+      } catch {
+        // Best-effort warming only.
+      }
+      if (!warmDisposed && warmQueue.length > 0) {
+        warmDrainTimer = setTimeout(drainWarmQueue, 250);
+      }
+    };
+
+    const enqueueWarm = (key: string, fn: () => void) => {
+      if (warmDisposed || queuedWarmKeys.has(key)) return;
+      queuedWarmKeys.add(key);
+      warmQueue.push(fn);
+      if (warmDrainTimer === null) {
+        warmDrainTimer = setTimeout(drainWarmQueue, 250);
+      }
+    };
+
     const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
       const hand = state.gameState?.players.player.hand;
-      if (!document.hidden && !reduceMotion?.matches && state.settings.vfxPreset !== 'minimal' && hand?.some(card => card.cardId === GORVATH_CUTSCENE_ID)) warmCardCutscene(GORVATH_CUTSCENE_ID);
-      if(!document.hidden&&hand?.some(card=>card.cardId===RESTLESS_DEAD_ID))warmRestlessDead();
-      if(!document.hidden&&hand?.some(card=>card.cardId===BLOOD_ARMY_ID))warmBloodArmy();
-      if(!document.hidden&&hand?.some(card=>card.cardId===SKELETON_SWORD_ID))warmSkeletonSword();
-      if(!document.hidden&&(hand?.some(card=>card.cardId===VAMPIRE_MANOR_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===VAMPIRE_MANOR_ID)))warmVampireManor();
-      if(!document.hidden&&(hand?.some(card=>card.cardId===NECROPOLIS_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===NECROPOLIS_ID)))warmNecropolis();
-      if(!document.hidden&&hand?.some(card=>card.cardId===MONUMENT_ID))warmMonument();
-      if(!document.hidden&&hand?.some(card=>card.cardId===MIDAS_CASTLE_ID))warmMidasCastle();
-      if(!document.hidden&&hand?.some(card=>card.cardId===EXCALIBUR_ID))warmExcalibur();
-      if(!document.hidden&&hand?.some(card=>card.cardId===ROYAL_MOBILIZATION_ID))warmMobilize();
-      if(!document.hidden&&hand?.some(card=>card.cardId===IMPERIAL_COMMAND_ID))warmImperial();
-      if(!document.hidden&&hand?.some(card=>card.cardId===UNCLOTHED_KING_ID))warmUnclothedKing();
-      if(!document.hidden&&hand?.some(card=>card.cardId===NO_RETREAT_ID))warmNoRetreat();
-      if(!document.hidden&&hand?.some(card=>card.cardId===SKELETON_ARMY_ID))warmSkeletonArmy();
-      if(!document.hidden&&(hand?.some(card=>card.cardId===MADNESS_ID)||Object.values(state.gameState?.players??{}).some(p=>p.blackMadnessInfusions?.length)))warmMadness();
-      if(!document.hidden&&hand?.some(card=>card.cardId===FATE_SUN_ID))warmFateCoinArt();
-      if(!document.hidden&&hand?.some(card=>card.cardId===SOLAR_WALL_ID))warmSolarWall();
-      if(!document.hidden&&hand?.some(card=>card.cardId===INFERNAL_PILLARS_ID))warmInfernalPillar();
-      if(!document.hidden&&hand?.some(card=>card.cardId===HELL_SUN_ID))warmHellSun();
-      if(!document.hidden&&hand?.some(card=>card.cardId===FROSTWATER_ID))warmFrostwaterSwords();
-      if(!document.hidden&&(hand?.some(card=>card.cardId===GARDEN_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===GARDEN_ID)))warmEdenGarden();
-      if(!document.hidden&&hand?.some(card=>card.cardId===TOFU_FAREWELL_ID))warmTofuFarewell();
-      if(!document.hidden&&hand?.some(card=>card.cardId===EDEN_EDICT_ID))warmEdenEdict();
-      if(!document.hidden&&hand?.some(card=>card.cardId===CATHEDRAL_JUDGMENT_ID))warmCathedralJudgment();
-      if(!document.hidden&&hand?.some(card=>card.cardId===WILD_WRATH_ID))warmWildWrath();
-      if(!document.hidden&&hand?.some(card=>card.cardId===FOREST_WRATH_ID))warmForestWrath();
-      if(!document.hidden&&hand?.some(card=>card.cardId===HEDGEHOG_HAVEN_ID))warmHedgehogHaven();
-      if(!document.hidden&&hand?.some(card=>card.cardId===ANCIENT_GROVE_ID))warmAncientGrove();
-      if(!document.hidden&&hand?.some(card=>card.cardId===ANIMAL_BARROW_ID))warmAnimalBarrow();
-      if(!document.hidden&&hand?.some(card=>card.cardId===WILD_GATHERING_ID))warmWildGathering();
-      if(!document.hidden&&hand?.some(card=>card.cardId===NATURAL_SELECTION_ID))warmNaturalSelection();
-      if (document.hidden || reduceMotion?.matches || !hand) return;
+      if (document.hidden) return;
+      if (!reduceMotion?.matches && state.settings.vfxPreset !== 'minimal' && hand?.some(card => card.cardId === GORVATH_CUTSCENE_ID)) enqueueWarm('cutscene:gorvath', () => warmCardCutscene(GORVATH_CUTSCENE_ID));
+      if(hand?.some(card=>card.cardId===RESTLESS_DEAD_ID))enqueueWarm('restless', warmRestlessDead);
+      if(hand?.some(card=>card.cardId===BLOOD_ARMY_ID))enqueueWarm('bloodArmy', warmBloodArmy);
+      if(hand?.some(card=>card.cardId===SKELETON_SWORD_ID))enqueueWarm('skeletonSword', warmSkeletonSword);
+      if(hand?.some(card=>card.cardId===VAMPIRE_MANOR_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===VAMPIRE_MANOR_ID))enqueueWarm('vampireManor', warmVampireManor);
+      if(hand?.some(card=>card.cardId===NECROPOLIS_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===NECROPOLIS_ID))enqueueWarm('necropolis', warmNecropolis);
+      if(hand?.some(card=>card.cardId===MONUMENT_ID))enqueueWarm('monument', warmMonument);
+      if(hand?.some(card=>card.cardId===MIDAS_CASTLE_ID))enqueueWarm('midasCastle', warmMidasCastle);
+      if(hand?.some(card=>card.cardId===EXCALIBUR_ID))enqueueWarm('excalibur', warmExcalibur);
+      if(hand?.some(card=>card.cardId===ROYAL_MOBILIZATION_ID))enqueueWarm('mobilize', warmMobilize);
+      if(hand?.some(card=>card.cardId===IMPERIAL_COMMAND_ID))enqueueWarm('imperial', warmImperial);
+      if(hand?.some(card=>card.cardId===UNCLOTHED_KING_ID))enqueueWarm('unclothedKing', warmUnclothedKing);
+      if(hand?.some(card=>card.cardId===NO_RETREAT_ID))enqueueWarm('noRetreat', warmNoRetreat);
+      if(hand?.some(card=>card.cardId===SKELETON_ARMY_ID))enqueueWarm('skeletonArmy', warmSkeletonArmy);
+      if(hand?.some(card=>card.cardId===MADNESS_ID)||Object.values(state.gameState?.players??{}).some(p=>p.blackMadnessInfusions?.length))enqueueWarm('madness', warmMadness);
+      if(hand?.some(card=>card.cardId===FATE_SUN_ID))enqueueWarm('fateSun', warmFateCoinArt);
+      if(hand?.some(card=>card.cardId===SOLAR_WALL_ID))enqueueWarm('solarWall', warmSolarWall);
+      if(hand?.some(card=>card.cardId===INFERNAL_PILLARS_ID))enqueueWarm('infernalPillar', warmInfernalPillar);
+      if(hand?.some(card=>card.cardId===HELL_SUN_ID))enqueueWarm('hellSun', warmHellSun);
+      if(hand?.some(card=>card.cardId===FROSTWATER_ID))enqueueWarm('frostwater', warmFrostwaterSwords);
+      if(hand?.some(card=>card.cardId===GARDEN_ID)||Object.values(state.gameState?.players??{}).some(p=>p.field?.cardId===GARDEN_ID))enqueueWarm('edenGarden', warmEdenGarden);
+      if(hand?.some(card=>card.cardId===TOFU_FAREWELL_ID))enqueueWarm('tofuFarewell', warmTofuFarewell);
+      if(hand?.some(card=>card.cardId===EDEN_EDICT_ID))enqueueWarm('edenEdict', warmEdenEdict);
+      if(hand?.some(card=>card.cardId===CATHEDRAL_JUDGMENT_ID))enqueueWarm('cathedralJudgment', warmCathedralJudgment);
+      if(hand?.some(card=>card.cardId===WILD_WRATH_ID))enqueueWarm('wildWrath', warmWildWrath);
+      if(hand?.some(card=>card.cardId===FOREST_WRATH_ID))enqueueWarm('forestWrath', warmForestWrath);
+      if(hand?.some(card=>card.cardId===HEDGEHOG_HAVEN_ID))enqueueWarm('hedgehogHaven', warmHedgehogHaven);
+      if(hand?.some(card=>card.cardId===ANCIENT_GROVE_ID))enqueueWarm('ancientGrove', warmAncientGrove);
+      if(hand?.some(card=>card.cardId===ANIMAL_BARROW_ID))enqueueWarm('animalBarrow', warmAnimalBarrow);
+      if(hand?.some(card=>card.cardId===WILD_GATHERING_ID))enqueueWarm('wildGathering', warmWildGathering);
+      if(hand?.some(card=>card.cardId===NATURAL_SELECTION_ID))enqueueWarm('naturalSelection', warmNaturalSelection);
+      if (reduceMotion?.matches || !hand) return;
       const high=narrativeWantsHD();
-      if(high&&hand.some(card=>card.cardId===LEDGER_ID))warmSevenCities(true);
+      if(high&&hand.some(card=>card.cardId===LEDGER_ID))enqueueWarm('sevenCities', () => warmSevenCities(true));
       const inspectedId=state.practiceCardId ?? state.inspectedCard?.cardId ?? state.hoveredCard?.cardId;
       // Prepare only the inspected/practice spell or one immediately held Grok
       // spell, not an entire catalogue (especially important on phones).
       const preparedId=inspectedId&&grokCueAsset[inspectedId]?inspectedId:hand.find(card=>grokCueAsset[card.cardId])?.cardId;
-      if(preparedId)warmGrokMotion(grokCueAsset[preparedId]);
+      if(preparedId){
+        const grokKey = grokCueAsset[preparedId];
+        enqueueWarm(`grok:${grokKey}`, () => warmGrokMotion(grokKey));
+      }
       if(!inspectedId||!hand.some(card=>card.cardId===inspectedId))return;
       if(grokCueAsset[inspectedId])return; // one high-res primary, no legacy prop warm-up
-      if(inspectedId===HEROIC_KNIGHT_ID)prepareLegendaryImage(getLegendarySummonArtwork(inspectedId));
-      warmLegendaryIntro(inspectedId,high);
-      warmGreenSpell(inspectedId,!high);
-      warmGreenLegendary(greenLegendaryCardClip(inspectedId),high);
-      warmFrostLegendary(frostLegendaryCardClip(inspectedId),high);
-      warmEdenLegendary(edenLegendaryCardClip(inspectedId),high);
-      if(inspectedId===PURPLE_BLACK_HOLE)warmPurpleBlackHole(high);
-      if(inspectedId===ROTTEN_BLOOD_QUEEN)warmPurpleNative('queen-summon',high);
-      if(inspectedId===EVANGELINE_CHAMBER)warmPurpleNative('chamber-entry',high);
-      if(inspectedId===EVANGELINE_VAMPIRE)
-        warmPurpleNative(state.gameState?.timeOfDay==='DAY'?'eva-summon-day':'eva-summon-night',high);
+      enqueueWarm(`inspect:${inspectedId}:${high ? 1 : 0}`, () => {
+        if(inspectedId===HEROIC_KNIGHT_ID)prepareLegendaryImage(getLegendarySummonArtwork(inspectedId));
+        warmLegendaryIntro(inspectedId,high);
+        warmGreenSpell(inspectedId,!high);
+        warmGreenLegendary(greenLegendaryCardClip(inspectedId),high);
+        warmFrostLegendary(frostLegendaryCardClip(inspectedId),high);
+        warmEdenLegendary(edenLegendaryCardClip(inspectedId),high);
+        if(inspectedId===PURPLE_BLACK_HOLE)warmPurpleBlackHole(high);
+        if(inspectedId===ROTTEN_BLOOD_QUEEN)warmPurpleNative('queen-summon',high);
+        if(inspectedId===EVANGELINE_CHAMBER)warmPurpleNative('chamber-entry',high);
+        if(inspectedId===EVANGELINE_VAMPIRE)
+          warmPurpleNative(state.gameState?.timeOfDay==='DAY'?'eva-summon-day':'eva-summon-night',high);
+      });
     };
     warmHeldCinematics(useGameStore.getState());
     const unsubscribe = vfxBus.subscribe((cmd) => {
@@ -852,6 +899,10 @@ export function VfxCanvas() {
     wake();
 
     return () => {
+      warmDisposed = true;
+      clearTimeout(preloadArtworkTimer);
+      if (warmDrainTimer !== null) clearTimeout(warmDrainTimer);
+      warmQueue.length = 0;
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       wakeRef.current = null;
       document.removeEventListener('visibilitychange', onVisibility);

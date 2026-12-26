@@ -25,6 +25,8 @@ import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
 import {
   ARENA_SURFACE_Y,
   BACK_ROW_Z,
+  BACK_SLOT_SIZE,
+  BACK_SLOT_X,
   CARD_DEPTH,
   CARD_THICKNESS,
   CARD_WIDTH,
@@ -542,6 +544,17 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
 
         return (
           <group key={`back-frames-${side}`}>
+            {BACK_SLOT_X.map((bx, idx) => (
+              <SlotPlate3D
+                key={`back-slot-${side}-${idx}`}
+                x={bx}
+                z={z}
+                width={BACK_SLOT_SIZE.width + 0.08}
+                depth={BACK_SLOT_SIZE.depth + 0.08}
+                texture={slotTextures.field}
+                opacity={0.86}
+              />
+            ))}
             <SlotPlate3D
               x={FIELD_X}
               z={z}

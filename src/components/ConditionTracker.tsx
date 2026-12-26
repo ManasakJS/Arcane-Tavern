@@ -1,7 +1,7 @@
 import {findCardDef} from '@/engine/cardRegistry';
 import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@/engine/types';
 import {useLocale} from '@/i18n/Locale';
-import {FROSTWATER_ID,frostwaterRemaining} from '@/vfx/frostwaterSwords';
+import {FROSTWATER_ID,frostwaterRemaining} from '@/vfx/vfxStateQueries';
 import {HEDGEHOG_HAVEN} from '@/engine/greenV2';
 import {grayV2TimelineLabels} from '@/engine/grayV2Timeline';
 import {grayV2TimelinePowerPresentation} from './grayV2TimelinePresentation';

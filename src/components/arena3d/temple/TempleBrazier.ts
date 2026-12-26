@@ -286,6 +286,11 @@ function createCoalEmissiveTexture(size = 128, seed = 91): THREE.Texture {
   return tex;
 }
 
+export function warmTempleBrazierTextures(highFx = true): void {
+  createOxidizedBronzeTextures(highFx ? 256 : 128);
+  createCoalEmissiveTexture(highFx ? 128 : 64);
+}
+
 /**
  * Builds or reuses the complete TempleBrazier PBR material bundle:
  * - Weathered Limestone + Antique Gold (shared from TemplePillar.ts)

@@ -3,11 +3,15 @@
  * from `./temple/TempleArena` so existing imports & tests remain stable.
  */
 export {
+  acquireCachedTempleArena,
   createTempleArena,
+  disposeCachedTempleArenas,
   disposeTempleProceduralCaches,
   disposeTempleThemeModelCache,
+  getCachedTempleArenaPoolSize,
   getTempleThemePack,
   isOutsidePlayableBoard,
+  releaseCachedTempleArena,
   TEMPLE_BRAZIER_CORNERS,
   TEMPLE_RUIN_PLACEMENTS,
   TEMPLE_THEMES,

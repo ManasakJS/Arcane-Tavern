@@ -3,11 +3,12 @@ import type {GameState} from '@/engine/types';
 import {BLOOD_CONTRACT} from '@/engine/manorBloodContract';
 import {contractOpeningOwners,drawContractOpening,warmBloodContract,CONTRACT_INTRO_MS,CONTRACT_REDUCED_MS} from '@/vfx/bloodContract';
 const revealed=new Set<string>();
-export function BloodContractIntro({state,practiceCardId}:{state:GameState;practiceCardId:string|null}){
+export function BloodContractIntro({state,practiceCardId,ready=true}:{state:GameState;practiceCardId:string|null;ready?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null);
  const owners=contractOpeningOwners(state,practiceCardId),key=owners.join(','),
  practice=practiceCardId===BLOOD_CONTRACT;
  useEffect(()=>{
+  if(!ready)return;
   const cv=ref.current;if(!cv||!key||document.hidden)return;
   const matchKey=state.matchId+(practice?':practice':'');
   if(revealed.has(matchKey))return;
@@ -24,6 +25,6 @@ export function BloodContractIntro({state,practiceCardId}:{state:GameState;pract
    raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);return()=>{cancelAnimationFrame(raf);c.clearRect(0,0,cv.width,cv.height);};
- },[state.matchId,key,practice]);
+ },[state.matchId,key,practice,ready]);
  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 h-screen w-screen z-[60]" />;
 }

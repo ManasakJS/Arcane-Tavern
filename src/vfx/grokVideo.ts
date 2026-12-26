@@ -82,6 +82,28 @@ export function keyGrokFrame(video:HTMLVideoElement):HTMLCanvasElement|undefined
 type Entry={video:HTMLVideoElement;tier:GrokVideoTier;owner?:object;endAt:number;failed:boolean;lastSeek:number};
 const cache=new Map<string,Entry>(),choices=new WeakMap<object,Entry|false>();
 const MAX_ENTRIES=3,READY_WAIT_MS=550;
+
+export function disposeGrokVideoCache(): void {
+  for (const entry of cache.values()) {
+    try {
+      entry.video.pause();
+      entry.video.removeAttribute('src');
+      entry.video.load();
+    } catch {
+      // Best-effort decoder teardown.
+    }
+  }
+  cache.clear();
+  if (keyer && typeof keyer === 'object') {
+    keyer.lastVideo = undefined;
+    keyer.lastTime = undefined;
+  }
+}
+
+export function getGrokVideoCacheSize(): number {
+  return cache.size;
+}
+
 export function warmGrokVideo(key:string):Entry|undefined{
  if(typeof window==='undefined'||!getKeyer())return undefined;
  const tier=browserTier(),id=key+':'+tier;

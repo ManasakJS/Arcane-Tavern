@@ -4,7 +4,7 @@ import type {W7State} from '@/engine/w7Mechanics';
 import {CardStatusReadout} from './CardStatusReadout';
 import {EdenStatsLock} from './EdenStatsLock';
 import {GardenHealingCharge} from './GardenHealingCharge';
-import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
+import {EDEN_GARDEN_ID} from '@/vfx/vfxStateQueries';
 import type { ComponentProps } from 'react';
 import type { CardDefinition, CombatWear } from '@/engine';
 import { cardText, useLocale } from '@/i18n/Locale';

@@ -4,6 +4,41 @@
 
 ---
 
+## Web update (2026-12-26): Zero-Visual-Loss 3D Arena Boot Speed, Vampire Deck Deferral & RAM Hygiene Pass
+
+- **Lobby Idle Prewarm Pipeline ([arenaPrewarm.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaPrewarm.ts), [App.tsx](file:///d:/Arcane-Tavern/src/App.tsx#L65-L75)):**
+  - Added 6-step cancellable `requestIdleCallback` Lobby prewarm (`startLobbyArenaPrewarm`) with zero static Three.js imports in the initial bundle: prefetches `GameBoard` + `vendor-three` chunks, active theme's Day Vista WebP (`prefetchVistaTexture`), and incrementally warms procedural temple textures (`createTempleTextureBundle`, `warmTemplePillarTextures`, `createProceduralIvyLeafTexture`, `warmTempleCourtyardTextures`, `createStratifiedRockTextures`, `warmTempleBrazierTextures`) while skipping `saveData` and pausing when tab is hidden.
+- **Vampire / Animation-Heavy Deck Fix & Lazy VFX Split ([GameBoard.tsx](file:///d:/Arcane-Tavern/src/components/GameBoard.tsx#L83-L90,L195-L212,L1605-L1626), [VfxCanvas.tsx](file:///d:/Arcane-Tavern/src/components/VfxCanvas.tsx#L120-L310), [BloodContractIntro.tsx](file:///d:/Arcane-Tavern/src/components/BloodContractIntro.tsx#L6-L30), [vfxStateQueries.ts](file:///d:/Arcane-Tavern/src/vfx/vfxStateQueries.ts)):**
+  - Extracted dependency-free state queries (`EDEN_GARDEN_ID`, `hellSunActive`, `solarWallActive`, `FROSTWATER_ID`, `frostwaterRemaining`) out of heavy VFX modules so `GameBoard`, `Battlefield`, `FieldZone`, `ConditionTracker`, and `BattlefieldCardPreview` no longer pull `grokMotion` globs or VFX manifests.
+  - Split `VfxCanvas` (`89.5 kB`) and `BloodContractIntro` (`1.5 kB`) into lazy chunks mounted strictly after `Arena3DCanvas` paints Frame 1 (`onSceneReady` + 1200ms safety fallback) — cutting `GameBoard.js` from **`907.1 kB` → `664.0 kB` (-27% / -82 kB gzip)**.
+  - Replaced simultaneous hand-cinematic warming in `VfxCanvas` with a deduplicated 250ms staggered queue so holding multiple Vampire/Grok cards never fires parallel `.mp4`/`.webp` downloads or a 2nd WebGL context during 3D boot.
+- **Pure-Code Geometry Template Reuse & Cross-Match Temple Pool ([TempleBalustrade.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleBalustrade.ts), [TempleArchway.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleArchway.ts), [TempleArena.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleArena.ts#L395-L465), [AbandonedTempleArena3D.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/AbandonedTempleArena3D.tsx)):**
+  - Cached vertex-identical `ExtrudeGeometry` templates + pre-merged sun medallions and mutated non-indexed geometries in-place, cutting `TempleBalustrade` (`161.4 ms → 69.0 ms`, **-57%**) and `TempleArchway` (`71.5 ms → 35.9 ms`, **-50%**).
+  - Added single-slot `acquireCachedTempleArena` / `releaseCachedTempleArena` pool keyed by `(highFx, cinematic, compactGpu, themeId)` so rematches and Lobby round-trips reuse all ~397k triangles instantaneously (`< 1 ms`) while disposing cleanly on theme/FX changes, `webglOff`, or `webglcontextlost`.
+- **Visually-Lossless Vista WebP Conversion ([VistaBackdrop.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/VistaBackdrop.ts#L7-L10), [painterlyAssets.ts](file:///d:/Arcane-Tavern/src/components/arena3d/painterlyAssets.ts#L16-L17)):**
+  - Converted all 4 vista panoramas to WebP (quality 88, exact original dimensions), cutting total Vista payload from **`5.72 MB` → `0.99 MB` (-83%)** (`temple_vista_day` `2,094→314 kB`, `temple_vista_night` `1,980→266 kB`, `christmas-vista-day` `836→211 kB`, `christmas-vista-night` `811→200 kB`).
+- **RAM Hygiene & Boot Timing + GPU Diagnostics ([arenaBootPerf.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaBootPerf.ts), [grokVideo.ts](file:///d:/Arcane-Tavern/src/vfx/grokVideo.ts#L85-L106), [grokMotion.ts](file:///d:/Arcane-Tavern/src/vfx/grokMotion.ts#L28-L49), [cardCutscenes.ts](file:///d:/Arcane-Tavern/src/vfx/cardCutscenes.ts#L158-L174), [useGameStore.ts](file:///d:/Arcane-Tavern/src/store/useGameStore.ts)):**
+  - Automatically releases decoded Grok video decoders, spritesheet atlases, scratch canvases, and preloaded cutscene videos on `returnToLobby`, `leaveOnlineMatch`, and `returnToPveCampaign`.
+  - Exposes `window.__arcaneBootPerf` + 1-line `[Arcane Boot]` console log per match with `firstFrameMs`, `arenaBuildMs` (`cached`/`fresh`), `vfxReadyMs`, `prewarmStepsCompleted`, `webglRenderer`, and `isSoftwareGpu` detection (`SwiftShader` / `llvmpipe` / `Microsoft Basic Render Driver`).
+- **Verification:**
+  - Expanded [performanceOptimizations.test.ts](file:///d:/Arcane-Tavern/src/components/arena3d/performanceOptimizations.test.ts) (9/9 passed); verified `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), **14/14 arena/board/VFX test suites (101/101 passed)**, `npm.cmd run build:all` (0 errors), and live production preview (`http://localhost:5176/`, Vampire Manor deck + Rematch, 0 console errors).
+
+---
+
+## Web update (2026-12-26): Added 3 Field-Sized Back-Row Reserve Slots on Both Arena Sides
+
+- **Coordinates & Projected 3D Anchors ([arenaSlotCoords.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaSlotCoords.ts), [index.ts](file:///d:/Arcane-Tavern/src/components/arena3d/index.ts)):**
+  - Added `BACK_SLOT_COUNT = 3`, `BACK_SLOT_SIZE = FIELD_SIZE` (`1.02 × 0.94`), `BACK_SLOT_X = [-3.9, -2.6, -1.3]` (aligned beneath Creature Slots 1–3 on both sides, balancing `[Field, Deck, Graveyard]` on the right while keeping the center Astrolabe open), and `getBackSlotWorldPos(side, slotIndex)`.
+  - Extended `ArenaProjectedAnchors`, `projectArenaAnchors`, and `areAnchorsClose` with `backSlots: { ai: ScreenRect[]; player: ScreenRect[] }`.
+- **3D Carved Plates, Temple Floor Grooves & Fallback UI ([TempleFloorAndCliff.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/TempleFloorAndCliff.ts), [ArenaCards3D.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/ArenaCards3D.tsx), [GameBoard.tsx](file:///d:/Arcane-Tavern/src/components/GameBoard.tsx)):**
+  - Added 3 `BackSlotGroove_{ai|player}_{0..2}` recessed frames per side reusing `fieldSlotGeo` + `grooveMat` (0 extra geometry/material allocations) and 3 textless carved stone `SlotPlate3D` plates per side reusing `slotTextures.field` (`opacity: 0.86`, matching the Field slot).
+  - Wired non-interactive `data-slot-kind="BACK_SLOT"` / `data-slot-index="0..2"` projected DOM anchors in 3D Hybrid mode and matching blank desktop 2D Fallback slots (mechanics intentionally deferred until designed).
+- **Verification:**
+  - Expanded [arenaSlotCoords.test.tsx](file:///d:/Arcane-Tavern/src/components/__tests__/arenaSlotCoords.test.tsx), [abandonedTempleArena.test.ts](file:///d:/Arcane-Tavern/src/components/arena3d/abandonedTempleArena.test.ts), and updated [solarWallPresence.test.tsx](file:///d:/Arcane-Tavern/src/components/__tests__/solarWallPresence.test.tsx).
+  - Verified: `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), **11/11 arena & board test suites (83/83 passed)**, `npm.cmd run build:all` (0 errors), and live 1440×900 3D browser render check (6 `BACK_SLOT` anchors, 0 overlaps with `FIELD` or `CREATURE`).
+
+---
+
 ## Web update (2026-12-25): Competitive Constructed Overhaul for All 76 Preset Bot Decks & AI Win-Condition Piloting
 
 - **76 Preset Decks Upgraded to Competitive Constructed Tier ([decks.json](file:///d:/Arcane-Tavern/src/data/decks.json), [bot-preset-plans.json](file:///d:/Arcane-Tavern/src/data/bot-preset-plans.json)):**

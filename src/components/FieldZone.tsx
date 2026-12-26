@@ -1,7 +1,7 @@
 import {TimeTaxReadout} from './TimeWaveReadouts';
 import {TIME_BANK} from './grayTimeIds';
 import {GardenHealingCharge} from './GardenHealingCharge';
-import {EDEN_GARDEN_ID} from '@/vfx/edenLegendaryNative';
+import {EDEN_GARDEN_ID} from '@/vfx/vfxStateQueries';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
