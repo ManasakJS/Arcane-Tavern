@@ -161,7 +161,7 @@ import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
 import {HEDGEHOG_HAVEN_ID,HAVEN_MS,HAVEN_REDUCED_MS,havenResult,havenLacerations} from '@/vfx/hedgehogHaven';
 import {ANCIENT_GROVE_ID,GROVE_MS,GROVE_REDUCED_MS,groveSummonEvents,planAncientGrove} from '@/vfx/ancientGrove';
-import {BARROW_MS,BARROW_REDUCED_MS,barrowResolutionEvents,planAnimalBarrow} from '@/vfx/animalBarrow';
+import {ANIMAL_BARROW_ID,BARROW_MS,BARROW_REDUCED_MS,barrowResolutionEvents,planAnimalBarrow} from '@/vfx/animalBarrow';
 import {WILD_GATHERING_ID,WILD_GATHERING_MS,WILD_GATHERING_REDUCED_MS} from '@/vfx/wildGathering';
 import {NATURAL_SELECTION_ID,NATURAL_SELECTION_MS,NATURAL_SELECTION_REDUCED_MS,selectionResults} from '@/vfx/naturalSelection';
 import {FROSTWATER_ID,FROSTWATER_FIRST_MS,FROSTWATER_FLIGHT_MS,planFrostwaterStrike} from '@/vfx/frostwaterSwords';
