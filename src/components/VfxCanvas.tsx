@@ -1,3 +1,4 @@
+import {prepareRedLite} from '@/vfx/redLite';
 import {grokResultLines} from '@/vfx/grokResult';
 import {drawGrayResult,grayResultDuration} from '@/vfx/grayResultSummary';
 import {drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS as grokCueAsset} from '@/vfx/grokMotion';
@@ -321,6 +322,7 @@ export function VfxCanvas() {
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
           for (const cue of cues) {
+            if(cue.redLite)prepareRedLite(cue.redLite);
             const grokKey=cue.cardId&&grokCueAsset[cue.cardId];if(grokKey)warmGrokMotion(grokKey);
             if(cue.green){
               warmGreenSpell(cue.cardId,!narrativeWantsHD());
