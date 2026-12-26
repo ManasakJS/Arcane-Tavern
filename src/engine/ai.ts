@@ -167,6 +167,7 @@ function getMaxPayableX(
   if (def.graveyardCardX) return player.graveyard.filter(c=>c.cardId===def.graveyardCardX).length;
   if (def.maxManaX) return Math.min(def.maxManaX.cap,player.maxManaPool[def.maxManaX.color]);
   const baseMax = getMaxAffordableX(player.manaPool, cost);
+  if(def.id==='manor-v2-010')return Math.min(baseMax,player.resources.BLACK);
   const discount = state.timeOfDay === 'NIGHT' ? (def.nightBonus?.xDiscount ?? 0) : 0;
   return baseMax + discount;
 }
@@ -490,7 +491,7 @@ function chooseOptimalPlayXValue(
   if(def.id===FROST_AVATAR_RITUAL)return Math.max(0,...getFrostAvatarOptions(state,"ai"))||null;
   const maxX = getMaxPayableX(state, 'ai', def, def.manaCost);
   if (!def.manaCost.hasX) return 0;
-  if(def.id==='manor-v2-022'||def.id==='dec12-black-081'){const list=def.id==='manor-v2-022'?[7,8,15]:[4,5];return list.filter(v=>v<=maxX).slice(-1)[0]??null;}
+  if(def.id==='manor-v2-022'||def.id==='dec12-black-081'||def.id==='manor-v2-010'){const list=def.id==='manor-v2-022'?[7,8,15]:[4,5];return list.filter(v=>v<=maxX).slice(-1)[0]??null;}
   if (def.graveyardCardX) return maxX>=3 ? maxX - maxX%3 : null;
   if (def.maxManaX) {
     if (!getBoardMinions(state.players.player).length) return null;

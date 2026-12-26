@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createCardPractice } from '../cardPractice';
 import { getCardDef, getCollectibleCards, getRandomCollectibleCards } from '../cardRegistry';
 import { createMatch, dispatchAction } from '../reducer';
-import { resolveEffects, resolveDeaths, placeMinionInSlot, gainResource, applyDamage, emitClockUpdated, addCardToGraveyard, returnPhasedCreatures } from '../effects';
-import { myrStart, myrEnd, myrPredator, initAmber, eggId, id, advanceEggs, myrBlocks, chooseMyr, renewDiscount } from '../millionYearCampaign';
+import { resolveEffects, resolveDeaths, placeMinionInSlot, gainResource, spendSupplementalResource, applyDamage, emitClockUpdated, addCardToGraveyard, returnPhasedCreatures } from '../effects';
+import { myrStart, myrEnd, myrEndure, announceAmberStart, initAmber, eggId, id, advanceEggs, myrBlocks, chooseMyr } from '../millionYearCampaign';
 import { canPlayCard, hasKeyword, getTargetRejectionReason } from '../validation';
 import { withInstanceManaCost } from '../mana';
-import { getEffectiveCreatureStats as stats, getBoardMinions } from '../positioning';
+import { getEffectiveCreatureStats as stats, getBoardMinions, isBoardSlotOpen } from '../positioning';
 import type { GameState, MinionInstance, PlayerId, TargetRef } from '../types';
 import type { GameEvent } from '../events';
 import src from '../../../docs/million-year-campaign-source.json';
@@ -44,8 +44,8 @@ function turn(s: GameState, n = 1) { for (let i = 0; i < n; i++) {
 } }
 const die = (s: GameState, m: MinionInstance) => { m.health = 0; resolveDeaths(s, []); };
 describe('บันทึกล้านปี • รายการและกฎไข่', () => {
-    it('ใช้ ID ตรงกับข้อมูลต้นทางครบ 61 ใบ แยก 48 ใบจัดเด็คออกจาก 13 ใบสร้างพิเศษ', () => {
-        expect(cards.map(c => c.id).sort()).toEqual(src.cards.map(c => c.cardId).sort());
+    it('ใช้ ID ตรงกับข้อมูลต้นทางครบ 61 ใบ เพิ่มโทเคนเนื้อสุกอีก 1 ใบจาก Patch 0.10001', () => {
+        expect(cards.map(c => c.id).sort()).toEqual([...src.cards.map(c => c.cardId),'million-year-token-ancient-dino-meat-cooked'].sort());
         const selected = new Set(getCollectibleCards().map(c => c.id)), other = new Set(getRandomCollectibleCards().map(c => c.id));
         expect(cards.filter(c => c.collectible)).toHaveLength(48);
         for (const c of cards) {
@@ -174,6 +174,15 @@ describe('บันทึกล้านปี • คำสั่งร่า�
         for (const q of Object.values(s.players))
             expect(q.graveyard).toHaveLength(1);
     });
+    it('12 Legendary edge stays and surviving nonlegend collides once per step',()=>{
+        const s=setup(),legend=put(s,1,6),m=put(s,19,5);
+        legend.attack=1;legend.health=legend.maxHealth=20;
+        m.attack=2;m.health=m.maxHealth=20;
+        act(s,12);pick(s,'right');
+        expect(s.players.player.board[6]).toBe(legend);
+        expect(s.players.player.board[5]).toBe(m);
+        expect(legend.health).toBe(14);expect(m.health).toBe(17);
+    });
     it('13 จั่วตามจำนวนจริงและ 33 สับไข่แปดใบเข้าเด็ค', () => {
         const s = setup(), p = s.players.player;
         act(s, 33);
@@ -276,10 +285,10 @@ describe('บันทึกล้านปี • การต่อสู้�
         act(s, 1, m);
         expect(m.attack).toBe(17);
     });
-    it('02 ทำดาเมจทั้งสนามแล้วล่า ไม่ตอบสนองซ้อนตัวเอง', () => {
+    it('02 ทำดาเมจเฉพาะศัตรู ไม่เปิด Predator ใน ETB', () => {
         const s = setup(), m = put(s, 2), a = put(s, 8, 0, 'ai');
-        act(s, 2, m);
-        expect(a.health).toBeLessThanOrEqual(0);
+        const before=a.health;act(s, 2, m);
+        expect(a.health).toBe(before-2);expect(m.myrChase).toBeUndefined();
         expect(m.health).toBe(6);
         m.myrRest = true;
         turn(s);
@@ -287,32 +296,45 @@ describe('บันทึกล้านปี • การต่อสู้�
         applyDamage(s, 'player', m.instanceId, m.cardId, { kind: 'HERO', playerId: 'ai' }, 1, [], { combatAttack: true });
         expect(m.myrStrike).toBeUndefined();
     });
-    it('03 ลดมานาสองสีใบแรกและ Tap ใช้เวลาเมื่อเป็นวิธีเดียวที่จ่ายได้', () => {
-        const s = play(setup(3)), p = s.players.player;
-        renewDiscount(s, 'player');
-        p.resources.GREEN = 0;
-        const def = getCardDef(id(19));
-        expect(withInstanceManaCost(def, { coloredManaDiscount: {} }, s, 'player').cost).toBe(4);
-        const time = s.clock.remainingMs.player;
-        resolveEffects(s, 'player', getCardDef(id(3)), p.field!.instanceId, undefined, [], 0, [{ type: 'MYR', num: 3, mode: 'FIELD' }]);
-        expect(s.clock.remainingMs.player).toBe(time - 45000);
+    it('03 chooses era, can skip, and first cast reduces both pips; Tap asks before charging',()=>{
+        const s=play(setup(3)),p=s.players.player;
+        myrStart(s,'player',[]);
+        pick(s,'pass');
+        expect(p.myrDiscount).toBeUndefined();
+        myrStart(s,'player',[]);
+        for(let seed=1;seed<1000;seed++)if(nextInt(seed,4).value===0){s.rngState=seed;break;}
+        pick(s,'spin');
+        pick(s,'era/0/accept');
+        const def=getCardDef(id(19));
+        expect(withInstanceManaCost(def,{coloredManaDiscount:{}},s,'player').cost).toBe(def.cost-2);
+        p.resources.GREEN=0;const time=s.clock.remainingMs.player;
+        resolveEffects(s,'player',getCardDef(id(3)),p.field!.instanceId,undefined,[],0,[{type:'MYR',num:3,mode:'FIELD'}]);
+        expect(s.clock.remainingMs.player).toBe(time);
+        expect(s.pendingBoardKeepChoice?.myr?.options).toEqual(['time']);
+        pick(s,'time');expect(s.clock.remainingMs.player).toBe(time-45000);
         expect(p.deck).toHaveLength(1);
     });
-    it('04 แยกเศษเวลาจากทรัพยากรและให้รางวัลครบทุกเกณฑ์', () => {
-        const s = setup(4), p = s.players.player;
-        initAmber(s);
-        s.clock.remainingMs.player -= 125000;
-        emitClockUpdated(s, []);
-        gainResource(s, 'player', 'GREEN', 21, 'test', []);
-        expect(p.deck.length).toBe(4);
-        expect(p.myrAmber).toMatchObject({ green: 1, time: 5000 });
-        expect(p.deck.every(c => withInstanceManaCost(getCardDef(c.cardId), c).cost === (c.cardId === id(26) ? 2 : 1))).toBe(true);
+    it('04 tracks spent resources, clock, levels, and permanently reserves center',()=>{
+        const s=setup(4),p=s.players.player;initAmber(s);announceAmberStart(s,[]);
+        expect(p.hand).toHaveLength(1);expect(isBoardSlotOpen(p,3)).toBe(false);
+        s.clock.remainingMs.player-=125000;emitClockUpdated(s,[]);
+        gainResource(s,'player','GREEN',21,'test',[]);
+        expect(p.myrAmber).toMatchObject({level:13,green:0,time:5000});
+        spendSupplementalResource(s,'player','GREEN',21,[]);
+        expect(p.myrAmber).toMatchObject({level:11,green:1,time:5000});
+        expect(getBoardMinions(p).map(m=>m.cardId)).toEqual([id(35),id(35)]);
     });
-    it('04 includes paid clock seconds, cumulative elapsed time and green-resource threshold independently',()=>{
-        const s=setup(4),p=s.players.player;initAmber(s);const events:GameEvent[]=[];
-        spendGrayCardTime(s,'player',30000,events);expect(p.myrAmber?.time).toBe(30000);
-        s.clock.remainingMs.player-=30000;emitClockUpdated(s,events);expect(p.deck).toHaveLength(1);
-        gainResource(s,'player','GREEN',10,'test',events);expect(p.deck).toHaveLength(2);
+    it('04 zero reward once; next owner start begins next cycle',()=>{
+        const s=setup(4),p=s.players.player;initAmber(s);announceAmberStart(s,[]);
+        p.myrAmber={...p.myrAmber!,level:1};
+        spendGrayCardTime(s,'player',60000,[]);expect(p.myrAmber?.level).toBe(0);
+        expect(s.pendingBoardKeepChoice?.myr?.kind).toBe('amber-summon');
+        expect(isBoardSlotOpen(p,3)).toBe(false);
+        spendGrayCardTime(s,'player',60000,[]);expect(s.myrQueue??[]).toHaveLength(0);
+        pick(s,s.pendingBoardKeepChoice!.myr!.options[0]);
+        myrStart(s,'ai',[]);expect(p.myrAmber?.level).toBe(0);
+        myrStart(s,'player',[]);expect(p.myrAmber?.level).toBe(15);
+        expect(isBoardSlotOpen(p,3)).toBe(false);
     });
     it('05 เมื่อเฟสออกจะทำดาเมจ ส่วน 07 ใช้สีของตัวบล็อก', () => {
         const s = setup(), m = put(s, 5), b = put(s, 8, 0, 'ai'), fly = put(s, 7, 1);
@@ -325,19 +347,24 @@ describe('บันทึกล้านปี • การต่อสู้�
         expect(hasKeyword(fly, 'ARMOR_PIERCE', s)).toBe(false);
         expect(b.health).toBe(s.players.player.phasedOut.length ? 12 - m.attack : 12);
     });
-    it('06 ใช้ Predator ประจำสายพันธุ์', () => {
-        for (const n of [6]) {
-            const s = setup(), m = put(s, n);
-            myrPredator(s, m, []);
-            if (n === 6)
-                expect(s.players.player.phasedOut[0].grantOnReturn).toBeTruthy();
+    it('06 Endure works only after surviving real HP damage; up to three times', () => {
+        const s=setup(),m=put(s,6),events:GameEvent[]=[];
+        for(let i=1;i<=3;i++){
+            applyDamage(s,'ai','source','gbr-v2-red-034',target(m),1,events);
+            expect(m.myrEndureUses).toBe(i);expect(s.players.player.phasedOut).toHaveLength(1);
+            expect(s.players.player.phasedOut[0].grantOnReturn).toBeTruthy();
+            returnPhasedCreatures(s,'player',events,'START');
+            expect(s.players.player.board[0]).toBe(m);
         }
+        applyDamage(s,'ai','source','gbr-v2-red-034',target(m),1,events);
+        expect(m.myrEndureUses).toBe(3);expect(s.players.player.phasedOut).toHaveLength(0);
+        expect(m.keywords).not.toContain('PREDATOR');
     });
-    it('06 forced triple Predator phases exactly once without self-damage and grants three distinct traits immediately upon return',()=>{
+    it('06 forced triple Endure phases exactly once without self-damage and grants three distinct traits immediately upon return',()=>{
         const s=setup(),m=put(s,6),hp=m.health,events:GameEvent[]=[];
-        myrPredator(s,m,events,true);expect(m.health).toBe(hp);expect(s.players.player.phasedOut).toHaveLength(1);
+        myrEndure(s,m,events,3);expect(m.health).toBe(hp);expect(s.players.player.phasedOut).toHaveLength(1);
         expect(events.filter(e=>e.type==='CREATURE_PHASED_OUT')).toHaveLength(1);
-        const traits=[...m.myrReturnTraits!];expect(new Set(traits).size).toBe(3);expect(m.predatorUses).toBe(3);
+        const traits=[...m.myrReturnTraits!];expect(new Set(traits).size).toBe(3);expect(m.myrEndureUses).toBe(3);
         myrStart(s,'player',events);returnPhasedCreatures(s,'player',events,'START');
         expect(s.players.player.board[0]).toBe(m);expect(m.keywords).toEqual(expect.arrayContaining(traits));expect(m.myrReturnTraits).toBeUndefined();
     });

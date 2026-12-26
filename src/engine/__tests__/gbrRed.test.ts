@@ -73,10 +73,13 @@ describe('GBR v2 red',()=>{
   expect(getBurnStacks(m.statuses,'player').filter(st=>st.gbrSolarLock)).toHaveLength(1);
   s.timeOfDay='NIGHT';gbrRedNight(s,[]);expect(getBurnStacks(m.statuses,'player').filter(st=>st.gbrSolarLock)).toHaveLength(0);
  });
- it('Legendary R124 is immune to mono-red direct damage and gains armor on damage dealt',()=>{
+ it('Legendary R124 is immune to opposing mono-red damage and gains armor only on own hero HP lost',()=>{
   const s=blank(),m=board(s,'player',124,3,'titan'),h=m.health;const armor=s.players.player.hero.armor;
   applyDamage(s,'ai','test',id(13),{kind:'MINION',instanceId:'titan'},4,[]);expect(m.health).toBe(h);
   applyDamage(s,'player','titan',id(124),{kind:'HERO',playerId:'ai'},2,[]);
-  expect(s.players.player.hero.armor).toBe(armor+2);
+  expect(s.players.player.hero.armor).toBe(armor);
+  s.players.player.hero.armor=0;
+  applyDamage(s,'ai','enemy','glo-yel-001',{kind:'HERO',playerId:'player'},2,[]);
+  expect(s.players.player.hero.armor).toBe(2);
  });
 });

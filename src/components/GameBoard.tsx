@@ -81,14 +81,13 @@ import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
 import { CardCutsceneOverlay } from './CardCutsceneOverlay';
-
 const LazyVfxCanvas = lazy(() =>
   import('./VfxCanvas').then((m) => ({ default: m.VfxCanvas })),
 );
 const LazyBloodContractIntro = lazy(() =>
   import('./BloodContractIntro').then((m) => ({ default: m.BloodContractIntro })),
 );
-import { isGorvathCutsceneActive, subscribeCutsceneActivity } from '@/vfx/cardCutscenes';
+import { isGrokCreatureCutsceneActive, subscribeCutsceneActivity } from '@/vfx/cardCutscenes';
 import { OpponentCardReveal } from './OpponentCardReveal';
 import { MobileCardSheet } from './MobileCardSheet';
 import './arena-lanterns.css';
@@ -102,7 +101,7 @@ function isHeroTargetable(validTargets: TargetRef[], playerId: PlayerId): boolea
 export const GameBoard: React.FC = () => {
   const { t } = useLocale();
   const practiceCardId = useGameStore((s) => s.practiceCardId);
-  const gorvathCutsceneActive = useSyncExternalStore(subscribeCutsceneActivity, isGorvathCutsceneActive, () => false);
+  const grokCreatureCutsceneActive = useSyncExternalStore(subscribeCutsceneActivity, isGrokCreatureCutsceneActive, () => false);
   const resetPractice = useGameStore((s) => s.rematch);
   const exitPractice = useGameStore((s) => s.returnToLobby);
   const displayState = useGameStore((s) => s.displayState);
@@ -581,7 +580,7 @@ export const GameBoard: React.FC = () => {
         </div>
       )}
       <Arena3DCanvas
-        paused={pveSettled || gorvathCutsceneActive}
+        paused={pveSettled || grokCreatureCutsceneActive}
         frameRef={arenaFrameRef}
         stageRef={arenaStageRef}
         enable3DCards={enable3DCards}

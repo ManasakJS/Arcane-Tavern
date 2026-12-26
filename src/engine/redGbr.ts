@@ -190,7 +190,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
   const count=randomInt(s,4)+(chosen===1?1:0);for(let i=0;i<count;i++)h(hero(owner),1);return;}
  case 86:gbrRedDiscard(s,owner,{instanceId:source,cardId:c.id},e);return;
  case 91:add(s,owner,98);return;
- case 92:p.gbrRedFlameUpgrade=true;return;
+ case 92:p.gbrRedFlameBonus=(p.gbrRedFlameBonus??0)+1;return;
  case 95:{let removed=0;for(const t of all(s))removed+=removeBurn(s,owner,t,e);boost(s,self,removed,removed,e);return;}
  case 97:if(p.field)offer(s,owner,c.id,source,['gbr-keep-field','gbr-sac-field'],e);return;
  case 103:if(selected){s.players[selected.ownerId].gbrRedRaySlots={...s.players[selected.ownerId].gbrRedRaySlots,[selected.slotIndex]:true};}return;
@@ -206,6 +206,8 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 117:for(const side of seats){const seat=s.players[side];seat.gbrRedCommandExpires=3;seat.gbrRedCommandPlayed=0;for(const k of seat.hand)k.gbrRedCommandMark=true;}return;
  case 118:if(phase==='DEATH'){for(let i=0;i<12;i++){const t=pick(s,all(s));if(t)b(t,1);resolveDeaths(s,e);}}else for(const m of sample(s,live(s,foe(owner)),3))b(r(m),1);return;
  case 119:if(departedSlot!==undefined)for(const m of getAdjacentMinions(p.board,departedSlot))h(r(m),3);return;
+ case 124:{
+  if(p.hand.length&&!s.pendingBoardKeepChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_VALKARIAN_HAND',limit:Math.min(4,p.hand.length),privateCards:p.hand.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
  case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
@@ -234,12 +236,13 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  }
  throw new Error('Unknown GBR Red effect '+action);
 }
-export function isGbrRedHandChoice(outcome:string){return outcome==='GBR_RED_HAND_EXILE'||outcome==='GBR_RED_DISCARD_BUFF';}
+export function isGbrRedHandChoice(outcome:string){return outcome==='GBR_RED_HAND_EXILE'||outcome==='GBR_RED_DISCARD_BUFF'||outcome==='GBR_RED_VALKARIAN_HAND';}
 export function settleGbrRedHandChoice(s:GameState,owner:PlayerId,ids:string[],e:GameEvent[]){
  const pending=s.pendingBoardKeepChoice;if(!pending||!isGbrRedHandChoice(pending.outcome))throw new Error('Missing Red hand choice');
  const p=s.players[owner],chosen=p.hand.filter(k=>ids.includes(k.instanceId));if(chosen.length!==ids.length)throw new Error('Choose current hand cards');
  delete s.pendingBoardKeepChoice;
  if(pending.outcome==='GBR_RED_HAND_EXILE'){for(const k of chosen)recordPermanentExile(s,owner,k);p.hand=p.hand.filter(k=>!ids.includes(k.instanceId));p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;}
+ else if(pending.outcome==='GBR_RED_VALKARIAN_HAND'){boost(s,findMinionOnBoard(s,pending.sourceInstanceId)?.minion,0,chosen.reduce((sum,k)=>sum+(findCardDef(k.cardId)?.cost??0),0),e);}
  else {discard(s,owner,chosen,e);boost(s,findMinionOnBoard(s,pending.gbrRedTargetId??'')?.minion,4,0,e);}
 }
 export function gbrRedOverheat(s:GameState,owner:PlayerId,c:CardDefinition,source:string,target:TargetRef|undefined,e:GameEvent[]){
@@ -255,7 +258,7 @@ export function gbrRedOverheat(s:GameState,owner:PlayerId,c:CardDefinition,sourc
  }
 }
 export function gbrRedGorvath(s:GameState,owner:PlayerId,source:string,id:string,damage:number,e:GameEvent[]){
- const targets=all(s);for(const t of targets)hit(s,owner,source,id,t,damage,e);
+ const targets=all(s).filter(t=>t.kind!=='MINION'||t.instanceId!==source);for(const t of targets)hit(s,owner,source,id,t,damage,e);
  for(const t of targets)if(alive(s,t))burn(s,owner,t,damage/2,e);
 }
 export function gbrRedEntry(s:GameState,m:MinionInstance,e:GameEvent[]){
@@ -316,10 +319,17 @@ export function gbrRedSync(s:GameState,e:GameEvent[]){
   else if(m.cardId===gbrRedId(126)){m.gbrRedInfernoDone=true;gbrRedGorvath(s,side,m.instanceId,m.cardId,2,e);resolveDeaths(s,e);checkHeroDeath(s,e);}
  }
 }
-export function gbrRedAfterDamage(s:GameState,sourceId:string|undefined,victim:MinionInstance|undefined,target:TargetRef,dealt:number,e:GameEvent[]){
+const valkarianWave=new WeakSet<GameState>();
+export function gbrRedHeroHpLoss(s:GameState,owner:PlayerId,loss:number,e:GameEvent[]){
+ if(loss>0&&live(s,owner).some(m=>m.cardId===gbrRedId(124)))gainArmor(s,owner,hero(owner),loss,e);
+}
+export function gbrRedAfterDamage(s:GameState,_sourceId:string|undefined,victim:MinionInstance|undefined,_target:TargetRef,dealt:number,e:GameEvent[],received=dealt){
+ if(received>0&&victim?.cardId===gbrRedId(124)&&!valkarianWave.has(s)){
+  valkarianWave.add(s);
+  try{for(const m of both(s)){if(isMonoRed(findCardDef(m.cardId)))applyStatus(s,victim.ownerId,r(m),'moltenArmor',1,e);else hit(s,victim.ownerId,victim.instanceId,victim.cardId,r(m),1,e);}}
+  finally{valkarianWave.delete(s);}
+ }
  if(dealt<=0)return;
- const source=sourceId?findMinionOnBoard(s,sourceId)?.minion:undefined;
- if(source?.cardId===gbrRedId(124)){gainArmor(s,source.ownerId,hero(source.ownerId),dealt,e);if(target.kind==='MINION'&&alive(s,target))burn(s,source.ownerId,target,1,e);}
  if(victim?.cardId===gbrRedId(96)){
   const t=pick(s,[...live(s,foe(victim.ownerId)).map(r),hero(foe(victim.ownerId))]);if(t)hit(s,victim.ownerId,victim.instanceId,victim.cardId,t,2,e);
  }

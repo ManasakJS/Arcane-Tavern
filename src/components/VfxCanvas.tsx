@@ -1,3 +1,4 @@
+import {prepareRedLite} from '@/vfx/redLite';
 import {grokResultLines} from '@/vfx/grokResult';
 import {drawGrayResult,grayResultDuration} from '@/vfx/grayResultSummary';
 import {clearGrokMotionCache,drawGrokPrimary,warmGrokMotion,GROK_CUE_ASSETS as grokCueAsset} from '@/vfx/grokMotion';
@@ -83,7 +84,7 @@ import {
   drawGreenShiftEcho, drawLegendarySummon, getLegendarySummon, legendaryParticles,
   LEGENDARY_SUMMON_DURATION, prepareLegendaryImage, getLegendarySummonArtwork, type LegendarySummon,
 } from '@/vfx/legendarySummon';
-import { clearWarmedCutscenes, GORVATH_CUTSCENE_ID, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
+import { ANCIENT_DRAGON_AWAKEN_CUTSCENE, clearWarmedCutscenes, isGrokCreatureCutscene, warmCardCutscene, wasCutscenePlayedForEvent } from '@/vfx/cardCutscenes';
 import type { PlayerId } from '@/engine/types';
 import { warmGreenSpell } from '@/vfx/greenSpellFx';
 import {hasGrayResultOutro} from '@/vfx/grayResultSummary';
@@ -253,7 +254,13 @@ export function VfxCanvas() {
     const warmHeldCinematics = (state: ReturnType<typeof useGameStore.getState>) => {
       const hand = state.gameState?.players.player.hand;
       if (document.hidden) return;
-      if (!reduceMotion?.matches && state.settings.vfxPreset !== 'minimal' && hand?.some(card => card.cardId === GORVATH_CUTSCENE_ID)) enqueueWarm('cutscene:gorvath', () => warmCardCutscene(GORVATH_CUTSCENE_ID));
+      if (!reduceMotion?.matches && state.settings.vfxPreset !== 'minimal') {
+        const candidate = hand?.find(card => isGrokCreatureCutscene(card.cardId));
+        if (candidate) enqueueWarm(`cutscene:${candidate.cardId}`, () => warmCardCutscene(candidate.cardId));
+        if (Object.values(state.gameState?.players ?? {}).some(p =>
+          p.board.some(m => m?.cardId === 'dec13-time-007' && !m.timeDragonAwake)
+        )) enqueueWarm(`cutscene:${ANCIENT_DRAGON_AWAKEN_CUTSCENE}`, () => warmCardCutscene(ANCIENT_DRAGON_AWAKEN_CUTSCENE));
+      }
       if(hand?.some(card=>card.cardId===RESTLESS_DEAD_ID))enqueueWarm('restless', warmRestlessDead);
       if(hand?.some(card=>card.cardId===BLOOD_ARMY_ID))enqueueWarm('bloodArmy', warmBloodArmy);
       if(hand?.some(card=>card.cardId===SKELETON_SWORD_ID))enqueueWarm('skeletonSword', warmSkeletonSword);
@@ -362,6 +369,7 @@ export function VfxCanvas() {
         if (!reduceMotion?.matches) {
           prepareSpellAtlas();
           for (const cue of cues) {
+            if(cue.redLite)prepareRedLite(cue.redLite);
             const grokKey=cue.cardId&&grokCueAsset[cue.cardId];if(grokKey)warmGrokMotion(grokKey);
             if(cue.green){
               warmGreenSpell(cue.cardId,!narrativeWantsHD());

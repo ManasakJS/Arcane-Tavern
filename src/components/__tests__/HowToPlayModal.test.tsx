@@ -14,7 +14,7 @@ describe('current game handbook',()=>{
     for(const card of getAllCards().filter(c=>!c.retired)){
       for(const k of card.keywords)expect(GUIDE_KEYWORDS[k],card.id+' '+k).toBeDefined();
     }
-    expect(Object.keys(GUIDE_STATUSES)).toEqual(expect.arrayContaining(['poison','bleeding','laceration','burn','wet','freeze','sleep','vulnerable','weakened','bloodMark','spore']));
+    expect(Object.keys(GUIDE_STATUSES)).toEqual(expect.arrayContaining(['poison','bleeding','laceration','burn','wet','freeze','sleep','vulnerable','weakened','bloodMark','spore','moltenArmor']));
     const entries=[...Object.values(GUIDE_KEYWORDS).filter(k=>k.id!=='CHARGE'),...Object.values(GUIDE_STATUSES),...GUIDE_BOARD_STATES,...GUIDE_COLOR_GROUPS.flatMap(g=>g.entries)];
     expect(new Set(entries.map(e=>e.id)).size).toBe(entries.length);
     expect(entries.filter(e=>e.name==='Healing')).toHaveLength(1);

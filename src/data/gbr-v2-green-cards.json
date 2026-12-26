@@ -833,10 +833,10 @@
     "colors": [
       "GREEN"
     ],
-    "cost": 2,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "GREEN": 2
+        "GREEN": 3
       },
       "generic": 0
     },
@@ -849,7 +849,7 @@
         "amount": 1
       }
     ],
-    "description": "เพิ่ม Max Mana เขียว 1",
+    "description": "เพิ่มมานาเขียวสูงสุดของเรา 1 หน่วย",
     "descriptionEn": "Increase maximum Green Mana by 1.",
     "keywords": [],
     "rarity": "COMMON",
@@ -900,7 +900,7 @@
     "id": "ccr-green-039",
     "name": "สัญญาณแห่งพงไพร",
     "nameEn": "Woodland Signal",
-    "cost": 1,
+    "cost": 2,
     "color": "GREEN",
     "type": "SORCERY",
     "targetRequirement": "NONE",
@@ -910,14 +910,14 @@
         "count": 1
       }
     ],
-    "description": "จั่วการ์ด 1 ใบ",
+    "description": "จั่ว 1 ใบ",
     "descriptionEn": "Draw 1 card.",
     "colors": [
       "GREEN"
     ],
     "manaCost": {
       "colored": {
-        "GREEN": 1
+        "GREEN": 2
       },
       "generic": 0
     },
@@ -1652,7 +1652,7 @@
   {
     "id": "dec13-green-011",
     "name": "นากนอนลอยน้ำ",
-    "nameEn": "Floating Naga",
+    "nameEn": "Floating Otter",
     "cost": 3,
     "manaCost": {
       "colored": {
@@ -3304,8 +3304,8 @@
         "type": "INFECTION_EXILE"
       }
     ],
-    "description": "นำครีเชอร์เขียวล้วน 8 ใบจากสุสานเราออกจากเกม สุ่มเพิ่ม Infection 8 ให้การ์ด Infection บนมือ 1 ใบ",
-    "descriptionEn": "Exile eight mono-Green creatures in your graveyard, add 8 Infection to one random Infection card in your hand.",
+    "description": "นำการ์ดครีเชอร์เขียวล้วน 8 ใบจากสุสานเราออกจากเกม\nสุ่มการ์ด Infection ในมือเรา 1 ใบ ให้ Infection +1 ทำซ้ำรวม 8 ครั้ง",
+    "descriptionEn": "Exile eight mono-Green creatures from your graveyard. Eight times, randomly give one eligible Infection card in your hand +1 Infection.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -3946,8 +3946,8 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "กลางคืน: ติด Sleep ตลอดช่วง\nกลางวัน: กลับเป็นร่างราชินีไฮดร้า",
-    "descriptionEn": "Asleep throughout the night. In daylight, returns to Hydra Queen Incarnate.",
+    "description": "กลางคืน • ติด Sleep ตลอดคืน โจมตีหรือบล็อกไม่ได้\nกลางวัน • แปลงกลับเป็นราชินีไฮดร้า",
+    "descriptionEn": "At night: permanently asleep for the night and cannot attack or block. At daylight: transform back into Hydra Queen.",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -3961,7 +3961,8 @@
     "effects": [],
     "attack": 7,
     "health": 7,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "cannotBlock": true
   },
   {
     "id": "dec13-green-017",
@@ -4021,8 +4022,8 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "Aura: ไฮดร้าฝ่ายเราทุกตัวมี Trample\nETB: เรียกไฮดร้าหนึ่งหัว 1/1 จำนวน 3 ตัว\nTap + จ่ายทรัพยากรเขียว 3 (1 ครั้ง/เทิร์น): ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+2 ถาวร",
-    "descriptionEn": "Aura: friendly Hydras have Trample. ETB: summon three 1/1 One-Headed Hydras. Tap once per turn and spend 3 green resources: permanently give a friendly creature +2/+2.",
+    "description": "ETB • เรียกไฮดร้าหนึ่งหัว 1/1 จำนวน 3 ตัว\nต้นเทิร์นเรา • สุ่มไฮดร้าฝ่ายเราสูงสุด 4 ตัว ให้ Trample จนจบเทิร์น\nTap • เทิร์นละครั้ง จ่ายทรัพยากรเขียว 3 ให้ครีเชอร์เรา 1 ตัวได้ +2/+2 จนจบเทิร์น ถ้าเป็นไฮดร้า ให้ผลถาวรแทน",
+    "descriptionEn": "ETB: Summon three 1/1 One-Headed Hydras. Start of your turn: up to four random allied Hydras gain Trample until end of turn. Tap once per turn, pay 3 Green resource: ally +2/+2 this turn, permanent if it is a Hydra.",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -4043,11 +4044,6 @@
         "count": 3
       }
     ],
-    "fieldAura": {
-      "kind": "FRIENDLY_HYDRA_TRAMPLE",
-      "amount": 1,
-      "description": "ไฮดร้าฝ่ายเราได้ Trample"
-    },
     "activatedAbility": {
       "id": "hydra-god-eggs",
       "name": "พรแห่งเทพไฮดร้า",
@@ -4068,7 +4064,7 @@
           "health": 2
         }
       ],
-      "description": "Tap + ทรัพยากรเขียว 3 (1 ครั้ง/เทิร์น): ครีเชอร์ฝ่ายเรา 1 ตัวได้ +2/+2 ถาวร",
+      "description": "Tap จ่ายทรัพยากรเขียว 3 ให้ครีเชอร์เรา +2/+2 จนจบเทิร์น (ไฮดร้า: ถาวร)",
       "oncePerTurn": true
     }
   },

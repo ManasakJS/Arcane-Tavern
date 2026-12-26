@@ -69,8 +69,9 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   }
   if(player.myrAmber){
     const time=Math.floor(player.myrAmber.time/1000),green=player.myrAmber.green;
+    rows.push({key:"myr-amber-level-"+side,cardId:"million-year-004",side,clock:side,condition:["อำพัน · ขั้นคงเหลือ","Amber · Level remaining"],remaining:player.myrAmber.level,progress:15-player.myrAmber.level,goal:15,unit:"resource"});
     rows.push({key:'myr-amber-time-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · เวลาที่เสียไป','Amber · Time spent'],remaining:60-time,progress:time,goal:60,unit:'second'});
-    rows.push({key:'myr-amber-green-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · ทรัพยากรเขียวที่ได้','Amber · Green resources gained'],remaining:10-green,progress:green,goal:10,unit:'resource'});
+    rows.push({key:'myr-amber-green-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · ทรัพยากรเขียวที่ใช้','Amber · Green resources spent'],remaining:10-green,progress:green,goal:10,unit:'resource'});
   }
   const jobDisplay={
     dig:[16,10,'คุ้ยไข่','Excavation'],eggs:[18,2,'เตรียมไข่ 2 ใบ','Prepare 2 eggs'],pack:[31,3,'หัวหน้าฝูงมาช่องกลาง','Raptor leader to center'],tracks:[48,2,'รับอำพันและสัญญาณ','Receive Amber and Signal'],jaw:[10,6,'กรามฉีกกระชาก +12/+0','Jaw +12/+0'],power:[39,1,'พละกำลัง +1/+1','Power +1/+1'],hunt:[40,1,'แรปเตอร์ล่าเป็นฝูง','Raptor pack hunt'],tail:[38,1,'ฟาดหาง 3 ดาเมจ','Tail 3 damage'],slam:[32,2,'สะบัดหางตามช่องที่เลือก','Slam selected slots']

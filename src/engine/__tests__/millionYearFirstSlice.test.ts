@@ -184,6 +184,18 @@ describe('Million Year first gameplay slice',()=>{
    const r=play(fixture,{kind:'MINION',instanceId:'dino'}).state;
    expect(r.players.player.board[2]?.health).toBe(9);
  });
+ it('cooked Dinosaur Meat is a separate Epic token with the same targets, +5 healing, no collectible eligibility',()=>{
+   const raw=token('ancient-dino-meat'),food=token('ancient-dino-meat-cooked'),s=prep(food);
+   expect(getCardDef(food)).toMatchObject({rarity:getCardDef(raw).rarity,collectible:false,cost:0,food:true});
+   s.players.player.hero.hp=10;
+   const q=play(s,{kind:'HERO',playerId:'player'}).state.players.player;
+   expect(q.hero.hp).toBe(21);
+   const fixture=prep(food),dino=put(fixture,token('amargasaurus'),'player','dino',2);
+   dino.health=1;dino.maxHealth=20;
+   put(fixture,'iron_golem','player','other',3);
+   expect(getTargetRejectionReason(fixture,'player',getCardDef(food),{kind:'MINION',instanceId:'other'})).not.toBeNull();
+   expect(play(fixture,{kind:'MINION',instanceId:'dino'}).state.players.player.board[2]?.health).toBe(14);
+ });
  it('legendary generated Amargasaurus has exact stats, armor ETB, Yellow death resource and defined Combat Wear',()=>{
    const fixture=prep(token('amargasaurus')),p=fixture.players.player;
    p.manaPool.YELLOW=p.maxManaPool.YELLOW=20;p.resources.YELLOW=0;

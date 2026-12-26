@@ -528,10 +528,10 @@
     "id": "gbr-v2-red-027",
     "name": "หมัดเพลิง",
     "nameEn": "Fire Fist",
-    "cost": 1,
+    "cost": 0,
     "manaCost": {
       "colored": {
-        "RED": 1
+        "RED": 0
       },
       "generic": 0
     },
@@ -552,7 +552,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกทำ 1 ดาเมจ หรือมอบ +1/+0 แก่ครีเชอร์ 1 ตัวจนจบเทิร์น",
+    "description": "เลือก 1 อย่าง\n• ทำดาเมจ 1 แก่เป้าหมาย 1 เป้า\n• ให้ครีเชอร์ 1 ตัวได้ +1/+0 จนจบเทิร์น",
     "descriptionEn": "Choose: Deal 1 damage, or give a creature +1/+0 this turn.",
     "w7CastModes": [
       {
@@ -787,10 +787,10 @@
     "id": "gbr-v2-red-036",
     "name": "ปฏิบัติการเถ้าถ่าน",
     "nameEn": "Ash Operation",
-    "cost": 4,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "RED": 4
+        "RED": 3
       },
       "generic": 0
     },
@@ -816,7 +816,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ฮีโร่เราติด Burn 3 และเพิ่ม Max Mana แดง 1",
+    "description": "ฮีโร่เราติด Burn 3 ชั้น แล้วเพิ่มมานาแดงสูงสุดของเรา 1 หน่วย",
     "descriptionEn": "Apply 3 Burn to your hero. Increase maximum Red mana by 1."
   },
   {
@@ -878,7 +878,7 @@
     "colors": [
       "RED"
     ],
-    "rarity": "COMMON",
+    "rarity": "RARE",
     "cardSet": "STANDARD",
     "collectible": true,
     "keywords": [],
@@ -895,7 +895,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "จั่ว 3 ใบ สุ่มทำเครื่องหมาย 1 ใบ หากไม่เล่นภายใน 3 เทิร์น ใบนั้นออกจากเกม",
+    "description": "จั่ว 3 ใบ แล้วสุ่มทำเครื่องหมาย 1 ใบจากที่จั่ว หากไม่เล่นใบนั้นภายใน 3 เทิร์น ให้นำออกจากเกม",
     "descriptionEn": "Draw 3 cards. Exile a random one of those cards after 3 turns if not played."
   },
   {
@@ -2112,10 +2112,10 @@
     "id": "gbr-v2-red-076",
     "name": "พิมพ์เขียวเตาหลอม",
     "nameEn": "Furnace Blueprint",
-    "cost": 7,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "RED": 7
+        "RED": 4
       },
       "generic": 0
     },
@@ -2124,7 +2124,7 @@
     "colors": [
       "RED"
     ],
-    "rarity": "RARE",
+    "rarity": "COMMON",
     "cardSet": "STANDARD",
     "collectible": true,
     "keywords": [],
@@ -2140,7 +2140,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สุ่มจั่ว Field 1 ใบจากเด็ค",
+    "description": "สุ่มจั่วการ์ด Field 1 ใบจากเด็คเรา",
     "descriptionEn": "Randomly draw one Field from your deck."
   },
   {
@@ -2608,8 +2608,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB: เพิ่มจำนวนใช้ทรัพยากรแดงสร้างดาเมจเป็น 3 ครั้ง/เทิร์นตลอดเกม (เล็งฮีโร่ศัตรูได้ 1 ครั้งเหมือนเดิม)\nAura: ดาเมจจากทรัพยากรแดงใส่ครีเชอร์ศัตรูเพิ่ม 1",
-    "descriptionEn": "Aura: Flame resource deals 1 extra damage to enemy creatures. ETB: Permanently increase Flame uses to 3 per turn; enemy hero still at most once.",
+    "description": "ETB: ตลอดเกมนี้ เราใช้ทรัพยากรแดงทำดาเมจได้เพิ่ม 1 ครั้งต่อเทิร์น (เล็งฮีโร่ศัตรูได้ 1 ครั้งเช่นเดิม)\nAura: ดาเมจจากทรัพยากรแดงใส่ครีเชอร์ศัตรูเพิ่ม 1",
+    "descriptionEn": "ETB: Permanently gain one extra Red resource damage activation each turn (enemy hero still once per turn). Aura: your Red resource damage to enemy creatures increases by 1.",
     "attack": 4,
     "health": 3
   },
@@ -3580,20 +3580,20 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Reach / Wall / Titan\nMolten Armor (1): มอบ Burn ทุกครั้งที่สร้างดาเมจแก่ครีเชอร์ ไม่จำกัดครั้ง\nAura: ไม่รับดาเมจจากการ์ดแดงล้วน ฮีโร่เราได้เกราะเท่าดาเมจ HP ที่การ์ดนี้ทำได้โดยตรง (ไม่นับ Molten Armor)",
-    "descriptionEn": "Reach. Wall. Titan. Molten Armor 1 exception: every direct damage dealt applies 1 Burn without turn limit. Immune to damage from mono-Red cards. Your hero gains armor equal to HP damage this creature deals directly.",
-    "attack": 1,
-    "health": 8,
-    "emberMoltenArmor": 1
+    "description": "Reach / Wall / Titan\nเลือกการ์ดบนมือฝ่ายเราสูงสุด 4 ใบ: ได้ +0/+X ถาวร ตามค่าร่ายเดิมรวม (1 ครั้ง/เทิร์น ฟรี ไม่ Tap)\nไม่รับดาเมจจากการ์ดแดงล้วนของคู่แข่ง เมื่อฮีโร่เราเสีย HP จริง ได้เกราะเท่ากับ HP ที่เสีย เมื่อรับดาเมจ ทำ 1 ดาเมจแก่ครีเชอร์ทั้งสองฝ่าย ครีเชอร์แดงล้วนได้รับ Molten Armor 1 แทน",
+    "descriptionEn": "Reach. Wall. Titan. Once per turn, freely choose up to 4 cards in your hand: permanently gain +0/+X equal to their total printed cost. Immune to opposing mono-Red cards. When your hero loses actual HP, grant them equal Armor. When damaged, deal 1 to all creatures; mono-Red creatures gain Molten Armor 1 instead.",
+    "attack": 0,
+    "health": 12,
+    "activatedAbility": {"id": "gbr-v2-red-124-ability", "name": "Eternal Furnace", "description": "เลือกการ์ดบนมือฝ่ายเราสูงสุด 4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร", "cost": {"colored": {}, "generic": 0}, "targetRequirement": "NONE", "effects": [{"type": "RED_EMBER", "action": "GBR_124_ACTIVATE"}], "tapSelf": false, "oncePerTurn": true}
   },
   {
     "id": "gbr-v2-red-125",
     "name": "อัซราธ จักรพรรดิแห่งเถ้าถ่าน",
     "nameEn": "Azrath, Emperor of Ash",
-    "cost": 18,
+    "cost": 12,
     "manaCost": {
       "colored": {
-        "RED": 18
+        "RED": 12
       },
       "generic": 0
     },
@@ -3618,7 +3618,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Haste / Trample\nOverheat (18): สุ่มรับ Lifesteal, Vigilance, Reach หรือ Untiring 2 อย่างไม่ซ้ำ\nFinal Trigger: สุ่มครีเชอร์หรือฮีโร่ทั้งสองฝ่าย 11 ครั้ง ทำ 2 ดาเมจต่อครั้ง",
+    "description": "Haste • Trample\nOverheat 18 • สุ่มรับ 2 อย่างไม่ซ้ำกันจาก Lifesteal, Vigilance, Reach และ Untiring\nเมื่อตาย • สุ่มทำดาเมจ 2 จำนวน 11 ครั้ง แต่ละครั้งอาจโดนฮีโร่หรือครีเชอร์ฝ่ายใดก็ได้",
     "descriptionEn": "Haste. Trample. Overheat 18: Gain two different random keywords among Lifesteal, Vigilance, Reach, Untiring. Final Trigger: Deal 2 damage to a random character 11 times.",
     "attack": 14,
     "health": 4,
@@ -3634,10 +3634,10 @@
     "id": "gbr-v2-red-126",
     "name": "กอร์วาธ ผู้ทำลายล้างโลก",
     "nameEn": "Gorvath, World Destroyer",
-    "cost": 24,
+    "cost": 18,
     "manaCost": {
       "colored": {
-        "RED": 24
+        "RED": 18
       },
       "generic": 0
     },
@@ -3666,8 +3666,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ผลต่อครีเชอร์และฮีโร่ทั้งสองฝ่าย:\nETB / Inferno (ครั้งแรก): ทำ 2 ดาเมจ แล้วมอบ Burn 1 ให้ตัวที่รอด\nAfterburn / Final Trigger: ทำ 4 ดาเมจ แล้วมอบ Burn 2 ให้ตัวที่รอด",
-    "descriptionEn": "ETB and first Inferno: Deal 2 damage to every character, then 1 Burn to survivors. Afterburn and Final Trigger: Deal 4, then 2 Burn to survivors.",
+    "description": "ผลต่อครีเชอร์และฮีโร่ทั้งสองฝ่าย ยกเว้นตัวนี้:\nETB / Inferno (ครั้งแรก): ทำ 2 ดาเมจ แล้วมอบ Burn 1 ให้ตัวที่รอด\nAfterburn / Final Trigger: ทำ 4 ดาเมจ แล้วมอบ Burn 2 ให้ตัวที่รอด",
+    "descriptionEn": "Affects both heroes and all other creatures. ETB / Inferno (first): 2 damage and Burn 1 to survivors. Afterburn / Final Trigger: 4 damage and Burn 2 to survivors.",
     "attack": 12,
     "health": 12,
     "finalTrigger": [
@@ -3753,10 +3753,10 @@
     "id": "gbr-v2-red-132",
     "name": "เสาเพลิงโลกันต์ 14 ต้น",
     "nameEn": "Fourteen Infernal Pillars",
-    "cost": 20,
+    "cost": 14,
     "manaCost": {
       "colored": {
-        "RED": 20
+        "RED": 14
       },
       "generic": 0
     },
@@ -3777,7 +3777,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เลือกฝั่งแรก: ทำดาเมจจาก Center ออกไป Flank 12/6/3/1\nอีกฝั่ง: ทำดาเมจจาก Flank เข้า Center 12/6/3/1",
+    "description": "เลือกฝั่งแรก ทำดาเมจแก่ครีเชอร์ทั้งสองฝ่ายตามตำแหน่ง\nฝั่งแรก • จากช่องกลางออกไปทั้งสองข้าง 12 / 6 / 3 / 1\nอีกฝั่ง • จากขอบทั้งสองเข้าหาช่องกลาง 12 / 6 / 3 / 1",
     "descriptionEn": "Select the side to hit first. Deal 12/6/3/1 damage from its center outward; then deal 12/6/3/1 to the other side from its flanks inward.",
     "w7CastModes": [
       {
@@ -3846,10 +3846,10 @@
     "id": "gbr-v2-red-134",
     "name": "โชคชะตาของดวงตะวัน",
     "nameEn": "Fate of the Sun",
-    "cost": 20,
+    "cost": 9,
     "manaCost": {
       "colored": {
-        "RED": 20
+        "RED": 9
       },
       "generic": 0
     },
@@ -3875,7 +3875,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ทั้งสองฝ่ายทายเหรียญแยกกัน:\nทายถูก: ศัตรูทุกตัวรับ 9 ดาเมจ\nทายผิด: ครีเชอร์ฝั่งตนเองทุกตัวรับ 9 ดาเมจ",
+    "description": "ทั้งสองฝ่ายทายผลเหรียญแยกกัน\nใครทายถูก ทำดาเมจ 9 แก่ครีเชอร์ฝ่ายตรงข้ามทุกตัว\nใครทายผิด ครีเชอร์ของตนทุกตัวรับดาเมจ 9",
     "descriptionEn": "Both players predict a coin independently. A correct guess deals 9 damage to enemy creatures; a wrong guess deals 9 damage to own creatures."
   },
   {

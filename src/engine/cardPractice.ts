@@ -1,4 +1,4 @@
-import {initAmber,eggId} from './millionYearCampaign';
+import {initAmber,announceAmberStart,eggId} from './millionYearCampaign';
 import {createDinosaurEgg} from './millionYearEggRules';
 import {prepareManorV2Practice} from './manorV2Practice';
 import {createW7State,isW7Card} from './w7Mechanics';
@@ -30,6 +30,9 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   });
   Object.assign(state, { phase: 'PLAYING', turnStep: 'MAIN_1', turnNumber: 1, firstPlayer: 'player', activePlayer: 'player' });
   state.clock.activeClockPlayer = 'player';
+  // Practice isolates the selected card; do not inherit unrelated start-of-game contracts from preset decks.
+  for(const seat of Object.values(state.players)){delete seat.grayV2Timeline;delete seat.myrAmber;}
+
   state.timeOfDay = card.onlyPlayableAt ?? card.activatedAbility?.onlyAt ?? state.timeOfDay;
   const player = state.players.player;
   if(cardId==="gray-v2-153")state.stats.cardsPlayed.player=42;
@@ -388,6 +391,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
     if(cardId==='million-year-004'){
       initAmber(state);
       player.hand=Array.from({length:5},()=>practiceCard('million-year-041'));
+      announceAmberStart(state,[]);
       player.resources.GREEN=player.resources.GRAY=0;
     }
     if(cardId==='million-year-token-amber-prison'){
@@ -446,7 +450,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
       const m=place('ai','million-year-020',0);m.health=m.maxHealth=8;
       player.hero.hp=20;
     }
-    if(cardId==='million-year-token-ancient-dino-meat'){
+    if(cardId==='million-year-token-ancient-dino-meat'||cardId==='million-year-token-ancient-dino-meat-cooked'){
       player.hero.hp=20;const m=place('player','million-year-009',0);m.health=1;
     }
     if(cardId==='million-year-token-ankylosaurus-tail')place('ai','million-year-034',0);

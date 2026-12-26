@@ -96,31 +96,10 @@
     "rarity": "COMMON",
     "type": "SORCERY",
     "keywords": [],
-    "description": "มอบ Wet +4 และ Freeze ให้ครีเชอร์ศัตรูทุกตัว จากนั้นสร้างความเสียหาย 8 หน่วยแก่ครีเชอร์เหล่านั้น ไม่ส่งผลต่อฮีโร่",
+    "description": "ให้ครีเชอร์ศัตรูทุกตัวติด Wet เพิ่ม 3 ชั้น แล้วทอย Freeze แยกทีละตัว\nถ้าติด ล้าง Wet ทั้งหมด ทำดาเมจ 2 ต่อชั้นที่ล้าง ตัวที่รอดหลุดจาก Freeze และได้ทนทานความหนาว 1 ขั้น\nถ้าไม่ติด เก็บ Wet ไว้และไม่รับดาเมจ",
     "effects": [
       {
-        "type": "AFFECT_FILTERED_CREATURES",
-        "scope": "ENEMY",
-        "filter": {},
-        "action": {
-          "kind": "STATUS",
-          "status": "wet",
-          "amount": 4
-        }
-      },
-      {
-        "type": "AFFECT_FILTERED_CREATURES",
-        "scope": "ENEMY",
-        "filter": {},
-        "action": {
-          "kind": "STATUS",
-          "status": "freeze",
-          "amount": 1
-        }
-      },
-      {
-        "type": "AOE_ENEMY_MINIONS",
-        "amount": 8
+        "type": "LEVIATHAN_DANCE"
       }
     ],
     "collectible": false,
@@ -130,7 +109,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "descriptionEn": "Give every enemy creature Wet +3, then attempt Freeze separately. On success, remove all Wet and deal 2 damage per removed stack; survivors thaw and gain one Frost Resistance. On failure, Wet remains and no damage is dealt."
   },
   {
     "id": "dec12-purple-eresa-day",

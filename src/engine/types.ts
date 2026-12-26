@@ -52,7 +52,8 @@ export type StatusKind =
   | 'vulnerable'
   | 'weakened'
   | 'bloodMark'
-  | 'spore';
+  | 'spore'
+  | 'moltenArmor';
 
 export interface StatusEffects {
   poison: number;
@@ -63,6 +64,8 @@ export interface StatusEffects {
   burnTickAccumMs: number;
   wet: number;
   freeze: number;
+  frostResistance?:number;
+  moltenArmor: number;
   /** Innate ice is separate from temporary Freeze stacks and cannot expire or be cleansed. */
   innateFreeze?: true;
   prisonFreezeThroughTurn?:number;
@@ -309,6 +312,7 @@ export type CardEffect =
   | { type: 'ERESA_DAY_AURA' }
   | { type: 'LEVIATHAN_PICK_PAIR' }
   | { type: 'LEVIATHAN_TAIL' }
+  | { type: 'LEVIATHAN_DANCE' }
   | { type: 'LEVIATHAN_FREEZE_SLOTS'; slots: number[] }
   | { type: 'WHITE_HEAL_FROM_DECEASED_ATK' }
   | { type: 'WHITE_DRAW_MONO'; maxCost: number }
@@ -422,7 +426,7 @@ export type CardEffect =
   | { type: 'CLUMSY_DRAW' }
   | { type: 'GENERATE_RANDOM_NAMED_CARD'; nameIncludes: string; excludedCardIds?: readonly string[] }
   | { type: 'PANSA_GROVE' }
-  | { type: 'BLACK_MANOR_V2'; mode: 'MANOR_PREPARE_ROYALS' | 'MANOR_PRIVATE_DINNER' | 'MANOR_CALL_DECK' | 'MANOR_CLOSE_GATES' | 'MANOR_CHEF_ORDER' | 'MANOR_CHEF_SPECIAL' | 'MANOR_EVA_DISCOUNT_1' | 'MANOR_WEDDING_PHOTO' | 'MANOR_EVEN_REMOVAL' | 'MANOR_GUEST_WAIT' | 'MANOR_NO_GUESTS' | 'MANOR_MAID_FETCH' | 'MANOR_ENTRANCE' | 'MANOR_MAID_PRIDE' | 'MANOR_BUTLER_DECK' | 'MANOR_BUTLER_ATTACK' | 'MANOR_OFFER_VAL' | 'MANOR_OFFER_EVA' | 'MANOR_CLUMSY_HAND' | 'MANOR_HEAD_MAID_MOBILIZE' | 'MANOR_HEAD_MAID_SEARCH' | 'MANOR_EVA_DISCOUNT_2' | 'MANOR_VAL_TAX_2' | 'MANOR_ARMOR_DISCOUNT_2' | 'MANOR_VAL_ARMOR' | 'MANOR_DRESS_BUFF_1' | 'MANOR_DRESS_DISCOUNT_1' | 'MANOR_EVA_DRESS' | 'MANOR_EVA_CLOTHES' | 'MANOR_VAL_DISCOUNT_1' | 'MANOR_VAL_DISCOUNT_2' | 'MANOR_EVA_TAX_1' | 'MANOR_EVA_TAX_2' | 'MANOR_EVEN_REWARD' | 'MANOR_ODD_REWARD' | 'MANOR_BLOODWING' | 'MANOR_TREASURY' | 'MANOR_INTRUDERS' | 'MANOR_MARK_THREE' | 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
+  | { type: 'BLACK_MANOR_V2'; mode: 'MANOR_CREATE_MAIDS' | 'MANOR_ORDER' | 'MANOR_PREPARE_ROYALS' | 'MANOR_PRIVATE_DINNER' | 'MANOR_CALL_DECK' | 'MANOR_CLOSE_GATES' | 'MANOR_CHEF_ORDER' | 'MANOR_CHEF_SPECIAL' | 'MANOR_EVA_DISCOUNT_1' | 'MANOR_WEDDING_PHOTO' | 'MANOR_EVEN_REMOVAL' | 'MANOR_GUEST_WAIT' | 'MANOR_NO_GUESTS' | 'MANOR_MAID_FETCH' | 'MANOR_ENTRANCE' | 'MANOR_MAID_PRIDE' | 'MANOR_BUTLER_DECK' | 'MANOR_BUTLER_ATTACK' | 'MANOR_OFFER_VAL' | 'MANOR_OFFER_EVA' | 'MANOR_CLUMSY_HAND' | 'MANOR_HEAD_MAID_MOBILIZE' | 'MANOR_HEAD_MAID_SEARCH' | 'MANOR_EVA_DISCOUNT_2' | 'MANOR_VAL_TAX_2' | 'MANOR_ARMOR_DISCOUNT_2' | 'MANOR_VAL_ARMOR' | 'MANOR_DRESS_BUFF_1' | 'MANOR_DRESS_DISCOUNT_1' | 'MANOR_EVA_DRESS' | 'MANOR_EVA_CLOTHES' | 'MANOR_VAL_DISCOUNT_1' | 'MANOR_VAL_DISCOUNT_2' | 'MANOR_EVA_TAX_1' | 'MANOR_EVA_TAX_2' | 'MANOR_EVEN_REWARD' | 'MANOR_ODD_REWARD' | 'MANOR_BLOODWING' | 'MANOR_TREASURY' | 'MANOR_INTRUDERS' | 'MANOR_MARK_THREE' | 'SPIRIT_BLIND' | 'GRAVE_DEAL' | 'GRAVE_WARD' | 'MARK_ENEMIES' | 'DAY_SELF_DAMAGE' | 'VAMPIRE_FEAST' | 'SOUL_MANA' | 'ZOMBIE_EXPERIMENT' | 'VAMPIRE_PETS' | 'END_SELF_HP' | 'HEAL_DEPARTED_ATTACK' | 'GUARD_RITUAL' | 'MAD_PATIENTS' | 'PATIENT_ROLL' | 'MADNESS_INFUSION' | 'BLOOD_ARMY' | 'RESTLESS_DEAD' | 'NECROPOLIS_BUFF' | 'NECROPOLIS_CALL' | 'FORGOTTEN_RECYCLE' | 'VAMPIRE_SEARCH' | 'CORPSE_DOLL' | 'SKELETON_SWORD' }
   | { type: 'BATCH_TWENTY_TWO'; mode: 'APE_BLOW' | 'LEECH_BREED' }
   | { type: 'ROUND_TWENTY'; mode: 'MOBILIZE' | 'DECREE' | 'ANIMAL_GRAVE' | 'THORN_WRATH' | 'BEAST_WRATH' }
   | { type: 'GRAVE_OFFERING' | 'CARRION_RAT' }
@@ -929,7 +933,7 @@ export interface PendingBoardKeepChoice {
   playerId: PlayerId;
   sourceInstanceId: string;
   limit: number;
-  outcome: 'GRAY_V2_TIMELINE_SETUP'|'GRAY_V2_SLOT'|'GRAY_V2_GRAVE'|'GRAY_V2_OWL'|'GRAY_V2_PICK'|'GRAY_V2_ORDER'|'GRAY_V2_TARGET'|'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'| import('./refreshChoices').RefreshOutcome | import('./whiteCoreChoices').WhiteCorePrivateChoice | import('./whiteCoreChoices').WhiteCoreModeChoice;
+  outcome: 'GRAY_V2_TIMELINE_SETUP'|'GRAY_V2_SLOT'|'GRAY_V2_GRAVE'|'GRAY_V2_OWL'|'GRAY_V2_PICK'|'GRAY_V2_ORDER'|'GRAY_V2_TARGET'|'W7_BUFF' | 'W7_RETURN' | 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'WHITE_BOUNDARY_SLOT' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER' | 'EXILE_SELECTED_DRAW' | 'ERESA_HP_BUFF' | 'GRAY_PHASE_SLOT' | 'GRAY_MODE_CHOICE' | 'MIDAS_REDEPLOY_PAIR' | 'MIDAS_REDEPLOY_SLOT' | 'MIDAS_VILLAGE_EXILE' | 'EXCALIBUR_CHOICE' | 'MIDAS_COMMAND' | 'HYDRA_GRAVE' | 'CORPSECRAFT' | 'BONE_BANK' | 'INFECTION_GRAVE' | 'CITADEL_TRIBUTE' | 'CITADEL_FORT' | 'CITADEL_RESERVE' | 'CITADEL_LOCK' | 'SWAP_TWO_HEALTH' | 'GBR_RED_HAND_EXILE'|'GBR_RED_DISCARD_BUFF'|'GBR_RED_VALKARIAN_HAND'| import('./refreshChoices').RefreshOutcome | import('./whiteCoreChoices').WhiteCorePrivateChoice | import('./whiteCoreChoices').WhiteCoreModeChoice;
   whiteOffer?:{kind:number;firstAccept?:boolean;secondAccept?:boolean;stage?:number};
   w7Untap?: true;
   graveCost?: number;
@@ -966,8 +970,8 @@ export interface ScheduledDraw {
 
 export interface MinionInstance {
   myrRevivalHp?:true;
-  myrSeal?:{hp:number;attempts:number};myrRest?:boolean;myrStrike?:boolean;
-  myrHurt?:Partial<Record<PlayerId,number>>;myrChase?:{turn:number;count:number};myrReturnTraits?:Keyword[];
+  myrSeal?:{hp:number;attempts:number};myrRest?:boolean;myrStrike?:boolean;myrEndureUses?:number;
+  myrHurt?:Partial<Record<PlayerId,number>>;myrChase?:{turn:number;count:number};myrReturnTraits?:Keyword[];myrEraBuff?:{throughTurn:number;attack:number;health:number};
 
   myrEgg?:import('./millionYearEggRules').DinosaurEgg;myrHatch?:string;
   gbrRedThresholdBuff?:boolean; gbrRedPositionBuff?:boolean; gbrRedNoFieldTurns?:number; gbrRedAfterburnDone?:boolean; gbrRedInfernoDone?:boolean;
@@ -1196,7 +1200,7 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
-  myrDiscount?:'GREEN'|'GRAY';myrAmber?:{last:number;green:number;time:number};
+  myrDiscount?:true;myrAmber?:{last:number;green:number;time:number;level:number;started:boolean};
   myrJobs?:import('./millionYearCampaign').Job[];
   coreWhitePacts?:CoreWhitePact[];
   coreWhiteLastHeroDamage?:{turn:number;ids:string[]};
@@ -1204,7 +1208,7 @@ export interface PlayerState {
   coreWhiteCardDamage?:number;
   coreWhiteFriendlyHeal?:number;
   coreWhiteWardThroughTurn?:number;
-  gbrRedFlameUpgrade?:boolean; gbrRedClosingFlames?:number; gbrRedRaySlots?:Record<number,true>; gbrRedMarkedSlots?:number[]; gbrRedMarkedTurns?:number; gbrRedCommandExpires?:number; gbrRedCommandPlayed?:number;
+  gbrRedFlameUpgrade?:boolean; gbrRedFlameBonus?:number; gbrRedClosingFlames?:number; gbrRedRaySlots?:Record<number,true>; gbrRedMarkedSlots?:number[]; gbrRedMarkedTurns?:number; gbrRedCommandExpires?:number; gbrRedCommandPlayed?:number;
   /** Opt-in public counters for the experimental W7 Campaign set. */
   w7?: import('./w7Mechanics').W7State;
   imperialDiscounts?: readonly number[];
@@ -1407,7 +1411,7 @@ export interface PveObjectiveState {
 }
 
 export interface GameState {
-  myrQueue?:import('./millionYearCampaign').Prompt[];myrBusy?:boolean;
+  myrQueue?:import('./millionYearCampaign').Prompt[];myrBusy?:boolean;myrSuppressPredators?:boolean;
   coreWhiteLastHealTurn?:number;
   gbrRedSolarOwner?:PlayerId; gbrRedSolarWallUntil?:number;
   purpleDarknessRestore?: { timeOfDay: TimeOfDay; atTurn: number };

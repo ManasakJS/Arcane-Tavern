@@ -108,6 +108,7 @@ describe('server/projection', () => {
         weakened: 0,
         bloodMark: 0,
         spore: 0,
+        moltenArmor: 0,
     };
     state.players.ai.board[0] = {
       instanceId: 'm_ai_1',

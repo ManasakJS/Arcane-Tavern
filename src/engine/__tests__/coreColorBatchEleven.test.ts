@@ -95,7 +95,7 @@ describe('Arcane web round eleven',()=>{
   expect(getCardDef('ccr-green-129')).toMatchObject({attack:1,health:2,collectible:false});
   expect(getCollectibleCards().some(c=>c.id==='ccr-green-129')).toBe(false);
  });
- it('Carrion exiles eight exact mono-green creatures and increases one random Infection card by eight, capped',()=>{
+ it('Carrion exiles eight exact mono-green creatures and distributes eight independent Infection rolls among eligible cards, capped',()=>{
   const {s,p,instance,cast}=arrangement('green-118');
   p.graveyard=[...Array.from({length:8},(_,i)=>entry('edible-'+i,'ccr-green-023')),entry('wrong','dawn_squire')];
   const out=cast(),choose=(ids:string[])=>dispatchAction(out,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:ids}).state;
@@ -109,10 +109,10 @@ describe('Arcane web round eleven',()=>{
    const after=choose(selected).players.player;
    expect(after.graveyard.filter(c=>c.instanceId.startsWith('edible'))).toHaveLength(0);
    expect(after.graveyard.some(c=>c.instanceId==='wrong')).toBe(true);
-   for(let j=0;j<candidates.length;j++){
-    const candidate=candidates[j]!;
-    expect(after.hand.find(c=>c.instanceId===candidate.instanceId)?.infection??0).toBe(j===i?Math.min(8,getCardDef(candidate.cardId).infectionThreshold!):0);
-   }
+   const amount=candidates.map(candidate=>after.hand.find(c=>c.instanceId===candidate.instanceId)?.infection??0);
+   expect(amount.reduce((a,b)=>a+b,0)).toBe(Math.min(8,candidates.reduce((a,c)=>a+(getCardDef(c.cardId).infectionThreshold??0),0)));
+   for(let j=0;j<candidates.length;j++)expect(amount[j]).toBeLessThanOrEqual(getCardDef(candidates[j]!.cardId).infectionThreshold!);
+   expect(amount.filter(n=>n>0).length).toBeGreaterThan(1);
   }
   p.graveyard.splice(0,1);
   expect(canPlayCard(s,'player',instance.instanceId).valid).toBe(false);

@@ -1,4 +1,4 @@
-import {initAmber,announceAmberStart,playedMyr,renewDiscount,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
+import {initAmber,announceAmberStart,playedMyr,noteAmber,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {offerGrayV2TimelineSetup,settleGrayV2TimelineSetup,clearGrayV2AutoTurn} from './grayV2Timeline';
 import {noteGrayV2Activity,finishGrayV2Afk,settleGrayV2Choice,resumeGrayV2OwlDraw,grayV2OnPlay} from './grayV2';
@@ -649,7 +649,10 @@ function handlePlayCard(
   emberFirstCast(draft,action.playerId,baseCardDef,spellDiscount,events);
   // Supplemental spell costs do not consume a use of the resource bar action.
   let supplementalPaid = 0;
-  if (cardDef.graveResourceCost) {
+  if(cardDef.id==='manor-v2-010'){
+    supplementalPaid=xValue;
+    spendSupplementalResource(draft,action.playerId,'BLACK',xValue,events);
+  }else if (cardDef.graveResourceCost) {
     const {color, amount: minimum, spendUpTo,spendMultipleOf} = cardDef.graveResourceCost;
     supplementalPaid = Math.min(spendUpTo ?? minimum, player.resources[color]);
     if(spendMultipleOf)supplementalPaid=Math.floor(supplementalPaid/spendMultipleOf)*spendMultipleOf;
@@ -1019,7 +1022,7 @@ function handlePlayCard(
     };
     player.field = field;
     delete player.myrDiscount;
-    if(field.cardId==='million-year-003')renewDiscount(draft,action.playerId);
+
     enterFrostAcademy(draft,action.playerId,events);
     draft.lastFieldPlayedBy = action.playerId;
 
@@ -1330,6 +1333,7 @@ function handleUseGraveyardResource(
   const effectiveTarget = check.requiresTarget ? action.target : undefined;
 
   player.resources[action.color] -= check.effectiveCost;
+  if(action.color==='GREEN')noteAmber(draft,action.playerId,check.effectiveCost,events);
   if (action.color === 'RED' && effectiveTarget?.kind === 'HERO') player.flameHeroTargetedThisTurn = true;
   player.resourceUsesThisTurn[action.color] =
     (player.resourceUsesThisTurn[action.color] ?? 0) + 1;
@@ -1779,7 +1783,7 @@ export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
   if (pending?.playerId !== playerId) return {min: 0, max: 0};
   const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
   const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
-  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE')?Math.min(1,max):0, max};
+  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE'||pending.outcome==='GBR_RED_VALKARIAN_HAND')?Math.min(1,max):0, max};
 }
 
 function handleResolveBoardKeepChoice(
@@ -1999,7 +2003,7 @@ function handleResolveBoardKeepChoice(
           [{type:'SUMMON_TOKEN',tokenCardId:'dec12-black-043',count:1,resolveEntryEffects:true}]);
         resolveDeaths(draft,events);
         checkHeroDeath(draft,events);
-      }else if(pending.outcome==='INFECTION_GRAVE'){const candidates=p.hand.filter(c=>findCardDef(c.cardId)?.infectionThreshold);if(candidates.length){const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;addInfection([candidates[roll.value]!],8);}}
+      }else if(pending.outcome==='INFECTION_GRAVE'){for(let i=0;i<8;i++){const candidates=p.hand.filter(c=>(findCardDef(c.cardId)?.infectionThreshold??0)>(c.infection??0));if(!candidates.length)break;const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;addInfection([candidates[roll.value]!],1);}}
       else if(pending.outcome==='CITADEL_TRIBUTE'){
         const armor=removed.reduce((sum,c)=>sum+printedCost(c),0);
         if(armor>0)gainArmor(draft,action.playerId,{kind:'HERO',playerId:action.playerId},armor,events);

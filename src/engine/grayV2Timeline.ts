@@ -63,7 +63,8 @@ export function rewardRestPlatformAfk(s:GameState,owner:PlayerId,events:GameEven
   field.grayV2RestAfks=(field.grayV2RestAfks??0)+1;
   if(field.grayV2RestAfks<2)return;
   field.grayV2RestAfks-=2;
-  const d=pickReward(s,owner,d=>d.rarity==='EPIC'&&d.colors.length===1&&d.colors[0]==='GRAY');
+  const rarity=rand(s,100)<70?'RARE':'EPIC';
+  const d=pickReward(s,owner,d=>d.rarity===rarity&&d.colors.length===1&&d.colors[0]==='GRAY');
   if(d)give(s,owner,d,events,{coloredManaDiscount:{GRAY:Math.min(3,d.manaCost.colored.GRAY??0),GENERIC:Math.min(d.manaCost.generic,Math.max(0,3-(d.manaCost.colored.GRAY??0)))}});
 }
 export function markGrayV2TimelineContract(p:PlayerState):void {

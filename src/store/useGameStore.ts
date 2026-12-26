@@ -1,3 +1,4 @@
+import {planRedLiteSpell,redLiteTier} from '@/vfx/redLite';
 import {JURASSIC_ID,planMillionYearEntry,planMillionYearResult,millionYearDuration} from '@/vfx/millionYearVfx';
 import { grayV2ActingSeat,isGrayV2AutoTurn } from '@/engine/grayV2Timeline';
 import {GRAY_V2_CINEMATIC_IDS,GRAY_V2_CINEMATIC_REDUCED_MS} from '@/vfx/grayV2Cinematic';
@@ -36,6 +37,10 @@ import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
 import {
   cancelActiveCutscene,
+  actualCreatureFormCinematic,
+  collectCreatureFormCinematics,
+  creatureCinematicIdForEvent,
+  hasPlayedGrokCreatureInBatch,
   markCutscenePlayedForEvent,
   playCardCutscene,
   shouldPlayCardCutscene,
@@ -395,7 +400,7 @@ export interface HoveredCardInfo {
 export type GameMode = 'BOT' | 'ONLINE';
 
 export interface InspectedCardInfo {
-  source: 'HAND' | 'BOARD' | 'FIELD';
+  source: 'HAND' | 'BOARD' | 'FIELD' | 'GRAVEYARD';
   instanceId: string;
   cardId: string;
   ownerId: PlayerId;
@@ -669,6 +674,7 @@ function pruneInspectedCard(
 ): InspectedCardInfo | null {
   if (!inspectedCard || !displayState) return null;
   if (displayState.phase === 'GAME_OVER') return null;
+  if(inspectedCard.source==='GRAVEYARD')return displayState.players[inspectedCard.ownerId].graveyard.some(c=>c.instanceId===inspectedCard.instanceId)?inspectedCard:null;
   return isInstanceVisibleOnTable(displayState, inspectedCard.instanceId)
     ? inspectedCard
     : null;
@@ -763,6 +769,7 @@ function safeCardName(cardId: string): { name: string; nameEn: string } {
 }
 
 function formatStatusLabel(status: StatusKind, en = false): string {
+  if(status==='moltenArmor')return en?'Molten Armor':'เกราะหลอมเหลว (Molten Armor)';
   if(status==='spore')return en?'Spore':'สปอร์ (Spore)';
   if(status==='bloodMark')return en?'Blood Mark':'ตราโลหิต (Blood Mark)';
   if (en) return status[0].toUpperCase() + status.slice(1);
@@ -798,6 +805,7 @@ function computeMaxXForCost(
   if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
   const reserve=state.activePlayer!==playerId&&cardDef.type==='INSTANT'&&player.field?.cardId==='gbr-v2-blue-087'?(player.field.gbrBlueReserve??0):0;
   const baseMax = getMaxAffordableX({...player.manaPool,BLUE:player.manaPool.BLUE+reserve}, cost);
+  if(cardDef.id==='manor-v2-010')return Math.min(baseMax,player.resources.BLACK);
   if(cardDef.id==='gbr-v2-blue-087')return Math.min(baseMax,10-(player.field?.gbrBlueReserve??0));
   const discount =
     state.timeOfDay === 'NIGHT' ? Math.max(0, cardDef.nightBonus?.xDiscount ?? 0) : 0;
@@ -1957,15 +1965,17 @@ function applyVisualEventToDisplayState(
       if (event.target.kind === 'HERO') {
         const hero = next.players[event.target.playerId].hero;
         hero.hp = event.remainingHp;
+        if(event.moltenArmorAbsorbed)hero.statuses.moltenArmor=Math.max(0,(hero.statuses.moltenArmor??0)-event.moltenArmorAbsorbed);
         if (event.armorAbsorbed) {
-          hero.armor = Math.max(0, hero.armor - event.armorAbsorbed);
+          hero.armor = Math.max(0, hero.armor - (event.armorAbsorbed-(event.moltenArmorAbsorbed??0)));
         }
       } else {
         const m = findMinionOnAnyBoard(next, event.target.instanceId);
         if (m) {
           m.health = event.remainingHp;
+          if(event.moltenArmorAbsorbed)m.statuses.moltenArmor=Math.max(0,(m.statuses.moltenArmor??0)-event.moltenArmorAbsorbed);
           if (event.armorAbsorbed) {
-            m.armor = Math.max(0, m.armor - event.armorAbsorbed);
+            m.armor = Math.max(0, m.armor - (event.armorAbsorbed-(event.moltenArmorAbsorbed??0)));
           }
         }
       }
@@ -2014,7 +2024,16 @@ function applyVisualEventToDisplayState(
       }
       break;
     }
+    case 'TIME_DRAGON_AWAKENED': {
+      const m = findMinionOnAnyBoard(next, event.instanceId);
+      if (m) { m.timeDragonAwake = true; m.statuses.sleep = 0; }
+      break;
+    }
     case 'STATUS_REMOVED': {
+      if(event.status==='moltenArmor'||event.status==='bloodMark'){
+        const target=event.target.kind==='HERO'?next.players[event.target.playerId].hero:findMinionOnAnyBoard(next,event.target.instanceId);
+        if(target)target.statuses[event.status]=event.totalStacks;
+      }
       if (event.innateFreeze && event.target.kind === 'MINION') {
         const minion = findMinionOnAnyBoard(next, event.target.instanceId);
         if (minion) delete minion.statuses.innateFreeze;
@@ -2713,7 +2732,28 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       infernoSide = hitsAi && hitsPlayer ? 'BOTH' : hitsPlayer ? 'player' : 'ai';
     }
 
+    const playedCreatureCutscenes = new Set<string>();
+    const priorChoice=beforeState.pendingBoardKeepChoice;
+    const choiceCard=priorChoice?.casterCardId?findCardDef(priorChoice.casterCardId):undefined;
+    const redChoice=priorChoice&&choiceCard&&redLiteTier(choiceCard)&&
+      finalState.pendingBoardKeepChoice?.sourceInstanceId!==priorChoice.sourceInstanceId&&
+      !events.some(e=>e.type==='SPELL_CAST'&&e.instanceId===priorChoice.sourceInstanceId)
+      ?{priorChoice,choiceCard}:undefined;
     try {
+      if(redChoice&&events.length){
+        const mark=redChoice.priorChoice;
+        const cues=planRedLiteSpell(redChoice.choiceCard,{
+          id:'red-resolution-'+events[0].id,type:'SPELL_CAST',playerId:mark.casterId,
+          cardId:redChoice.choiceCard.id,instanceId:mark.sourceInstanceId,
+        },{
+          hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+          target:getTargetCenter,slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),
+          board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:410}:null;},
+          draw:side=>{const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;},
+          graveyard:getGraveyardCenter,
+        },events,true);
+        if(cues?.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
+      }
       for (const event of events) {
         if (sessionId !== activeSessionId) return;
 
@@ -2769,13 +2809,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         // Fullscreen Legendary video cutscene (when registered & enabled):
         // Awaits completion/skip before committing the summon & ETB damage/status VFX to the board.
-        if (event.type === 'MINION_SUMMONED') {
+        if (event.type === 'MINION_SUMMONED' || event.type === 'TIME_DRAGON_AWAKENED') {
+          const baseCinematicId = creatureCinematicIdForEvent(event)!;
+          const cinematicId = event.type==='MINION_SUMMONED'
+            ? actualCreatureFormCinematic(event.cardId,findMinionOnAnyBoard(finalState,event.instanceId)?.cardId) ?? baseCinematicId
+            : baseCinematicId;
           const reducedMotion =
             typeof window !== 'undefined' &&
             Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
           const documentHidden = typeof document !== 'undefined' && document.hidden;
-          if (
-            shouldPlayCardCutscene(event.cardId, {
+          if (hasPlayedGrokCreatureInBatch(cinematicId, playedCreatureCutscenes)) {
+            markCutscenePlayedForEvent(event.id);
+          } else if (
+            shouldPlayCardCutscene(cinematicId, {
               vfxPreset: get().settings.vfxPreset,
               reducedMotion,
               instantMode: instantAnimationsMode,
@@ -2783,12 +2829,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             })
           ) {
             const cutsceneRes = await playCardCutscene({
-              cardId: event.cardId,
+              cardId: cinematicId,
               playerId: event.playerId,
               instanceId: event.instanceId,
             });
             if (sessionId !== activeSessionId) return;
             if (cutsceneRes.status !== 'fallback') {
+              playedCreatureCutscenes.add(cinematicId);
               markCutscenePlayedForEvent(event.id);
             }
           }
@@ -3616,7 +3663,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (dmgAt) {
               vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
               const resolvedImpact = event.sourceCardId===SKELETON_SWORD_ID&&events.some(e=>e.type==='SKELETON_SWORD_RESOLVED'&&e.instanceId===event.sourceInstanceId)?undefined:event.sourceCardId===INFERNAL_PILLARS_ID&&event.sourceInstanceId&&pillarSources.has(event.sourceInstanceId)?undefined:planResolvedSpellImpact(event, dmgAt);
-              if (resolvedImpact) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
+              if (resolvedImpact && !(resolvedImpact.redLite && (redChoice?.priorChoice.sourceInstanceId===event.sourceInstanceId || events.some(e=>e.type==='SPELL_CAST'&&e.cardId===event.sourceCardId&&e.instanceId===event.sourceInstanceId)))) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
             }
             if (event.target.kind === 'MINION') {
               reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
@@ -3938,6 +3985,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;
+        }
+      }
+      // Form changes are authoritative in the before/after state even when the engine
+      // has no separate transform event. Only real same-instance registered pairs qualify.
+      if (finalState.phase==='PLAYING') {
+        const onBoard=(s:GameState)=>Object.values(s.players).flatMap(p=>p.board.filter((m):m is MinionInstance=>!!m));
+        for(const form of collectCreatureFormCinematics(onBoard(beforeState),onBoard(finalState))) {
+          if(playedCreatureCutscenes.has(form.cardId) || !shouldPlayCardCutscene(form.cardId, {
+            vfxPreset:get().settings.vfxPreset,
+            reducedMotion:typeof window!=='undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+            documentHidden:typeof document!=='undefined' && document.hidden,
+            instantMode:instantAnimationsMode,
+          })) continue;
+          const result=await playCardCutscene({cardId:form.cardId,playerId:form.ownerId,instanceId:form.instanceId});
+          if(sessionId!==activeSessionId)return;
+          if(result.status!=='fallback')playedCreatureCutscenes.add(form.cardId);
         }
       }
     } finally {

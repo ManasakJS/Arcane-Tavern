@@ -677,15 +677,16 @@
     },
     "attack": 3,
     "health": 3,
-    "description": "Final Trigger: เรียกปลิงสีแดง 3 ตัว",
-    "descriptionEn": "Final Trigger: Summon three Red Leeches.",
+    "description": "Blood Drain\nFinal Trigger: เรียกปลิงสีแดง 1/1 จำนวน 3 ตัว",
+    "descriptionEn": "Blood Drain. Final Trigger: Summon three 1/1 Red Leeches.",
     "finalTrigger": [
       {
         "type": "SUMMON_TOKEN",
         "tokenCardId": "black-v2-134",
         "count": 3
       }
-    ]
+    ],
+    "bloodDrain": true
   },
   {
     "id": "black-v2-134",
@@ -715,8 +716,9 @@
     },
     "attack": 1,
     "health": 1,
-    "description": "โทเคน ไม่มีความสามารถ",
-    "descriptionEn": "Token. No abilities."
+    "description": "Blood Drain",
+    "descriptionEn": "Blood Drain",
+    "bloodDrain": true
   },
   {
     "id": "black-v2-158",
@@ -2673,7 +2675,7 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "description": "แก้ชื่อทางเลือกเป็น “สำรองมานา” ให้มานาดำชั่วคราว 2 เมื่อเริ่มเทิร์นถัดไปของผู้ร่าย หมดตอนจบเทิร์นนั้น หรือเลือก Salvage 5 ตามชีท ผู้กู้รับ Max Mana และเสื้อผ้าแถว 68 ไม่ได้ทั้งสองทาง",
+    "description": "เลือก 1 อย่าง\n• สำรองมานา — ต้นเทิร์นหน้าเราได้รับมานาม่วง 2 หน่วย ใช้ได้เฉพาะเทิร์นนั้น\n• Salvage 5 — ผู้กู้สำเร็จเพิ่มมานาม่วงสูงสุด 2 หน่วย และรับเสื้อผ้าชาวนาเก่าของเอวานเจลีน 1 ใบขึ้นมือ",
     "descriptionEn": "Reserve mana: gain two temporary Black mana next own turn. Or Salvage 5: winner gains two maximum Black mana and one Old Peasant Clothes.",
     "salvageSpell": true
   },
@@ -2752,7 +2754,7 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "description": "สร้างโทเคนเมดเสิร์ฟอาหาร ID ใหม่ อิง dec13-purple-007 เดิม 0/2 ค่าพิมพ์ 4 Final Trigger ลดค่าร่ายเอวานเจลีน 1 คง ID เก่า retired เรียกเมดเสิร์ฟอาหาร 1 ก่อน แล้วเมดดูแลเสื้อผ้าแถว 65 อีก 2 ตามพื้นที่",
+    "description": "เรียกเมดเสิร์ฟอาหารของเอวานเจลีน 1 ตัว แล้วเรียกเมดดูแลเสื้อผ้าของเอวานเจลีนอีก 2 ตัวลงสนามเรา",
     "descriptionEn": "Summon one meal-service maid and two wardrobe maids, as space allows."
   },
   {
@@ -2832,5 +2834,79 @@
         "mode": "MANOR_EVA_DISCOUNT_1"
       }
     ]
-  }
+  },
+{
+  "id": "manor-v2-038",
+  "name": "เอวานเจลีนสร้างข้ารับใช้คฤหาสน์แวมไพร์",
+  "nameEn": "Evangeline Creates Manor Servants",
+  "cost": 5,
+  "manaCost": {
+    "colored": {
+      "BLACK": 5
+    },
+    "generic": 0
+  },
+  "color": "BLACK",
+  "colors": [
+    "BLACK"
+  ],
+  "cardSet": "CAMPAIGN",
+  "rarity": "RARE",
+  "type": "SORCERY",
+  "targetRequirement": "NONE",
+  "effects": [
+    {
+      "type": "BLACK_MANOR_V2",
+      "mode": "MANOR_CREATE_MAIDS"
+    }
+  ],
+  "keywords": [],
+  "collectible": true,
+  "art": {
+    "theme": "shadow",
+    "emblem": "shadow",
+    "accentColor": "#a855f7",
+    "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+  },
+  "description": "เลือกครีเชอร์เผ่ามนุษย์จากสุสานฝ่ายเราสูงสุด 3 ใบออกจากเกม แล้วเรียกเมดของเอวานเจลีนคฤหาสน์แวมไพร์ลงสนามตามจำนวนที่นำออก (ไม่เกินช่องว่าง)",
+  "descriptionEn": "Exile up to three Human creatures from your graveyard and summon one Evangeline’s Manor Maid for each exiled card, up to free slots."
+},
+{
+  "id": "manor-v2-010",
+  "name": "คำสั่งเจ้าของคฤหาสน์แวมไพร์",
+  "nameEn": "Vampire Manor Owner’s Order",
+  "cost": 0,
+  "manaCost": {
+    "colored": {},
+    "generic": 0,
+    "hasX": true,
+    "xColor": "BLACK",
+    "minX": 4,
+    "maxX": 5
+  },
+  "color": "BLACK",
+  "colors": [
+    "BLACK"
+  ],
+  "cardSet": "CAMPAIGN",
+  "rarity": "EPIC",
+  "type": "SORCERY",
+  "targetRequirement": "ANY",
+  "effects": [
+    {
+      "type": "BLACK_MANOR_V2",
+      "mode": "MANOR_ORDER"
+    }
+  ],
+  "keywords": [],
+  "collectible": true,
+  "art": {
+    "theme": "shadow",
+    "emblem": "shadow",
+    "accentColor": "#a855f7",
+    "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
+  },
+  "description": "เลือกเป้าหมายที่มี Blood Mark และเลือกจ่าย 1 แบบ: มานาม่วง 4 และเลือด 4 ทำดาเมจ 2 และฟื้น HP ฮีโร่เรา 1 ต่อชั้น หรือมานาม่วง 5 และเลือด 5 ทำดาเมจ 1 และฟื้น HP ฮีโร่เรา 2 ต่อชั้น จากนั้นลบ Blood Mark ทั้งหมด",
+  "descriptionEn": "Choose one marked target. Pay 4 Black mana and 4 Blood: deal 2 and heal your hero 1 per Mark; or pay 5 Black mana and 5 Blood: deal 1 and heal your hero 2 per Mark. Then remove all Marks."
+}
 ]
