@@ -155,12 +155,13 @@ import { PRIMEVAL_FOREST_ID, PRIMEVAL_FOREST_IMPACT_MS } from '@/vfx/primevalFor
 import { SIN_JUDGE_ID, SIN_JUDGE_VERDICT_MS } from '@/vfx/sinJudge';
 import { ARCANE_CODEX_ID, codexHandCardPoint, getNewCodexHandIds } from '@/vfx/arcaneCodex';
 import { planResolvedSpellImpact, planSpellShowcase } from '@/vfx/spellShowcase';
+import {allowLegendaryAnimation, legendaryAnimationDelay} from '@/vfx/legendaryAnimationPolicy';
 import {planGrayV2ResolvedCinematic} from '@/vfx/grayV2Cinematic';
 import { HYDRA_GOD_SANCTUARY, planGreenSpell } from '@/vfx/greenSpellFx';
 import { ARCANE_SPHERE_ID, ARCANE_SPHERE_IMPACT_MS } from '@/vfx/arcaneSphere';
 import {HEDGEHOG_HAVEN_ID,HAVEN_MS,HAVEN_REDUCED_MS,havenResult,havenLacerations} from '@/vfx/hedgehogHaven';
 import {ANCIENT_GROVE_ID,GROVE_MS,GROVE_REDUCED_MS,groveSummonEvents,planAncientGrove} from '@/vfx/ancientGrove';
-import {BARROW_MS,BARROW_REDUCED_MS,barrowResolutionEvents,planAnimalBarrow} from '@/vfx/animalBarrow';
+import {ANIMAL_BARROW_ID,BARROW_MS,BARROW_REDUCED_MS,barrowResolutionEvents,planAnimalBarrow} from '@/vfx/animalBarrow';
 import {WILD_GATHERING_ID,WILD_GATHERING_MS,WILD_GATHERING_REDUCED_MS} from '@/vfx/wildGathering';
 import {NATURAL_SELECTION_ID,NATURAL_SELECTION_MS,NATURAL_SELECTION_REDUCED_MS,selectionResults} from '@/vfx/naturalSelection';
 import {FROSTWATER_ID,FROSTWATER_FIRST_MS,FROSTWATER_FLIGHT_MS,planFrostwaterStrike} from '@/vfx/frostwaterSwords';
@@ -273,6 +274,7 @@ const FX_QUALITY_STORAGE_KEY = 'arcane-tcg-fx-quality';
 const VFX_PRESET_STORAGE_KEY = 'arcane-tcg-vfx-preset';
 const REDUCE_FLASHES_STORAGE_KEY = 'arcane-tcg-reduce-flashes';
 const REDUCE_SHAKE_STORAGE_KEY = 'arcane-tcg-reduce-shake';
+const DISABLE_LEGENDARY_STORAGE_KEY = 'arcane-tcg-disable-legendary-animations';
 const ARENA_CAMERA_ANGLE_STORAGE_KEY = 'arcane-tcg-arena-camera-angle';
 
 export type ArenaCameraAngle = 'cinematic' | 'balanced' | 'tactical';
@@ -371,6 +373,7 @@ export interface GameSettings {
   arenaCameraAngle: ArenaCameraAngle;
   reduceFlashes: boolean;
   reduceShake: boolean;
+  disableLegendaryAnimations?: boolean;
   autoPickPrimaryMana: boolean;
 }
 
@@ -2758,22 +2761,23 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (sessionId !== activeSessionId) return;
 
         let starFlight=false,barrowDuration=0;
+        const allowLegendary=(cardId:string)=>allowLegendaryAnimation(get().settings.disableLegendaryAnimations,cardId);
         const grove=groveMarks.get(event.id);
         if(grove&&typeof document!=='undefined'&&!document.hidden){
           const cue=planAncientGrove(grove,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),graveyard:getGraveyardCenter,slot:(side,index)=>getSlotCenter(side,index,'CREATURE'),
             board:side=>{const a=getSlotCenter(side,0,'CREATURE'),b=getSlotCenter(side,6,'CREATURE');if(a&&b)return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:Math.abs(a.x-b.x)*7/6};const p=getBoardSideCenter(side);return p?{...p,width:410}:null;},
             resource:side=>{if(side==='player'){const r=document.querySelector('[data-resource-color=GREEN]')?.getBoundingClientRect();if(r&&r.width>0&&r.height>0)return {x:r.left+r.width/2,y:r.top+r.height/2};}return getGraveyardCenter(side)??getTargetCenter({kind:'HERO',playerId:side});}});
-          if(cue){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});const reduced=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);if(!reduced){sfx.play('tap');scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.18);},2620,sessionId);}if(!await sleepForSession(reduced?GROVE_REDUCED_MS:GROVE_MS,sessionId))return;}
+          if(cue){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});if(allowLegendary(ANCIENT_GROVE_ID)){const reduced=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);if(!reduced){sfx.play('tap');scheduleTimeout(()=>{sfx.play('block');vfxClock.addBoardTrauma(.18);},2620,sessionId);}if(!await sleepForSession(reduced?GROVE_REDUCED_MS:GROVE_MS,sessionId))return;}}
         }
         const barrow=barrowMarks.get(event.id);
         if(barrow&&typeof document!=='undefined'&&!document.hidden){
           const cue=planAnimalBarrow(barrow,{hero:side=>getTargetCenter({kind:'HERO',playerId:side}),graveyard:getGraveyardCenter,
             board:side=>{const a=getSlotCenter(side,0,'CREATURE'),b=getSlotCenter(side,6,'CREATURE');if(a&&b)return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:Math.abs(a.x-b.x)*7/6};const p=getBoardSideCenter(side);return p?{...p,width:410}:null;},
             draw:side=>{const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;}});
-          if(cue){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});const reduced=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);barrowDuration=reduced?BARROW_REDUCED_MS:BARROW_MS;if(!reduced){sfx.play('tap');scheduleTimeout(()=>sfx.play('draw'),2040,sessionId);}}
+          if(cue){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});if(allowLegendary(ANIMAL_BARROW_ID)){const reduced=Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);barrowDuration=reduced?BARROW_REDUCED_MS:BARROW_MS;if(!reduced){sfx.play('tap');scheduleTimeout(()=>sfx.play('draw'),2040,sessionId);}}}
         }
         if(event.type==='SPELL_CAST'&&event.cardId===STARS_ID)starIndex=0;
-        if(event.type==='DAMAGE_DEALT'&&event.sourceCardId===STARS_ID&&!instantAnimationsMode&&
+        if(event.type==='DAMAGE_DEALT'&&event.sourceCardId===STARS_ID&&allowLegendary(STARS_ID)&&!instantAnimationsMode&&
             typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
           const at=getTargetCenter(event.target);
           const index=starIndex++%7;
@@ -2783,7 +2787,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             starFlight=true;
           }
         }
-        if(isJudgmentHit(event)&&typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        if(isJudgmentHit(event)&&allowLegendary(CATHEDRAL_JUDGMENT_ID)&&typeof document!=='undefined'&&!document.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
           const own=getBoardSideCenter('player'),foe=getBoardSideCenter('ai'),origin=own&&foe?{x:(own.x+foe.x)/2,y:(own.y+foe.y)/2}:{x:window.innerWidth/2,y:window.innerHeight/2};
           const cue=planJudgmentShot(event,getTargetCenter(event.target),origin,judgmentHits,judgmentIndex++);
           if(cue?.judgmentShot){vfxBus.emit({type:'SPELL_SHOWCASE',cues:[cue]});if(!await sleepForSession(cue.judgmentShot.flight,sessionId))return;starFlight=true;}
@@ -2823,6 +2827,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           } else if (
             shouldPlayCardCutscene(cinematicId, {
               vfxPreset: get().settings.vfxPreset,
+              disableLegendaryAnimations:get().settings.disableLegendaryAnimations,
               reducedMotion,
               instantMode: instantAnimationsMode,
               documentHidden,
@@ -3743,7 +3748,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             break;
           }
           case 'STATUS_APPLIED': {
-            if(frostwaterStatusIds.has(event.id))break; // The sword owns its exact impact, not the generic Wet/Freeze projectile.
+            if(frostwaterStatusIds.has(event.id)&&allowLegendary(FROSTWATER_ID))break; // The sword owns its exact impact only when enabled.
             if (event.status === 'freeze' && batchFreezeEventIds.has(event.id)) {
               if (!blizzardEmitted) {
                 blizzardEmitted = true;
@@ -3981,7 +3986,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         const skipDelay=frostwaterStatusIds.has(event.id)||event.type==='GAME_OVER'&&get().pveActiveNpcId ||
           isTimeFieldPhase(event)&&event!==fieldPhases[fieldPhases.length-1] || ledgerArmor.get(event.id)===true;
-        const duration = barrowDuration || (skipDelay ? 0 : starFlight ? 45 : getEventDurationMs(event));
+        const duration = barrowDuration || (skipDelay ? 0 : starFlight ? 45 : legendaryAnimationDelay(get().settings.disableLegendaryAnimations,event,getEventDurationMs(event)));
         if (duration > 0) {
           const alive = await sleepForSession(duration, sessionId);
           if (!alive) return;
@@ -3994,6 +3999,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         for(const form of collectCreatureFormCinematics(onBoard(beforeState),onBoard(finalState))) {
           if(playedCreatureCutscenes.has(form.cardId) || !shouldPlayCardCutscene(form.cardId, {
             vfxPreset:get().settings.vfxPreset,
+            disableLegendaryAnimations:get().settings.disableLegendaryAnimations,
             reducedMotion:typeof window!=='undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
             documentHidden:typeof document!=='undefined' && document.hidden,
             instantMode:instantAnimationsMode,
@@ -4801,6 +4807,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       arenaCameraAngle: loadArenaCameraAngle(),
       reduceFlashes: initialReduceFlashes,
       reduceShake: initialReduceShake,
+      disableLegendaryAnimations: loadBoolPref(DISABLE_LEGENDARY_STORAGE_KEY),
       autoPickPrimaryMana: false,
     },
     customDecks: loadCustomDecks(),
@@ -5083,6 +5090,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     updateSettings: (partial) => {
+      if(partial.disableLegendaryAnimations)cancelActiveCutscene();
       set((state) => {
         const allDecks = [...getAllDecks(), ...state.customDecks];
         const synced: Partial<GameSettings> = { ...partial };
@@ -5124,6 +5132,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (partial.reduceShake !== undefined) {
           saveBoolPref(REDUCE_SHAKE_STORAGE_KEY, partial.reduceShake);
         }
+        if(partial.disableLegendaryAnimations!==undefined)saveBoolPref(DISABLE_LEGENDARY_STORAGE_KEY,partial.disableLegendaryAnimations);
         if (
           partial.vfxPreset !== undefined ||
           partial.reduceFlashes !== undefined ||

@@ -14,6 +14,7 @@ import {GRAY_SLOT_PREFIX,grayFreeReturnSlots} from '../engine/grayCore';
 import {grayModeOptions} from '../engine/grayModeChoice';
 import {useEffect, useRef, useState} from 'react';
 import {getBoardKeepChoiceBounds, getBoardKeepChoiceCandidates, getCardDef, getEffectiveCreatureStats, type GameState} from '@/engine';
+import {findCardDef} from '@/engine/cardRegistry';
 import {cardText, useLocale} from '@/i18n/Locale';
 import {useGameStore} from '@/store/useGameStore';
 import {CardView} from './CardView';
@@ -103,6 +104,8 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
     : pending.outcome === 'EXILE_SELECTED_DRAW' ? t('เลือกครีเชอร์ที่จะนำออกจากเกม','Choose creatures to exile')
     : pending.outcome === 'DAMAGE_UNSELECTED' ? t('เลือกครีเชอร์ที่จะกันดาเมจ','Choose a creature to protect')
     : t('เลือกครีเชอร์ที่จะเก็บไว้','Choose creatures to keep');
+  const sourceCard=mine&&pending.casterCardId?findCardDef(pending.casterCardId):undefined;
+  const sourceText=sourceCard?cardText(locale,sourceCard):undefined;
   const seconds = isOnline ? serverSeconds : Math.ceil(state.clock.turnRemainingMs / 1000);
   return <dialog ref={dialog} aria-labelledby="board-keep-title" aria-modal="true"
     onCancel={e => e.preventDefault()}
@@ -132,6 +135,10 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
     {mine&&pending.grayV2WheelTarget&&<p className="text-sm font-bold">{t("เป้าหมายที่สุ่มได้: ","Rolled target: ")}{state.players.ai.board.find(m=>m?.instanceId===pending.grayV2WheelTarget)?.cardId?cardText(locale,getCardDef(state.players.ai.board.find(m=>m?.instanceId===pending.grayV2WheelTarget)!.cardId)).name:"—"}</p>}
     <p className="text-xs tabular-nums">{t('เวลาเหลือ','Time remaining')}: {seconds} {t('วินาที','sec')}</p>
     {mine && <>
+      {modeChoice&&sourceText&&<div className="mt-2 rounded-lg border border-tavern-gold/30 bg-black/30 p-3 text-sm">
+        <div className="font-bold text-tavern-gold-bright">{sourceText.name}</div>
+        <div className="mt-1 whitespace-pre-line leading-relaxed">{sourceText.description}</div>
+      </div>}
       {timelineSetup&&timelineStep>0&&<ol aria-label={t('พลังที่กำหนดแล้ว','Assigned powers')} className="my-2 grid gap-1 text-xs sm:grid-cols-2">
         {state.players.player.grayV2Timeline?.powers.map((power,stage)=>{
           const info=grayV2TimelinePowerPresentation(power,stage);
@@ -142,16 +149,17 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
         })}
       </ol>}
       {!scoutResult&&!scoutMode&&<p className="text-sm mt-2">{min === max
-        ? (timelineSetup?t('เลือก 1 พลัง','Choose one power'):grave||deckOrder?t(`เลือก ${max} ใบ`, `Choose exactly ${max} cards`):t(`เลือก ${max} ตัว`, `Choose exactly ${max}`))
+        ? (timelineSetup?t('เลือก 1 พลัง','Choose one power'):modeChoice?t('เลือก 1 ผล','Choose one effect'):grave||deckOrder?t(`เลือก ${max} ใบ`, `Choose exactly ${max} cards`):t(`เลือก ${max} ตัว`, `Choose exactly ${max}`))
         : grave||deckOrder ? t(`เลือกได้สูงสุด ${max} ใบ`, `Choose up to ${max} cards`) : t(`เลือกได้สูงสุด ${max} ตัว`, `Choose up to ${max}`)} · {selected.length}/{max}</p>}
       <div className="flex flex-wrap gap-2 justify-center my-3">
         {excalibur && <button type="button" disabled={submitted} aria-pressed={selected[0]===EXCALIBUR_WAVE}
           className="block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800"
           onClick={()=>setSelected([EXCALIBUR_WAVE])}>{t('ทำลายศัตรูที่ไม่ใช่ Legendary ทั้งหมด','Destroy all non-Legendary enemies')}</button>}
         {options.map(option=>{
-          const detail=timelineSetup?grayV2TimelinePowerPresentation(option.id as GrayV2TimelinePower,timelineStep):undefined;
+          const detail=timelineSetup?grayV2TimelinePowerPresentation(option.id as GrayV2TimelinePower,timelineStep):
+            'detailTh' in option && 'detailEn' in option && typeof option.detailTh==='string' && typeof option.detailEn==='string' && option.detailTh ? {detailTh:option.detailTh,detailEn:option.detailEn}:undefined;
           return <button type="button" key={option.id} disabled={submitted||(gachaChoice&&option.id==='gray-gacha-pay'&&state.clock.remainingMs.player<10_000)} aria-pressed={selected[0]===option.id}
-          className={fateChoice?'w-[calc(50%-0.5rem)] max-w-40 min-h-11 rounded-xl border border-amber-500/70 bg-black/30 p-2 font-bold aria-pressed:bg-amber-900 aria-pressed:ring-2 aria-pressed:ring-amber-200':timelineSetup?'block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-3 text-left aria-pressed:bg-amber-800 aria-pressed:ring-2 aria-pressed:ring-amber-200':'block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800'}
+          className={fateChoice?'w-[calc(50%-0.5rem)] max-w-40 min-h-11 rounded-xl border border-amber-500/70 bg-black/30 p-2 font-bold aria-pressed:bg-amber-900 aria-pressed:ring-2 aria-pressed:ring-amber-200':(timelineSetup||detail)?'block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-3 text-left aria-pressed:bg-amber-800 aria-pressed:ring-2 aria-pressed:ring-amber-200':'block w-full max-w-sm min-h-11 rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800'}
           onClick={()=>setSelected([option.id])}>{fateChoice&&<img src={fateCoinArt[option.id==='gbr-heads'?'heads':'tails']} alt="" width={112} height={112} className="mx-auto mb-2 w-full max-w-28 aspect-square object-contain"/>}{detail?<><span className="block font-bold text-amber-100">{t(option.th,option.en)}</span><span className="mt-1 block text-sm leading-relaxed">{t(detail.detailTh,detail.detailEn)}</span></>:t(option.th,option.en)}</button>;})}
         {slots && slotBoard.map((m,i)=><button key={i} type="button" disabled={submitted || !selectable.includes(i) || ((citadelEnemySlots||grayAppointment)&&selected.length>=max&&!selected.includes(slotPrefix+i))} aria-pressed={selected.includes(slotPrefix+i)} onClick={()=>setSelected(ids=>!citadelEnemySlots&&!grayAppointment?[slotPrefix+i]:ids.includes(slotPrefix+i)?ids.filter(id=>id!==slotPrefix+i):[...ids,slotPrefix+i])}
           className="rounded-lg border border-amber-500 p-2 aria-pressed:bg-amber-800">{i+1} · {m?cardText(locale,getCardDef(m.cardId)).name:t('ว่าง','Empty')}</button>)}

@@ -3,6 +3,7 @@ import { prepareEffekseerLayer } from '@/vfx/effekseerSprites';
 import { useEffect, useRef } from 'react';
 import { getOpponentId, type GameEvent, type PlayerId } from '@/engine';
 import { useGameStore } from '@/store/useGameStore';
+import {allowLegendaryEvent} from '@/vfx/legendaryAnimationPolicy';
 import { drawMeteorCataclysm, prepareCataclysmGrains, METEOR_DURATION_MS } from '@/vfx/meteorImpactFx';
 
 const palette = {
@@ -282,7 +283,10 @@ export function AtmosphereFx({ quality }: { quality: 'low' | 'high' }) {
         stop();
         clear();
       }
-      if (!next.activeEvent || next.activeEvent === before.activeEvent || document.hidden || reduce.matches) return;
+      if(next.settings.disableLegendaryAnimations&&!before.settings.disableLegendaryAnimations){
+        for(let i=scenes.length-1;i>=0;i--)if(scenes[i].cinematicIce||scenes[i].cinematicMeteor)scenes.splice(i,1);
+      }
+      if (!next.activeEvent || next.activeEvent === before.activeEvent || document.hidden || reduce.matches || !allowLegendaryEvent(next.settings.disableLegendaryAnimations,next.activeEvent)) return;
       if ((next.activeEvent.type==='SPELL_CAST'||next.activeEvent.type==='METEOR_IMPACT')&&next.activeEvent.cardId==='meteor_cataclysm') {
         prepareEffekseerLayer('meteor');prepareEffekseerLayer('burst');prepareCataclysmGrains();
         if(quality==='high'){prepareEffekseerLayer('fire');prepareEffekseerLayer('smoke');}
