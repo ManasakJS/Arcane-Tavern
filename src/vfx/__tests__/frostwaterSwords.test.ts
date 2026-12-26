@@ -20,14 +20,20 @@ const anchors={board:(s:PlayerId)=>({x:480,y:s==='player'?480:200,width:720}),he
 describe('Frostwater Cataclysm authoritative sword marks',()=>{
  it.each(['player','ai'] as const)('retains exactly fourteen pre-status attacks on real targets for %s',caster=>{
   const s=fixture(caster);for(const side of ['player','ai'] as const)placeMinionInSlot(s,side,getCardDef('dawn_squire'),side+'-unit',3);
+  const expected=structuredClone(s) as GameState;
   const r=dispatchAction(s,{type:'PLAY_CARD',playerId:caster,instanceId:'storm'});
   const hits=markers(r.events);expect(hits).toHaveLength(14);
   expect(hits.map(h=>h.index)).toEqual(Array.from({length:14},(_,i)=>i));
   expect(new Set(hits.map(h=>h.status)).size).toBe(1);
   for(const h of hits){
    const applied=r.events.find(e=>e.id===h.statusEventId);
-   expect(applied).toMatchObject({type:'STATUS_APPLIED',target:h.target,status:h.status,amount:h.status==='wet'?2:1});
-   expect(r.events.indexOf(h)).toBeLessThan(r.events.indexOf(applied!));
+   const expectedEvents:GameEvent[]=[];
+   applyStatus(expected,caster,h.target,h.status,h.status==='wet'?2:1,expectedEvents);
+   const success=expectedEvents.some(e=>e.type==='STATUS_APPLIED'&&e.status===h.status);
+   if(success){
+    expect(applied).toMatchObject({type:'STATUS_APPLIED',target:h.target,status:h.status,amount:h.status==='wet'?2:1});
+    expect(r.events.indexOf(h)).toBeLessThan(r.events.indexOf(applied!));
+   }else expect(h.statusEventId).toBeUndefined();
    const cues=planFrostwaterStrike(h,anchors);
    expect(cues.find(c=>c.cinematic==='frostwaterSword')).toMatchObject({at:anchors.target(h.target),from:{x:480,y:340}});
    expect(cues.filter(c=>c.cinematic==='frostwaterStorm')).toHaveLength(h.index===0?1:0);
@@ -40,19 +46,20 @@ describe('Frostwater Cataclysm authoritative sword marks',()=>{
   const cast=r.events.find(e=>e.type==='SPELL_CAST'&&e.cardId===FROSTWATER_ID)!;
   if(cast.type==='SPELL_CAST')expect(planSpellShowcase(getCardDef(FROSTWATER_ID),cast,anchors,r.events)).toEqual([]);
  });
- it('preserves old RNG selection and immunity; only actual successes link STATUS_APPLIED',()=>{
+ it('preserves RNG selection and immunity; repeated Freeze links no STATUS_APPLIED',()=>{
   for(const seed of [1,2,3,4,5,6,7,8,9,10]){
    const s=fixture('player',seed);placeMinionInSlot(s,'ai',getCardDef('gbr-v2-blue-151'),'xing',3);
    const expected=structuredClone(s) as GameState;const before=nextInt(expected.rngState,2);expected.rngState=before.nextState;
    const status=before.value===0?'wet':'freeze';
    const targets:TargetRef[]=[{kind:'HERO',playerId:'player'},{kind:'HERO',playerId:'ai'},{kind:'MINION',instanceId:'xing'}];
-   const want:TargetRef[]=[];for(let i=0;i<14;i++){const r=nextInt(expected.rngState,targets.length);expected.rngState=r.nextState;want.push(targets[r.value]!);applyStatus(expected,'player',targets[r.value]!,status,status==='wet'?2:1,[]);}
+   const want:TargetRef[]=[];const successes:boolean[]=[];for(let i=0;i<14;i++){const r=nextInt(expected.rngState,targets.length);expected.rngState=r.nextState;want.push(targets[r.value]!);const ev:GameEvent[]=[];applyStatus(expected,'player',targets[r.value]!,status,status==='wet'?2:1,ev);successes.push(ev.some(e=>e.type==='STATUS_APPLIED'&&e.status===status));}
    const es:GameEvent[]=[];resolveEffects(s,'player',getCardDef(FROSTWATER_ID),'storm',undefined,es);
    expect(markers(es).map(e=>e.target)).toEqual(want);
    expect(s.rngState).toBe(expected.rngState);
    expect(s.players.player.hero.statuses).toEqual(expected.players.player.hero.statuses);
    expect(s.players.ai.hero.statuses).toEqual(expected.players.ai.hero.statuses);
-   for(const m of markers(es))expect(Boolean(m.statusEventId)).toBe(m.target.kind==='HERO');
+   expect(markers(es).map(m=>Boolean(m.statusEventId))).toEqual(successes);
+   expect(markers(es).filter(m=>m.target.kind==='MINION').every(m=>m.statusEventId===undefined)).toBe(true);
   }
  });
  it('replays all six scheduled waves, then stops and clears the live tracker',()=>{
