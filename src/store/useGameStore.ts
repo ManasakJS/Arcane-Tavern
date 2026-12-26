@@ -1,3 +1,4 @@
+import {planRedLiteSpell,redLiteTier} from '@/vfx/redLite';
 import {JURASSIC_ID,planMillionYearEntry,planMillionYearResult,millionYearDuration} from '@/vfx/millionYearVfx';
 import { grayV2ActingSeat,isGrayV2AutoTurn } from '@/engine/grayV2Timeline';
 import {GRAY_V2_CINEMATIC_IDS,GRAY_V2_CINEMATIC_REDUCED_MS} from '@/vfx/grayV2Cinematic';
@@ -2722,7 +2723,27 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
 
     const playedCreatureCutscenes = new Set<string>();
+    const priorChoice=beforeState.pendingBoardKeepChoice;
+    const choiceCard=priorChoice?.casterCardId?findCardDef(priorChoice.casterCardId):undefined;
+    const redChoice=priorChoice&&choiceCard&&redLiteTier(choiceCard)&&
+      finalState.pendingBoardKeepChoice?.sourceInstanceId!==priorChoice.sourceInstanceId&&
+      !events.some(e=>e.type==='SPELL_CAST'&&e.instanceId===priorChoice.sourceInstanceId)
+      ?{priorChoice,choiceCard}:undefined;
     try {
+      if(redChoice&&events.length){
+        const mark=redChoice.priorChoice;
+        const cues=planRedLiteSpell(redChoice.choiceCard,{
+          id:'red-resolution-'+events[0].id,type:'SPELL_CAST',playerId:mark.casterId,
+          cardId:redChoice.choiceCard.id,instanceId:mark.sourceInstanceId,
+        },{
+          hero:side=>getTargetCenter({kind:'HERO',playerId:side}),
+          target:getTargetCenter,slot:(side,i)=>getSlotCenter(side,i,'CREATURE'),
+          board:side=>{const p=getBoardSideCenter(side);return p?{...p,width:410}:null;},
+          draw:side=>{const r=document.querySelector(side==='player'?'[data-player-hand]':'[data-opponent-hand]')?.getBoundingClientRect();return r&&r.width>0&&r.height>0?{x:r.left+r.width/2,y:r.top+r.height*.4}:null;},
+          graveyard:getGraveyardCenter,
+        },events,true);
+        if(cues?.length)vfxBus.emit({type:'SPELL_SHOWCASE',cues});
+      }
       for (const event of events) {
         if (sessionId !== activeSessionId) return;
 
@@ -3632,7 +3653,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             if (dmgAt) {
               vfxBus.emit({ type: 'IMPACT_BURST', at: dmgAt, element: dmgElement, intensity });
               const resolvedImpact = event.sourceCardId===SKELETON_SWORD_ID&&events.some(e=>e.type==='SKELETON_SWORD_RESOLVED'&&e.instanceId===event.sourceInstanceId)?undefined:event.sourceCardId===INFERNAL_PILLARS_ID&&event.sourceInstanceId&&pillarSources.has(event.sourceInstanceId)?undefined:planResolvedSpellImpact(event, dmgAt);
-              if (resolvedImpact) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
+              if (resolvedImpact && !(resolvedImpact.redLite && (redChoice?.priorChoice.sourceInstanceId===event.sourceInstanceId || events.some(e=>e.type==='SPELL_CAST'&&e.cardId===event.sourceCardId&&e.instanceId===event.sourceInstanceId)))) vfxBus.emit({ type: 'SPELL_SHOWCASE', cues: [resolvedImpact] });
             }
             if (event.target.kind === 'MINION') {
               reactToCardHit(event.target, prefs.fxQuality === 'low' ? 2 : event.amount);
