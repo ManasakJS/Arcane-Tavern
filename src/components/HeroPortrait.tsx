@@ -206,6 +206,11 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
             </div>
           )}
 
+          {(hero.statuses.moltenArmor??0)>0 && (
+            <div title={t('เกราะหลอมเหลว','Molten Armor')} className="pointer-events-none absolute -bottom-1.5 -left-2 z-20 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-red-950 border border-red-400 text-red-100 font-extrabold text-[11px]">
+              <Shield className="w-3 h-3 fill-red-600 text-red-200" /><span>{hero.statuses.moltenArmor}</span>
+            </div>
+          )}
           {/* Hero Status Pills */}
           {(hasPoison || hasBleeding || hasLaceration || hasBurn || hasWet || hasFreeze || bloodMarks>0) && (
             <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5">

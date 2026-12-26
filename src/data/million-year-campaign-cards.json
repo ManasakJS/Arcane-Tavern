@@ -1029,6 +1029,47 @@
     }
   },
   {
+    "id": "million-year-token-ancient-dino-meat-cooked",
+    "name": "เนื้อไดโนเสาร์ดึกดำบรรพ์ สุก",
+    "nameEn": "Cooked Primordial Dinosaur Meat",
+    "cost": 0,
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "color": "MULTI",
+    "colors": [
+      "GREEN",
+      "GRAY"
+    ],
+    "cardSet": "CAMPAIGN",
+    "rarity": "EPIC",
+    "type": "SORCERY",
+    "description": "เลือกฟื้น HP ฮีโร่ 11 หรือฟื้น HP ไดโนเสาร์ในสนาม 13",
+    "descriptionEn": "Heal a target hero by 11 or a target Dinosaur creature by 13.",
+    "effects": [
+      {
+        "type": "HEAL_TARGET",
+        "amount": 11,
+        "creatureBonus": 2
+      }
+    ],
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "collectible": false,
+    "art": {
+      "theme": "nature",
+      "emblem": "amber",
+      "accentColor": "#a4b87f",
+      "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
+    },
+    "food": true,
+    "creatureTargetFilter": {
+      "allowHero": true,
+      "requiredTribe": "DINOSAUR"
+    }
+  },
+  {
     "id": "million-year-009",
     "name": "เทอริซิโนซอรัสเคียวซีกกระชากกาลเวลา",
     "nameEn": "Time-Rending Scythe Therizinosaurus",
@@ -1610,7 +1651,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ลงสนาม • ทำดาเมจ 2 แก่ตัวอื่นทุกตัว แล้วล่าตัวที่ ATK สูงสุด\nPredator • เมื่อครีเชอร์อื่นเสีย HP จากดาเมจ ล่าตัวนั้นโดยไม่ถูกสวน ฝั่งละครั้งต่อเทิร์น ถ้าฆ่าได้ สุ่มล่าต่อ รวมไม่เกิน 3 ครั้งต่อเทิร์น\nTap • พักล่าระหว่าง Tap ต้นเทิร์นหน้า การโจมตีครั้งถัดไปได้ ATK +12 ถ้าฆ่าได้ คัดลอกคีย์เวิร์ดสุ่ม 1 อย่างถาวรและใช้ผลเมื่อตายของเหยื่อด้วย",
+    "description": "ETB • ทำดาเมจ 2 แก่ครีเชอร์ศัตรูทุกตัว ครั้งนี้ไม่เปิด Predator\nPredator • เทิร์นละครั้ง โจมตีครีเชอร์อื่นที่เพิ่งได้รับดาเมจได้ทั้งสองฝ่าย รับดาเมจสวนเพียง ¼ ปัดลง ถ้าฆ่าได้ ให้สุ่มโจมตีต่อ รวมไม่เกิน 3 ครั้งต่อเทิร์น\nTap • เทิร์นละครั้ง หยุดล่าระหว่าง Tap ตั้งแต่ต้นเทิร์นหน้า การโจมตีครั้งถัดไปได้ ATK +12 ถ้าฆ่าได้ รับ +0/+4 และสุ่มรับ 1 คีย์เวิร์ดจากเหยื่อถาวร",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1650,7 +1691,8 @@
       ],
       "tapSelf": true,
       "oncePerTurn": true
-    }
+    },
+    "descriptionEn": "ETB: deal 2 damage to every enemy creature without triggering Predator. Predator once per turn: hunt another creature damaged on either side, take one-quarter of counterattack damage (round down); if it dies, randomly hunt again, up to three hunts total. Tap once per turn: pause hunting until next turn. Next attack gains +12 ATK; on a kill, gain +0/+4 and one random keyword from the victim permanently."
   },
   {
     "id": "million-year-003",
@@ -1672,7 +1714,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "ทุกเทิร์น • การ์ดเขียว–เทา 2 สีใบแรกที่เราร่าย สุ่มลดมานา 1 สีลง 1\nTap • สุ่ม 1 ข้อที่จ่ายได้\n• เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็ค แล้วสุ่มเร่งไข่เราสูงสุด 3 ใบ ใบละ 1 จังหวะ\n• จ่ายทรัพยากรเขียว 6 สุ่มให้ไดโนเสาร์ในมือสูงสุด 6 ใบได้ +1/+1\n• สุ่มนำอำพัน 4 ใบออกจากสุสานเรา ทอยลูกเต๋า 1–2 รับเนื้อ 3–4 รับไข่ (Common 70% Rare 20% Epic 10%) 5 สุ่มรับสายพันธุ์ที่หายไป 6 เลือก 1 จาก 3 สายพันธุ์",
+    "description": "เริ่มเทิร์นเรา • เลือกหมุนวงล้อหรือข้าม สุ่ม 4 ยุคโอกาสเท่ากัน เปลี่ยนผลได้หนึ่งครั้งโดยเสียเวลา 30 วินาที\nไทรแอสซิก: การ์ดเขียว–เทา 2 สีใบแรกที่เราร่ายในเทิร์นนี้ ลดมานาเขียวและเทาอย่างละ 1\nจูราสซิก: เลือกไดโนเสาร์ฝ่ายเรา +2/+2 จนจบเทิร์นถัดไปของคู่แข่ง\nครีเทเชียส: สุ่มครีเชอร์ฝ่ายตรงข้ามรับดาเมจ 4\nกาลเวลาแทรกแซง: ครีเชอร์ทั้งสองฝ่ายที่ไม่มีค่าร่ายเทารับดาเมจ 1\nTap • เลือก 1 ข้อที่จ่ายได้: เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็ค เร่งไข่บนสนามฝ่ายเราทั้งหมด 1 จังหวะ / จ่ายทรัพยากรเขียว 6 ไดโนเสาร์บนมือทั้งหมด +1/+1 ถาวร / นำอำพันสุ่ม 4 ใบออกจากสุสาน ทอยเต๋า 1–4 รับไข่ 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1723,7 +1765,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "SORCERY",
-    "description": "เริ่มเกม • นำใบนี้ออกจากเด็คโดยไม่ต้องร่าย • ทุกครั้งที่เราเสียเวลาสะสม 1 นาที หรือได้ทรัพยากรเขียวครบ 10 สุ่มสับ 1 ใบต่อไปนี้เข้าเด็ค\n• แตกกิ่งบรรพกาล ฟรีมานาเทา เมื่อร่าย สับไข่ 1 ใบเข้าเด็คแล้วเร่งไข่ทั้งหมด 1 จังหวะ\n• วิวัฒนาการเพื่อคงอยู่ ฟรีมานาเขียว เมื่อร่าย จั่ว 1 ใบ สุ่มให้ไดโนเสาร์ในมือสูงสุด 3 ใบได้ +1/+1\n• แตกกิ่งหรือปรับตัว จ่ายเขียว 1 เทา 1 เมื่อร่าย สุ่มรับผลเสริมจาก 1 ใน 2 ใบข้างต้น",
+    "description": "เริ่มเกม • นำการ์ดออกจากเด็คและจองช่องกลางให้อำพันถาวร เริ่มที่ 15 ขั้น ลด 1 ขั้นทุกเทิร์นเรา หรือเมื่อเสียเวลาสะสม 60 วินาที หรือใช้ทรัพยากรเขียวครบ 10\n15: สุ่มรับแตกกิ่งบรรพกาลหรือวิวัฒนาการเพื่อคงอยู่ 1 ใบ\n12: เรียกลูกแรปเตอร์ 2 ตัว ช่องไม่พอรับไข่แรปเตอร์แทน\n9: เรียกไข่ไดโนเสาร์ 2 ใบ ช่องไม่พอรับสัญญาณแห่งดึกดำบรรพ์แทน\n6: ไดโนเสาร์บนสนามและในมือฝ่ายเรา +1/+3 ถาวร\n3: สุ่มรับสายพันธุ์ที่หายไป 1 ใบ\n0: เลือกเรียก 1 จาก 3 สายพันธุ์ที่หายไป แล้วรีเซ็ตเป็น 15 ในเทิร์นเราถัดไป",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1950,7 +1992,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "EPIC",
     "type": "CREATURE",
-    "description": "Trample • ก่อนครีเชอร์ตัวอื่นเฟสออก ทำดาเมจ 3 แก่ตัวนั้น ถ้ารอดให้เฟสตามปกติ ถ้าตายให้นำออกถาวร\nPredator ใช้ได้ 3 ครั้ง • เฟสตัวเองจนเทิร์นถัดไป เมื่อกลับ สุ่มรับ First Strike, Vigilance, Untappable, Armor Pierce หรือ Inflict Bleeding หนึ่งอย่าง (หาก Trigger 3 ครั้งพร้อมกัน เฟสครั้งเดียว รับ 3 แบบไม่ซ้ำ)",
+    "description": "Trample\nEndure • เมื่อได้รับดาเมจแล้วรอดชีวิต ให้เฟสตัวนี้ออก กลับมาต้นเทิร์นถัดไปของเรา พร้อมรับคีย์เวิร์ดสุ่ม 1 อย่างถาวร ใช้ได้สูงสุด 3 ครั้ง",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1959,7 +2001,6 @@
       "bgGradient": "linear-gradient(135deg,#253221,#84775b)"
     },
     "keywords": [
-      "PREDATOR",
       "TRAMPLE"
     ],
     "targetRequirement": "NONE",
@@ -1967,10 +2008,7 @@
     "attack": 7,
     "health": 6,
     "tribe": "DINOSAUR",
-    "predator": {
-      "limit": 3,
-      "mode": "DINOSAUR"
-    }
+    "descriptionEn": "Trample. Endure: when this survives HP damage, phase out until your next turn starts and gain a random permanent keyword upon returning. Up to three times."
   },
   {
     "id": "million-year-007",
@@ -2105,7 +2143,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "เลือกซ้ายหรือขวา เลื่อนครีเชอร์ทั้งสองฝ่ายพร้อมกัน 3 ช่องไปทางนั้น ตัวที่ตกขอบซ้ายออกจากเกม ตัวที่ตกขอบขวาลงสุสาน",
+    "description": "เลือกซ้ายหรือขวา เลื่อนครีเชอร์ทั้งสองฝ่าย 3 จังหวะ แต่ละจังหวะย้ายหนึ่งช่องหรือชนกันสร้างดาเมจเท่าพลังโจมตีทั้งคู่ ตัวที่ตกขอบซ้ายออกจากเกม ขอบขวาลงสุสาน ยกเว้น Legendary ไม่ตกขอบและไม่ชน Legendary ด้วยกัน",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2182,7 +2220,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "เรียกไดโนเสาร์ Rare ทั้ง 6 ชนิดอย่างละ 1 ตัวเท่าที่มีช่อง เปิดผลลงสนาม แล้วสุ่มจับคู่สู้กันคู่ละ 1 ครั้ง ตัวที่ไม่มีคู่ไม่สู้\nถ้าตายจากการจับคู่อย่างน้อย 3 ตัว เรียกกิก้าโนโตซอรัสฝ่าเส้นเวลา แล้วใช้ Predator 3 ครั้งทันที",
+    "description": "เรียกไดโนเสาร์ Rare ทั้ง 6 ชนิดอย่างละ 1 ตัวเท่าที่มีช่อง เปิดผลลงสนาม แล้วสุ่มจับคู่สู้กันคู่ละ 1 ครั้ง ตัวที่ไม่มีคู่ไม่สู้\nถ้าตายจากการจับคู่อย่างน้อย 3 ตัว เรียกกิก้าโนโตซอรัสฝ่าเส้นเวลา แล้วใช้ Endure 3 ครั้งทันที (เฟซออกครั้งเดียว รับ 3 คีย์เวิร์ดไม่ซ้ำเมื่อกลับมา)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2508,11 +2546,11 @@
     "id": "million-year-033",
     "name": "คอลเล็คชั่นไข่ของโอวิแรปเตอร์นักขโมยไข่",
     "nameEn": "Egg Collection",
-    "cost": 12,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "GREEN": 6,
-        "GRAY": 6
+        "GREEN": 4,
+        "GRAY": 4
       },
       "generic": 0
     },
@@ -2524,7 +2562,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "สับไข่ไดโนเสาร์ 8 ใบเข้าเด็ค",
+    "description": "สับไข่ไดโนเสาร์ 8 ใบเข้าเด็คเรา",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2580,8 +2618,8 @@
     "cost": 8,
     "manaCost": {
       "colored": {
-        "GRAY": 4,
-        "GREEN": 4
+        "GREEN": 4,
+        "GRAY": 4
       },
       "generic": 0
     },
@@ -2593,7 +2631,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "COMMON",
     "type": "CREATURE",
-    "description": "Wall • Reach • เลือกใช้หนึ่งสกิล\nTap และจ่ายทรัพยากรเขียว 4 ทำดาเมจ 2 แก่ครีเชอร์ 1 ตัวทันที\nTap และจ่ายทรัพยากรเทา 2 เลือก 1 ช่อง เทิร์นถัดไปของเรา ทำดาเมจ 3 แก่ตัวในช่องนั้น ถ้าช่องว่างให้ข้าม",
+    "description": "Wall • Reach\nTap • เลือก 1 อย่าง\n• จ่ายทรัพยากรเขียว 4 ทำดาเมจ 2 แก่ครีเชอร์ 1 ตัวทันที\n• จ่ายทรัพยากรเทา 2 เลือก 1 ช่อง ต้นเทิร์นหน้าเราทำดาเมจ 3 แก่ตัวที่อยู่ในช่องนั้น ถ้าว่างให้ข้าม",
     "collectible": true,
     "art": {
       "theme": "nature",

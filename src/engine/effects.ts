@@ -1,4 +1,4 @@
-import {resolveMyr,myrDamage,takeStrike,copyVictim,tryRevive,beforePhase,advanceEggs,myrStart,noteAmber,eggId,rollNewMyrEgg} from './millionYearCampaign';
+import {resolveMyr,myrDamage,myrEndure,takeStrike,copyVictim,tryRevive,beforePhase,advanceEggs,myrStart,noteAmber,eggId,rollNewMyrEgg} from './millionYearCampaign';
 import {resolveEffectClash} from './combat';
 import {MILLION_YEAR_AMBER,millionYearAmberLimit,MILLION_YEAR_RAPTOR,MILLION_YEAR_RAPTOR_EGG} from './millionYear';
 import {settleGrayV2HeirClock,initializeGrayV2Heir,resetGrayV2HeirOnReturn} from './grayV2Heir';
@@ -77,6 +77,7 @@ import {
   applyDamageWithArmorAndLaceration,
   applyHealingWithLaceration,heroHealingForTurn,
   createEmptyStatuses,
+  addFrostResistance,
   consumeArmor,
   resolveStartOfTurnStatuses,
   resolveWetFreezeTick,
@@ -590,6 +591,7 @@ function resolveResourceColorForCard(
 export function spendSupplementalResource(draft:GameState,playerId:PlayerId,color:ManaColor,amount:number,events:GameEvent[]) {
   const player=draft.players[playerId];
   player.resources[color]-=amount;
+  if(color==='GREEN'&&amount>0)noteAmber(draft,playerId,amount,events);
   events.push({id:allocEventId(draft),type:'RESOURCE_USED',playerId,color,costPaid:amount,
     remaining:player.resources[color],usesThisTurn:player.resourceUsesThisTurn[color]});
   if(color==="WHITE"&&amount>0)breakCoreWhitePacts(draft,playerId,"LIGHT",events);
@@ -606,7 +608,6 @@ export function gainResource(draft: GameState, playerId: PlayerId, color: ManaCo
   resources[color] = (resources[color] ?? 0) + amount;
   events.push({ id: allocEventId(draft), type: 'RESOURCE_GAINED', playerId, color, amount,
     newTotal: resources[color], sourceCardId });
-  if(color==='GREEN')noteAmber(draft,playerId,amount,events);
   if(color==='GREEN')advancePansaSeeds(draft,playerId,amount,events);
 }
 
@@ -1391,6 +1392,7 @@ function thawInnateFreeze(
   draft: GameState, sourcePlayerId: PlayerId, minion: MinionInstance, events: GameEvent[],
 ): void {
   delete minion.statuses.innateFreeze;
+  if(!isFrozen(minion.statuses)&&minion.health>0)addFrostResistance(minion.statuses);
   events.push({ id: allocEventId(draft), type: 'STATUS_REMOVED', sourcePlayerId,
     target: { kind: 'MINION', instanceId: minion.instanceId }, status: 'freeze',
     amount: 1, totalStacks: minion.statuses.freeze, innateFreeze: true });
@@ -1418,10 +1420,10 @@ export function consumeBloodMarks(
   events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:owner,target,status:'bloodMark',amount:marks,totalStacks:0});
   healTarget(draft,owner,cardId,{kind:'HERO',playerId:owner},marks,events);
 }
-function drainBloodMarks(
+export function drainBloodMarks(
   draft:GameState,owner:PlayerId,sourceId:string|undefined,target:TargetRef,statuses:StatusEffects,hpDamage:number,events:GameEvent[],
 ):void {
-  if(hpDamage<=0||draft.combat?.attackingPlayer!==owner||!draft.combat.attackers.includes(sourceId??''))return;
+  if(hpDamage<=0)return;
   const source=sourceId&&findMinionOnBoard(draft,sourceId);
   if(!source||source.ownerId!==owner)return;
   const def=findCardDef(source.minion.cardId);
@@ -1472,6 +1474,7 @@ export function applyDamage(
       target,
       amount: res.hpDamage,
       armorAbsorbed: res.armorAbsorbed > 0 ? res.armorAbsorbed : undefined,
+      ...(res.moltenArmorAbsorbed&&{moltenArmorAbsorbed:res.moltenArmorAbsorbed}),
       piercing: opts?.piercing || undefined,
       remainingHp: res.remainingHp,
     });
@@ -1497,7 +1500,7 @@ export function applyDamage(
       }
     }
     if(res.hpDamage>0&&target.playerId!==sourcePlayerId&&sourceInstanceId&&findMinionOnBoard(draft,sourceInstanceId)?.minion.cardId==='manor-v2-059')applyStatus(draft,sourcePlayerId,target,'bloodMark',1,events);
-    if(opts?.combatAttack&&target.playerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,hero.statuses,res.hpDamage,events);
+    if(!opts?.nonCard&&target.playerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,hero.statuses,res.hpDamage,events);
     emberAfterDamage(draft,sourceInstanceId,undefined,target,res.hpDamage,opts?.combatAttack,events);
     healBloodQueenDamage(draft,sourcePlayerId,target.playerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
     return res.hpDamage;
@@ -1509,7 +1512,7 @@ export function applyDamage(
     return 0;
   }
 
-  if(found.minion.cardId===gbrRedId(124)&&sourceCardId&&!opts?.nonCard&&isMonoRed(findCardDef(sourceCardId)))return 0;
+  if(found.minion.cardId===gbrRedId(124)&&sourcePlayerId!==found.ownerId&&sourceCardId&&!opts?.nonCard&&isMonoRed(findCardDef(sourceCardId)))return 0;
   if (preventsWhiteCreatureDamage(draft,found.minion)) return 0;
   if(!opts?.w7Redirected)amount=redirectW7Damage(draft,found.minion,sourcePlayerId,sourceInstanceId,sourceCardId,amount,events,opts?.piercing);
   if (sourceInstanceId && findCardDef(found.minion.cardId)?.midasHalfFlyingDamage) {
@@ -1541,6 +1544,7 @@ export function applyDamage(
     target,
     amount: res.hpDamage,
     armorAbsorbed: res.armorAbsorbed > 0 ? res.armorAbsorbed : undefined,
+      ...(res.moltenArmorAbsorbed&&{moltenArmorAbsorbed:res.moltenArmorAbsorbed}),
     piercing: opts?.piercing || undefined,
     remainingHp: res.remainingHp,
   });
@@ -1556,13 +1560,14 @@ export function applyDamage(
   if (found.ownerId!==sourcePlayerId && res.armorAbsorbed+res.hpDamage>0) settleWhiteCovenants(draft,sourcePlayerId,events);
   if(opts?.combatAttack&&res.hpDamage>0){
     if(found.minion.health>0)found.minion.survivedCombatHpDamage=true;
-    if(found.ownerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,found.minion.statuses,res.hpDamage,events);
   }
+  if(!opts?.nonCard&&found.ownerId!==sourcePlayerId)drainBloodMarks(draft,sourcePlayerId,sourceInstanceId,target,found.minion.statuses,res.hpDamage,events);
   if(res.hpDamage>0&&found.ownerId!==sourcePlayerId&&sourceInstanceId&&findMinionOnBoard(draft,sourceInstanceId)?.minion.cardId==='manor-v2-059')applyStatus(draft,sourcePlayerId,target,'bloodMark',1,events);
   if(strike&&res.hpDamage>0)copyVictim(draft,strike,found.minion,events);
+  if(res.hpDamage>0)myrEndure(draft,found.minion,events);
   if(res.hpDamage>0)myrDamage(draft,found.minion,events);
   if(res.hpDamage>0)triggerPredators(draft,getOpponentId(found.ownerId),events);
-  emberAfterDamage(draft,sourceInstanceId,found.minion,target,res.hpDamage,opts?.combatAttack,events);
+  emberAfterDamage(draft,sourceInstanceId,found.minion,target,res.hpDamage,opts?.combatAttack,events,res.hpDamage+res.armorAbsorbed);
   healBloodQueenDamage(draft,sourcePlayerId,found.ownerId,sourceInstanceId,sourceCardId,res.hpDamage,events);
   return res.hpDamage;
 }
@@ -1636,6 +1641,7 @@ export function applyStatus(
   let isMinion = false;
 
   if (target.kind === 'HERO') {
+    if(status==='burn' && (draft.players[target.playerId].hero.statuses.moltenArmor??0)>0)return;
     const redField=draft.players[target.playerId].field;
     if(status==='burn'&&redField?.cardId===gbrRedId(136)){gbrRedStoreSolarBurn(draft,target.playerId,amount,events);return;}
     statuses = draft.players[target.playerId].hero.statuses;
@@ -1699,6 +1705,12 @@ export function applyStatus(
       statuses.wet = statuses.wetTurns.length;
       break;
     case 'freeze':
+      if(isFrozen(statuses))return;
+      if(isMinion){
+        const resistance=Math.min(4,statuses.frostResistance??0);
+        if(resistance===4)return;
+        if(resistance>0){const roll=nextInt(draft.rngState,100);draft.rngState=roll.nextState;if(roll.value>=100-25*resistance)return;}
+      }
       if (!statuses.freeze) statuses.freezeHasTriggered = false;
       statuses.freeze += amount;
       if (isMinion) draft.creatureFreezeApplications = (draft.creatureFreezeApplications ?? 0) + 1;
@@ -1904,6 +1916,7 @@ export function phaseCreature(
   removeCreatureFromCombatTracking(draft, minion.instanceId);
   minion.tapped = false;
   delete minion.millionYearDevourMarks;
+  delete minion.statuses.frostResistance;
   minion.summoningSickness = false;
   delete minion.emberAfterburnAt;delete minion.emberLastBreath;delete minion.emberLastBreathAttack;
   const turns = options.grayPugAway ? 0 : Math.max(1, options.turns ?? 1);
@@ -2098,13 +2111,14 @@ export function placeMinionInSlot(
     tempAttackBonus: 0,
     tempHealthBonus: 0,
     tempKeywords: [],
-    statuses: { ...createEmptyStatuses(), ...((cardDef.id===TIME_DRAGON||cardDef.id==='dec13-time-005')&&{sleep:1}), ...(cardDef.startsWithInnateFreeze && { innateFreeze: true }), ...(cardDef.startsWithInnateVulnerable && { innateVulnerable: true }) },
+    statuses: { ...createEmptyStatuses(), ...(cardDef.emberMoltenArmor && {moltenArmor:cardDef.emberMoltenArmor}), ...((cardDef.id===TIME_DRAGON||cardDef.id==='dec13-time-005')&&{sleep:1}), ...(cardDef.startsWithInnateFreeze && { innateFreeze: true }), ...(cardDef.startsWithInnateVulnerable && { innateVulnerable: true }) },
     tapped: false,
     summoningSickness: false,
     activatedUsedThisTurn: false,
     ...(wear ? {combatWear:{...wear}} : {}),
   };
 
+  if(slotIndex===3&&player.myrAmber)return minion;
   if(edenBlocksCard(draft,ownerId,cardDef.id)) {recordPermanentExile(draft,ownerId,{instanceId,cardId:cardDef.id,soulHarvestSpent:opts?.soulHarvestSpent});return minion;}
   if(cardDef.id===SKELETON_KING_ID){
     minion.souls=opts?.souls??0;
@@ -2259,8 +2273,17 @@ export function resolveEffects(
             player.deck.push(...cards.map(id=>({cardId:id,instanceId:allocInstanceId(draft),createdToken:true as const})));
             const sh=shuffleWithRng(player.deck,draft.rngState);player.deck=sh.items;draft.rngState=sh.nextState;player.hiddenZoneEpoch=(player.hiddenZoneEpoch??0)+1;
           }else for(const id of cards)player.hand.push({cardId:id,instanceId:allocInstanceId(draft),createdToken:true});
-        }else if(mode==='MANOR_CALL_DECK'){
+        }else if(mode==='MANOR_CALL_DECK'||mode==='MANOR_CREATE_MAIDS'){
           openManorPrivateChoice(draft,sourcePlayerId,sourceInstanceId,cardDef.id,mode);
+        }else if(mode==='MANOR_ORDER'){
+          const statuses=target?.kind==='HERO'?draft.players[target.playerId].hero.statuses:target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion.statuses:undefined;
+          const marks=statuses?.bloodMark??0;
+          if(target&&statuses&&marks>0&&(xValue===4||xValue===5)){
+            applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,target,marks*(xValue===4?2:1),events);
+            healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},marks*(xValue===4?1:2),events);
+            statuses.bloodMark=0;
+            events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId,target,status:'bloodMark',amount:marks,totalStacks:0});
+          }
         }else if(mode==='MANOR_CLOSE_GATES'){
           const m=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId)?.minion:undefined;
           if(m&&draft.combat?.attackers.includes(m.instanceId)&&draft.combat.defendingPlayer===sourcePlayerId){
@@ -3472,6 +3495,21 @@ export function resolveEffects(
           if(m)applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},'freeze',1,events);
         }
         break;
+      case 'LEVIATHAN_DANCE': {
+        for(const m of getBoardMinions(enemy)){
+          const ref={kind:'MINION' as const,instanceId:m.instanceId};
+          applyStatus(draft,sourcePlayerId,ref,'wet',3,events);
+          const from=events.length;
+          applyStatus(draft,sourcePlayerId,ref,'freeze',1,events);
+          if(!events.slice(from).some(ev=>ev.type==='STATUS_APPLIED'&&ev.status==='freeze'))continue;
+          const wet=m.statuses.wet;
+          resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,ref,events,0,[{type:'REMOVE_CREATURE_STATUS',status:'wet',amount:'ALL'}]);
+          applyDamage(draft,sourcePlayerId,sourceInstanceId,cardDef.id,ref,2*wet,events);
+          if(findMinionOnBoard(draft,m.instanceId)&&getEffectiveCreatureStats(draft,m).health>0)
+            resolveEffects(draft,sourcePlayerId,cardDef,sourceInstanceId,ref,events,0,[{type:'REMOVE_CREATURE_STATUS',status:'freeze',amount:'ALL'}]);
+        }
+        break;
+      }
       case 'LEVIATHAN_TAIL': {
         const refs=[{target:{kind:'HERO',playerId:opponentId} as TargetRef,amount:enemy.hero.statuses.wet},
           ...getBoardMinions(enemy).map(m=>({target:{kind:'MINION',instanceId:m.instanceId} as TargetRef,amount:m.statuses.wet}))];
@@ -4707,7 +4745,7 @@ export function resolveEffects(
               found.minion,
               effect.attack,
               effect.health,
-              false,
+              cardDef.id==='dec13-green-012'&&!hasHydraName(findCardDef(found.minion.cardId)),
               undefined,
               events,
             );
@@ -4781,6 +4819,7 @@ export function resolveEffects(
         const minion = findMinionOnBoard(draft, target.instanceId)?.minion;
         if (!minion) break;
         (draft.combat.zeroAttackIds ??= []).push(minion.instanceId);
+        if(cardDef.type==='CREATURE')break;
         minion.timedArmor = [...(minion.timedArmor ?? []), { throughTurn: draft.turnNumber, amount: effect.amount, expiresAfterCombat: true }];
         gainArmor(draft, sourcePlayerId, target, effect.amount, events);
         break;
@@ -4810,6 +4849,7 @@ export function resolveEffects(
             healTarget(draft, sourcePlayerId, cardDef.id, target, effect.flankHeal, events);
           }
         } else if (effect.type === 'TIMED_CREATURE_ARMOR') {
+          if(cardDef.type==='CREATURE')break;
           if (effect.atCasterTurnEnd) {
             const atTurn = draft.turnNumber + (draft.activePlayer === sourcePlayerId ? 0 : 1);
             minion.pendingEndTurnArmor = [...(minion.pendingEndTurnArmor ?? []), {
@@ -5385,7 +5425,7 @@ export function resolveEffects(
           fromSlot: found.index, toSlot: selectedSlot});
         applySearingCenter(draft, found.minion, events);
         grantFirstFlankEntry(draft,found.minion,events);
-        gainArmor(draft, sourcePlayerId, target, effect.armor, events);
+        if(cardDef.type!=='CREATURE')gainArmor(draft, sourcePlayerId, target, effect.armor, events);
         break;
       }
 
@@ -5581,7 +5621,7 @@ export function resolveEffects(
           effect.target === 'SELF_HERO'
             ? { kind: 'HERO', playerId: sourcePlayerId }
             : target;
-        if (armorTarget) {
+        if (armorTarget && !(cardDef.type==='CREATURE'&&armorTarget.kind==='MINION')) {
           const blockers = draft.combat?.defendingPlayer === sourcePlayerId
             ? new Set(Object.values(draft.combat.blockers).flat()).size : 0;
           const bonus=player.lastCreatureDeathTurn===draft.turnNumber ? (effect.bonusIfFriendlyDeath ?? 0) : 0;
@@ -5661,7 +5701,10 @@ export function resolveEffects(
         } else {
           status[effect.status] -= removed - (temporaryWeakened ? 1 : 0);
         }
-        if (effect.status === 'freeze' && !status.freeze) status.freezeHasTriggered = false;
+        if (effect.status === 'freeze' && !status.freeze) {
+          status.freezeHasTriggered=false;
+          if(raw>0&&!isFrozen(status)&&found.minion.health>0)addFrostResistance(status);
+        }
         events.push({
           id: allocEventId(draft), type: 'STATUS_REMOVED', sourcePlayerId,
           target, status: effect.status, amount: removed, totalStacks: status[effect.status],
@@ -6957,8 +7000,11 @@ export function startTurn(
       if((m.coreWhiteNoAttackThroughTurn??Infinity)<draft.turnNumber)delete m.coreWhiteNoAttackThroughTurn;
       if(m.statuses.prisonFreezeThroughTurn!==undefined&&m.statuses.prisonFreezeThroughTurn<draft.turnNumber){
         delete m.statuses.prisonFreezeThroughTurn;
-        if(!isFrozen(m.statuses))events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:playerId,
-          target:{kind:'MINION',instanceId:m.instanceId},status:'freeze',amount:1,totalStacks:0});
+        if(!isFrozen(m.statuses)){
+          if(m.health>0)addFrostResistance(m.statuses);
+          events.push({id:allocEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:playerId,
+            target:{kind:'MINION',instanceId:m.instanceId},status:'freeze',amount:1,totalStacks:0});
+        }
       }
     }
     if(side.slotLockedThroughTurn){
@@ -7069,6 +7115,14 @@ export function startTurn(
 
   const updatedPlayer = applyTurnStartManaAndUntap(draft.players[playerId]);
   draft.players[playerId] = updatedPlayer;
+  if(updatedPlayer.field?.cardId==='dec13-green-012'){
+    const candidates=getBoardMinions(updatedPlayer).filter(m=>!m.diveState&&!m.myrSeal&&getEffectiveCreatureStats(draft,m).health>0&&hasHydraName(findCardDef(m.cardId)));
+    for(let i=0;i<4&&candidates.length;i++){
+      const roll=nextInt(draft.rngState,candidates.length);draft.rngState=roll.nextState;
+      const m=candidates.splice(roll.value,1)[0]!;
+      buffCreature(draft,m,0,0,true,['TRAMPLE'],events);
+    }
+  }
   const soulMana=updatedPlayer.blackManaNextTurn??0;
   if(soulMana>0){
     delete updatedPlayer.blackManaNextTurn;

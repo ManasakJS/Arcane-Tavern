@@ -68,9 +68,9 @@ export function instanceManaCost(
   };
   if (!instance) return def;
   const fieldOwner=state&&ownerId?state.players[ownerId]:undefined;
-  const discount=fieldOwner?.field?.cardId==='million-year-003'&&fieldOwner.myrDiscount;
+  const discount=state?.activePlayer===ownerId&&fieldOwner?.field?.cardId==='million-year-003'&&fieldOwner.myrDiscount;
   if(discount&&def.colors.length===2&&def.colors.includes('GREEN')&&def.colors.includes('GRAY'))
-    instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,[discount]:(instance.coloredManaDiscount?.[discount]??0)+1}};
+    instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,GREEN:(instance.coloredManaDiscount?.GREEN??0)+1,GRAY:(instance.coloredManaDiscount?.GRAY??0)+1}};
   if(def.id==='gray-v2-093'){const amount=Math.max(0,Math.min(10,instance.timeReturnX??0));return {...def,effects:[{type:'GAIN_COLOR_MANA',color:'GRAY',amount,temporaryUntilTurnEnd:true}],description:'รับมานาเทา '+amount+' หน่วย',descriptionEn:'Gain '+amount+' Gray mana.'};}
   if(instance.coreWhiteGenericCost!==undefined){const cost=Math.max(0,instance.coreWhiteGenericCost-(instance.coloredManaDiscount?.GENERIC??0));return {...def,cost,manaCost:{colored:{},generic:cost,...(def.manaCost.hasX&&{hasX:true,minX:def.manaCost.minX,maxX:def.manaCost.maxX})}};}
   if(def.id==='ccr-blue-058'&&instance.reservedWaterHeal!==undefined){

@@ -399,7 +399,7 @@ export interface HoveredCardInfo {
 export type GameMode = 'BOT' | 'ONLINE';
 
 export interface InspectedCardInfo {
-  source: 'HAND' | 'BOARD' | 'FIELD';
+  source: 'HAND' | 'BOARD' | 'FIELD' | 'GRAVEYARD';
   instanceId: string;
   cardId: string;
   ownerId: PlayerId;
@@ -673,6 +673,7 @@ function pruneInspectedCard(
 ): InspectedCardInfo | null {
   if (!inspectedCard || !displayState) return null;
   if (displayState.phase === 'GAME_OVER') return null;
+  if(inspectedCard.source==='GRAVEYARD')return displayState.players[inspectedCard.ownerId].graveyard.some(c=>c.instanceId===inspectedCard.instanceId)?inspectedCard:null;
   return isInstanceVisibleOnTable(displayState, inspectedCard.instanceId)
     ? inspectedCard
     : null;
@@ -767,6 +768,7 @@ function safeCardName(cardId: string): { name: string; nameEn: string } {
 }
 
 function formatStatusLabel(status: StatusKind, en = false): string {
+  if(status==='moltenArmor')return en?'Molten Armor':'เกราะหลอมเหลว (Molten Armor)';
   if(status==='spore')return en?'Spore':'สปอร์ (Spore)';
   if(status==='bloodMark')return en?'Blood Mark':'ตราโลหิต (Blood Mark)';
   if (en) return status[0].toUpperCase() + status.slice(1);
@@ -802,6 +804,7 @@ function computeMaxXForCost(
   if (cardDef.maxManaX) return Math.min(cardDef.maxManaX.cap,player.maxManaPool[cardDef.maxManaX.color]);
   const reserve=state.activePlayer!==playerId&&cardDef.type==='INSTANT'&&player.field?.cardId==='gbr-v2-blue-087'?(player.field.gbrBlueReserve??0):0;
   const baseMax = getMaxAffordableX({...player.manaPool,BLUE:player.manaPool.BLUE+reserve}, cost);
+  if(cardDef.id==='manor-v2-010')return Math.min(baseMax,player.resources.BLACK);
   if(cardDef.id==='gbr-v2-blue-087')return Math.min(baseMax,10-(player.field?.gbrBlueReserve??0));
   const discount =
     state.timeOfDay === 'NIGHT' ? Math.max(0, cardDef.nightBonus?.xDiscount ?? 0) : 0;
@@ -1961,15 +1964,17 @@ function applyVisualEventToDisplayState(
       if (event.target.kind === 'HERO') {
         const hero = next.players[event.target.playerId].hero;
         hero.hp = event.remainingHp;
+        if(event.moltenArmorAbsorbed)hero.statuses.moltenArmor=Math.max(0,(hero.statuses.moltenArmor??0)-event.moltenArmorAbsorbed);
         if (event.armorAbsorbed) {
-          hero.armor = Math.max(0, hero.armor - event.armorAbsorbed);
+          hero.armor = Math.max(0, hero.armor - (event.armorAbsorbed-(event.moltenArmorAbsorbed??0)));
         }
       } else {
         const m = findMinionOnAnyBoard(next, event.target.instanceId);
         if (m) {
           m.health = event.remainingHp;
+          if(event.moltenArmorAbsorbed)m.statuses.moltenArmor=Math.max(0,(m.statuses.moltenArmor??0)-event.moltenArmorAbsorbed);
           if (event.armorAbsorbed) {
-            m.armor = Math.max(0, m.armor - event.armorAbsorbed);
+            m.armor = Math.max(0, m.armor - (event.armorAbsorbed-(event.moltenArmorAbsorbed??0)));
           }
         }
       }
@@ -2024,6 +2029,10 @@ function applyVisualEventToDisplayState(
       break;
     }
     case 'STATUS_REMOVED': {
+      if(event.status==='moltenArmor'||event.status==='bloodMark'){
+        const target=event.target.kind==='HERO'?next.players[event.target.playerId].hero:findMinionOnAnyBoard(next,event.target.instanceId);
+        if(target)target.statuses[event.status]=event.totalStacks;
+      }
       if (event.innateFreeze && event.target.kind === 'MINION') {
         const minion = findMinionOnAnyBoard(next, event.target.instanceId);
         if (minion) delete minion.statuses.innateFreeze;

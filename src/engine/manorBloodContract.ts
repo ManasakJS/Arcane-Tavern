@@ -1,8 +1,10 @@
+import {gbrRedHeroHpLoss} from './redGbr';
 import type {GameEvent} from './events';
 import type {GameState,PlayerId} from './types';
 export const BLOOD_CONTRACT='manor-v2-009';
 /** A public turn-stamped counter: no stored fraction or trigger count carries into another global turn. */
 export function recordManorBloodLoss(s:GameState,side:PlayerId,actualLoss:number,events:GameEvent[]){
+ gbrRedHeroHpLoss(s,side,actualLoss,events);
  const p=s.players[side];
  if(!p.manorBloodContract||actualLoss<=0)return;
  if(p.manorBloodLossTurn!==s.turnNumber){p.manorBloodLossTurn=s.turnNumber;p.manorBloodGainTriggers=0;p.manorBloodLossRemainder=0;}

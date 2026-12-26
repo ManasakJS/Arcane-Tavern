@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
-import { version } from './package.json';
+const version = '0.10001'; // Public web patch label, independent of package SemVer.
 
 const spark = process.env.VITE_SPARK === '1';
 const revision = process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || '';

@@ -371,7 +371,7 @@ export function countPublicDelayedValue(state: GameState, side: PlayerId): numbe
   score += (p.returningKings?.length ?? 0) * 3.5;
   score += (p.coreWhitePacts?.length ?? 0) * 1.6;
   if (p.manorBloodContract) score += 2.2;
-  if (p.gbrRedFlameUpgrade) score += 2.2;
+  score += ((p.gbrRedFlameUpgrade?1:0)+(p.gbrRedFlameBonus??0))*2.2;
   if (p.fertilizerUpgradedForMatch) score += 2.4;
   if ((p.gbrRedClosingFlames ?? 0) > 0) score += Math.min(8, (p.gbrRedClosingFlames ?? 0) * 1.2);
   if ((p.w7?.faith ?? 0) > 0) score += Math.min(6, (p.w7?.faith ?? 0) * 0.7);

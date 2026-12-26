@@ -12,28 +12,29 @@ import hourglass from './gray-v2-hourglass.webp';
 export const JURASSIC_ID='million-year-003',AMBER_ID='million-year-004';
 type Result=Extract<GameEvent,{type:'MILLION_YEAR_RESOLVED'}>;
 type Mode=Result['mode']|'enter';
-export type MillionYearMark={mode:Mode; field:Point;hero:Point;deck:Point;hand:Point;graveyard:Point;cards:number;affected?:number;roll?:number;waitingChoice:boolean;time:number;green:number;amber:number;};
+export type MillionYearMark={mode:Mode; field:Point;hero:Point;deck:Point;hand:Point;graveyard:Point;cards:number;affected?:number;roll?:number;waitingChoice:boolean;time:number;green:number;amber:number;stage?:number;era?:number;};
 type Anchors=Pick<SpellAnchors,'board'|'hero'|'deck'|'field'|'graveyard'|'draw'>;
 export const millionYearDuration=(reduced:boolean)=>reduced?2400:4450;
 function plan(cardId:string,side:Result['playerId'],instanceId:string|undefined,a:Anchors,mode:Mode,meta?:Result):SpellCue|null{
  const board=a.board(side),hero=a.hero(side)??board,other=a.board(side==='player'?'ai':'player');
  if(!hero||!board)return null;
  const at=other?{x:(board.x+other.x)/2,y:(board.y+other.y)/2}:board;
- return {cardId,cinematic:'millionYear',kind:'ritual',motif:'vine',signature:'invoke',at,width:Math.max(280,board.width),delay:0,scale:1.4,seed:cardId===JURASSIC_ID?303:404,glow:'#66b49b',accent:'#efbe63',core:'#fff5d1',millionYearMark:{mode,field:(instanceId?a.field?.(instanceId):null)??board,hero,deck:a.deck?.(side)??board,hand:a.draw?.(side)??hero,graveyard:a.graveyard?.(side)??hero,cards:meta?.cards??0,affected:meta?.affected,roll:meta?.roll,waitingChoice:!!meta?.waitingChoice,time:meta?.time??0,green:meta?.green??0,amber:meta?.amber??0}};
+ return {cardId,cinematic:'millionYear',kind:'ritual',motif:'vine',signature:'invoke',at,width:Math.max(280,board.width),delay:0,scale:1.4,seed:cardId===JURASSIC_ID?303:404,glow:'#66b49b',accent:'#efbe63',core:'#fff5d1',millionYearMark:{mode,field:(instanceId?a.field?.(instanceId):null)??board,hero,deck:a.deck?.(side)??board,hand:a.draw?.(side)??hero,graveyard:a.graveyard?.(side)??hero,cards:meta?.cards??0,affected:meta?.affected,roll:meta?.roll,waitingChoice:!!meta?.waitingChoice,time:meta?.time??0,green:meta?.green??0,amber:meta?.amber??0,stage:meta?.stage,era:meta?.era}};
 }
 export const planMillionYearEntry=(e:Extract<GameEvent,{type:'FIELD_PLAYED'}>,a:Anchors)=>e.cardId===JURASSIC_ID?plan(e.cardId,e.playerId,e.instanceId,a,'enter'):null;
 export const planMillionYearResult=(e:Result,a:Anchors)=>plan(e.cardId,e.playerId,e.instanceId,a,e.mode,e);
 export function millionYearSummary(m:MillionYearMark):readonly string[]{
  const affected=(label:string)=>m.affected===undefined?label:`${label} ×${m.affected}`;
  switch(m.mode){
- case 'enter':return ['อาณาจักรจูราสสิกเปิดใช้งาน','การ์ดเขียว–เทาใบแรกลดค่าร่าย 1'];
- case 'start':return ['มหาอำพันตื่นขึ้น','พลังทำงานตลอดเกม'];
- case 'threshold':return [`สับการ์ดเสริมลงเด็ค ${m.cards} ใบ`,'เงื่อนไขสะสมครบ'];
+ case 'enter':return ['อาณาจักรจูราสสิกเปิดใช้งาน','วงล้อยุคเริ่มต้นเทิร์นเรา'];
+ case 'start':return ['มหาอำพันตื่นขึ้น · 15 ขั้น','ได้รับการ์ดรางวัล 1 ใบ'];
+ case 'threshold':return [`อำพันเหลือ ${m.stage??0} ขั้น`,'ความคืบหน้าลดลง'];
  case 'amber-eggs':return [`สับไข่ลงเด็ค ${m.cards} ใบ`,affected('เร่งการฟักไข่')];
  case 'amber-buff':return [`จั่ว ${m.cards} ใบ`,affected('ไดโนเสาร์บนมือ +1/+1')];
  case 'field-time':return [`เสียเวลา ${m.time} วินาที · สับไข่ ${m.cards} ใบ`,affected('เร่งการฟักไข่')];
  case 'field-hand':return [`จ่ายทรัพยากรเขียว ${m.green}`,affected('ไดโนเสาร์บนมือ +1/+1')];
  case 'field-roll':return [`นำอำพันออก ${m.amber} · ทอยได้ ${m.roll}`,m.waitingChoice?'รอเลือกการ์ดพิเศษ':`รับการ์ด ${m.cards} ใบ`];
+ case 'field-era':return [['ไทรแอสซิก','จูราสซิก','ครีเทเชียส','กาลเวลาแทรกแซง'][m.era??0],['ลดค่าร่ายเขียว–เทาใบแรก','เลือกไดโนเสาร์รับ +2/+2','สุ่มโจมตีศัตรู 4','ครีเชอร์ไม่มีมานาเทารับ 1'][m.era??0]];
  case 'field-choice':return [`รับการ์ดที่เลือก ${m.cards} ใบ`,'เข้ามือ'];
  }
 }
@@ -61,7 +62,7 @@ export function drawMillionYear(c:CanvasRenderingContext2D,at:Point,width:number
  if(m.mode==='enter')travel(origin,m.field,1,3);
  if(m.mode==='start')travel(origin,m.hero,1,5);
  if(m.mode==='threshold'||m.mode==='field-time'||m.mode==='amber-eggs')travel(origin,m.deck,m.cards,m.mode==='threshold'?3:2);
- if(m.mode==='field-time'||m.mode==='amber-eggs'){if((m.affected??0)>0)for(const [i,dst] of [m.deck,m.hand,m.field].entries())flow(c,origin,dst,q2,r,i,compact);}
+ if(m.mode==='field-time'||m.mode==='amber-eggs'){if((m.affected??0)>0)for(const [i,dst] of (m.mode==='field-time'?[m.field]:[m.deck,m.hand,m.field]).entries())flow(c,origin,dst,q2,r,i,compact);}
  if(m.mode==='field-hand'||m.mode==='amber-buff'){if(m.cards)travel(m.deck,m.hand,m.cards,3);travel(origin,m.hand,m.affected??0,3);}
  if(m.mode==='field-roll'){travel(m.graveyard,origin,m.amber,3);if(q>0){sprite(c,4,{x:p.x,y:p.y-r*.05},r*.58,(1-q)*Math.PI*3,Math.max(.2,Math.abs(Math.cos((1-q)*Math.PI*3))));if(q>.92)text(c,String(m.roll),{x:p.x,y:p.y-r*.05},Math.min(44,r*.29));if(m.cards)travel(origin,m.hand,m.cards,3);}}
  if(m.mode==='field-choice')travel(origin,m.hand,m.cards,3);

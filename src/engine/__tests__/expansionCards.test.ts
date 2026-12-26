@@ -1,3 +1,4 @@
+import millionYearCampaign from '@/data/million-year-campaign-cards.json';
 import grayV2Cards from '@/data/gray-v2-cards.json';
 import grayV2Retired from '@/data/gray-v2-retired.json';
 import whiteCoreV2 from '@/data/white-core-v2-cards.json';
@@ -174,18 +175,18 @@ describe('Expansion catalog and balance constraints', () => {
     const cards = getCollectibleCards();
     const legacyAuthored = [...base, ...glojo, ...expansion, ...redReworkCards, ...blueReworkCards, ...iceGiant, ...whiteCards, ...glojoStaging, ...glojoBlackWave, ...purpleManorWave,...purplePainWave, ...grayCore, ...grayAdvanced, ...grayTrain,...grayTempo,...grayChaos,...grayClockControl,...grayDragon,...grayTimeline,...grayDragonEyes,...grayBride,...midasCards,...midasQueen,...midasSupport,...greenDec13Cards,...frostWaveCards,...whiteEdenCards,...w7Campaign,...blackManorV2,...redEmberCards,...grayTimeWaveCards,...soulHarvestCards,...coreColorCreatures,...coreColorSpells,...coreColorFollowup,...coreColorTen,...coreColorBatchTwo,...coreColorBatchThree,...coreColorBatchFour,...coreColorBatchFive,...coreColorBatchSix,...coreColorBatchSeven,...coreColorBatchEight, ...coreColorBatchNine, ...coreColorBatchTenNew, ...coreColorBatchEleven, ...coreColorBatchTwelve, ...coreColorBatchThirteen, ...coreColorBatchFourteen, ...coreColorBatchFifteen, ...coreColorBatchSixteen, ...coreColorBatchSeventeen, ...coreColorBatchEighteen, ...coreColorBatchNineteen, ...coreColorBatchTwenty, ...coreColorBatchTwentyOne,...coreColorBatchTwentyTwo,...whiteCoreV2];
     const overrides = [...gbrV2Green,...gbrV2Blue,...gbrV2Red,...grayV2Cards];
-    expect(legacyAuthored).toHaveLength(1473);
+    expect(legacyAuthored).toHaveLength(1475);
     expect(overrides).toHaveLength(424); // GBR 320 + Gray V2 104 definitions.
     expect(new Set(overrides.map(c=>c.id)).size).toBe(overrides.length);
-    const authored = [...new Map([...legacyAuthored,...overrides].map(c=>[c.id,c])).values()];
-    expect(authored).toHaveLength(1662); // 1589 previous + 73 new Gray V2 IDs.
+    const authored = [...new Map([...legacyAuthored,...overrides,...millionYearCampaign].map(c=>[c.id,c])).values()];
+    expect(authored).toHaveLength(1726); // 1662 previous + 2 Manor + 62 Million Year.
     const retired = new Set([...blueReworkRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired,...w7CampaignRetired,...whiteCoreV2Retired,...grayV2Retired]);
     // Explicitly reinstated Blue cards remain active despite older historical retirement lists.
     for(const id of ['ex-blue-006','aqua_shifter','dec13-time-016','dec12-gray-032','dec12-gray-012','dec12-gray-031','dec12-gray-036'])retired.delete(id);
-    expect(retired.size).toBe(607);
+    expect(retired.size).toBe(614);
     expect(getAllCards()).toHaveLength(authored.length);
     const expectedActive=authored.filter(c=>c.collectible&&!('retired' in c&&c.retired)&&!retired.has(c.id));
-    expect(expectedActive).toHaveLength(855);
+    expect(expectedActive).toHaveLength(898);
     expect(cards.map(c=>c.id).sort()).toEqual(expectedActive.map(c=>c.id).sort());
     expect(expansion).toHaveLength(216);
     expect(setOf(getAllCards().map(c => c.id)).size).toBe(authored.length);
@@ -194,9 +195,9 @@ describe('Expansion catalog and balance constraints', () => {
     // overlays and all retirement lists. Keep a tier regression for every color.
     const split=(color:string)=>rarities.map(rarity=>cards.filter(c=>c.color===color&&c.rarity===rarity).length);
     const activeTiers={
-      BLACK:[48,51,38,15], GRAY:[30,32,24,12], WHITE:[43,40,27,11],
+      BLACK:[48,52,39,15], GRAY:[31,32,24,11], WHITE:[43,40,27,11],
       BLUE:[30,33,27,9], RED:[30,32,24,10], YELLOW:[38,43,35,13],
-      GREEN:[33,36,30,10], MULTI:[5,4,1,0], COLORLESS:[14,15,8,4],
+      GREEN:[33,36,30,10], MULTI:[15,19,13,4], COLORLESS:[14,15,8,4],
     };
     for(const [color,expected] of Object.entries(activeTiers))expect(split(color),color).toEqual(expected);
     const fullColorPairs = setOf(getAllCards().filter(c=>c.color==='MULTI' && c.collectible).map(group));

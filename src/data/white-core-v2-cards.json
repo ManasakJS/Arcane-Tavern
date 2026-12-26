@@ -313,10 +313,10 @@
     "name": "คำอธิษฐาน",
     "nameEn": "Prayer",
     "type": "SORCERY",
-    "cost": 1,
+    "cost": 2,
     "manaCost": {
       "colored": {
-        "WHITE": 1
+        "WHITE": 2
       },
       "generic": 0
     },

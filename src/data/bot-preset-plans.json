@@ -145,7 +145,7 @@
       "ccr-yellow-129",
       "dec12-black-023"
     ],
-    "roster": "614fe6c1"
+    "roster": "8f8e70d3"
   },
   "pair_yellow_red": {
     "styles": [
@@ -160,7 +160,7 @@
       "dec12-yellow-035",
       "ex-multi-025"
     ],
-    "roster": "8a486761"
+    "roster": "3f1bea7d"
   },
   "pair_yellow_green": {
     "styles": [
@@ -309,7 +309,7 @@
       "glo-grn-014",
       "ccr-blue-138"
     ],
-    "roster": "ec8370e9"
+    "roster": "6bec6cd9"
   },
   "pair_blue_gray": {
     "styles": [
@@ -354,7 +354,7 @@
       "dec12-black-036",
       "dec12-black-023"
     ],
-    "roster": "64270813"
+    "roster": "2f3d9665"
   },
   "pair_black_gray": {
     "styles": [
@@ -458,7 +458,7 @@
       "ccr-yellow-128",
       "glo-grn-011"
     ],
-    "roster": "10794dd2"
+    "roster": "b42a6de9"
   },
   "variant_blue_red_air": {
     "styles": [
@@ -643,12 +643,12 @@
     ],
     "keyCards": [
       "dec12-gray-026",
-      "dec12-gray-059",
+      "dec12-gray-045",
       "gray-v2-155",
       "gray-v2-152",
       "gray-v2-103"
     ],
-    "roster": "79f33e58"
+    "roster": "0cceffc7"
   },
   "variant_blue_green_bulwark": {
     "styles": [
@@ -677,7 +677,7 @@
       "glo-grn-014",
       "core-white-v2-128"
     ],
-    "roster": "1cb8bdb8"
+    "roster": "1e72b0d7"
   },
   "variant_yellow_white_walls": {
     "styles": [
@@ -867,7 +867,7 @@
       "dec12-black-031",
       "dec12-black-022"
     ],
-    "roster": "4698409a"
+    "roster": "f758736c"
   },
   "variant_gray_clockbank": {
     "styles": [
@@ -907,10 +907,10 @@
       "dec12-black-036",
       "dec12-black-035",
       "dec12-gray-032",
-      "dec12-gray-059",
+      "gray-v2-152",
       "dec12-gray-050"
     ],
-    "roster": "cb2effe9"
+    "roster": "84890290"
   },
   "variant_yellow_muster": {
     "styles": [
@@ -1023,7 +1023,7 @@
       "glo-yel-014",
       "dec13-midas-045"
     ],
-    "roster": "e30444ab"
+    "roster": "49c8397d"
   },
   "variant_white_black_legacy": {
     "styles": [
@@ -1054,7 +1054,7 @@
       "dec12-black-033",
       "ccr-green-116"
     ],
-    "roster": "698636eb"
+    "roster": "3ff18667"
   },
   "variant_black_red_brand": {
     "styles": [
@@ -1084,7 +1084,7 @@
       "dec13-midas-048",
       "ex-multi-025"
     ],
-    "roster": "c479d67f"
+    "roster": "2fde08ff"
   },
   "variant_blue_green_stings": {
     "styles": [
@@ -1099,7 +1099,7 @@
       "ccr-green-102",
       "dec11-blue-054"
     ],
-    "roster": "0df9d7fb"
+    "roster": "8bcbba7f"
   },
   "variant_white_gray_sky": {
     "styles": [
