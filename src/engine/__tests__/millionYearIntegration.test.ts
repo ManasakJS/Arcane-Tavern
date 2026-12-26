@@ -77,7 +77,7 @@ describe('Million Year merged runtime edge cases',()=>{
     expect(s.players.player.board[3]?.instanceId).toBe('titan');
     expect(titan.titanLockedSlot).not.toBe(3);
     expect(s.players.ai.board[4]?.instanceId).toBe(enemy.instanceId);
-    expect(events).toContainEqual(expect.objectContaining({type:'CREATURE_MOVED',instanceId:'titan',fromSlot:0,toSlot:3}));
+    expect(events.filter(e=>e.type==='CREATURE_MOVED'&&e.instanceId==='titan')).toEqual([0,1,2].map(fromSlot=>expect.objectContaining({type:'CREATURE_MOVED',fromSlot,toSlot:fromSlot+1})));
   });
   it('shows exact egg and seal counters and conceals opponent private eggs from trackers',()=>{
     const s=createCardPractice(eggId,22)!;

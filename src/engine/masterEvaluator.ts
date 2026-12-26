@@ -329,7 +329,7 @@ function countModernSideBonus(state: GameState, side: PlayerId): number {
   bonus += (p.whiteZones?.length ?? 0) * 2.2;
   bonus += (p.returningKings?.length ?? 0) * 3.8;
   if (p.manorBloodContract) bonus += 2.2;
-  if (p.gbrRedFlameUpgrade) bonus += 2.2;
+  bonus += ((p.gbrRedFlameUpgrade?1:0)+(p.gbrRedFlameBonus??0))*2.2;
   if (p.fertilizerUpgradedForMatch) bonus += 2.5;
   if ((p.gbrRedClosingFlames ?? 0) > 0) bonus += Math.min(8, (p.gbrRedClosingFlames ?? 0) * 1.2);
   if ((p.w7?.faith ?? 0) > 0) bonus += Math.min(7, (p.w7?.faith ?? 0) * 0.75);

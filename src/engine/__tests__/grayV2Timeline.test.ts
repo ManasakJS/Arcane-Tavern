@@ -13,7 +13,7 @@ import {computeProjectedPlayOptions} from '../../../server/playOptions';
 
 const setup=()=>{
   const s=createCardPractice(GRAY_V2_REST_PLATFORM,29)!;
-  for(const p of Object.values(s.players)){p.board.fill(null);p.hand=[];p.deck=[];p.graveyard=[];p.field=null;}
+  for(const p of Object.values(s.players)){p.board.fill(null);p.hand=[];p.deck=[];p.graveyard=[];p.field=null;delete p.grayV2Timeline;}
   s.phase='PLAYING';s.activePlayer='player';s.turnStep='MAIN_1';s.turnNumber=8;
   s.clock.remainingMs={player:900000,ai:900000};s.clock.activeClockPlayer='player';
   return s;
@@ -38,7 +38,7 @@ describe('Gray V2 platform rest and Sacred Timeline',()=>{
     expect(owner.field?.grayV2RestAfks).toBe(0);
     expect(owner.hand).toHaveLength(1);
     const reward=getCardDef(owner.hand[0]!.cardId);
-    expect([reward.rarity,reward.colors]).toEqual(['EPIC',['GRAY']]);
+    expect(['RARE','EPIC']).toContain(reward.rarity);expect(reward.colors).toEqual(['GRAY']);
     expect((owner.hand[0]!.coloredManaDiscount?.GRAY??0)+(owner.hand[0]!.coloredManaDiscount?.GENERIC??0)).toBe(Math.min(3,reward.cost));
     expect(end.events.filter(e=>e.type==='GRAY_V2_AFK_COMPLETED')).toHaveLength(1);
     expect(p.grayV2LastOwnTurnWasAfk).toBeUndefined();

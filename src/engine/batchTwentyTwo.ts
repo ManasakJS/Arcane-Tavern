@@ -1,3 +1,4 @@
+import {isHumanCreature} from './humanTribe';
 import {findCardDef} from './cardRegistry';
 import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,resolveDeaths,resolveEffects,transferGraveCards,healTarget,setCreatureTapped,drawCards} from './effects';
 import {getFreeBoardSlots} from './positioning';
@@ -27,7 +28,7 @@ const vampireCreatures=new Set([
 
 export const isVampireCreature=(id:string)=>vampireCreatures.has(id);
 
-export const isBlackV2PrivateChoice=(outcome:string)=>['CORPSE_DOLL_HAND','VAMPIRE_SEARCH_DECK','SKELETON_SWORD_GRAVE','GRAVE_DEAL_ACCEPT','SPIRIT_BLIND_GRAVE','MANOR_BUTLER_DECK','MANOR_CLUMSY_HAND','MANOR_OFFER_VAL','MANOR_OFFER_EVA','MANOR_CALL_DECK'].includes(outcome);
+export const isBlackV2PrivateChoice=(outcome:string)=>['CORPSE_DOLL_HAND','VAMPIRE_SEARCH_DECK','SKELETON_SWORD_GRAVE','GRAVE_DEAL_ACCEPT','SPIRIT_BLIND_GRAVE','MANOR_BUTLER_DECK','MANOR_CLUMSY_HAND','MANOR_OFFER_VAL','MANOR_OFFER_EVA','MANOR_CALL_DECK','MANOR_CREATE_MAIDS'].includes(outcome);
 export const isBatchTwentyTwoHand=(outcome:string)=>outcome==='APE_BLOW_HAND'||outcome==='LEECH_BREED_HAND'||isBlackV2PrivateChoice(outcome);
 const otherSide=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
 export const blackV2SoulCards=(s:GameState,side:PlayerId)=>s.players[side].graveyard.filter(c=>(findCardDef(c.cardId)?.soulHarvestThreshold??0)>0);
@@ -57,10 +58,11 @@ export const blackV2VampireCandidates=(s:GameState,side:PlayerId)=>s.players[sid
  const d=findCardDef(c.cardId);return d?.type==='CREATURE'&&isVampireCreature(c.cardId)&&d.cost<=8;
 });
 export const manorNamedCreature=(id:string)=>{const d=findCardDef(id);return !!d&&d.type==='CREATURE'&&d.name.includes('คฤหาสน์แวมไพร์');};
-type ManorChoice='MANOR_CALL_DECK'|'MANOR_BUTLER_DECK'|'MANOR_CLUMSY_HAND'|'MANOR_OFFER_VAL'|'MANOR_OFFER_EVA';
-export const isManorPrivateChoice=(mode:string):mode is ManorChoice=>['MANOR_BUTLER_DECK','MANOR_CLUMSY_HAND','MANOR_OFFER_VAL','MANOR_OFFER_EVA','MANOR_CALL_DECK'].includes(mode);
+type ManorChoice='MANOR_CREATE_MAIDS'|'MANOR_CALL_DECK'|'MANOR_BUTLER_DECK'|'MANOR_CLUMSY_HAND'|'MANOR_OFFER_VAL'|'MANOR_OFFER_EVA';
+export const isManorPrivateChoice=(mode:string):mode is ManorChoice=>['MANOR_BUTLER_DECK','MANOR_CLUMSY_HAND','MANOR_OFFER_VAL','MANOR_OFFER_EVA','MANOR_CALL_DECK','MANOR_CREATE_MAIDS'].includes(mode);
 export function manorChoiceCandidates(s:GameState,side:PlayerId,mode:ManorChoice){
  const p=s.players[side];
+ if(mode==='MANOR_CREATE_MAIDS')return p.graveyard.filter(c=>isHumanCreature(findCardDef(c.cardId)));
  if(mode==='MANOR_CALL_DECK')return p.deck.filter(c=>findCardDef(c.cardId)?.name.includes('คฤหาสน์แวมไพร์')&&!findCardDef(c.cardId)?.retired);
  if(mode==='MANOR_BUTLER_DECK')return p.deck.filter(c=>manorNamedCreature(c.cardId));
  if(mode==='MANOR_CLUMSY_HAND')return p.hand.filter(c=>manorNamedCreature(c.cardId));
@@ -68,7 +70,7 @@ export function manorChoiceCandidates(s:GameState,side:PlayerId,mode:ManorChoice
 }
 export function openManorPrivateChoice(s:GameState,side:PlayerId,source:string,id:string,mode:ManorChoice){
  const cards=manorChoiceCandidates(s,side,mode);if(!cards.length||s.pendingBoardKeepChoice||s.pendingDrawHandChoice)return;
- const limit=mode==='MANOR_BUTLER_DECK'?2:mode==='MANOR_CLUMSY_HAND'||mode==='MANOR_CALL_DECK'?1:5;
+ const limit=mode==='MANOR_CREATE_MAIDS'?Math.min(3,getFreeBoardSlots(s.players[side]).length):mode==='MANOR_BUTLER_DECK'?2:mode==='MANOR_CLUMSY_HAND'||mode==='MANOR_CALL_DECK'?1:5;
  s.pendingBoardKeepChoice={outcome:mode,casterId:side,playerId:side,sourceInstanceId:source,casterCardId:id,limit:Math.min(limit,cards.length),privateCards:cards.map(c=>({...c})),...((mode==='MANOR_CLUMSY_HAND'||mode==='MANOR_CALL_DECK')&&{casterMustMaximize:true as const})};
 }
 export function blackV2ChoiceDefault(state:GameState):string[]{
@@ -104,7 +106,16 @@ function resolveBlackV2PrivateChoice(s:GameState,side:PlayerId,choices:string[],
  const pool=isManorPrivateChoice(mode)?manorChoiceCandidates(s,side,mode):mode==='SPIRIT_BLIND_GRAVE'?blackV2SoulCards(s,side):mode==='GRAVE_DEAL_ACCEPT'?blackV2DealCandidates(s,side):mode==='VAMPIRE_SEARCH_DECK'?blackV2VampireCandidates(s,side):mode==='CORPSE_DOLL_HAND'?blackV2DollCandidates(s,side):blackV2SwordCandidates(s,side);
  const picked=pool.filter(c=>choices.includes(c.instanceId));
  if(picked.length!==choices.length)throw new Error('Invalid Black V2 selection');
- if(mode==='MANOR_CALL_DECK'){
+ if(mode==='MANOR_CREATE_MAIDS'){
+   if(picked.length>Math.min(3,getFreeBoardSlots(p).length))throw new Error('Choose up to three humans with free summon slots');
+   p.graveyard=p.graveyard.filter(c=>!choices.includes(c.instanceId));
+   for(const c of picked)recordPermanentExile(s,side,c,false);
+   if(picked.length){
+     events.push({id:allocEventId(s),type:'GRAVEYARD_UPDATED',playerId:side,count:p.graveyard.length,removedCardIds:picked.map(c=>c.cardId)});
+     const def=findCardDef(pending.casterCardId??'manor-v2-038')!;
+     resolveEffects(s,side,def,pending.sourceInstanceId,undefined,events,0,[{type:'SUMMON_TOKEN',tokenCardId:'manor-v2-025',count:picked.length,resolveEntryEffects:true}]);
+   }
+ }else if(mode==='MANOR_CALL_DECK'){
    if(picked.length!==1)throw new Error('Choose exactly one Manor card');
    p.deck=p.deck.filter(c=>!choices.includes(c.instanceId));p.hand.push(...picked);
    const shuffle=shuffleWithRng(p.deck,s.rngState);p.deck=shuffle.items;s.rngState=shuffle.nextState;

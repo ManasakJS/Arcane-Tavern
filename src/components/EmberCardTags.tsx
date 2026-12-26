@@ -12,7 +12,7 @@ export function EmberCardTags({card}:{card:CardDefinition}){
   if(!card.id.startsWith('dec13-ember-')&&!card.id.startsWith('gbr-v2-red-'))return null;
   const tags:{name:string;description:string}[]=[];
   if(card.emberOverheat)tags.push({name:`Overheat ${card.emberOverheat}`,description:card.id==='gbr-v2-red-073'?t('จ่าย HP เท่านั้น และต้องเหลือ HP อย่างน้อย 1','HP only, leaving at least 1 HP.'):t('เลือกจ่าย Flame หรือ HP ฮีโร่เต็มจำนวนเพื่อเปิดเอฟเฟกต์เพิ่ม การจ่าย HP ไม่นับเป็นดาเมจ','Pay the full cost in either Flame or hero HP. The HP payment is not damage.')});
-  if(card.emberMoltenArmor)tags.push({name:`Molten Armor ${card.emberMoltenArmor}`,description:card.id==='gbr-v2-red-124'?t('มอบ Burn เมื่อสร้างดาเมจโดยตรงแก่ครีเชอร์ ไม่จำกัดครั้ง','Applies Burn on direct damage to creatures, no turn limit.'):t('เมื่อดาเมจต่อสู้ถึง HP ตัวนี้ มอบ Burn แก่ครีเชอร์ต้นทาง ครั้งเดียวต่อเทิร์น','When combat damage reaches this creature’s HP, Burn the source creature once per turn.')});
+  if(card.emberMoltenArmor)tags.push({name:`Molten Armor ${card.emberMoltenArmor}`,description:t('ได้รับเกราะหลอมเหลวแยกจากเกราะปกติ; เมื่อเหลือเกราะและสร้างดาเมจแก่ครีเชอร์ มอบ Burn 1','Grants a separate shield. While shield remains, damage dealt to creatures applies Burn 1.')});
   if(card.emberDesperation)tags.push({name:`Desperation ${card.emberDesperation}`,description:t('มีผลเมื่อ HP ฮีโร่เราไม่เกินเกณฑ์','Active at or below the stated hero HP.')});
   for(const name of POWER_BY_CARD[card.id]??[]){
     const description=name==='Detonate'?t('ลบ Burn แล้วทำดาเมจ 2 ต่อสแต็ก จำกัดตามเพดานการ์ด','Remove Burn and deal two damage per stack, within the card’s cap.'):

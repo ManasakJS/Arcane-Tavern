@@ -14,6 +14,7 @@ import { findCardDef } from './cardRegistry';
 import {
   allocEventId,
   applyDamage,
+  drainBloodMarks,
   applyStatus,
   buffCreature,
   exileCreature,
@@ -949,6 +950,13 @@ export function handleConfirmBlockers(
     defendingPlayer,
     blockers: snapshotBlockers,
   });
+
+  // Blood Drain resolves when a legal block is confirmed, even without HP damage.
+  for(const [attId,ids] of Object.entries(combat.blockers)){
+    const attacker=findMinionOnBoard(draft,attId)?.minion;
+    if(!attacker)continue;
+    for(const blockerId of ids)drainBloodMarks(draft,defendingPlayer,blockerId,{kind:'MINION',instanceId:attId},attacker.statuses,1,events);
+  }
 
   // Trigger Bleeding on every declared blocker
   const assignedBlockerIds = new Set<string>();

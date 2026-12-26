@@ -26,6 +26,7 @@ const beasts=new Set([
 export const isAnimalCard=(id:string)=>beasts.has(id)||findCardDefView(id)?.tribe==='ANIMAL';
 
 export function triggerPredators(state:GameState,owner:PlayerId,events:GameEvent[],forced=false) {
+  if(state.myrSuppressPredators)return;
   const side=state.players[owner];
   if(!forced && side.predatorNaturalTurn===state.turnNumber)return;
   if(!forced && !getBoardMinions(side).some(m=>hasKeyword(m,'PREDATOR',state)&&getEffectiveCreatureStats(state,m).health>0))return;

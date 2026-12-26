@@ -76,13 +76,16 @@ export const translate = (locale: Locale, th: string, en?: string) => {
   return translateDynamicEn(th) ?? th;
 };
 
+const blockedCreatureArmorTextIds = new Set(['ex-white-015','ex-white-024','ex-gray-015','ex-gray-026','ex-multi-001','ex-multi-018','ex-multi-023','ex-neutral-011','ex-neutral-026','dec13-ember-004']);
 export function cardText(locale: Locale, card: CardDefinition) {
   return {
     name: locale === 'en' ? card.nameEn || card.name : card.name,
-    description: locale === 'en'
+    description: (locale === 'en'
       ? card.descriptionEn ?? (Object.prototype.hasOwnProperty.call(descriptions, card.id)
         ? descriptions[card.id] : card.description)
-      : card.description,
+      : card.description) + (blockedCreatureArmorTextIds.has(card.id)
+        ? (locale==='en'?'\n⚠ Disabled: ordinary Armor grants to creatures.':'\n⚠ ปิดใช้เฉพาะผลมอบเกราะธรรมดาแก่ครีเชอร์')
+        : ''),
   };
 }
 

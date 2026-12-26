@@ -15,6 +15,7 @@ import {
   BURN_MAX_TICKS,
   WET_OWNER_TURNS,
   type BurnStack,
+  isFrozen,
   type TargetRef,
   type GameState,
   type HeroState,
@@ -37,6 +38,7 @@ export interface DamageResolutionResult {
   lacerationBonus: number;
   effectiveDamage: number;
   armorAbsorbed: number;
+  moltenArmorAbsorbed?:number;
   hpDamage: number;
   remainingArmor: number;
   remainingHp: number;
@@ -73,6 +75,7 @@ export function createEmptyStatuses(): StatusEffects {
     weakened: 0,
     bloodMark: 0,
     spore: 0,
+    moltenArmor: 0,
   };
 }
 
@@ -154,6 +157,13 @@ export function applyDamageWithArmorAndLaceration(
     armorAbsorbed = consumeArmor(target, effectiveDamage);
   }
 
+  let moltenArmorAbsorbed=0;
+  if (!piercing && (target.statuses.moltenArmor??0)>0) {
+    const molten = Math.min(target.statuses.moltenArmor!, effectiveDamage-armorAbsorbed);
+    target.statuses.moltenArmor! -= molten;
+    armorAbsorbed += molten;
+    moltenArmorAbsorbed=molten;
+  }
   let hpDamage = effectiveDamage - armorAbsorbed;
   if (isHeroDamageTarget(target)) {
     target.hp -= hpDamage;
@@ -162,6 +172,7 @@ export function applyDamageWithArmorAndLaceration(
       lacerationBonus,
       effectiveDamage,
       armorAbsorbed,
+      ...(moltenArmorAbsorbed&&{moltenArmorAbsorbed}),
       hpDamage,
       remainingArmor: target.armor,
       remainingHp: target.hp,
@@ -181,6 +192,7 @@ export function applyDamageWithArmorAndLaceration(
     lacerationBonus,
     effectiveDamage,
     armorAbsorbed,
+    ...(moltenArmorAbsorbed&&{moltenArmorAbsorbed}),
     hpDamage,
     remainingArmor: target.armor,
     remainingHp: target.health,
@@ -272,6 +284,7 @@ function dealStatusDamage(
   status: 'bleeding' | 'laceration' | 'wet' | 'burn', damage: number, events: GameEvent[],
   source = other(owner),
 ): void {
+  if(ref.kind==='HERO'&&status==='burn'&&(target.statuses.moltenArmor??0)>0)return;
   const minion=ref.kind==='MINION'
     ?draft.players[owner].board.find(m=>m?.instanceId===ref.instanceId) : undefined;
   const evangeline=minion?.cardId==='dec13-purple-001';
@@ -293,11 +306,12 @@ function dealStatusDamage(
     draft.stats.damageDealt[source] += res.hpDamage;
     if(res.hpDamage+res.armorAbsorbed>0)settleWhiteCovenants(draft,source,events);
   }
+  if(res.moltenArmorAbsorbed)events.push({id:nextEventId(draft),type:'STATUS_REMOVED',sourcePlayerId:source,target:ref,status:'moltenArmor',amount:res.moltenArmorAbsorbed,totalStacks:target.statuses.moltenArmor??0});
   events.push({
     id: nextEventId(draft), type: 'STATUS_TRIGGERED', playerId: owner,
     target: ref, status, amount: res.hpDamage, remainingHp: res.remainingHp,
   });
-  if(minion)gbrRedAfterDamage(draft,undefined,minion,ref,res.hpDamage,events);
+  if(minion)gbrRedAfterDamage(draft,undefined,minion,ref,res.hpDamage,events,res.hpDamage+res.armorAbsorbed);
   if(prevented&&minion)emberPactPrice(draft,minion,events);
   if(res.w7SavedHeal&&minion)healTarget(draft,owner,'w7-white-007',ref,res.w7SavedHeal,events);
 }
@@ -355,6 +369,9 @@ export function resolveBleedingOnCombatAction(
 }
 
 /** Run one Wet/Freeze tick without advancing unrelated status clocks. */
+export function addFrostResistance(statuses:StatusEffects):void {
+  statuses.frostResistance=Math.min(4,(statuses.frostResistance??0)+1);
+}
 export function resolveWetFreezeTick(draft:GameState,owner:PlayerId,target:DamageableTarget,ref:TargetRef,events:GameEvent[]):void {
   const s=target.statuses;
   if (s.freeze > 0) {
@@ -368,7 +385,7 @@ export function resolveWetFreezeTick(draft:GameState,owner:PlayerId,target:Damag
       }
     }
     s.freeze--;
-    if (s.freeze === 0) s.freezeHasTriggered = false;
+    if (s.freeze === 0) {s.freezeHasTriggered = false;if('health' in target&&target.health>0&&!isFrozen(s))addFrostResistance(s);}
   }
   if (s.wet > 0) {
     s.wetTurns = getWetTurns(s).map(turns => turns - 1).filter(turns => turns > 0);

@@ -63,10 +63,10 @@ const modes:Record<string,readonly Option[]>={
     {id:'eden-letter-max',th:'เพิ่ม Max HP 2 หน่วย ไม่ฮีล',en:'Increase maximum HP by 2 without healing'},
   ],
   'dec13-purple-009':[
-    {id:'eva-dish-082',th:'ทาร์ทาร์เนื้อกวาง',en:'Venison Tartare'},
-    {id:'eva-dish-083',th:'อกเป็ดย่างหนังกรอบ',en:'Crispy Duck Breast'},
-    {id:'eva-dish-084',th:'เนื้อวัวอบห่อแป้งพัฟ',en:'Golden Beef Wellington'},
-    {id:'eva-dish-085',th:'เค้กช็อกโกแลตไส้เชอร์รีดำ',en:'Dark Chocolate Black Cherry Cake'},
+    {id:'eva-dish-082',th:'ทาร์ทาร์เนื้อกวาง • ครีเชอร์เรา 1 ตัวได้ +4/+0 จนจบเทิร์น',en:'Venison Tartare • Ally +4/+0 this turn'},
+    {id:'eva-dish-083',th:'อกเป็ดย่างหนังกรอบ • ครีเชอร์เรา 1 ตัวได้ +0/+4 จนจบเทิร์น',en:'Crispy Duck Breast • Ally +0/+4 this turn'},
+    {id:'eva-dish-084',th:'เนื้อวัวอบห่อแป้งพัฟ • ฟื้น HP ฮีโร่เรา 4',en:'Golden Beef Wellington • Heal your hero for 4'},
+    {id:'eva-dish-085',th:'เค้กช็อกโกแลตไส้เชอร์รีดำ • ครีเชอร์เรา 1 ตัวได้ +1/+1 ถาวร',en:'Dark Chocolate Black Cherry Cake • Ally +1/+1 permanently'},
   ],
   'dec13-midas-022':[
     {id:'midas-box-roll',th:'เสี่ยงรับทรัพยากรทุกสี 6 หน่วย',en:'Roll to gain 6 of each resource'},

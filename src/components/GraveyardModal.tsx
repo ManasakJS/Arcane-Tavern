@@ -10,6 +10,7 @@ import { Skull, X } from '@/components/ArcaneIcons';
 import type { GameState, PlayerId } from '@/engine/types';
 import { getCardDef } from '@/engine';
 import { CardView } from './CardView';
+import {useGameStore} from '@/store/useGameStore';
 
 export interface GraveyardModalProps {
   playerId: PlayerId | null;
@@ -25,10 +26,11 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
   onSoulHarvest,
 }) => {
   const { t } = useLocale();
+  const setInspectedCard=useGameStore(s=>s.setInspectedCard);
   useEffect(() => {
     if (!playerId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !useGameStore.getState().inspectedCard) {
         onClose();
       }
     };
@@ -102,7 +104,9 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                     canCastSoulHarvest(gameState,'player',cardInst.instanceId);
                   return (
                   <div key={cardInst.instanceId} className="relative flex flex-col items-center gap-1">
-                    <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0||cardInst.cardId===PANSA_SEED||cardInst.cardId===GIANT_PANSA} />
+                    <button type="button" aria-label={t('อ่านรายละเอียด '+getCardDef(cardInst.cardId).name,'Inspect '+getCardDef(cardInst.cardId).nameEn)} onClick={()=>setInspectedCard({source:'GRAVEYARD',instanceId:cardInst.instanceId,cardId:cardInst.cardId,ownerId:playerId})} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-tavern-gold cursor-pointer">
+                      <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0||cardInst.cardId===PANSA_SEED||cardInst.cardId===GIANT_PANSA} />
+                    </button>
                     <span className="text-[10px] font-bold text-purple-200/80">
                       #{ordered.length - idx}
                     </span>

@@ -1,3 +1,4 @@
+import {Shield} from 'lucide-react';
 import {findCardDef} from '@/engine/cardRegistry';
 import type { CardDefinition, CardInstance, CombatWear, FieldInstance, GameState, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
 import { blackNecropolisCost } from '@/engine/batchNineteen';
@@ -83,7 +84,9 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance, 
   if ((m.w7Burden?.remaining ?? 0) > 0) result.push(item('burden', `Burden ${m.w7Burden!.remaining}`, 'amber'));
   if ((m.w7LastMomentHeal ?? 0) > 0) result.push(item('last-moment', `Last Moment ${m.w7LastMomentHeal}`, 'amber'));
   if ((m.statuses.bloodMark ?? 0) > 0) result.push(item('blood-mark', `Blood Mark ${m.statuses.bloodMark}`, 'rose'));
+  if((m.statuses.moltenArmor??0)>0)result.push(item('molten-armor',`Molten Armor ${m.statuses.moltenArmor}`,'rose'));
   if ((m.statuses.spore ?? 0) > 0) result.push(item('spore', `Spore ${m.statuses.spore}`, 'emerald'));
+  if (m.cardId==='million-year-006') result.push(item('endure',`Endure ${m.myrEndureUses??0}/3`,'emerald'));
   if (card.predator) result.push(item('predator', `Predator ${m.predatorUses ?? 0}/${card.predator.limit}`, 'emerald',
     ['จำนวนครั้งที่ใช้งานแล้ว', 'Triggers used']));
   if (m.predatorFrenzy) result.push(item('frenzy', `Frenzy ${m.predatorFrenzy === 'READY' ? 'Ready' : 'Spent'}`, 'emerald'));
@@ -114,6 +117,8 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
       `${s.burnStacks?.reduce((sum, stack) => sum + stack.ticksLeft, 0) ?? s.burn * 3} ticks left`,
     ]));
     if ((s.burnImmunityOwnerTurns ?? 0) > 0) result.push(item('burn-immunity', `Burn Immunity ${s.burnImmunityOwnerTurns}T`, 'amber'));
+    if(!m&&(s.moltenArmor??0)>0)result.push(item('molten-armor',`Molten Armor ${s.moltenArmor}`,'rose'));
+    if(m&&(s.frostResistance??0)>0)result.push(item('frost-resistance',`Frost Resistance ${s.frostResistance}/4 · ${25*(s.frostResistance??0)}%`,'sky'));
     if (s.wet > 0) result.push(item('wet', `Wet ${s.wet}`, 'sky'));
     if (s.innateFreeze || s.freeze > 0) result.push(item('freeze', `Freeze ${s.innateFreeze ? '∞' : s.freeze}`, 'sky'));
     if (s.prisonFreezeThroughTurn !== undefined) result.push(item('ice-prison', 'Ice Prison', 'sky'));
@@ -150,6 +155,7 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
   if(hand?.gbrRedCommandMark)result.push(item('red-command-mark','Marked for burning','rose'));
   if(hand?.gbrRedExpiryTurn!==undefined)result.push(item('red-expiry',`Expiry turn #${hand.gbrRedExpiryTurn}`,'rose'));
   if (field) {
+    if(field.cardId==="gray-v2-090")result.push(item("afk-progress",`AFK ${field.grayV2RestAfks??0}/2`,"slate"));
     if(field.cardId==="gray-v2-125")result.push(item("gray-mall",`Points ${field.grayV2MallPoints??0}/30`,"amber"));
     if(field.cardId==="gray-v2-127")result.push(item("gray-bank",`Bank ${field.grayV2BankSeconds??0}/60s`,"slate"));
     if(field.cardId==='gbr-v2-blue-087')result.push(item('tower-reserve',`Reserve ${field.gbrBlueReserve??0}/10`,'sky'));
@@ -172,7 +178,7 @@ export function CompactNewStatusBadges({card, minion, gameState}: {card: CardDef
   return <>{getNewCreatureStatuses(card, minion, gameState).map(status=>(
     <span key={status.id} data-card-status={status.id} title={status.help ? t(...status.help) : status.label}
       className={`px-1 py-0 rounded-full border text-[9px] font-bold shadow whitespace-nowrap ${palettes[status.tone]}`}>
-      {status.label}
+      {status.id==='molten-armor'&&<Shield className="inline w-3 h-3 fill-red-600 text-red-200 mr-0.5"/>}{status.label}
     </span>
   ))}</>;
 }
@@ -188,7 +194,7 @@ export function CardStatusReadout(props: CardStatusProps) {
         {items.map(status=><span key={status.id} role="listitem" data-card-status={status.id}
           className={`rounded-md px-1.5 py-0.5 border font-semibold text-[11px] leading-tight ${palettes[status.tone]}`}
           title={status.help ? t(...status.help) : status.label}>
-          {status.label}
+          {status.id==='molten-armor'&&<Shield className="inline w-3 h-3 fill-red-600 text-red-200 mr-0.5"/>}{status.label}
           {status.help && (status.id === 'oath' || status.id === 'burn' || status.id === 'virtue') && <small className="block text-[10px] opacity-90">{t(...status.help)}</small>}
         </span>)}
       </div> : <span className="text-[11px] text-slate-300">{t('ไม่มีสถานะ','No active statuses')}</span>}

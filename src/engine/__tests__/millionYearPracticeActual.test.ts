@@ -3,6 +3,7 @@ import {getAllCards} from '../cardRegistry';
 import {createCardPractice} from '../cardPractice';
 import {canPlayCard,getMultiCreatureSelections,getValidTargetsForCard} from '../validation';
 import {getFreeBoardSlots} from '../positioning';
+import {spendSupplementalResource} from '../effects';
 import {dispatchAction} from '../reducer';
 
 describe('Million Year real Collection practice',()=>{
@@ -11,14 +12,12 @@ describe('Million Year real Collection practice',()=>{
       const s=createCardPractice(card.id,812)!;
       if(card.id==='million-year-004'){
         expect(s.players.player.myrAmber).toBeTruthy();
-        let current=s,green=0;
-        for(let i=0;i<5;i++){
-          const result=dispatchAction(current,{type:'PLAY_CARD',playerId:'player',instanceId:current.players.player.hand[0].instanceId});
-          green+=result.events.reduce((sum,event)=>sum+(event.type==='RESOURCE_GAINED'&&event.playerId==='player'&&event.color==='GREEN'?event.amount:0),0);
-          current=result.state;
-        }
-        expect(current.players.player.myrAmber?.green).toBe(green%10);
-        expect(current.players.player.deck.some(c=>c.coloredManaDiscount&&['million-year-042','million-year-043','million-year-026'].includes(c.cardId))).toBe(true);
+        expect(s.players.player.myrAmber?.level).toBe(15);
+        expect(getFreeBoardSlots(s.players.player)).not.toContain(3);
+        s.players.player.resources.GREEN=30;
+        spendSupplementalResource(s,'player','GREEN',30,[]);
+        expect(s.players.player.myrAmber?.level).toBe(12);
+        expect(s.players.player.board.filter(m=>m?.cardId==='million-year-035')).toHaveLength(2);
         return;
       }
       if(card.id==='million-year-token-amber-prison'){

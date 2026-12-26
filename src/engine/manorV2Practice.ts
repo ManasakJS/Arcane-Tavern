@@ -22,6 +22,8 @@ export function prepareManorV2Practice(s:GameState,card:CardDefinition){
  if(id==='manor-v2-039'||id==='manor-v2-055')p.field={...inst('dec12-black-051'),ownerId:'player',biome:'STONE',tapped:false,activatedUsedThisTurn:false};
  if(id==='manor-v2-050')place('player','dec12-black-044',0);
  if(id==='dec12-black-075')p.hand.push(inst('dec12-black-044'));
+ if(id==='manor-v2-038')p.graveyard.push(inst('glo-yel-001'),inst('glo-yel-001'),inst('glo-yel-001'));
+ if(id==='manor-v2-010'){p.manorBloodContract=true;p.hero.manorBloodContract=true;p.resources.BLACK=5;p.manaPool.BLACK=Math.max(p.manaPool.BLACK,5);e.hero.statuses.bloodMark=3;}
  if(id==='manor-v2-032')p.deck.unshift(inst('dec12-black-044'));
  if(id==='manor-v2-020'||id==='manor-v2-021')p.graveyard.push(inst('ccr-black-018'),inst('ccr-black-042'));
  if(id==='black-v2-128'||id==='manor-v2-055'){

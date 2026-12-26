@@ -1,7 +1,7 @@
 import {resolveGbrRed,isGbrRedAction,type GbrRedAction,gbrRedId,gbrRedOverheat,gbrRedStartTurn,gbrRedAfterDamage,gbrRedNight} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {findCardDef,getCardDef} from './cardRegistry';
-import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,applyStatus,buffCreature,chooseFreeBoardSlot,drawCards,emitManaUpdated,findMinionOnBoard,gainArmor,placeMinionInSlot,resolveDeaths,resolveEffects,spendSupplementalResource} from './effects';
+import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,applyStatus,buffCreature,chooseFreeBoardSlot,drawCards,emitManaUpdated,findMinionOnBoard,placeMinionInSlot,resolveDeaths,resolveEffects,spendSupplementalResource} from './effects';
 import type {GameEvent} from './events';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
 import {nextInt,shuffleWithRng} from './rng';
@@ -172,14 +172,15 @@ export function emberDeathPulse(s:GameState,dead:readonly {minion:MinionInstance
     if(gain>0){m.emberHarvest={turn:s.turnNumber,count:used+gain};flame(s,p,gain,m.cardId,events);}
   }
 }
-export function emberAfterDamage(s:GameState,sourceId:string|undefined,victim:MinionInstance|undefined,target:TargetRef,dealt:number,combat:boolean|undefined,events:GameEvent[]){
-  gbrRedAfterDamage(s,sourceId,victim,target,dealt,events);
+export function emberAfterDamage(s:GameState,sourceId:string|undefined,victim:MinionInstance|undefined,target:TargetRef,dealt:number,combat:boolean|undefined,events:GameEvent[],received=dealt){
+  const moltenSource=sourceId?findMinionOnBoard(s,sourceId)?.minion:undefined;
+  const canBurn=Boolean(moltenSource&&(moltenSource.statuses.moltenArmor??0)>0);
+  gbrRedAfterDamage(s,sourceId,victim,target,dealt,events,received);
+  if(victim&&received>0&&moltenSource&&canBurn)burn(s,moltenSource.ownerId,target,1,events);
   if(!combat||!sourceId||dealt<=0)return;
   const source=findMinionOnBoard(s,sourceId)?.minion;if(!source)return;
   const eventStart=events.length;
   if(victim){
-    const molten=findCardDef(victim.cardId)?.emberMoltenArmor;
-    if(molten&&victim.cardId!==gbrRedId(124)&&victim.emberMoltenTurn!==s.turnNumber){victim.emberMoltenTurn=s.turnNumber;burn(s,victim.ownerId,ref(source),molten,events);emberBurnExtra(s,victim.ownerId,victim.cardId,events,eventStart);}
     if(source.cardId===emberId(5)&&source.emberWolfTurn!==s.turnNumber&&getEffectiveCreatureStats(s,victim).health<=0){
       source.emberWolfTurn=s.turnNumber;burn(s,source.ownerId,heroes(victim.ownerId),1,events);
     }
@@ -219,7 +220,7 @@ export function resolveEmber(s:GameState,owner:PlayerId,c:CardDefinition,source:
     case 'KNIGHT':if(target)b(target);return;
     case 'HARVEST':if(p.hero.hp>2){emberLoseHP(s,owner,2,events);drawCards(s,owner,1,events);}return;
     case 'SALAMANDER':if(target&&self){const n=takeBurn(s,owner,target,4,events);if(n)buffCreature(s,self,n,n,false,undefined,events);}return;
-    case 'FORGE_ENTER':if(target&&selected?.instanceId!==source)gainArmor(s,owner,target,2,events);return;
+    case 'FORGE_ENTER':return;
     case 'FORGE_TAP':if(selected)buffCreature(s,selected,2,0,true,['ARMOR_PIERCE'],events);return;
     case 'FELGRA':for(const m of randomTargets(s,their,3))b(ref(m));return;
     case 'TITAN':their.forEach(m=>hit(ref(m),2));if(self){hit(ref(self),3,true);self.skipUntapOwnerTurns=1;}return;

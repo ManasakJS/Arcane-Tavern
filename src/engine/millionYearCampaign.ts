@@ -75,8 +75,8 @@ function egg(s: State, dig?: CardRarity, weights?: DinosaurEgg['fixedWeights']):
 }
 function addEggs(s: State, p: Side, n: number) { mix(s, p, Array.from({ length: n }, () => egg(s))); }
 function inPlay(s: State, p: Side) { const side = s.players[p]; return [...side.hand, ...side.deck, ...getBoardMinions(side)].filter(x => x.cardId === eggId); }
-export function advanceEggs(s: State, p: Side, e: Events, n = 1, limit?: number) {
-    const candidates = inPlay(s, p);
+export function advanceEggs(s: State, p: Side, e: Events, n = 1, limit?: number, boardOnly = false) {
+    const candidates = boardOnly ? list(s,p).filter(m=>m.cardId===eggId) : inPlay(s, p);
     const selected = limit === undefined ? candidates : sample(s,candidates,limit);
     for (const c of selected) {
         const clock = c.myrEgg ?? rollNewMyrEgg(s);
@@ -118,6 +118,15 @@ export function advanceEggs(s: State, p: Side, e: Events, n = 1, limit?: number)
     return selected.length;
 }
 export function myrEnd(s: State, p: Side, e: Events) {
+    delete s.players[p].myrDiscount;
+    for(const owner of sides) for(const m of [...getBoardMinions(s.players[owner]),...s.players[owner].phasedOut.map(x=>x.minion)]) {
+        if(m.myrEraBuff && m.myrEraBuff.throughTurn<=s.turnNumber){
+            m.attack=Math.max(0,m.attack-m.myrEraBuff.attack);
+            m.maxHealth=Math.max(1,m.maxHealth-m.myrEraBuff.health);
+            m.health=Math.min(m.health,m.maxHealth);
+            delete m.myrEraBuff;
+        }
+    }
     if (!sides.some(side => inPlay(s, side).length)) return;
     advanceEggs(s, p, e);
     advanceEggs(s, getOpponentId(p), e);
@@ -205,9 +214,13 @@ export function myrStart(s: State, p: Side, e: Events) {
     const side = s.players[p], pending = side.myrJobs ?? [];
     if (side.myrJobs)
         delete side.myrJobs;
-    for (const k of sides)
-        if (s.players[k].field?.cardId === id(3))
-            renewDiscount(s, k);
+    delete side.myrDiscount;
+    if(side.myrAmber) {
+        if(!side.myrAmber.started) startAmber(s,p,e);
+        else if(side.myrAmber.level===0) startAmber(s,p,e);
+        else lowerAmber(s,p,1,e);
+    }
+    if(side.field?.cardId===id(3)) ask(s,p,id(3),side.field.instanceId,'wheel',['spin','pass']);
     for (const m of list(s, p)) {
         if (m.myrRest) {
             delete m.myrRest;
@@ -239,6 +252,9 @@ export function myrOptions(keys: readonly string[], kind = '') {
         const [tag, n, cost, color] = key.split('/');
         let th = outcomes[kind]?.[key === 'now' ? 0 : 1] ?? labels[key] ?? key;
         let en=englishOutcomes[kind]?.[key==='now'?0:1]??english[key]??key;
+        if(kind==='wheel'){th=key==='spin'?'หมุนวงล้อ':'ไม่หมุน';en=key==='spin'?'Spin':'Skip';}
+        if(kind==='field-action'){th=({time:'เสียเวลา 45 วินาที',hand:'จ่ายทรัพยากรเขียว 6',fossil:'นำอำพัน 4 ใบออกจากสุสาน'} as Record<string,string>)[key];en=({time:'Spend 45 seconds',hand:'Spend 6 Green resources',fossil:'Exile 4 Amber'} as Record<string,string>)[key];}
+        if(tag==='era'){const names=['ไทรแอสซิก','จูราสสิก','ครีเทเชียส','กาลเวลาแทรกแซง'];th=names[Number(n)]+' • '+(cost==='reroll'?'เสียเวลา 30 วินาทีเพื่อหมุนใหม่':'รับผล');en=['Triassic','Jurassic','Cretaceous','Time intervenes'][Number(n)]+' • '+(cost==='reroll'?'Spend 30 seconds to reroll':'Accept');}
         if (tag === 'slot' || tag === 'foe')
             th = (tag === 'slot' ? 'ช่องเรา ' : 'ช่องคู่แข่ง ') + (Number(n) + 1);
         if (tag === 'pair')
@@ -358,44 +374,45 @@ function hunt(s: State, party: string[], enemy: Unit, wait: boolean, e: Events) 
         }
 }
 function sweep(s: State, p: Side, delta: number, e: Events) {
-    const moving = both(s).map(m => ({ m, to: m.slotIndex + delta }));
-    const dead = new Set<string>();
-    for (const { m, to } of moving) {
-        if (to < 0)
-            exileCreature(s, m.instanceId, e);
-        if (to > 6)
-            dead.add(m.instanceId);
-    }
-    // Clear casualties first. Recalculate destinations after any replacement summons.
-    if (dead.size)
-        resolveDeaths(s, e, dead);
-    const moved:Unit[]=[];
-    for (const owner of [p, getOpponentId(p)]) {
-        const side = s.players[owner], row = moving.filter(x => x.m.ownerId === owner && unit(s, x.m.instanceId) === x.m);
-        row.sort((a, b) => delta * (b.to - a.to));
-        for (const { m, to } of row) {
-            if(to<0||to>6||side.board[to])continue;
-            // Existing Titan reservations are board rules, not a second creature.
-            // If its destination is its own reserved slot, re-reserve elsewhere;
-            // never leave a Titan occupying its own reservation.
+    const moving = new Set(both(s).map(m=>m.instanceId));
+    const legendary = (m:Unit)=>getCardDef(m.cardId).rarity==='LEGENDARY';
+    if (both(s).every(legendary)) return;
+    const direction=Math.sign(delta);
+    for(let step=0;step<3;step++) for(const owner of [p,getOpponentId(p)]) {
+        const side=s.players[owner];
+        const row=list(s,owner).filter(m=>moving.has(m.instanceId)).sort((a,b)=>direction*(b.slotIndex-a.slotIndex));
+        for(const m of row) {
+            if(unit(s,m.instanceId)!==m) continue;
+            const from=m.slotIndex,to=from+direction;
+            if(to<0||to>6) {
+                if(!legendary(m)){
+                    if(to<0) exileCreature(s,m.instanceId,e);
+                    else resolveDeaths(s,e,new Set([m.instanceId]));
+                }
+                continue;
+            }
+            const other=side.board[to];
+            if(other){
+                if(legendary(m)&&legendary(other))continue;
+                const attack=stats(s,m).attack,retaliate=stats(s,other).attack;
+                applyDamage(s,m.ownerId,m.instanceId,m.cardId,ref(other),attack,e,{nonCard:true});
+                applyDamage(s,other.ownerId,other.instanceId,other.cardId,ref(m),retaliate,e,{nonCard:true});
+                resolveDeaths(s,e);
+                continue;
+            }
             const ownLock=m.titanLockedSlot;
             if(ownLock===to)delete m.titanLockedSlot;
             if(!isBoardSlotOpen(side,to)){if(ownLock===to)m.titanLockedSlot=ownLock;continue;}
-            const from=m.slotIndex;
-            side.board[from]=null;
-            side.board[to]=m;
-            m.slotIndex=to;
+            side.board[from]=null;side.board[to]=m;m.slotIndex=to;
             if(ownLock===to){
                 const lock=chooseTitanLockSlot(side,to);
                 if(lock===undefined){side.board[to]=null;side.board[from]=m;m.slotIndex=from;m.titanLockedSlot=ownLock;continue;}
                 m.titanLockedSlot=lock;
             }
-            moved.push(m);
             e.push({type:'CREATURE_MOVED',id:allocEventId(s),ownerId:owner,instanceId:m.instanceId,cardId:m.cardId,fromSlot:from,toSlot:to});
+            applySearingCenter(s,m,e);grantFirstFlankEntry(s,m,e);resolveDeaths(s,e);
         }
     }
-    for(const m of moved){applySearingCenter(s,m,e);grantFirstFlankEntry(s,m,e);}
-    resolveDeaths(s,e);
 }
 function slotChoices(ms: Unit[]) { return ms.map(m => 'slot/' + m.slotIndex); }
 function digSources(s: State, p: Side) {
@@ -456,6 +473,45 @@ export function chooseMyr(s: State, pr: Prompt, key: string, e: Events) {
                     job(s, p, { kind, left: 1, target, party: pr.party });
             }
             break;
+        case 'wheel':
+            if(key==='spin' && side.field?.instanceId===source){
+                const era=roll(s,4);
+                ask(s,p,id(3),source,'wheel-result',['era/'+era+'/accept',...(s.clock.remainingMs[p]>=30000?['era/'+era+'/reroll']:[])]);
+            }
+            break;
+        case 'wheel-result':
+            if(side.field?.instanceId===source){
+                let era=slot;
+                if(b==='reroll'&&s.clock.remainingMs[p]>=30000){spendGrayCardTime(s,p,30000,e);era=roll(s,4);}
+                resolveEra(s,p,source,era,e);
+            }
+            break;
+        case 'wheel-dino': {
+            const dinosaur=side.board[slot];
+            if(dinosaur&&dino(dinosaur)){
+                const a=dinosaur.attack,h=dinosaur.maxHealth;
+                buff(s,dinosaur,2,2,e);
+                dinosaur.myrEraBuff={throughTurn:s.turnNumber+1,attack:dinosaur.attack-a,health:dinosaur.maxHealth-h};
+            }
+            break;
+        }
+        case 'field-action':
+            if(side.field?.instanceId===source&&fieldOptions(s,p).includes(key)) field(s,p,source,key,e);
+            break;
+        case 'amber-summon': {
+            const d=spawn(s,p,special[slot],e);
+            if(d){
+                const def=getCardDef(d.cardId);
+                if(def.targetRequirement==='ENEMY_MINION') ask(s,p,id(4),d.instanceId,'amber-etb',list(s,getOpponentId(p)).map(x=>'foe/'+x.slotIndex));
+                else resolveEffects(s,p,def,d.instanceId,undefined,e);
+            }
+            break;
+        }
+        case 'amber-etb': {
+            const d=unit(s,source),foe=s.players[getOpponentId(p)].board[slot];
+            if(d&&foe)resolveEffects(s,p,getCardDef(d.cardId),d.instanceId,ref(foe),e);
+            break;
+        }
         case 'rare':
             give(s, p, make(s, special[slot]));
             myrVisual(s,p,e,id(3),'field-choice',{instanceId:source,cards:1});
@@ -487,12 +543,22 @@ export function chooseMyr(s: State, pr: Prompt, key: string, e: Events) {
     checkHeroDeath(s, e);
     nextMyrChoice(s);
 }
-export function renewDiscount(s: State, p: Side) { s.players[p].myrDiscount = random(s, ['GREEN', 'GRAY'] as const); }
+function resolveEra(s:State,p:Side,source:string,era:number,e:Events){
+    myrVisual(s,p,e,id(3),'field-era',{instanceId:source,era});
+    const side=s.players[p],enemy=getOpponentId(p);
+    switch(era){
+        case 0:side.myrDiscount=true;break;
+        case 1:ask(s,p,id(3),source,'wheel-dino',slotChoices(list(s,p).filter(dino)));break;
+        case 2:{const victims=list(s,enemy);if(victims.length)applyDamage(s,p,source,id(3),ref(random(s,victims)),4,e);break;}
+        case 3:for(const m of both(s))if(!(getCardDef(m.cardId).manaCost.colored.GRAY??0))applyDamage(s,p,source,id(3),ref(m),1,e);break;
+    }
+}
 export function initAmber(s: State) {
     for (const p of sides) {
         const q = s.players[p];
         if ([...q.deck, ...q.hand].some(c => c.cardId === id(4))) {
-            q.myrAmber = { time: 0, green: 0, last: s.clock.remainingMs[p] };
+            q.myrAmber = { time: 0, green: 0, last: s.clock.remainingMs[p], level:15, started:false };
+            if(q.board[3])phaseCreature(s,q.board[3].instanceId,[],{turns:1,retryIfBoardFull:true});
             const size = q.hand.length;
             q.deck = q.deck.filter(c => c.cardId !== id(4));
             q.hand = q.hand.filter(c => c.cardId !== id(4));
@@ -500,68 +566,65 @@ export function initAmber(s: State) {
         }
     }
 }
-export function announceAmberStart(s:State,e:Events){for(const p of sides)if(s.players[p].myrAmber)myrVisual(s,p,e,id(4),'start');}
-export function noteAmber(s: State, p: Side, green = 0,e?:Events) {
-    const q = s.players[p], a = q.myrAmber;
-    if (!a)
-        return;
-    const last = s.clock.remainingMs[p], time = a.time + Math.max(0, a.last - last), g = a.green + green;
-    q.myrAmber = { time: time % 60000, green: g % 10, last };
-    const count = Math.floor(time / 60000) + Math.floor(g / 10);
-    if (count){
-        mix(s, p, Array.from({ length: count }, () => {
-            const n = random(s, [42, 43, 26]), c = make(s, id(n));
-            c.coloredManaDiscount = n === 42 ? { GRAY: 2 } : n === 43 ? { GREEN: 2 } : { GREEN: 2, GRAY: 2 };
-            return c;
-        }));
-        myrVisual(s,p,e,id(4),'threshold',{cards:count});
+function startAmber(s:State,p:Side,e:Events){
+    const q=s.players[p],a=q.myrAmber;
+    if(!a)return;
+    q.myrAmber={...a,time:0,green:0,last:s.clock.remainingMs[p],level:15,started:true};
+    give(s,p,make(s,id(random(s,[42,43]))));
+    myrVisual(s,p,e,id(4),'start',{cards:1});
+}
+export function announceAmberStart(s:State,e:Events){for(const p of sides)if(s.players[p].myrAmber&&!s.players[p].myrAmber.started)startAmber(s,p,e);}
+function lowerAmber(s:State,p:Side,count:number,e:Events){
+    const q=s.players[p];
+    for(let i=0;i<count&&q.myrAmber&&q.myrAmber.level>0;i++){
+        const level=q.myrAmber.level-1;
+        q.myrAmber={...q.myrAmber,level};
+        if(level%3===0)myrVisual(s,p,e,id(4),'threshold',{stage:level});
+        switch(level){
+            case 12:for(let j=0;j<2;j++)if(!spawn(s,p,id(35),e))give(s,p,make(s,raptorEgg));break;
+            case 9:for(let j=0;j<2;j++)if(!spawn(s,p,eggId,e))give(s,p,make(s,id(44)));break;
+            case 6:for(const m of list(s,p).filter(dino))buff(s,m,1,3,e);for(const c of q.hand.filter(dino)){c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+3;}break;
+            case 3:give(s,p,make(s,random(s,special)));break;
+            case 0:ask(s,p,id(4),id(4),'amber-summon',sample(s,[0,1,2,3],3).map(n=>'rare/'+n));break;
+        }
     }
 }
-export function playedMyr(s: State, p: Side, c: Card, def: Def, e: Events) {
+export function noteAmber(s: State, p: Side, green = 0,e:Events=[]) {
+    const q = s.players[p], a = q.myrAmber;
+    if(!a)return;
+    const last=s.clock.remainingMs[p];
+    if(!a.started||a.level===0){q.myrAmber={...a,last};return;}
+    const time=a.time+Math.max(0,a.last-last),g=a.green+green;
+    q.myrAmber={...a,time:time%60000,green:g%10,last};
+    lowerAmber(s,p,Math.floor(time/60000)+Math.floor(g/10),e);
+}
+export function playedMyr(s: State, p: Side, _c: Card, def: Def, _e: Events) {
     const q = s.players[p];
-    if (q.myrDiscount && def.colors.length === 2 && def.colors.includes('GREEN') && def.colors.includes('GRAY'))
-        delete q.myrDiscount;
-    if (!q.myrAmber || ![id(42), id(43), id(26)].includes(c.cardId))
-        return;
-    if (c.cardId === id(42) || c.cardId === id(26) && roll(s, 2) === 0) {
-        addEggs(s, p, 1);
-        const affected=advanceEggs(s, p, e);
-        myrVisual(s,p,e,id(4),'amber-eggs',{cards:1,affected});
-    }
-    else {
-        const cards=drawCards(s, p, 1, e).length;
-        const boosted=sample(s, q.hand.filter(dino), 3);boosted.forEach(boost);
-        myrVisual(s,p,e,id(4),'amber-buff',{cards,affected:boosted.length});
-    }
+    if(s.activePlayer===p&&q.myrDiscount&&def.colors.length===2&&def.colors.includes('GREEN')&&def.colors.includes('GRAY'))delete q.myrDiscount;
 }
 function fieldOptions(s: State, p: Side) {
     const q = s.players[p];
     return [s.clock.remainingMs[p] >= 45000 ? 'time' : '', q.resources.GREEN >= 6 ? 'hand' : '', amber(s, p).length >= 4 ? 'fossil' : ''].filter(Boolean);
 }
-function field(s: State, p: Side, source: string, e: Events) {
-    const options = fieldOptions(s, p);
-    if (!options.length)
-        return;
-    switch (random(s, options)) {
+function field(s: State, p: Side, source: string, choice:string,e: Events) {
+    switch (choice) {
         case 'time':
             spendGrayCardTime(s, p, 45000, e);
             addEggs(s, p, 1);
-            myrVisual(s,p,e,id(3),'field-time',{instanceId:source,time:45,cards:1,affected:advanceEggs(s,p,e,1,3)});
+            myrVisual(s,p,e,id(3),'field-time',{instanceId:source,time:45,cards:1,affected:advanceEggs(s,p,e,1,undefined,true)});
             break;
         case 'hand':
             spendSupplementalResource(s, p, 'GREEN', 6, e);
-            const boosted=sample(s,s.players[p].hand.filter(dino),6);boosted.forEach(boost);
+            const boosted=s.players[p].hand.filter(dino);boosted.forEach(boost);
             myrVisual(s,p,e,id(3),'field-hand',{instanceId:source,green:6,affected:boosted.length});
             break;
         case 'fossil': {
             for (const c of sample(s, amber(s, p), 4))
                 removeGrave(s, p, c, e);
             const r = roll(s, 6) + 1;
-            if (r === 6)
-                ask(s, p, id(3), source, 'rare', sample(s, [0, 1, 2, 3], 3).map(i => 'rare/' + i));
-            else
-                give(s, p, r <= 2 ? make(s, tok('ancient-dino-meat')) : r <= 4 ? egg(s, undefined, 'FIELD') : make(s, random(s, special)));
-            myrVisual(s,p,e,id(3),'field-roll',{instanceId:source,amber:4,roll:r,cards:r===6?0:1,waitingChoice:r===6});
+            if(r>=5)ask(s,p,id(3),source,'rare',sample(s,[0,1,2,3],2).map(i=>'rare/'+i));
+            else give(s,p,egg(s));
+            myrVisual(s,p,e,id(3),'field-roll',{instanceId:source,amber:4,roll:r,cards:r>=5?0:1,waitingChoice:r>=5});
         }
     }
 }
@@ -578,34 +641,23 @@ export function tryRevive(s: State, m: Unit, e: Events) {
     checkClockExpiration(s,e);
     return true;
 }
-export function beforePhase(s: State, m: Unit, e: Events) {
-    for (const a of both(s))
-        if (a !== m && a.cardId === id(6) && !a.myrSeal) {
-            applyDamage(s, a.ownerId, a.instanceId, a.cardId, ref(m), 3, e);
-            if (!unit(s, m.instanceId))
-                return false;
-            if (stats(s, m).health <= 0) {
-                exileCreature(s, m.instanceId, e);
-                return false;
-            }
-        }
+export function beforePhase(_s: State, _m: Unit, _e: Events) {
     return true;
 }
 const traits: Keyword[] = ['FIRST_STRIKE', 'VIGILANCE', 'UNTAPPABLE', 'ARMOR_PIERCE', 'INFLICT_BLEED'];
-export function myrPredator(s: State, m: Unit, e: Events, triple = false) {
-    if (m.myrSeal)
-        return;
-    if (m.cardId === id(6)) {
-        if (triple) {
-            m.predatorUses = 3;
-            const granted=sample(s, traits, 3);
-            phaseCreature(s, m.instanceId, e, { turns: 1, retryIfBoardFull: true });
-            if(s.players[m.ownerId].phasedOut.some(entry=>entry.minion===m))m.myrReturnTraits=granted;
-        }
-        else
-            phaseCreature(s, m.instanceId, e, { turns: 1, retryIfBoardFull: true, grantOnReturn: random(s, traits) });
+export function myrEndure(s:State,m:Unit,e:Events,count=1){
+    const uses=Math.min(count,3-(m.myrEndureUses??0));
+    if(m.cardId!==id(6)||m.myrSeal||m.health<=0||stats(s,m).health<=0||uses<=0||!unit(s,m.instanceId))return;
+    const available=traits.filter(kw=>!m.keywords.includes(kw));
+    m.myrEndureUses=(m.myrEndureUses??0)+uses;
+    if(uses===1)phaseCreature(s,m.instanceId,e,{turns:1,retryIfBoardFull:true,...(available.length?{grantOnReturn:random(s,available)}:{})});
+    else{
+        const granted=sample(s,available,uses);
+        phaseCreature(s,m.instanceId,e,{turns:1,retryIfBoardFull:true});
+        if(s.players[m.ownerId].phasedOut.some(entry=>entry.minion===m))m.myrReturnTraits=granted;
     }
 }
+export function myrPredator(_s:State,_m:Unit,_e:Events,_triple=false){}
 export function myrBlocks(s: State, blocks: Record<string, string[]>, e: Events) {
     for (const [k, ids] of Object.entries(blocks)) {
         const m = unit(s, k);
@@ -657,8 +709,12 @@ function chase(s: State, m: Unit, t: Unit, e: Events) {
             if (kills >= 3 || !unit(s, m.instanceId) || !unit(s, victim.instanceId))
                 break;
             m.myrChase = { turn: s.turnNumber, count: kills + 1 };
+            const retaliation=Math.floor(stats(s,victim).attack/4);
             land(s, m, victim, e, stats(s, m).attack);
-            if (stats(s, victim).health > 0 || kills >= 2)
+            if(retaliation>0&&unit(s,m.instanceId))land(s,victim,m,e,retaliation);
+            const killed=stats(s,victim).health<=0;
+            resolveDeaths(s,e,undefined,'COMBAT');
+            if (!killed || kills >= 2 || !unit(s,m.instanceId) || stats(s,m).health<=0)
                 break;
             const next = both(s).filter(a => a !== m && a !== victim && stats(s, a).health > 0);
             if (!next.length)
@@ -671,12 +727,11 @@ function chase(s: State, m: Unit, t: Unit, e: Events) {
     }
 }
 export function myrDamage(s: State, t: Unit, e: Events) {
-    if (s.myrBusy || t.health <= 0)
+    if (s.myrBusy || t.health <= 0 || !unit(s,t.instanceId))
         return;
     for (const m of both(s)) {
-        if (m.cardId !== id(2) || m === t || m.tapped || m.myrSeal || m.myrHurt?.[t.ownerId] === s.turnNumber)
+        if (m.cardId !== id(2) || m === t || m.tapped || m.myrSeal || m.myrChase?.turn === s.turnNumber)
             continue;
-        m.myrHurt = { ...m.myrHurt, [t.ownerId]: s.turnNumber };
         chase(s, m, t, e);
     }
 }
@@ -691,11 +746,11 @@ export function copyVictim(s: State, m: Unit, t: Unit, e: Events) {
     if (t.myrSeal || stats(s, t).health > 0)
         return;
     const kw = stats(s, t).keywords.filter(k => !['ETB', 'FINAL_TRIGGER'].includes(k) && !m.keywords.includes(k));
-    if (kw.length)
-        buff(s, m, 0, 0, e, [random(s, kw)]);
-    const fx = getCardDef(t.cardId).finalTrigger;
-    if (fx?.length)
-        resolveEffects(s, m.ownerId, getCardDef(t.cardId), m.instanceId, undefined, e, 0, fx);
+    buff(s,m,0,4,e);
+    if (kw.length){
+        const granted=random(s,kw);
+        if(!m.keywords.includes(granted))m.keywords.push(granted);
+    }
 }
 function pairs(indices: number[]) { return indices.flatMap((a, i) => indices.slice(i + 1).map(b => 'pair/' + a + '/' + b)); }
 const row = [0, 1, 2, 3, 4, 5, 6];
@@ -742,7 +797,7 @@ function apex(s: State, p: Side, e: Events) {
     if (fighters.filter(t => t.health <= 0).length >= 3) {
         const winner = spawn(s, p, id(6), e);
         if (winner)
-            myrPredator(s, winner, e, true);
+            myrEndure(s, winner, e, 3);
     }
 }
 function devour(s: State, m: Unit, e: Events) {
@@ -777,7 +832,7 @@ export function resolveMyr(s: State, p: Side, def: Def, source: string, target: 
         return;
     }
     if (mode === 'FIELD') {
-        field(s, p, source, e);
+        ask(s,p,id(3),source,'field-action',fieldOptions(s,p));
         return;
     }
     if (mode === 'FIND' || mode === 'BURY') {
@@ -816,18 +871,16 @@ export function resolveMyr(s: State, p: Side, def: Def, source: string, target: 
             break;
         case 2:
             if (m) {
-                s.myrBusy = true;
+                const previousBusy=s.myrBusy,previousSuppress=s.myrSuppressPredators;
+                s.myrBusy = true;s.myrSuppressPredators=true;
                 try {
-                    for (const a of both(s))
-                        if (a !== m)
-                            applyDamage(s, p, source, def.id, ref(a), 2, e);
+                    for (const a of list(s,foe))
+                        applyDamage(s, p, source, def.id, ref(a), 2, e);
                 }
                 finally {
-                    delete s.myrBusy;
+                    if(previousBusy)s.myrBusy=previousBusy;else delete s.myrBusy;
+                    if(previousSuppress)s.myrSuppressPredators=previousSuppress;else delete s.myrSuppressPredators;
                 }
-                const prey = both(s).filter(a => a !== m).sort((a, b) => stats(s, b).attack - stats(s, a).attack)[0];
-                if (prey)
-                    chase(s, m, prey, e);
             }
             break;
         case 10:

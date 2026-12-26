@@ -3484,8 +3484,8 @@
       },
       "generic": 0
     },
-    "rarity": "COMMON",
-    "description": "จ่ายเวลา 30 วิ ต้นเทิร์นถัดไปของเรา รับมานาเทาชั่วคราว 2",
+    "rarity": "RARE",
+    "description": "เสียเวลาแข่งขัน 30 วินาที ต้นเทิร์นหน้าของเราได้รับมานาเทา 2 หน่วย ใช้ได้เฉพาะเทิร์นนั้น",
     "collectible": true,
     "art": {
       "theme": "temporal",
@@ -3513,15 +3513,15 @@
     "colors": [
       "GRAY"
     ],
-    "cost": 2,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "GRAY": 2
+        "GRAY": 3
       },
       "generic": 0
     },
-    "rarity": "RARE",
-    "description": "สละเวลาแข่งขัน 30 วินาที เพื่อเพิ่ม Max Mana เทา +2",
+    "rarity": "COMMON",
+    "description": "เสียเวลาแข่งขัน 55 วินาที เพื่อเพิ่มมานาเทาสูงสุดของเรา 1 หน่วย",
     "collectible": true,
     "art": {
       "theme": "temporal",
@@ -3534,12 +3534,12 @@
       {
         "type": "MODIFY_COLOR_MAX_MANA",
         "color": "GRAY",
-        "amount": 2
+        "amount": 1
       }
     ],
     "targetRequirement": "NONE",
-    "selfClockCostMs": 30000,
-    "descriptionEn": "Spend 30 seconds of your match clock. Gain 2 maximum Gray mana."
+    "selfClockCostMs": 55000,
+    "descriptionEn": "Spend 55 seconds of your match clock to gain 1 maximum Gray mana."
   },
   {
     "id": "dec12-gray-032",
@@ -3833,16 +3833,16 @@
     "colors": [
       "GRAY"
     ],
-    "cost": 3,
+    "cost": 5,
     "manaCost": {
       "colored": {
-        "GRAY": 3
+        "GRAY": 5
       },
       "generic": 0
     },
     "rarity": "RARE",
-    "description": "ทุกครั้งที่ AFK ครบ 2 เทิร์น สุ่ม Epic เทาล้วนขึ้นมือ 1 ใบ ลดค่าร่าย 3 • Tap: ให้ AI เล่นแทนจนจบเทิร์นนี้ นับเป็น AFK (เทิร์นละครั้ง)",
-    "descriptionEn": "Every 2 AFK turns add a random mono-Gray Epic to your hand, costing 3 less. Tap: AI controls your current turn until it ends, counting as AFK (once per turn).",
+    "description": "ทุกครั้งที่เรา AFK ครบ 2 เทิร์น สุ่มรับการ์ดเทาล้วน 1 ใบ ลดค่าร่าย 3 หน่วย (Rare 70% • Epic 30%)\nTap • เทิร์นละครั้ง ก่อนเราเริ่มเล่น ให้ AI เล่นแทนจนจบเทิร์นนี้และนับเป็น AFK 1 ครั้ง",
+    "descriptionEn": "Every two AFK turns, receive a mono-Gray card discounted by 3 (Rare 70%, Epic 30%). Tap once per turn before taking any action: AI plays out this turn, which counts as AFK.",
     "collectible": true,
     "art": {
       "theme": "temporal",
@@ -3857,7 +3857,7 @@
     "activatedAbility": {
       "id": "gray-v2-090-rest",
       "name": "พักผ่อน",
-      "description": "Tap ให้ AI เล่นแทนจนจบเทิร์น",
+      "description": "Tap ก่อนเราเริ่มเล่น ให้ AI เล่นแทนจนจบเทิร์น",
       "cost": {
         "colored": {},
         "generic": 0
