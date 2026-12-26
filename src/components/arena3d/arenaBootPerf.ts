@@ -13,6 +13,8 @@ export interface ArenaBootPerfSnapshot {
   firstFrameMs: number | null;
   vfxReadyMs: number | null;
   prewarmStepsCompleted: number;
+  shadersPrewarmed: boolean;
+  shaderCompileMs: number | null;
   webglRenderer: string | null;
   webglVendor: string | null;
   isSoftwareGpu: boolean;
@@ -46,6 +48,8 @@ let state: ArenaBootPerfSnapshot = {
   firstFrameMs: null,
   vfxReadyMs: null,
   prewarmStepsCompleted: 0,
+  shadersPrewarmed: false,
+  shaderCompileMs: null,
   webglRenderer: null,
   webglVendor: null,
   isSoftwareGpu: false,
@@ -69,6 +73,8 @@ export function markMatchBootStart(matchId: string | null = null): void {
     firstFrameMs: null,
     vfxReadyMs: null,
     prewarmStepsCompleted: state.prewarmStepsCompleted,
+    shadersPrewarmed: state.shadersPrewarmed,
+    shaderCompileMs: null,
     webglRenderer: state.webglRenderer,
     webglVendor: state.webglVendor,
     isSoftwareGpu: state.isSoftwareGpu,
@@ -92,6 +98,16 @@ export function markPrewarmStepCompleted(totalSteps: number): void {
     state.prewarmStepsCompleted = totalSteps;
     syncWindowSnapshot();
   }
+}
+
+export function markShadersPrewarmed(prewarmed: boolean): void {
+  state.shadersPrewarmed = prewarmed;
+  syncWindowSnapshot();
+}
+
+export function markShaderCompileDone(compileMs: number): void {
+  state.shaderCompileMs = Math.round(compileMs * 10) / 10;
+  syncWindowSnapshot();
 }
 
 export function markArenaBuilt(stats: { buildMs: number; reused: boolean }): void {
@@ -143,8 +159,9 @@ export function markArenaFirstFrame(): void {
       const gpuTag = state.webglRenderer
         ? `${state.webglRenderer}${state.isSoftwareGpu ? ' [SOFTWARE GPU!]' : ''}`
         : 'unknown';
+      const shaderTag = state.shadersPrewarmed ? 'prewarmed' : 'live';
       console.info(
-        `[Arcane Boot] firstFrame=${state.firstFrameMs}ms | boardMount=${state.boardMountedMs ?? '-'}ms | templeBuild=${state.arenaBuildMs ?? '-'}ms (${cacheTag}) | prewarm=${state.prewarmStepsCompleted} | GPU: ${gpuTag}`,
+        `[Arcane Boot] firstFrame=${state.firstFrameMs}ms | boardMount=${state.boardMountedMs ?? '-'}ms | templeBuild=${state.arenaBuildMs ?? '-'}ms (${cacheTag}) | prewarm=${state.prewarmStepsCompleted} | shaders=${shaderTag} | GPU: ${gpuTag}`,
       );
     }
   }
@@ -172,6 +189,8 @@ export function resetArenaBootPerfForTests(): void {
     firstFrameMs: null,
     vfxReadyMs: null,
     prewarmStepsCompleted: 0,
+    shadersPrewarmed: false,
+    shaderCompileMs: null,
     webglRenderer: null,
     webglVendor: null,
     isSoftwareGpu: false,

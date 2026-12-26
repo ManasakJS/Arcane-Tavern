@@ -32,6 +32,7 @@ import { disposeCardTextureCache } from './cardTextureCache';
 import {
   markArenaBuilt,
   markArenaFirstFrame,
+  markShaderCompileDone,
   recordWebGLGpuInfo,
 } from './arenaBootPerf';
 import { PAINTERLY_ARENA_URLS } from './painterlyAssets';
@@ -488,6 +489,34 @@ function MobileArenaFrameDriver() {
 }
 
 /**
+ * Runs Three.js parallel shader compilation (KHR_parallel_shader_compile) on the live scene
+ * as soon as the 3D arena mounts so even a 0-second cold boot compiles ANGLE/D3D11 shaders
+ * across multiple GPU threads instead of stalling serially on Frame 1.
+ */
+function ParallelShaderWarmup({ triggerKey }: { triggerKey: string }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    if (typeof gl.compileAsync !== 'function') return;
+    let active = true;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+    void gl
+      .compileAsync(scene, camera)
+      .then(() => {
+        if (!active) return;
+        const elapsed = typeof performance !== 'undefined' ? performance.now() - t0 : 0;
+        markShaderCompileDone(elapsed);
+      })
+      .catch(() => {
+        // Fallback to standard first-frame compilation cleanly.
+      });
+    return () => {
+      active = false;
+    };
+  }, [camera, gl, scene, triggerKey]);
+  return null;
+}
+
+/**
  * Notifies the host once WebGL has presented its first 2 frames so the instant 2D
  * loading backdrop underneath `<Canvas>` can fade out smoothly with zero black flash.
  */
@@ -816,6 +845,9 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
               timeOfDay={timeOfDay}
             />
           )}
+          <ParallelShaderWarmup
+            triggerKey={`${activeTempleThemeId}_${sceneQuality}_${vfxPreset}_${playerBiome}_${aiBiome}`}
+          />
           <DeferredStatusVfx3D
             sceneReady={sceneReady}
             fxQuality={sceneQuality}

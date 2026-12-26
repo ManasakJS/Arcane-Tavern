@@ -694,14 +694,14 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
       metalness: 0.65,
     });
     const topMat = new THREE.MeshStandardMaterial({
-      map: frontTexture ?? undefined,
+      map: frontTexture ?? null,
       color: '#ffffff',
       roughness: BOARD_CARD_FACE_MATERIAL_TUNING.roughness,
       metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
       envMapIntensity: BOARD_CARD_FACE_MATERIAL_TUNING.envMapIntensity,
     });
     const bottomMat = new THREE.MeshStandardMaterial({
-      map: backTexture ?? undefined,
+      map: backTexture ?? null,
       color: '#ffffff',
       roughness: 0.55,
       metalness: 0.12,
@@ -952,13 +952,13 @@ const DeckStack3D: React.FC<DeckStack3DProps> = ({
 
   const materials = useMemo(() => {
     const sideMat = new THREE.MeshStandardMaterial({
-      map: edgeTexture ?? undefined,
+      map: edgeTexture ?? null,
       color: '#d4b483',
       roughness: 0.72,
       metalness: 0.08,
     });
     const topMat = new THREE.MeshStandardMaterial({
-      map: backTexture ?? undefined,
+      map: backTexture ?? null,
       color: '#ffffff',
       roughness: BOARD_CARD_FACE_MATERIAL_TUNING.roughness,
       metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
@@ -1023,13 +1023,13 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
 
   const materials = useMemo(() => {
     const sideMat = new THREE.MeshStandardMaterial({
-      map: edgeTexture ?? undefined,
+      map: edgeTexture ?? null,
       color: '#7c6b8a',
       roughness: 0.78,
       metalness: 0.08,
     });
     const topMat = new THREE.MeshStandardMaterial({
-      map: topTexture ?? undefined,
+      map: topTexture ?? null,
       color: GRAVE_TINT,
       roughness: 0.80,
       metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,
@@ -1098,7 +1098,7 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
       metalness: 0.6,
     });
     const topMat = new THREE.MeshStandardMaterial({
-      map: frontTexture ?? undefined,
+      map: frontTexture ?? null,
       color: isUsed ? '#c0c6d4' : '#ffffff',
       roughness: BOARD_CARD_FACE_MATERIAL_TUNING.roughness,
       metalness: BOARD_CARD_FACE_MATERIAL_TUNING.metalness,

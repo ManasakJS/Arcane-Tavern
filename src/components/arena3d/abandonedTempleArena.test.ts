@@ -1662,13 +1662,17 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     const flagstones = winter.root.getObjectByName('TempleCourtyardFlagstones') as THREE.InstancedMesh;
     const flagMat = flagstones.material as THREE.MeshStandardMaterial;
     expect(flagMat.userData.surfaceOverlayKind).toBe('snow_cap');
+    expect(flagMat.userData.surfaceOverlayTarget).toBe('courtyard');
     expect(flagMat.customProgramCacheKey?.()).toContain('courtyard-flagstone-uv-offset');
-    expect(flagMat.customProgramCacheKey?.()).toContain('temple-overlay-snow_cap-courtyard');
+    expect(flagMat.customProgramCacheKey?.()).toContain('temple-overlay-snow_cap');
 
     const cliffLeft = winter.root.getObjectByName('TempleCliffOutcrops_left') as THREE.Mesh;
     const cliffMat = cliffLeft.material as THREE.MeshStandardMaterial;
     expect(cliffMat.userData.surfaceOverlayKind).toBe('snow_cap');
     expect(cliffMat.userData.surfaceOverlayTarget).toBe('cliff');
+    // Board & cliff share one unified snow_cap shader cache key (uniform-driven -> avoids duplicate ANGLE/D3D11 compiles)
+    expect(boardMat.customProgramCacheKey?.()).toBe('temple-overlay-snow_cap');
+    expect(cliffMat.customProgramCacheKey?.()).toBe('temple-overlay-snow_cap');
 
     // 4. Multi-depth gentle snowfall (300-500 flakes, varied sizes, soft opacity 0.5-0.7, Day #ffffff <-> Night #c8e0ff)
     const snowfall = winter.root.getObjectByName('TempleSnowfall') as THREE.Points;

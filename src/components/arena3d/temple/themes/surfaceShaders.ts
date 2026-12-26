@@ -54,7 +54,9 @@ export function applySurfaceOverlayToMaterial(
   const prevCacheKey = Object.prototype.hasOwnProperty.call(material, 'customProgramCacheKey')
     ? material.customProgramCacheKey.bind(material)
     : undefined;
-  const overlayKey = `temple-overlay-${overlay.kind}-${target}-${Math.round(strength * 100)}`;
+  // All targets & strengths execute identical GLSL driven purely by uniforms —
+  // sharing one cache key avoids 3-4 redundant D3D11/ANGLE PBR shader compilations.
+  const overlayKey = `temple-overlay-${overlay.kind}`;
 
   const snowColor = new THREE.Color(overlay.snowColor);
   const frostTint = new THREE.Color(overlay.frostTint);

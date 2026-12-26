@@ -121,7 +121,47 @@ export function startLobbyArenaPrewarm(options: LobbyArenaPrewarmOptions): () =>
         createStratifiedRockTextures(highFx ? 256 : 128);
         warmTempleBrazierTextures(highFx);
       },
+      // Step 7: Pre-build pooled 3D TempleArenaManager (~397k tris) into cross-match cache
+      async () => {
+        const [{ resolveActiveTempleThemeId }, { acquireCachedTempleArena, releaseCachedTempleArena }] =
+          await Promise.all([
+            import('./templeThemeConfig'),
+            import('./TempleArenaManager'),
+          ]);
+        const { manager } = acquireCachedTempleArena({
+          highFx,
+          cinematic,
+          compactGpu: options.compactGpu,
+          initialMode: 'day',
+          themeId: resolveActiveTempleThemeId(),
+        });
+        releaseCachedTempleArena(manager);
+      },
     );
+
+    // Step 8 (Desktop): Parallel offscreen compileAsync to warm Chrome ANGLE/D3D11 Shader Cache before play
+    if (!options.compactGpu) {
+      defaultSteps.push(async () => {
+        const [
+          { resolveActiveTempleThemeId },
+          { acquireCachedTempleArena, releaseCachedTempleArena },
+          { precompileTempleShadersAsync },
+        ] = await Promise.all([
+          import('./templeThemeConfig'),
+          import('./TempleArenaManager'),
+          import('./arenaShaderPrecompile'),
+        ]);
+        const { manager } = acquireCachedTempleArena({
+          highFx,
+          cinematic,
+          compactGpu: false,
+          initialMode: 'day',
+          themeId: resolveActiveTempleThemeId(),
+        });
+        releaseCachedTempleArena(manager);
+        await precompileTempleShadersAsync(manager, highFx, () => cancelled);
+      });
+    }
   }
 
   const steps = options.stepsOverride ?? defaultSteps;

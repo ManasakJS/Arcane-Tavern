@@ -23,12 +23,19 @@ import {
   markArenaFirstFrame,
   markBoardMounted,
   markMatchBootStart,
+  markShaderCompileDone,
+  markShadersPrewarmed,
   markVfxReady,
   recordWebGLGpuInfo,
   registerVfxMemoryReleaser,
   releaseIdleVfxMemory,
   resetArenaBootPerfForTests,
 } from './arenaBootPerf';
+import {
+  hasPrecompiledTempleShaders,
+  precompileTempleShadersAsync,
+  resetShaderPrecompileStateForTests,
+} from './arenaShaderPrecompile';
 import { startLobbyArenaPrewarm } from './arenaPrewarm';
 import { clearGrokMotionCache, getGrokAtlasCacheSize } from '@/vfx/grokMotion';
 import { clearWarmedCutscenes, getWarmedCutsceneCount } from '@/vfx/cardCutscenes';
@@ -67,6 +74,7 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     disposeTempleProceduralCaches();
     terminateAiWorker();
     resetArenaBootPerfForTests();
+    resetShaderPrecompileStateForTests();
     clearGrokMotionCache();
     clearWarmedCutscenes();
     vi.unstubAllGlobals();
@@ -354,6 +362,8 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
         param === 0x9246 ? 'ANGLE (Google, SwiftShader)' : 'Google Inc.',
     } as unknown as WebGL2RenderingContext;
     recordWebGLGpuInfo(mockGl);
+    markShadersPrewarmed(true);
+    markShaderCompileDone(14.24);
     markArenaFirstFrame();
     markVfxReady();
 
@@ -362,6 +372,8 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     expect(snap.boardMountedMs).toBeGreaterThanOrEqual(0);
     expect(snap.arenaBuildMs).toBeCloseTo(42.6, 1);
     expect(snap.reusedTempleCache).toBe(true);
+    expect(snap.shadersPrewarmed).toBe(true);
+    expect(snap.shaderCompileMs).toBeCloseTo(14.2, 1);
     expect(snap.firstFrameMs).toBeGreaterThanOrEqual(0);
     expect(snap.vfxReadyMs).toBeGreaterThanOrEqual(0);
     expect(snap.isSoftwareGpu).toBe(true);
@@ -426,5 +438,21 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
       },
     } as unknown as GameState);
     expect(remaining).toEqual([{ side: 'player', source: 'fw-1', remaining: 2 }]);
+  });
+
+  it('safely skips offscreen shader precompile in jsdom without mutating pooled manager parent', async () => {
+    const { manager } = acquireCachedTempleArena({
+      highFx: true,
+      cinematic: false,
+      compactGpu: false,
+      initialMode: 'day',
+      themeId: 'christmas',
+    });
+    releaseCachedTempleArena(manager);
+
+    const ran = await precompileTempleShadersAsync(manager, true);
+    expect(ran).toBe(false);
+    expect(hasPrecompiledTempleShaders(true, 'christmas')).toBe(false);
+    expect(manager.root.parent).toBeNull();
   });
 });

@@ -4,6 +4,19 @@
 
 ---
 
+## Web update (2026-12-26): WebGL Parallel Shader Pre-Compilation (`compileAsync`), Snow-Cap Shader Deduplication & Lobby Pooled Temple Prebuild
+
+- **Unified Snow-Cap Shader Cache Key ([surfaceShaders.ts](file:///d:/Arcane-Tavern/src/components/arena3d/temple/themes/surfaceShaders.ts#L56-L59)):**
+  - Replaced per-target/per-strength `customProgramCacheKey` (`temple-overlay-${kind}-${target}-${strength}`) with a single uniform-driven key (`temple-overlay-${kind}`), eliminating 3–4 redundant ANGLE/D3D11 PBR shader compilations per boot with 0 visual difference.
+- **Lobby Temple Prebuild & Offscreen Parallel Shader Pre-Compilation ([arenaShaderPrecompile.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaShaderPrecompile.ts), [arenaPrewarm.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaPrewarm.ts#L118-L157)):**
+  - Extended Lobby idle prewarm to 8 incremental steps: Step 7 pre-builds the pooled `TempleArenaManager` (~397k triangles) into the cross-match cache (dropping Match 1 `templeBuild` from ~586ms to `< 1 ms`), and Step 8 (Desktop) runs a 1×1 offscreen `WebGLRenderer.compileAsync` (`KHR_parallel_shader_compile`, matched 1:1 to `Arena3DCanvas` `ACESFilmicToneMapping` + `PCFShadowMap` + `PMREMGenerator` + `FogExp2`) to warm Chrome's persistent ANGLE/D3D11 shader bytecode cache before match launch, then disposes & loses the temporary context cleanly.
+- **Live `<Canvas>` Parallel `compileAsync`, Telemetry & Clean Console ([Arena3DCanvas.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/Arena3DCanvas.tsx#L533-L558,L795-L798), [arenaBootPerf.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaBootPerf.ts), [ArenaCards3D.tsx](file:///d:/Arcane-Tavern/src/components/arena3d/ArenaCards3D.tsx#L696-L1102)):**
+  - Added `<ParallelShaderWarmup />` inside `<Canvas>` after `<ArenaSceneContent />` so even 0-second cold launches compile shaders across GPU worker threads, tracked `shadersPrewarmed` + `shaderCompileMs` in `window.__arcaneBootPerf` & `[Arcane Boot]` logs, and fixed all 7 `map: ... ?? undefined` → `?? null` parameters in `ArenaCards3D.tsx` to eliminate Three.js console errors.
+- **Verification:**
+  - Updated [abandonedTempleArena.test.ts](file:///d:/Arcane-Tavern/src/components/arena3d/abandonedTempleArena.test.ts#L1663-L1677) and [performanceOptimizations.test.ts](file:///d:/Arcane-Tavern/src/components/arena3d/performanceOptimizations.test.ts#L341-L407); verified `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), **14/14 Arena/Board/VFX test suites (115/115 passed)**, and `npm.cmd run build:all` (0 errors; `GameBoard.js` further trimmed to `612.7 kB` / `180.7 kB` gzip).
+
+---
+
 ## Web update (2026-12-26): Zero-Visual-Loss 3D Arena Boot Speed, Vampire Deck Deferral & RAM Hygiene Pass
 
 - **Lobby Idle Prewarm Pipeline ([arenaPrewarm.ts](file:///d:/Arcane-Tavern/src/components/arena3d/arenaPrewarm.ts), [App.tsx](file:///d:/Arcane-Tavern/src/App.tsx#L65-L75)):**
