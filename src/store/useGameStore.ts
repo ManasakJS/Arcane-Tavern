@@ -227,6 +227,7 @@ export type InteractionState =
       slotKind: 'CREATURE';
       moveDestinationOwner?: PlayerId;
       validSlots: number[];
+      blockedSlot?: number;
       origin: Point;
       pendingXValue?: number;
       pendingTarget?: TargetRef;
@@ -547,7 +548,7 @@ export interface GameStoreState {
   cancelCastModePicker: () => void;
   cancelMultiTargetPicker: () => void;
   playCardToBoard: (instanceId: string, boardIndex?: number, target?: TargetRef) => void;
-  startSlotPlacement: (instanceId: string, origin?: Point) => void;
+  startSlotPlacement: (instanceId: string, origin?: Point, blockedSlot?: number) => void;
   commitSlotPlacement: (slotIndex: number) => void;
   openXPicker: (picker: XPickerState) => void;
   confirmXPicker: (xValue: number) => void;
@@ -5801,7 +5802,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId);
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.w7CastModes || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId);
 
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
@@ -5867,7 +5868,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!card) return;
 
       const cardDef = withInstanceManaCost(getCardDef(card.cardId), card, gameState, 'player');
-      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
+      if (nextTimeCastPicker(cardDef.id,card.timeReturnX!==undefined)||card.timeReturnX!==undefined||cardDef.emberOverheat || cardDef.id==='dec13-ember-011' || cardDef.multiCreatureTargets || cardDef.w7CastModes || cardDef.cleanseModes || cardDef.salvageSpell || cardDef.boardSlotPair) return get().playCard(instanceId, { slotIndex: boardIndex,target });
       if (cardDef.manaCost.hasX) {
         const maxX = cardDef.xMustUseAllOf ? Math.min(40,gameState.players.player.manaPool[cardDef.xMustUseAllOf]) : computeMaxXForCost(gameState, 'player', cardDef, cardDef.manaCost);
         sfx.play('click');
@@ -5932,7 +5933,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
-    startSlotPlacement: (instanceId, origin) => {
+    startSlotPlacement: (instanceId, origin, blockedSlot) => {
       const { gameState, isAnimating, pointerPos } = get();
       if (!gameState || !isPlayerPriority(gameState) || isAnimating) return;
 
@@ -5964,6 +5965,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           cardId: cardDef.id,
           slotKind: 'CREATURE',
           validSlots,
+          blockedSlot,
           origin: origin ?? pointerPos,
         },
       });

@@ -985,6 +985,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
                 : interaction.mode === 'SLOT_PICK'
                 ? (interaction.moveDestinationOwner
                   ? t("เลือกช่องว่างติดกันที่ไฮไลต์เพื่อย้ายครีเจอร์ (กด Esc เพื่อยกเลิก)", "Choose a highlighted adjacent slot. Press Esc to cancel.")
+                  : interaction.blockedSlot !== undefined
+                  ? t(`ช่อง ${interaction.blockedSlot + 1} ไม่ว่างหรือถูกล็อก เลือกช่องที่ไฮไลต์`, `Slot ${interaction.blockedSlot + 1} is occupied or locked. Choose a highlighted slot.`)
                   : t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)"))
                 : interaction.mode === 'RESOURCE_TARGET'
                 ? t(`เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`, `Choose a target for ${getResourceMeta(interaction.color).nameEn}. Right-click or press Esc to cancel.`)
@@ -1068,6 +1070,8 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
               : interaction.mode === 'SLOT_PICK'
               ? (interaction.moveDestinationOwner
                   ? t("เลือกช่องว่างติดกันที่ไฮไลต์เพื่อย้ายครีเจอร์ (กด Esc เพื่อยกเลิก)", "Choose a highlighted adjacent slot. Press Esc to cancel.")
+                  : interaction.blockedSlot !== undefined
+                  ? t(`ช่อง ${interaction.blockedSlot + 1} ไม่ว่างหรือถูกล็อก เลือกช่องที่ไฮไลต์`, `Slot ${interaction.blockedSlot + 1} is occupied or locked. Choose a highlighted slot.`)
                   : t("เลือกช่องสนาม 1–7 ที่ไฮไลต์เพื่อวางครีเจอร์ (คลิกขวา หรือกด Esc เพื่อยกเลิก)"))
               : interaction.mode === 'RESOURCE_TARGET'
               ? t(`เลือกเป้าหมายสำหรับ ${getResourceMeta(interaction.color).name} (คลิกขวา หรือกด Esc เพื่อยกเลิก)`, `Choose a target for ${getResourceMeta(interaction.color).nameEn}. Right-click or press Esc to cancel.`)
