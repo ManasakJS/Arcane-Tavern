@@ -354,6 +354,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(redRow===75) addGrave('gbr-v2-red-020',4);
   if(redRow===77) player.hero.armor=8;
   if(redRow===111) addGrave('gbr-v2-red-051',7);
+  if(redRow===124) player.hand.push(...['gbr-v2-red-013','gbr-v2-red-015','gbr-v2-red-017','gbr-v2-red-019','gbr-v2-red-020'].map(practiceCard));
   if([61,97,104,109,110].includes(redRow)) player.field={
     cardId:'gbr-v2-red-085',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false,
   };

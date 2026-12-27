@@ -3580,11 +3580,11 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Reach / Wall / Titan\nเลือกการ์ดบนมือฝ่ายเราสูงสุด 4 ใบ: ได้ +0/+X ถาวร ตามค่าร่ายเดิมรวม (1 ครั้ง/เทิร์น ฟรี ไม่ Tap)\nไม่รับดาเมจจากการ์ดแดงล้วนของคู่แข่ง เมื่อฮีโร่เราเสีย HP จริง ได้เกราะเท่ากับ HP ที่เสีย เมื่อรับดาเมจ ทำ 1 ดาเมจแก่ครีเชอร์ทั้งสองฝ่าย ครีเชอร์แดงล้วนได้รับ Molten Armor 1 แทน",
-    "descriptionEn": "Reach. Wall. Titan. Once per turn, freely choose up to 4 cards in your hand: permanently gain +0/+X equal to their total printed cost. Immune to opposing mono-Red cards. When your hero loses actual HP, grant them equal Armor. When damaged, deal 1 to all creatures; mono-Red creatures gain Molten Armor 1 instead.",
+    "description": "Reach / Wall / Titan\nทิ้งการ์ดบนมือฝ่ายเรา 4 ใบ: ได้ +0/+X ถาวร ตามค่าร่ายเดิมรวม (1 ครั้ง/เทิร์น ฟรี ไม่ Tap)\nไม่รับดาเมจจากการ์ดแดงล้วนของคู่แข่ง เมื่อฮีโร่เราเสีย HP จริง ได้เกราะเท่ากับ HP ที่เสีย เมื่อรับดาเมจ ทำ 1 ดาเมจแก่ครีเชอร์ทั้งสองฝ่าย ครีเชอร์แดงล้วนได้รับ Molten Armor 1 แทน",
+    "descriptionEn": "Reach. Wall. Titan. Once per turn, discard exactly 4 cards from your hand (no mana or Tap cost): permanently gain +0/+X equal to their total printed cost. Immune to opposing mono-Red cards. When your hero loses actual HP, grant them equal Armor. When damaged, deal 1 to all creatures; mono-Red creatures gain Molten Armor 1 instead.",
     "attack": 0,
     "health": 12,
-    "activatedAbility": {"id": "gbr-v2-red-124-ability", "name": "Eternal Furnace", "description": "เลือกการ์ดบนมือฝ่ายเราสูงสุด 4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร", "cost": {"colored": {}, "generic": 0}, "targetRequirement": "NONE", "effects": [{"type": "RED_EMBER", "action": "GBR_124_ACTIVATE"}], "tapSelf": false, "oncePerTurn": true}
+    "activatedAbility": {"id": "gbr-v2-red-124-ability", "name": "Eternal Furnace", "description": "ทิ้งการ์ดบนมือฝ่ายเรา 4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร", "cost": {"colored": {}, "generic": 0}, "targetRequirement": "NONE", "effects": [{"type": "RED_EMBER", "action": "GBR_124_ACTIVATE"}], "tapSelf": false, "oncePerTurn": true}
   },
   {
     "id": "gbr-v2-red-125",

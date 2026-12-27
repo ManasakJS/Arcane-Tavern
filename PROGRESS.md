@@ -4,6 +4,14 @@
 
 ---
 
+## Web update (2026-12-27): Valkarian, Eternal Furnace discard cost
+
+- Activated ability now requires exactly four owned hand cards to be discarded into the graveyard, then permanently adds their combined printed cost to current/max HP. Still once per turn, no mana or Tap cost, and other abilities unchanged.
+- Updated Thai/English card text, private choice modal (including live HP preview), authoritative PvP choice projection, and Collection practice prerequisites.
+- Regression tests cover exact count, insufficient hand, duplicate/foreign cards, printed vs discounted cost, timeout, repeat activation, private projection and modal selection (23 targeted tests passed).
+
+---
+
 ## Web update (2026-12-26): Legendary token summon cinematics
 
 - Suppress the video/fallback intro and Legendary fanfare for generated-only Legendary creature summons (including Xingling's Frostwater Sword), even when Legendary animations are enabled. Keep normal summon timing, stats, ETB/ability effects, collectible Legendary and transformation cinematics unchanged.

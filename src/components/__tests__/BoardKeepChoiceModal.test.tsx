@@ -18,6 +18,22 @@ function stateFor(playerId:'ai'|'player'):GameState {
 }
 
 describe('Board keep modal', () => {
+  it('requires four Valkarian discards and previews exact printed-cost HP',()=>{
+    const resolve=vi.fn();
+    act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
+    const state=stateFor('player'), hand=Array.from({length:5},(_,i)=>({cardId:'gbr-v2-red-017',instanceId:'vhand'+i}));
+    state.players.player.hand=hand;
+    state.pendingBoardKeepChoice={playerId:'player',casterId:'player',sourceInstanceId:'valkarian',casterCardId:'gbr-v2-red-124',outcome:'GBR_RED_VALKARIAN_HAND',limit:4,casterMustMaximize:true,privateCards:hand};
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    expect(screen.getByText(/เลือกทิ้งการ์ดบนมือ 4 ใบ|Discard exactly four cards from hand/)).toBeTruthy();
+    const buttons=screen.getAllByRole('button') as HTMLButtonElement[], submit=buttons[5];
+    buttons.slice(0,3).forEach(b=>fireEvent.click(b));
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(buttons[3]);expect(submit.disabled).toBe(false);expect(buttons[4].disabled).toBe(true);
+    expect(screen.getByText(new RegExp('\\+0/\\+'+4*getCardDef(hand[0].cardId).cost+' '))).toBeTruthy();
+    fireEvent.click(submit);expect(resolve).toHaveBeenCalledWith(hand.slice(0,4).map(c=>c.instanceId));
+  });
+
   it('shows the actual Jurassic Field payment outcomes without NaN and submits the exact key',()=>{
     const resolve=vi.fn();
     act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));

@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {getCardDef} from '../cardRegistry';
 import {buildCardScenario} from '../cardPractice';
 import {applyDamage,applyStatus,placeMinionInSlot,resolveEffects} from '../effects';
-import {dispatchAction} from '../reducer';
+import {dispatchAction,getBoardKeepChoiceBounds,resolveMandatoryChoiceOnTimeout} from '../reducer';
 import {applyDamageWithArmorAndLaceration,resolveBurnTick} from '../status';
 const P='player' as const,Q='ai' as const;
 const V='gbr-v2-red-124',R='gbr-v2-red-017',W='ex-white-015';
@@ -25,14 +25,38 @@ describe('Patch 0.10001 armor and freeze',()=>{
   const s=state(),m=put(s,P,R,'r',0);applyStatus(s,Q,min('r'),'freeze',1,[]);
   const rng=s.rngState;applyStatus(s,Q,min('r'),'freeze',3,[]);expect(m.statuses.freeze).toBe(1);expect(s.rngState).toEqual(rng);
  });
- it('Valkarian uses own hand once without consuming it and HP is permanent',()=>{
+ it('Valkarian discards exactly four of its own hand cards once per turn and gains permanent printed-cost HP',()=>{
   const s=state(),m=put(s,P,V,'v',3);m.summoningSickness=false;
-  const hand=[{cardId:R,instanceId:'a'},{cardId:W,instanceId:'b'}];s.players.player.hand=hand;
+  const hand=[{cardId:R,instanceId:'a',coloredManaDiscount:{RED:2}},{cardId:W,instanceId:'b'},{cardId:R,instanceId:'c'},{cardId:W,instanceId:'d'},{cardId:R,instanceId:'e'}];
+  s.players.player.hand=hand;s.players.ai.hand=[{cardId:W,instanceId:'enemy'}];
   const action={type:'ACTIVATE_ABILITY',playerId:P,sourceKind:'MINION',instanceId:'v',abilityId:V+'-ability'} as const;
   const a=dispatchAction(s,action).state;expect(a.pendingBoardKeepChoice?.outcome).toBe('GBR_RED_VALKARIAN_HAND');
-  const b=dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:P,instanceIds:['a','b']}).state;
-  expect(b.players.player.hand).toEqual(hand);expect(b.players.player.board[3]?.health).toBe(12+getCardDef(R).cost+getCardDef(W).cost);
+  expect(getBoardKeepChoiceBounds(a,P)).toEqual({min:4,max:4});
+  expect(()=>dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:P,instanceIds:['a','b','c']})).toThrow();
+  expect(()=>dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:P,instanceIds:['a','b','c','d','e']})).toThrow();
+  expect(()=>dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:P,instanceIds:['a','b','c','enemy']})).toThrow();
+  expect(()=>dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:P,instanceIds:['a','b','c','c']})).toThrow();
+  const b=dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:P,instanceIds:['a','b','c','d']}).state;
+  expect(b.players.player.hand).toEqual([hand[4]]);
+  expect(b.players.player.graveyard.map(c=>c.instanceId)).toEqual(expect.arrayContaining(['a','b','c','d']));
+  const hp=12+2*getCardDef(R).cost+2*getCardDef(W).cost;
+  expect(b.players.player.board[3]?.health).toBe(hp);
+  expect(b.players.player.board[3]?.maxHealth).toBe(hp);
+  expect(b.players.ai.hand).toEqual([{cardId:W,instanceId:'enemy'}]);
+  b.players.player.hand=hand.map((c,i)=>({...c,instanceId:'replacement'+i}));
   expect(()=>dispatchAction(b,action)).toThrow();
+ });
+ it('Valkarian cannot activate with fewer than four cards; timeout discards four',()=>{
+  const s=state(),m=put(s,P,V,'v',3);m.summoningSickness=false;
+  s.players.player.hand=Array.from({length:3},(_,i)=>({cardId:R,instanceId:'h'+i}));
+  const action={type:'ACTIVATE_ABILITY',playerId:P,sourceKind:'MINION',instanceId:'v',abilityId:V+'-ability'} as const;
+  expect(()=>dispatchAction(s,action)).toThrow();
+  s.players.player.hand.push({cardId:W,instanceId:'h3'});
+  const a=dispatchAction(s,action).state;
+  const b=resolveMandatoryChoiceOnTimeout(a).state;
+  expect(b.pendingBoardKeepChoice).toBeUndefined();
+  expect(b.players.player.hand).toHaveLength(0);
+  expect(b.players.player.graveyard.map(c=>c.instanceId)).toEqual(expect.arrayContaining(['h0','h1','h2','h3']));
  });
  it('Valkarian reacts to enemy damage only from non-mono-red, own hero actual loss grants normal armor',()=>{
   const s=state(),v=put(s,P,V,'v',3),m=put(s,Q,W,'w',0),r=put(s,Q,R,'r',3);const old=m.health;
