@@ -41,6 +41,21 @@ function makeTestMinion(
 }
 
 describe('computeProjectedPlayOptions choice specs', () => {
+  it('projects Valkarian as a mandatory private four-card discard choice', () => {
+    const state=createCardPractice('gbr-v2-red-124',42)!;
+    const hand=state.players.player.hand.filter(c=>c.cardId!=='gbr-v2-red-124');
+    expect(hand.length).toBeGreaterThanOrEqual(4);
+    state.players.player.hand=hand;
+    const m=placeMinionInSlot(state,'player',getCardDef('gbr-v2-red-124'),'v',3,{isToken:false});
+    m.summoningSickness=false;
+    const activated=dispatchAction(state,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'v',abilityId:'gbr-v2-red-124-ability'}).state;
+    const opts=computeProjectedPlayOptions(activated,'player').boardKeepChoice!;
+    expect(opts).toMatchObject({min:4,max:4,titleTh:'เลือกทิ้งการ์ดบนมือ 4 ใบ'});
+    expect(opts.descriptionEn).toContain('Discard four selected cards');
+    expect(opts.cardCandidates.map(c=>c.instanceId)).toEqual(hand.map(c=>c.instanceId));
+    expect(computeProjectedPlayOptions(activated,'ai').boardKeepChoice).toBeUndefined();
+  });
+
   it('projects both Attendant ETB selections independently and only to the acting seat', () => {
     let state=createCardPractice('manor-v2-052',42)!;
     for(const p of Object.values(state.players)){p.board.fill(null);p.hand=[];p.manaPool.BLACK=40;p.maxManaPool.BLACK=40;}
