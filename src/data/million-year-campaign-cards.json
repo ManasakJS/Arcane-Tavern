@@ -929,12 +929,12 @@
     "id": "million-year-token-amargasaurus",
     "name": "อมาร์กาซอรัส หนามเพชร",
     "nameEn": "Amargasaurus, Diamond Spines",
-    "cost": 16,
+    "cost": 14,
     "manaCost": {
       "colored": {
-        "GREEN": 4,
         "GRAY": 6,
-        "YELLOW": 6
+        "GREEN": 6,
+        "YELLOW": 2
       },
       "generic": 0
     },
@@ -950,7 +950,7 @@
     "attack": 10,
     "health": 10,
     "tribe": "DINOSAUR",
-    "description": "Wall • Reach • Combat Wear −2/−2\nลงสนาม • ฮีโร่เราได้เกราะ 6\nเมื่อตาย • รับทรัพยากรเหลือง 8",
+    "description": "Wall • Reach • Combat Wear −2/−2\nETB • ฮีโร่เราได้เกราะ 6\nFinal Trigger • รับทรัพยากรเหลือง 8",
     "descriptionEn": "Wall / Reach / Combat Wear [-2/-2] • ETB: Gain 6 hero armor. • Final Trigger: Gain 8 Yellow resources.",
     "effects": [
       {
@@ -1295,11 +1295,11 @@
     "id": "million-year-token-raptor-egg",
     "name": "ไข่แรปเตอร์",
     "nameEn": "Raptor Egg",
-    "cost": 4,
+    "cost": 2,
     "manaCost": {
       "colored": {
         "GREEN": 1,
-        "GRAY": 3
+        "GRAY": 1
       },
       "generic": 0
     },
@@ -1313,8 +1313,8 @@
     "type": "CREATURE",
     "attack": 0,
     "health": 2,
-    "description": "เมื่อต้นเทิร์นที่ 2 ของเราหลังลงสนาม แปลงเป็นลูกแรปเตอร์ ระหว่างเป็นไข่ เพิ่ม ATK ไม่ได้",
-    "descriptionEn": "At your second following turn start, evolve into Raptor Hatchling. This egg cannot gain ATK.",
+    "description": "ต้นเทิร์นที่ 2 ของเราหลังลงสนาม ฟักเป็นลูกแรปเตอร์ ระหว่างเป็นไข่ ATK เพิ่มไม่ได้ แต่ละครั้งที่ได้รับบัฟค่าพลังให้ฟักเร็วขึ้น 1 เทิร์น",
+    "descriptionEn": "Hatch at your second following turn start. This egg cannot gain ATK. Each positive stat buff event advances hatch one step.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -1701,8 +1701,8 @@
     "cost": 12,
     "manaCost": {
       "colored": {
-        "GREEN": 6,
-        "GRAY": 6
+        "GRAY": 6,
+        "GREEN": 6
       },
       "generic": 0
     },
@@ -1714,7 +1714,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "เริ่มเทิร์นเรา • เลือกหมุนวงล้อหรือข้าม สุ่ม 4 ยุคโอกาสเท่ากัน เปลี่ยนผลได้หนึ่งครั้งโดยเสียเวลา 30 วินาที\nไทรแอสซิก: การ์ดเขียว–เทา 2 สีใบแรกที่เราร่ายในเทิร์นนี้ ลดมานาเขียวและเทาอย่างละ 1\nจูราสซิก: เลือกไดโนเสาร์ฝ่ายเรา +2/+2 จนจบเทิร์นถัดไปของคู่แข่ง\nครีเทเชียส: สุ่มครีเชอร์ฝ่ายตรงข้ามรับดาเมจ 4\nกาลเวลาแทรกแซง: ครีเชอร์ทั้งสองฝ่ายที่ไม่มีค่าร่ายเทารับดาเมจ 1\nTap • เลือก 1 ข้อที่จ่ายได้: เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็ค เร่งไข่บนสนามฝ่ายเราทั้งหมด 1 จังหวะ / จ่ายทรัพยากรเขียว 6 ไดโนเสาร์บนมือทั้งหมด +1/+1 ถาวร / นำอำพันสุ่ม 4 ใบออกจากสุสาน ทอยเต๋า 1–4 รับไข่ 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป",
+    "description": "Aura • เมื่อเราเล่นการ์ดที่มีค่าร่ายทั้งเทาและเขียว เร่งไข่ไดโนเสาร์ของเราในสนาม มือ และเด็ค 1 จังหวะ\nTap • เลือก 1 ข้อที่จ่ายได้ รับผลหลักเสมอและมีโอกาส 60% ได้โบนัสของข้อนั้น\n① เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็คแล้วเร่งไข่ทั้งหมด 1 จังหวะ โบนัส รับทรัพยากรเขียว 6\n② จ่ายทรัพยากรเขียว 10 ไดโนเสาร์บนมือเราได้ +1/+3 ถาวร โบนัส เพิ่มอำพัน 5 ใบในสุสาน\n③ สุ่มนำอำพัน 4 ใบในสุสานเราออกจากเกม ทอยได้ 1–4 รับไข่ 1 ใบ หรือ 5–6 เลือกรับ 1 จาก 2 สายพันธุ์ที่หายไป โบนัส เพิ่มเวลา 55 วินาที",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1743,18 +1743,16 @@
       "tapSelf": true,
       "oncePerTurn": true
     },
-    "fieldBiome": "FOREST"
+    "fieldBiome": "FOREST",
+    "descriptionEn": "Aura: Playing a card requiring Gray and Green advances all owned Dinosaur Eggs. Tap: Choose an affordable option; receive its main effect and 60% chance for its listed bonus. 45 seconds: shuffle an egg and advance all eggs, bonus 6 Green resources. 10 Green resources: hand Dinosaurs +1/+3, bonus five Amber in graveyard. Exile four Amber: roll 1–4 gain egg or 5–6 choose one of two lost species, bonus +55 seconds."
   },
   {
     "id": "million-year-004",
     "name": "เสียงเพรียกแห่งมหาอำพันโบราณกาลเวลา",
     "nameEn": "Call of Ancient Amber",
-    "cost": 42,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "GREEN": 21,
-        "GRAY": 21
-      },
+      "colored": {},
       "generic": 0
     },
     "colors": [
@@ -1764,8 +1762,8 @@
     "color": "MULTI",
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
-    "type": "SORCERY",
-    "description": "เริ่มเกม • นำการ์ดออกจากเด็คและจองช่องกลางให้อำพันถาวร เริ่มที่ 15 ขั้น ลด 1 ขั้นทุกเทิร์นเรา หรือเมื่อเสียเวลาสะสม 60 วินาที หรือใช้ทรัพยากรเขียวครบ 10\n15: สุ่มรับแตกกิ่งบรรพกาลหรือวิวัฒนาการเพื่อคงอยู่ 1 ใบ\n12: เรียกลูกแรปเตอร์ 2 ตัว ช่องไม่พอรับไข่แรปเตอร์แทน\n9: เรียกไข่ไดโนเสาร์ 2 ใบ ช่องไม่พอรับสัญญาณแห่งดึกดำบรรพ์แทน\n6: ไดโนเสาร์บนสนามและในมือฝ่ายเรา +1/+3 ถาวร\n3: สุ่มรับสายพันธุ์ที่หายไป 1 ใบ\n0: เลือกเรียก 1 จาก 3 สายพันธุ์ที่หายไป แล้วรีเซ็ตเป็น 15 ในเทิร์นเราถัดไป",
+    "type": "ALTAR",
+    "description": "เริ่มเกม • วางบน Altar ช่องว่างใดก็ได้ถาวร ไม่ล็อกช่องครีเชอร์ เริ่มที่ 15 ขั้น ลด 1 ทุกเทิร์นเรา ทุกครั้งที่เสียเวลาสะสมครบ 60 วินาที หรือใช้ทรัพยากรเขียวครบ 10\n15 • สุ่มรับแตกกิ่งบรรพกาลหรือวิวัฒนาการเพื่อคงอยู่ 1 ใบ\n12 • เรียกลูกแรปเตอร์ 2 ตัว ช่องไม่พอรับไข่แรปเตอร์แทน\n9 • เรียกไข่ไดโนเสาร์ 2 ใบ ช่องไม่พอรับสัญญาณแห่งดึกดำบรรพ์แทน\n6 • ไดโนเสาร์ฝ่ายเราในสนามและบนมือได้ +1/+3 ถาวร\n3 • สุ่มรับสายพันธุ์ที่หายไป 1 ใบ\n0 • เลือก 1 จาก 3 สายพันธุ์ที่หายไป เรียกและใช้ ETB จากนั้นเริ่มรอบใหม่ที่ 15 ในเทิร์นเราถัดไป",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1776,18 +1774,19 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "startOfGameContract": true
+    "startOfGameContract": true,
+    "descriptionEn": "At game start, place this permanently into any free Altar slot. It does not lock creature slots. Start at level 15 and progress by owner turns, 60 seconds of time spent, or 10 Green resources spent."
   },
   {
     "id": "million-year-token-mosasaurus",
     "name": "โมซาซอรัส อสูรห้วงลึก",
     "nameEn": "Mosasaurus",
-    "cost": 16,
+    "cost": 14,
     "manaCost": {
       "colored": {
         "GRAY": 6,
-        "BLUE": 6,
-        "GREEN": 4
+        "GREEN": 6,
+        "BLUE": 2
       },
       "generic": 0
     },
@@ -1800,7 +1799,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ลงสนาม • สุ่มทำดาเมจ 1 แก่ครีเชอร์ศัตรู 6 ครั้ง แต่ละครั้งมีโอกาส 25% ติด Wet และ Freeze พร้อมกัน\nเมื่อตาย • รับทรัพยากรฟ้า 8",
+    "description": "ETB • สุ่มครีเชอร์ศัตรู 6 ครั้ง ทำดาเมจครั้งละ 1 แต่ละครั้งมีโอกาส 25% ทำให้เปียกและพยายามแช่แข็งพร้อมกัน\nFinal Trigger • รับทรัพยากรฟ้า 8",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -1835,12 +1834,12 @@
     "id": "million-year-token-baryonyx",
     "name": "แบริออนิกซ์ เขี้ยวลาวา",
     "nameEn": "Baryonyx",
-    "cost": 16,
+    "cost": 14,
     "manaCost": {
       "colored": {
         "GRAY": 6,
-        "RED": 6,
-        "GREEN": 4
+        "GREEN": 6,
+        "RED": 2
       },
       "generic": 0
     },
@@ -1853,7 +1852,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ลงสนาม • สุ่มทำดาเมจ 1 แก่ครีเชอร์ศัตรู 6 ครั้ง แต่ละครั้งมีโอกาส 25% ติด Burn\nเมื่อตาย • รับทรัพยากรแดง 8",
+    "description": "ETB • สุ่มครีเชอร์ศัตรู 6 ครั้ง ทำดาเมจครั้งละ 1 แต่ละครั้งมีโอกาส 25% ทำให้ติด Burn\nFinal Trigger • รับทรัพยากรแดง 8",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -1888,12 +1887,12 @@
     "id": "million-year-token-megaraptor",
     "name": "เมก้า แร็พเตอร์",
     "nameEn": "Mega Raptor",
-    "cost": 16,
+    "cost": 14,
     "manaCost": {
       "colored": {
         "GRAY": 6,
-        "GREEN": 4,
-        "BLACK": 6
+        "GREEN": 6,
+        "BLACK": 2
       },
       "generic": 0
     },
@@ -1906,7 +1905,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ลงสนาม • ให้ครีเชอร์ศัตรู 1 ตัวติด Bleeding 2 ชั้น ดาเมจต่อชั้นคิดจาก 1 ใน 3 ของ ATK ตัวนี้\nเมื่อตาย • รับทรัพยากรม่วง 8",
+    "description": "ETB • เลือกครีเชอร์ศัตรู 1 ตัวให้ติด Bleeding 2 ชั้น ดาเมจต่อชั้นเท่ากับ 1 ใน 3 ของ ATK ตัวนี้\nFinal Trigger • รับทรัพยากรม่วง 8",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -2597,7 +2596,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "RARE",
     "type": "CREATURE",
-    "description": "ไข่ 0/2 • สุ่มเวลาฟัก 1–20 จังหวะ จบเทิร์นฝ่ายใดก็ลด 1 แม้อยู่ในมือหรือเด็ค\nเมื่อครบ สุ่มแปลงเป็นไดโนเสาร์ตามเวลาตั้งต้น รวม 4 สายพันธุ์พิเศษ ถ้าฟักในสนาม ไม่เปิดผลลงสนาม ถ้าอยู่ในมือหรือเด็ค จ่ายค่าร่ายใหม่ตามปกติ\nลงสุสานก่อนฟัก หยุดนับและไม่ให้ทรัพยากร",
+    "description": "สุ่มเวลาฟัก 1–20 จังหวะ จบเทิร์นของฝ่ายใดก็ลด 1 แม้อยู่ในมือหรือเด็ค เมื่อครบให้สุ่มไดโนเสาร์ตามเวลาเริ่มต้น รวม 4 สายพันธุ์พิเศษ ฟักบนสนามให้ใช้ ETB ทันที ฟักในมือหรือเด็คต้องร่ายตามค่าร่ายใหม่ หากลงสุสานก่อนฟักให้หยุดนับและไม่รับทรัพยากร",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -2609,7 +2608,8 @@
     "targetRequirement": "NONE",
     "effects": [],
     "attack": 0,
-    "health": 2
+    "health": 2,
+    "descriptionEn": "Randomly initialize 1–20 hatch turns. Advance on both player turn ends in hand, deck or board. Hatch by original timer; on board resolve ETB. No hatching or resource award in graveyard."
   },
   {
     "id": "million-year-038",

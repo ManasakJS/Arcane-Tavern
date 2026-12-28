@@ -22,6 +22,7 @@ interface DragState {
   canPlay: boolean;
   isCreature: boolean;
   isField: boolean;
+  isAltar: boolean;
   isTargetedSpell: boolean;
   startX: number;
   startY: number;
@@ -280,10 +281,11 @@ export const HandFan: React.FC<HandFanProps> = ({
           }
         }
 
+        const overAltar=curr.isAltar&&elements.some(el=>el.closest('[data-board-side="player"][data-slot-kind="ALTAR"]'));
         if (curr.isTargetedSpell) {
           if (droppedTarget) {
             playCard(curr.instanceId, { target: droppedTarget });
-          }
+          } else if(overAltar){selectHandCard(curr.instanceId,curr.origin);}
           return;
         }
 
@@ -302,7 +304,7 @@ export const HandFan: React.FC<HandFanProps> = ({
             (el) =>
               el.getAttribute('data-drop-zone') === 'player-board' ||
               el.getAttribute('data-drop-zone') === 'player-field',
-          ) || (curr.isField && isOverFieldZone(e.clientX, e.clientY));
+          ) || (curr.isField && isOverFieldZone(e.clientX, e.clientY)) || overAltar;
         const aboveHandArea = curr.startY - e.clientY >= 56;
 
         if (droppedTarget) {
@@ -497,6 +499,7 @@ export const HandFan: React.FC<HandFanProps> = ({
                     canPlay: check.valid,
                     isCreature: cardDef.type === 'CREATURE',
                     isField: cardDef.type === 'FIELD',
+                    isAltar: cardDef.type === 'ALTAR',
                     isTargetedSpell,
                     startX: e.clientX,
                     startY: e.clientY,

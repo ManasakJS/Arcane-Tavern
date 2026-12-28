@@ -13,7 +13,8 @@ describe('Million Year real Collection practice',()=>{
       if(card.id==='million-year-004'){
         expect(s.players.player.myrAmber).toBeTruthy();
         expect(s.players.player.myrAmber?.level).toBe(15);
-        expect(getFreeBoardSlots(s.players.player)).not.toContain(3);
+        expect(getFreeBoardSlots(s.players.player)).toContain(3);
+        expect(s.players.player.altars?.some(a=>a?.cardId===card.id)).toBe(true);
         s.players.player.resources.GREEN=30;
         spendSupplementalResource(s,'player','GREEN',30,[]);
         expect(s.players.player.myrAmber?.level).toBe(12);

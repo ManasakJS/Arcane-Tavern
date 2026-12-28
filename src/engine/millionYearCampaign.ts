@@ -4,7 +4,7 @@ import { getCardDef, findCardDef } from './cardRegistry';
 import { getBoardMinions, getEffectiveCreatureStats as stats, chooseTitanLockSlot, isBoardSlotOpen } from './positioning';
 import { nextInt, shuffleWithRng } from './rng';
 import { createDinosaurEgg, advanceDinosaurEgg, rollEggRarity, digEggChance, type DinosaurEgg } from './millionYearEggRules';
-import { allocInstanceId, allocEventId, placeMinionInSlot, findMinionOnBoard, chooseFreeBoardSlot, drawCards, spendPlayerMana, spendSupplementalResource, addCardToGraveyard, buffCreature, applyDamage, applyStatus, setCreatureTapped, resolveDeaths, resolveEffects, phaseCreature, exileCreature, checkHeroDeath,checkClockExpiration,applySearingCenter,grantFirstFlankEntry } from './effects';
+import { gainResource, emitClockUpdated, placeAltar, allocInstanceId, allocEventId, placeMinionInSlot, findMinionOnBoard, chooseFreeBoardSlot, drawCards, spendPlayerMana, spendSupplementalResource, addCardToGraveyard, buffCreature, applyDamage, applyStatus, setCreatureTapped, resolveDeaths, resolveEffects, phaseCreature, exileCreature, checkHeroDeath,checkClockExpiration,applySearingCenter,grantFirstFlankEntry } from './effects';
 import { applyOnDamageStatuses } from './combat';
 import { spendGrayCardTime } from './grayCore';
 import { recordPermanentExile } from './grayTimeline';
@@ -61,7 +61,6 @@ function spawn(s: State, p: Side, cardId: string, e: Events, slot = chooseFreeBo
     return placeMinionInSlot(s, p, getCardDef(cardId), allocInstanceId(s), slot, { isToken: true, ...(cardId===eggId&&{myrEgg:rollNewMyrEgg(s,undefined,eggWeights)}) }, e);
 }
 function buff(s: State, m: Unit, a: number, h: number, e: Events, keywords: Keyword[] = [], temp = false) { buffCreature(s, m, a, h, temp, keywords, e); }
-function boost(c: Card) { c.handAttackBonus = (c.handAttackBonus ?? 0) + 1; c.handHealthBonus = (c.handHealthBonus ?? 0) + 1; }
 function evolve(s: State, m: Unit, intoCardId: string, e: Events) {
     resolveEffects(s, m.ownerId, getCardDef(m.cardId), m.instanceId, undefined, e, 0, [{ type: 'EVOLVE_CREATURE', intoCardId }]);
 }
@@ -101,6 +100,16 @@ export function advanceEggs(s: State, p: Side, e: Events, n = 1, limit?: number,
             }else{
                 evolve(s,c,result,e);
                 if(c.cardId!==result)continue;
+            }
+            const def=getCardDef(result);
+            if(def.keywords.includes('ETB')){
+                const targets=list(s,getOpponentId(p));
+                if(def.targetRequirement==='ENEMY_MINION'){
+                    if(targets.length)ask(s,p,def.id,c.instanceId,'amber-etb',targets.map(x=>'foe/'+x.slotIndex));
+                }else if(def.targetRequirement==='NONE'){
+                    e.push({id:allocEventId(s),type:'BATTLECRY_TRIGGERED',playerId:p,sourceInstanceId:c.instanceId,cardId:def.id});
+                    resolveDeaths(s,e,resolveEffects(s,p,def,c.instanceId,undefined,e));
+                }
             }
         }
         else {
@@ -220,7 +229,6 @@ export function myrStart(s: State, p: Side, e: Events) {
         else if(side.myrAmber.level===0) startAmber(s,p,e);
         else lowerAmber(s,p,1,e);
     }
-    if(side.field?.cardId===id(3)) ask(s,p,id(3),side.field.instanceId,'wheel',['spin','pass']);
     for (const m of list(s, p)) {
         if (m.myrRest) {
             delete m.myrRest;
@@ -253,7 +261,7 @@ export function myrOptions(keys: readonly string[], kind = '') {
         let th = outcomes[kind]?.[key === 'now' ? 0 : 1] ?? labels[key] ?? key;
         let en=englishOutcomes[kind]?.[key==='now'?0:1]??english[key]??key;
         if(kind==='wheel'){th=key==='spin'?'หมุนวงล้อ':'ไม่หมุน';en=key==='spin'?'Spin':'Skip';}
-        if(kind==='field-action'){th=({time:'เสียเวลา 45 วินาที',hand:'จ่ายทรัพยากรเขียว 6',fossil:'นำอำพัน 4 ใบออกจากสุสาน'} as Record<string,string>)[key];en=({time:'Spend 45 seconds',hand:'Spend 6 Green resources',fossil:'Exile 4 Amber'} as Record<string,string>)[key];}
+        if(kind==='field-action'){th=({time:'เสียเวลา 45 วินาที',hand:'จ่ายทรัพยากรเขียว 10',fossil:'นำอำพัน 4 ใบออกจากสุสาน'} as Record<string,string>)[key];en=({time:'Spend 45 seconds',hand:'Spend 10 Green resources',fossil:'Exile 4 Amber'} as Record<string,string>)[key];}
         if(tag==='era'){const names=['ไทรแอสซิก','จูราสสิก','ครีเทเชียส','กาลเวลาแทรกแซง'];th=names[Number(n)]+' • '+(cost==='reroll'?'เสียเวลา 30 วินาทีเพื่อหมุนใหม่':'รับผล');en=['Triassic','Jurassic','Cretaceous','Time intervenes'][Number(n)]+' • '+(cost==='reroll'?'Spend 30 seconds to reroll':'Accept');}
         if (tag === 'slot' || tag === 'foe')
             th = (tag === 'slot' ? 'ช่องเรา ' : 'ช่องคู่แข่ง ') + (Number(n) + 1);
@@ -278,9 +286,9 @@ export function myrOptions(keys: readonly string[], kind = '') {
         let detailTh = '', detailEn = '';
         const set=(thai:string,english:string)=>{detailTh=thai;detailEn=english;};
         if(kind==='field-action'){
-            if(key==='time')set('สับไข่ไดโนเสาร์ 1 ใบเข้าเด็ค และเร่งไข่บนสนามฝ่ายเราทั้งหมด 1 จังหวะ','Shuffle one Dinosaur Egg into your deck and advance every egg on your board by one step.');
-            if(key==='hand')set('ไดโนเสาร์ทุกใบบนมือเราได้รับ +1/+1 ถาวร','All Dinosaurs currently in your hand permanently gain +1/+1.');
-            if(key==='fossil')set('สุ่มนำอำพัน 4 ใบออกจากสุสานแล้วทอยเต๋า: 1–4 รับไข่ 1 ใบ; 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป','Randomly exile 4 Amber from your graveyard and roll: 1–4 gain one egg; 5–6 choose one of two lost species.');
+            if(key==='time')set('สับไข่ไดโนเสาร์ 1 ใบเข้าเด็ค เร่งไข่ฝ่ายเราทั้งหมด 1 จังหวะ; โบนัส 60% รับทรัพยากรเขียว 6','Shuffle one Dinosaur Egg into your deck and advance every owned egg one step; 60% bonus: gain 6 Green resources.');
+            if(key==='hand')set('ไดโนเสาร์ทุกใบบนมือเราได้รับ +1/+3 ถาวร; โบนัส 60% เพิ่มอำพัน 5 ใบในสุสาน','All Dinosaurs in hand gain +1/+3 permanently; 60% bonus: add five Amber to your graveyard.');
+            if(key==='fossil')set('สุ่มนำอำพัน 4 ใบออกจากสุสานแล้วทอยเต๋า: 1–4 รับไข่ 1 ใบ; 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป; โบนัส 60% เพิ่มเวลา 55 วินาที','Randomly exile 4 Amber from your graveyard and roll: 1–4 gain one egg; 5–6 choose one of two lost species; 60% bonus: gain 55 seconds.');
         }else if(kind==='wheel'){
             set(key==='spin'?'สุ่ม 1 ใน 4 ยุค โอกาสเท่ากัน (25% ต่อผล) จากนั้นยืนยันหรือจ่ายเวลาเพื่อสุ่มใหม่ได้หนึ่งครั้ง':'ไม่รับผลวงล้อในเทิร์นนี้',key==='spin'?'Roll one of four eras, each with a 25% chance. Accept or pay time for one reroll.':'Receive no wheel effect this turn.');
         }else if(kind==='wheel-result'){
@@ -539,7 +547,10 @@ export function chooseMyr(s: State, pr: Prompt, key: string, e: Events) {
         }
         case 'amber-etb': {
             const d=unit(s,source),foe=s.players[getOpponentId(p)].board[slot];
-            if(d&&foe)resolveEffects(s,p,getCardDef(d.cardId),d.instanceId,ref(foe),e);
+            if(d&&foe){
+                e.push({id:allocEventId(s),type:'BATTLECRY_TRIGGERED',playerId:p,sourceInstanceId:d.instanceId,cardId:d.cardId,target:ref(foe)});
+                resolveDeaths(s,e,resolveEffects(s,p,getCardDef(d.cardId),d.instanceId,ref(foe),e));
+            }
             break;
         }
         case 'rare':
@@ -586,9 +597,9 @@ function resolveEra(s:State,p:Side,source:string,era:number,e:Events){
 export function initAmber(s: State) {
     for (const p of sides) {
         const q = s.players[p];
-        if ([...q.deck, ...q.hand].some(c => c.cardId === id(4))) {
+        const amber=[...q.deck,...q.hand].find(c=>c.cardId===id(4));
+        if (amber && placeAltar(q,amber)) {
             q.myrAmber = { time: 0, green: 0, last: s.clock.remainingMs[p], level:15, started:false };
-            if(q.board[3])phaseCreature(s,q.board[3].instanceId,[],{turns:1,retryIfBoardFull:true});
             const size = q.hand.length;
             q.deck = q.deck.filter(c => c.cardId !== id(4));
             q.hand = q.hand.filter(c => c.cardId !== id(4));
@@ -630,23 +641,26 @@ export function noteAmber(s: State, p: Side, green = 0,e:Events=[]) {
 }
 export function playedMyr(s: State, p: Side, _c: Card, def: Def, _e: Events) {
     const q = s.players[p];
-    if(s.activePlayer===p&&q.myrDiscount&&def.colors.length===2&&def.colors.includes('GREEN')&&def.colors.includes('GRAY'))delete q.myrDiscount;
+    if(q.field?.cardId===id(3)&&(def.manaCost.colored.GREEN??0)>0&&(def.manaCost.colored.GRAY??0)>0)advanceEggs(s,p,_e,1);
 }
 function fieldOptions(s: State, p: Side) {
     const q = s.players[p];
-    return [s.clock.remainingMs[p] >= 45000 ? 'time' : '', q.resources.GREEN >= 6 ? 'hand' : '', amber(s, p).length >= 4 ? 'fossil' : ''].filter(Boolean);
+    return [s.clock.remainingMs[p] >= 45000 ? 'time' : '', q.resources.GREEN >= 10 ? 'hand' : '', amber(s, p).length >= 4 ? 'fossil' : ''].filter(Boolean);
 }
 function field(s: State, p: Side, source: string, choice:string,e: Events) {
     switch (choice) {
         case 'time':
             spendGrayCardTime(s, p, 45000, e);
             addEggs(s, p, 1);
-            myrVisual(s,p,e,id(3),'field-time',{instanceId:source,time:45,cards:1,affected:advanceEggs(s,p,e,1,undefined,true)});
+            const advanced=advanceEggs(s,p,e,1);const bonus=roll(s,100)<60;if(bonus)gainResource(s,p,'GREEN',6,id(3),e);
+            myrVisual(s,p,e,id(3),'field-time',{instanceId:source,time:45,cards:1,affected:advanced,bonus:bonus?'GREEN':undefined});
             break;
         case 'hand':
-            spendSupplementalResource(s, p, 'GREEN', 6, e);
-            const boosted=s.players[p].hand.filter(dino);boosted.forEach(boost);
-            myrVisual(s,p,e,id(3),'field-hand',{instanceId:source,green:6,affected:boosted.length});
+            spendSupplementalResource(s, p, 'GREEN', 10, e);
+            const boosted=s.players[p].hand.filter(dino);
+            for(const c of boosted){c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+3;}
+            const amberBonus=roll(s,100)<60;if(amberBonus)for(let i=0;i<5;i++)addCardToGraveyard(s,p,make(s,id(41)),e,false);
+            myrVisual(s,p,e,id(3),'field-hand',{instanceId:source,green:10,affected:boosted.length,bonus:amberBonus?'AMBER':undefined});
             break;
         case 'fossil': {
             for (const c of sample(s, amber(s, p), 4))
@@ -654,7 +668,8 @@ function field(s: State, p: Side, source: string, choice:string,e: Events) {
             const r = roll(s, 6) + 1;
             if(r>=5)ask(s,p,id(3),source,'rare',sample(s,[0,1,2,3],2).map(i=>'rare/'+i));
             else give(s,p,egg(s));
-            myrVisual(s,p,e,id(3),'field-roll',{instanceId:source,amber:4,roll:r,cards:r>=5?0:1,waitingChoice:r>=5});
+            const bonus=roll(s,100)<60;if(bonus){s.clock.remainingMs[p]+=55000;emitClockUpdated(s,e);}
+            myrVisual(s,p,e,id(3),'field-roll',{instanceId:source,amber:4,roll:r,cards:r>=5?0:1,waitingChoice:r>=5,bonus:bonus?'TIME':undefined});
         }
     }
 }

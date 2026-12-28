@@ -166,6 +166,7 @@ describe('water and frost card mechanics',()=>{
     const foe=board(s,'ai',0);
     s.players.player.graveyard=[instance(F,'blade')];
     const hp=s.players.ai.hero.hp;
+    s.rngState=6274; // Freeze-eligible deterministic rolls for this attribution test.
     const events:GameEvent[]=[];execute(23,s,events);
     const statuses=events.filter(e=>e.type==='STATUS_APPLIED');
     expect(statuses).toEqual([expect.objectContaining({sourceInstanceId:'frost-source',sourceCardId:id(23),

@@ -20,7 +20,7 @@ const conditions:Record<CoreWhitePact['kind'],Label>={
  LIGHT:['Sin · ห้ามใช้แสง','Sin · No Light spend'],
  HEAL_ENEMY:['Virtue · ฟื้น HP คู่แข่ง','Virtue · Heal opponent'],
  MANA:['Sin · ห้ามมานาขาวหมด','Sin · Keep White mana'],
- BUFF_ENEMY:['Virtue · เพิ่ม ATK เป้าหมาย','Virtue · Raise target ATK'],
+ BUFF_ENEMY:['Virtue · ละเว้นเป้าหมาย 3 เทิร์น','Virtue · Spare target for 3 turns'],
  PEACEFUL_NEXT:['Virtue · งดโจมตีเทิร์นถัดไป','Virtue · No attacks next turn'],
  PEACE_WARD:['Sin · งดโจมตี','Sin · No attacks'],
  NO_COMBAT:['Sin · งดโจมตีและบล็อก','Sin · No attack or block'],
@@ -44,8 +44,8 @@ function pactTracker(state:GameState,side:PlayerId,p:CoreWhitePact,index:number)
  const single=['PEACEFUL_NEXT','PEACE_WARD','WATCH_HIGH','NO_EXTRA_DRAW','CHURCH_OATH'].includes(p.kind);
  if(single)remaining=Math.min(1,remaining);
  if(p.kind==='NO_COMBAT')remaining=Math.max(0,p.throughTurn-state.turnNumber); // resolves at the following owner start
- const goal=p.kind==='VIRTUE_HEAL'?12:p.kind==='HEAL_ENEMY'||p.kind==='BUFF_ENEMY'?3:undefined;
- const duration=p.kind==='LIGHT'||p.kind==='VIRTUE_DRAW'||p.kind==='VIRTUE_DAMAGE'?2:p.kind==='MANA'?3:p.kind==='NO_ENEMY_HERO_HP'||p.kind==='NO_COMBAT'?2:1;
+ const goal=p.kind==='VIRTUE_HEAL'?12:p.kind==='HEAL_ENEMY'?3:undefined;
+ const duration=p.kind==='BUFF_ENEMY'?3:p.kind==='LIGHT'||p.kind==='VIRTUE_DRAW'||p.kind==='VIRTUE_DAMAGE'?2:p.kind==='MANA'?3:p.kind==='NO_ENEMY_HERO_HP'||p.kind==='NO_COMBAT'?2:1;
  return {key:side+'-'+p.sourceId+'-'+p.kind+'-'+index,cardId:p.cardId,side,clock,condition:conditions[p.kind],remaining,
   ...(goal!==undefined?{goal,progress:Math.min(goal,p.progress),unit:p.kind==='BUFF_ENEMY'?'ATK':'HP'}:{goal:duration,progress:Math.max(0,duration-remaining),unit:'turn'}),
   targetId:p.targetId,failed:p.violatedIds?.length};
@@ -61,6 +61,7 @@ export function getConditionTrackers(state:GameState):Tracker[]{
  }
  for(const side of ['player','ai'] as const){
   const player=state.players[side];
+  for(const altar of player.altars??[])if(altar?.cardId==='ccr-blue-141')rows.push({key:'grade-f-'+altar.instanceId,cardId:altar.cardId,side,clock:side,condition:['ต้นเทิร์นเรา ลดมานาฟ้าสูงสุด 2','Lose 2 max Blue mana at owner start'],remaining:altar.remaining??0,goal:4,progress:4-(altar.remaining??0),unit:'turn'});
   // Private eggs are visible only to their own player; opponent deck/hand is never inspected.
   const myrEggs=side==='player'?[...player.hand,...player.deck].filter(c=>c.cardId==='million-year-token-dino-egg'&&c.myrEgg).sort((a,b)=>a.myrEgg!.remainingTurns-b.myrEgg!.remainingTurns):[];
   for(const egg of myrEggs){
@@ -152,7 +153,7 @@ export function getConditionTrackers(state:GameState):Tracker[]{
     rows.push({key:'million-year-devour-'+mark.sourceId+'-'+m.instanceId,cardId:'million-year-045',side:mark.casterId,clock:mark.casterId,condition:['Tap ค้าง · จบเทิร์น -0/-2, ฮีโร่ฟื้น 2','Held tapped · end turn -0/-2, heal hero 2'],remaining:0,targetId:m.instanceId});
    if(m.cardId==='million-year-token-raptor-egg'&&m.millionYearRaptorEggTurns!==undefined)
     rows.push({key:'million-year-raptor-egg-'+m.instanceId,cardId:m.cardId,side,clock:side,condition:['ฟักเป็นลูกแรปเตอร์','Hatch into Raptor Hatchling'],remaining:m.millionYearRaptorEggTurns,goal:2,progress:2-m.millionYearRaptorEggTurns,unit:'turn',targetId:m.instanceId});
-   if(m.coreWhiteOath)rows.push({key:'oath-'+m.instanceId,cardId:m.coreWhiteOath.kind==='ARMY'?'core-white-v2-126':m.cardId,side,condition:['Oath · ตัวนี้ห้ามโจมตี','Oath · This creature must not attack'],remaining:m.coreWhiteOath.remaining,clock:side,goal:3,progress:3-m.coreWhiteOath.remaining,unit:'turn',targetId:m.instanceId});
+   if(m.coreWhiteOath)rows.push({key:'oath-'+m.instanceId,cardId:m.coreWhiteOath.kind==='ARMY'?'core-white-v2-126':m.cardId,side,condition:['Oath · ตัวนี้ห้ามโจมตี','Oath · This creature must not attack'],remaining:m.coreWhiteOath.remaining,clock:side,goal:['FLAG','SPEAR','ARMY'].includes(m.coreWhiteOath.kind)?2:3,progress:(['FLAG','SPEAR','ARMY'].includes(m.coreWhiteOath.kind)?2:3)-m.coreWhiteOath.remaining,unit:'turn',targetId:m.instanceId});
    if(m.coreWhiteNoAttackThroughTurn!==undefined&&m.coreWhiteNoAttackThroughTurn>=state.turnNumber)
     rows.push({key:'sentence-'+m.instanceId,cardId:'core-white-v2-046',side,condition:['Sin · ตัวนี้ห้ามโจมตี','Sin · This creature must not attack'],remaining:1,clock:side,goal:1,progress:0,unit:'turn',targetId:m.instanceId});
    if(m.coreWhitePriestDueTurn!==undefined){

@@ -170,7 +170,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 50:case 51:if(p.hand.length&&!s.pendingDrawHandChoice&&!s.pendingBoardKeepChoice){s.pendingDrawHandChoice={playerId:owner,destination:'DISCARD',sourceInstanceId:source};syncActiveClockPlayer(s);}return;
  case 53:for(const side of seats)reduceArmor(s,owner,side,3,e);return;
  case 56:{const victim=pick(s,both(s).filter(m=>m!==self&&!m.diveState));if(self&&victim){const atk=getEffectiveCreatureStats(s,self).attack,retaliation=getEffectiveCreatureStats(s,victim).attack;hit(s,owner,source,c.id,r(victim),atk,e,false,true);hit(s,victim.ownerId,victim.instanceId,victim.cardId,r(self),retaliation,e,false,true);}return;}
- case 60:boost(s,pick(s,both(s)),5,0,e);return;
+ case 60:{const card=pick(s,p.hand.filter(k=>findCardDef(k.cardId)?.type==='CREATURE'));if(card)card.handAttackBonus=(card.handAttackBonus??0)+5;return;}
  case 61:if(destroyField(s,owner,e))boost(s,self,4,4,e);return;
  case 66:if(selected&&p.hand.length>=2&&!s.pendingBoardKeepChoice&&!s.pendingDrawHandChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_DISCARD_BUFF',limit:2,casterMustMaximize:true,privateCards:p.hand.map(k=>({...k})),gbrRedTargetId:selected.instanceId};syncActiveClockPlayer(s);}return;
  case 70:for(const side of seats){const m=s.players[side].board[3];if(m)h(r(m),5);}return;
@@ -210,7 +210,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
   if(p.hand.length&&!s.pendingBoardKeepChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_VALKARIAN_HAND',limit:Math.min(4,p.hand.length),privateCards:p.hand.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
- case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
+ case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e,owner);return;
  case 132:{
   const first=phase==='OWN'?owner:foe(owner);let index=0;
   // The marker is emitted for every slot, even an empty or immune slot; damage remains authoritative.
@@ -249,10 +249,11 @@ export function gbrRedOverheat(s:GameState,owner:PlayerId,c:CardDefinition,sourc
  const m=findMinionOnBoard(s,source)?.minion,selected=target?.kind==='MINION'?findMinionOnBoard(s,target.instanceId)?.minion:undefined;
  switch(c.id){
  case gbrRedId(16):boost(s,m,1,1,e);return;
+ case gbrRedId(52):boost(s,m,0,2,e);return;
  case gbrRedId(54):boost(s,m,2,0,e,true);return;
  case gbrRedId(72):for(let i=0;i<4;i++){const t=pick(s,all(s));if(!t)break;hit(s,owner,source,c.id,t,2,e);resolveDeaths(s,e);}return;
  case gbrRedId(73):gainResource(s,owner,'RED',2,c.id,e);return;
- case gbrRedId(98):hit(s,owner,source,c.id,hero(owner),3,e);boost(s,selected,0,3,e,true);return;
+ case gbrRedId(98):boost(s,selected,0,3,e);return;
  case gbrRedId(102):boost(s,selected,0,0,e,false,['HASTE']);return;
  case gbrRedId(125):boost(s,m,0,0,e,false,sample<Keyword>(s,['LIFELINK','VIGILANCE','REACH','UNTIRING'],2));return;
  }
@@ -267,11 +268,15 @@ export function gbrRedEntry(s:GameState,m:MinionInstance,e:GameEvent[]){
  if(s.players[m.ownerId].gbrRedMarkedSlots?.includes(m.slotIndex))burn(s,foe(m.ownerId),r(m),1,e);
  if(s.gbrRedSolarOwner!==undefined)gbrRedSolarBurn(s,m,e);
 }
-export function gbrRedSolarBurn(s:GameState,m:MinionInstance,e:GameEvent[]){
- const owner=s.gbrRedSolarOwner;if(owner===undefined||s.timeOfDay!=='DAY'||m.health<=0)return;
- const stack={sourcePlayerId:owner,ticksLeft:3,ownElapsedMs:0,opposingElapsedMs:0,permanent:true as const,gbrSolarLock:true as const};
- setBurnStacks(m.statuses,[...getBurnStacks(m.statuses,foe(m.ownerId)),stack],m.ownerId);
- e.push({id:allocEventId(s),type:'STATUS_APPLIED',sourcePlayerId:owner,target:r(m),status:'burn',amount:1,totalStacks:m.statuses.burn});
+export function gbrRedSolarBurn(s:GameState,m:MinionInstance,e:GameEvent[],castOwner?:PlayerId){
+ if(s.gbrRedSolarOwner===undefined||s.timeOfDay!=='DAY'||m.health<=0)return;
+ const active=seats.flatMap(side=>(s.players[side].altars??[]).filter(a=>a?.cardId===gbrRedId(131)).map(()=>side));
+ const owners=castOwner?[castOwner]:active.length?active:[s.gbrRedSolarOwner];
+ for(const owner of owners){
+  const stack={sourcePlayerId:owner,ticksLeft:3,ownElapsedMs:0,opposingElapsedMs:0,permanent:true as const,gbrSolarLock:true as const};
+  setBurnStacks(m.statuses,[...getBurnStacks(m.statuses,foe(m.ownerId)),stack],m.ownerId);
+  e.push({id:allocEventId(s),type:'STATUS_APPLIED',sourcePlayerId:owner,target:r(m),status:'burn',amount:1,totalStacks:m.statuses.burn});
+ }
 }
 export function gbrRedNight(s:GameState,e:GameEvent[]){
  if(s.gbrRedSolarOwner===undefined||s.timeOfDay==='DAY')return;
@@ -298,7 +303,7 @@ export function gbrRedStartTurn(s:GameState,owner:PlayerId,e:GameEvent[]){
   m.gbrRedAfterburnDone=true;
   if(n===14)boost(s,m,2,1,e);
   else if(n===55){for(const other of both(s))if(other!==m)hit(s,owner,m.instanceId,m.cardId,r(other),1,e);}
-  else if(n===58)boost(s,m,3,0,e,true,['HASTE']);
+  else if(n===58){boost(s,m,2,3,e);boost(s,m,0,0,e,true,['HASTE']);}
   else if(n===93)for(const other of live(s,foe(owner)))burn(s,owner,r(other),1,e);
   else if(n===94)for(const t of [...live(s,foe(owner)).map(r),hero(foe(owner))]){if(removeBurn(s,owner,t,e))hit(s,owner,m.instanceId,m.cardId,t,3,e);}
   else if(n===126)gbrRedGorvath(s,owner,m.instanceId,m.cardId,4,e);
@@ -331,7 +336,8 @@ export function gbrRedAfterDamage(s:GameState,_sourceId:string|undefined,victim:
  }
  if(dealt<=0)return;
  if(victim?.cardId===gbrRedId(96)){
-  const t=pick(s,[...live(s,foe(victim.ownerId)).map(r),hero(foe(victim.ownerId))]);if(t)hit(s,victim.ownerId,victim.instanceId,victim.cardId,t,2,e);
+  const target=pick(s,live(s,foe(victim.ownerId)).map(r))??hero(foe(victim.ownerId));
+  hit(s,victim.ownerId,victim.instanceId,victim.cardId,target,3,e);
  }
 }
 export function gbrRedCommandLethal(s:GameState,e:GameEvent[]){for(const m of both(s))boost(s,m,-2,0,e);}

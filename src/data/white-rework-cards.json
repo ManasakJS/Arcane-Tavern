@@ -1228,7 +1228,7 @@
     "id": "dec11-white-034",
     "name": "คำปฏิญาณแห่งแสงไม่ตอบโต้",
     "nameEn": "Oath of Non-Retaliation",
-    "type": "SORCERY",
+    "type": "ALTAR",
     "cost": 4,
     "manaCost": {
       "colored": {
@@ -1241,7 +1241,7 @@
       "WHITE"
     ],
     "rarity": "EPIC",
-    "description": "Sin — เราห้ามโจมตีในเทิร์นนี้ คู่แข่งห้ามโจมตีในเทิร์นถัดไปของเขา ตรวจแยกแต่ละฝ่าย\nJudgment — ครีเชอร์ฝ่ายที่ฝ่าฝืน 3 ตัวที่มี ATK สูงสุดมี ATK เป็น 0 จนถึงต้นเทิร์นถัดไปของฝ่ายนั้น\nFaith — ครีเชอร์ทุกตัวของฝ่ายที่งดโจมตีไม่รับความเสียหายตลอดเทิร์นถัดไปของอีกฝ่าย",
+    "description": "Sin • เรางดโจมตีเทิร์นนี้ คู่แข่งงดโจมตีเทิร์นถัดไปของเขา ตรวจแยกแต่ละฝ่าย\nJudgment • ฝ่ายที่โจมตีให้ครีเชอร์ ATK สูงสุดของตนสูงสุด 3 ตัวมี ATK เป็น 0 จนต้นเทิร์นถัดไปของตน\nFaith • ครีเชอร์ทุกตัวของฝ่ายที่งดโจมตีไม่รับดาเมจตลอดเทิร์นถัดไปของอีกฝ่าย",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1315,7 +1315,7 @@
       "WHITE"
     ],
     "rarity": "RARE",
-    "description": "Oath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ได้รับ Flying ถาวร\nBroken Oath — ลด ATK และ HP ของตัวนี้อย่างละ 3 ถาวร",
+    "description": "Oath • งดโจมตีด้วยตัวนี้ตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไปของเรา สำเร็จได้ Flying ถาวร\nBroken Oath • ตัวนี้ได้รับ −3/−3 ถาวร",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1330,7 +1330,7 @@
     "health": 6,
     "baseArmor": 0,
     "whiteCoreOath": "FLAG",
-    "descriptionEn": "Oath: This creature must not attack for your next three full turns. Fulfilled: Gain permanent Flying. Broken: Permanently lose 3 ATK and HP."
+    "descriptionEn": "Oath: Do not attack until the end of your next two turns. Fulfilled: Gain permanent Flying. Broken: Permanently lose 3 ATK and HP."
   },
   {
     "id": "dec11-white-037",
@@ -2117,10 +2117,10 @@
     "name": "เด็กส่งจดหมายแห่งสวรรค์",
     "nameEn": "Heavenly Courier",
     "type": "CREATURE",
-    "cost": 3,
+    "cost": 1,
     "manaCost": {
       "colored": {
-        "WHITE": 3
+        "WHITE": 1
       },
       "generic": 0
     },
@@ -2129,7 +2129,7 @@
       "WHITE"
     ],
     "rarity": "COMMON",
-    "description": "เมื่อลงสนาม รับ “จดหมายจากสวรรค์” 1 ใบขึ้นมือ",
+    "description": "ETB • รับจดหมายจากสวรรค์ 1 ใบขึ้นมือ",
     "keywords": [
       "ETB"
     ],

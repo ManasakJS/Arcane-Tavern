@@ -16,7 +16,10 @@ export type ManaColor =
 
 export type CardColor = ManaColor | 'COLORLESS' | 'MULTI';
 
-export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'FIELD';
+export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'FIELD' | 'ALTAR';
+
+/** Public back-row card; the enclosing PlayerState determines ownership. */
+export interface AltarInstance extends CardInstance { remaining?: number; targetId?: string; oathBroken?: boolean; }
 
 export type TimeOfDay = 'DAY' | 'NIGHT';
 
@@ -1143,6 +1146,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  forgottenDeaths?: number;
   grayV2RestAfks?:number;
   grayV2MallPoints?:number;
   grayV2BankSeconds?:number;
@@ -1200,6 +1204,7 @@ export interface MidasCrownGrant {
 }
 
 export interface PlayerState {
+  altars?: (AltarInstance | null)[];
   myrDiscount?:true;myrAmber?:{last:number;green:number;time:number;level:number;started:boolean};
   myrJobs?:import('./millionYearCampaign').Job[];
   coreWhitePacts?:CoreWhitePact[];

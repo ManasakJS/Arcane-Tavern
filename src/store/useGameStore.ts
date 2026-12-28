@@ -404,7 +404,7 @@ export interface HoveredCardInfo {
 export type GameMode = 'BOT' | 'ONLINE';
 
 export interface InspectedCardInfo {
-  source: 'HAND' | 'BOARD' | 'FIELD' | 'GRAVEYARD';
+  source: 'HAND' | 'BOARD' | 'FIELD' | 'ALTAR' | 'GRAVEYARD';
   instanceId: string;
   cardId: string;
   ownerId: PlayerId;
@@ -656,7 +656,8 @@ function isInstanceVisibleOnTable(state: GameState, instanceId: string): boolean
     state.players.player.board.some((m) => m !== null && m.instanceId === instanceId) ||
     state.players.ai.board.some((m) => m !== null && m.instanceId === instanceId) ||
     state.players.player.field?.instanceId === instanceId ||
-    state.players.ai.field?.instanceId === instanceId
+    state.players.ai.field?.instanceId === instanceId ||
+    Boolean(Object.values(state.players).some(p=>p.altars?.some(a=>a?.instanceId===instanceId)))
   );
 }
 
@@ -1609,6 +1610,7 @@ function clonePlayer(player: PlayerState): PlayerState {
     deckColors: [...player.deckColors],
     board: player.board.map((m) => (m ? cloneMinion(m) : null)),
     field: player.field ? { ...player.field } : null,
+    ...(player.altars&&{altars:player.altars.map(a=>a?{...a}:null)}),
   };
 }
 

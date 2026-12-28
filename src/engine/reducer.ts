@@ -6,7 +6,7 @@ import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice} from './whiteCoreChoices
 import {blueReserve, GBR_TOWER} from './gbrBlue';
 import {gbrRedId,gbrRedPlayed,gbrRedDiscard,gbrRedSync,isGbrRedHandChoice,settleGbrRedHandChoice} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
-import {gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,settleCoreWhiteOaths,settleCoreWhitePacts,breakCoreWhitePacts,declareCoreWhiteWatchedAction,settleWhiteCorePrivate,settleWhiteCoreMode,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
+import {placeAltar,settleAltars,gainNaturalW7Faith,triggerW7MiracleSpend,startW7Oath,settleW7Oaths,settleCoreWhiteOaths,settleCoreWhitePacts,breakCoreWhitePacts,declareCoreWhiteWatchedAction,settleWhiteCorePrivate,settleWhiteCoreMode,promoteW7Choice,w7GraveChoices,w7ReturnCreature} from './effects';
 import { createW7State, isW7Card, spendW7Faith } from './w7Mechanics';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,resolveBatchTwentyTwoChoice,blackV2SpiritAttackers,blackV2SoulCards} from './batchTwentyTwo';
 import {abyssalStrikeTargets,boneGrave,offerAbyssalStrike,settleNightHounds,stableBuryFloor} from './batchSeventeen';
@@ -216,6 +216,7 @@ function createInitialPlayerState(
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
     field: null,
+    altars:[null,null,null],
     graveyard: [],
     resources: createEmptyManaPool(),
     resourceUsesThisTurn: createEmptyManaPool(),
@@ -993,6 +994,11 @@ function handlePlayCard(
         startW7Oath(draft,minion,cardDef.w7OathCast.kind,cardDef.w7OathCast.reward);
       destroyMarked = resolvePlayedEffects(minion.instanceId);
     }
+  } else if (cardDef.type === 'ALTAR') {
+    if (!placeAltar(player,playedCard)) throw new Error('Altar is full');
+    events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,
+      instanceId:playedCard.instanceId,cardId:cardDef.id,...targetEvent});
+    destroyMarked=resolvePlayedEffects(playedCard.instanceId);
   } else if (cardDef.type === 'FIELD') {
     const oldField = player.field;
     if (oldField) {
@@ -2632,6 +2638,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   timeNoteAction(state,out.state,action,out.events);
   if(out.state!==state)checkClockExpiration(out.state,out.events);
   if(out.state!==state){emberDaybreak(out.state,state.timeOfDay,out.events);if(out.state.phase==='PLAYING')gbrRedSync(out.state,out.events);}
+  if(out.state!==state)settleAltars(out.state,out.events);
   noteGrayBrideTurnActivity(state,out.state,action,out.events);
   noteGrayV2Activity(state,out.state,action,out.events);
   grayV2OnPlay(state,out.state,action,out.events);

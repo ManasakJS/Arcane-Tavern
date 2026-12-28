@@ -82,6 +82,7 @@ describe('status interactions, temporary modifiers, and mirrored multiplayer sta
     expect(m.statuses.wetTurns).toEqual([1,2]);
     resolveStatusEndOfTurn(s,'ai',events);
     expect(m.statuses.wetTurns).toEqual([1]);
+    s.rngState=6274; // Deterministic successes at resistance 0 and 1.
     applyStatus(s,'player',unitRef,'freeze',2,events);
     applyStatus(s,'player',unitRef,'wet',1,events);
     resolveStatusEndOfTurn(s,'ai',events);

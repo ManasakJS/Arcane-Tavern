@@ -94,6 +94,7 @@ const TYPE_BADGE: Record<CardType, { label: string; style: string }> = {
     label: 'Sorcery',
     style: 'bg-purple-950/90 text-purple-200 border-purple-400/55',
   },
+  ALTAR: { label: 'Altar ✧', style: 'bg-indigo-950/90 text-amber-100 border-amber-400/60' },
   FIELD: {
     label: 'Field ✦',
     style: 'bg-teal-950/90 text-teal-200 border-teal-400/60',

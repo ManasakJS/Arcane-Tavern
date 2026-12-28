@@ -681,7 +681,8 @@ export function canPlayCard(
   if(cardDef.id==='manor-v2-050'&&!getBoardMinions(player).some(m=>m.cardId==='dec12-black-044')&&!player.hand.some(c=>c.cardId==='dec12-black-044'))return {valid:false,reason:'ต้องมีคนรับใช้สาวฝั่งเรา',requiresTarget:false};
   if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))return {valid:false,reason:'มีแวมไพร์อาวุโสแล้ว',requiresTarget:false};
   if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
-  if(cardDef.id==='million-year-token-amber-prison'||cardDef.id==='million-year-004')return {valid:false,reason:'การ์ดนี้ทำงานอัตโนมัติ',requiresTarget:false};
+  if(cardDef.type==='ALTAR'&&player.altars?.every(a=>a!==null)) return {valid:false,reason:'Altar is full',requiresTarget:false};
+  if(cardDef.id==='million-year-token-amber-prison'||cardDef.id==='million-year-004'||cardDef.id==='ccr-blue-141')return {valid:false,reason:'การ์ดนี้ทำงานอัตโนมัติ',requiresTarget:false};
   if(cardDef.id===BLOOD_CONTRACT&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
@@ -1149,7 +1150,7 @@ export function canActivateAbility(
   if(['black-v2-125','black-v2-079'].includes(cardDef.id)&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
   if(cardDef.id==='black-v2-156'&&player.graveyard.filter(c=>{
     const d=findCardDef(c.cardId);return d?.collectible&&!d.retired&&d.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
-  }).length<2)return {valid:false,reason:'ต้องมีการ์ดในสุสานที่ใช้ได้ 2 ใบ',requiresTarget};
+  }).length<1)return {valid:false,reason:'ต้องมีการ์ดในสุสานที่ใช้ได้อย่างน้อย 1 ใบ',requiresTarget};
   if (ability.graveResourceCost && player.resources[ability.graveResourceCost.color] < (cardDef.id==='black-v2-125'?blackNecropolisCost(source.activatedUseCount):emberAbilityFlame(state,playerId,cardDef.id,ability.graveResourceCost.amount))) {
     return {valid:false, reason:'Not enough graveyard resources', requiresTarget};
   }
@@ -1432,6 +1433,7 @@ export function canBlockAttacker(
   state?: GameState,
 ): boolean {
   if (state && isGrayAfk(state, blocker.ownerId)) return false;
+  if (state?.players[blocker.ownerId].coreWhitePacts?.some(p=>p.kind==='BUFF_ENEMY'&&p.targetId===attacker.instanceId&&p.throughTurn>=state.turnNumber))return false;
   if(blocker.myrSeal)return false;
   if ((blocker.diveState && !(blocker.cardId===FLYING_FISH&&blocker.diveState.level==='ABYSSAL'&&hasKeyword(attacker,'FLYING',state))) || findCardDef(blocker.cardId)?.cannotBlock ||
       blocker.tapped || isFrozen(blocker.statuses) ||

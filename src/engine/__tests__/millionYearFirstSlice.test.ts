@@ -123,21 +123,21 @@ describe('Million Year first gameplay slice',()=>{
    s.players.player.board[1]=null;
    expect(count(a)).toBe(1);expect(count(c)).toBe(1);
  });
- it('Raptor Nest summons 3 attack-locked eggs, each hatches at second owner start into same instance and slot',()=>{
+ it('Raptor Nest summons three attack-locked eggs, a positive buff accelerates each by one owner turn',()=>{
    const s=play(prep(id(46))).state;
    const egg=token('raptor-egg'),eggs=s.players.player.board.filter(m=>m?.cardId===egg);
    expect(eggs).toHaveLength(3);
    for(const m of eggs){
     expect(m).toMatchObject({attack:0,health:2,millionYearRaptorEggTurns:2});
     buffCreature(s,m!,5,1,false,undefined,[]);
-    expect(m?.attack).toBe(0);expect(getEffectiveCreatureStats(s,m!).attack).toBe(0);expect(m?.maxHealth).toBe(3);
+    expect(m?.attack).toBe(0);expect(getEffectiveCreatureStats(s,m!).attack).toBe(0);expect(m?.maxHealth).toBe(3);expect(m?.millionYearRaptorEggTurns).toBe(1);
    }
    const originalIds=eggs.map(m=>m!.instanceId),initial=s.turnNumber;
    for(const side of ['player','ai'] as const)s.players[side].deck=Array.from({length:5},(_,i)=>({cardId:id(19),instanceId:side+'-draw-'+i}));
    for(let i=1;i<=4;i++){
     s.turnNumber=initial+i;s.activePlayer=i%2?'ai':'player';startTurn(s,s.activePlayer,[]);
     const live=s.players.player.board.filter(m=>m&&originalIds.includes(m.instanceId));
-    if(i<4)expect(live.every(m=>m?.cardId===egg&&m.millionYearRaptorEggTurns===2-Math.floor(i/2))).toBe(true);
+    if(i<2)expect(live.every(m=>m?.cardId===egg&&m.millionYearRaptorEggTurns===1)).toBe(true);
     else{
      expect(live).toHaveLength(3);expect(live.every(m=>m?.cardId===id(35)&&m.attack===1&&m.maxHealth===3&&m.health===3)).toBe(true);
      for(const m of live){const stats=getEffectiveCreatureStats(s,m!);expect(stats.attack-m!.attack+stats.maxHealth-m!.maxHealth).toBe(2);}

@@ -38,8 +38,8 @@ function add(s:GameState,n:number,side:PlayerId,slot:number,instanceId:string) {
 describe('White source and legal-cast audit',()=>{
  it.each(sheet.rows)('matches GLOJO row $row: $name',row=>{
   const c=getCardDef(id(row.row)),tier={ขาว:'COMMON',ฟ้า:'RARE',ม่วง:'EPIC',ส้ม:'LEGENDARY',โทเคน:'COMMON'} as Record<string,string>;
-  const cost=({11:3,21:0,22:0,23:0,41:8,43:6,52:16,55:10,56:3} as Record<number,number>)[row.row]??row.cost;
-  const stats=({3:'Sorcery',11:'2/1',55:'7/5',56:'1/2'} as Record<number,string>)[row.row]??row.stats;
+  const cost=({11:3,21:0,22:0,23:0,41:8,43:6,52:16,55:10,56:1} as Record<number,number>)[row.row]??row.cost;
+  const stats=({3:'Sorcery',11:'2/1',34:'Altar',55:'7/5',56:'1/2'} as Record<number,string>)[row.row]??row.stats;
   expect(c.cost).toBe(cost);
   expect(c.rarity).toBe(row.row===9?'EPIC':row.row===24?'RARE':row.row===41?'LEGENDARY':tier[row.rarity]);
   expect(c.collectible).toBe(row.rarity!=='โทเคน'&&![21,22,23,58].includes(row.row));

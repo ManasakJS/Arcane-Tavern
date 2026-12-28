@@ -71,8 +71,8 @@ describe('Legendary animation setting',()=>{
   });
   it('distinguishes the field hand-payment from an Oviraptor hand slot',()=>{
     const [hand]=myrOptions(['hand'],'field-action');
-    expect(hand?.th).toBe('จ่ายทรัพยากรเขียว 6');
-    expect(hand?.detailTh).toContain('+1/+1');
+    expect(hand?.th).toBe('จ่ายทรัพยากรเขียว 10');
+    expect(hand?.detailTh).toContain('+1/+3');
     expect(myrOptions(['hand/2'],'dig')[0]?.en).toBe('Oviraptor in hand #3');
     expect(myrOptions(['time','hand','fossil'],'field-action').every(option=>option.detailTh&&option.detailEn&&!/NaN/.test(option.th+option.en))).toBe(true);
   });

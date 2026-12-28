@@ -2,7 +2,7 @@
   "bands": [
     {
       "min": 1,
-      "max": 5,
+      "max": 3,
       "weights": {
         "COMMON": 80,
         "RARE": 18,
@@ -12,35 +12,35 @@
       "digChance": 25
     },
     {
-      "min": 6,
-      "max": 10,
+      "min": 4,
+      "max": 7,
       "weights": {
-        "COMMON": 50,
-        "RARE": 35,
-        "EPIC": 15,
+        "COMMON": 18,
+        "RARE": 80,
+        "EPIC": 2,
         "LEGENDARY": 0
       },
       "digChance": 50
     },
     {
-      "min": 11,
-      "max": 15,
+      "min": 8,
+      "max": 12,
       "weights": {
-        "COMMON": 25,
-        "RARE": 40,
-        "EPIC": 30,
-        "LEGENDARY": 5
+        "COMMON": 2,
+        "RARE": 18,
+        "EPIC": 78,
+        "LEGENDARY": 2
       },
       "digChance": 75
     },
     {
-      "min": 16,
+      "min": 13,
       "max": 20,
       "weights": {
-        "COMMON": 10,
-        "RARE": 30,
-        "EPIC": 50,
-        "LEGENDARY": 10
+        "COMMON": 0,
+        "RARE": 15,
+        "EPIC": 80,
+        "LEGENDARY": 5
       },
       "digChance": 100
     }

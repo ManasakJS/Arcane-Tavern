@@ -228,10 +228,10 @@
     "id": "gbr-v2-red-019",
     "name": "นักสู้หมัดเพลิง",
     "nameEn": "Firefist Brawler",
-    "cost": 3,
+    "cost": 2,
     "manaCost": {
       "colored": {
-        "RED": 3
+        "RED": 2
       },
       "generic": 0
     },
@@ -260,7 +260,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB: รับหมัดเพลิง 1 ใบขึ้นมือ",
+    "description": "ETB • รับหมัดเพลิง 1 ใบขึ้นมือ",
     "descriptionEn": "ETB: Add a Fire Fist to hand.",
     "attack": 2,
     "health": 1
@@ -1316,26 +1316,21 @@
     "cardSet": "STANDARD",
     "collectible": true,
     "keywords": [
-      "HASTE",
-      "ETB"
+      "HASTE"
     ],
     "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "SELF_DAMAGE",
-        "amount": 3
-      }
-    ],
+    "effects": [],
     "art": {
       "theme": "fire",
       "emblem": "flame",
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Haste\nETB: ฮีโร่เรารับ 3 ดาเมจ",
-    "descriptionEn": "Haste. ETB: Your hero takes 3 damage.",
+    "description": "Haste\nOverheat (4) • ได้ +0/+2",
+    "descriptionEn": "Haste. Overheat (4): Gain +0/+2 permanently.",
     "attack": 4,
-    "health": 1
+    "health": 1,
+    "emberOverheat": 4
   },
   {
     "id": "gbr-v2-red-053",
@@ -1451,10 +1446,10 @@
     "id": "gbr-v2-red-056",
     "name": "ยักษ์ทะลวงนรก",
     "nameEn": "Hellbreaching Giant",
-    "cost": 6,
+    "cost": 1,
     "manaCost": {
       "colored": {
-        "RED": 6
+        "RED": 1
       },
       "generic": 0
     },
@@ -1482,7 +1477,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB: โจมตีครีเชอร์ตัวอื่นแบบสุ่ม 1 ตัวจากทั้งสองฝ่าย",
+    "description": "ETB • สุ่มโจมตีครีเชอร์อื่น 1 ตัวจากทั้งสองฝ่าย",
     "descriptionEn": "ETB: Attack one random other creature on either side.",
     "attack": 6,
     "health": 1
@@ -1491,10 +1486,10 @@
     "id": "gbr-v2-red-057",
     "name": "นักสู้ขาใหญ่เพลิง",
     "nameEn": "Flameleg Fighter",
-    "cost": 7,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "RED": 7
+        "RED": 4
       },
       "generic": 0
     },
@@ -1523,7 +1518,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB: รับลูกเตะเพลิง 1 ใบขึ้นมือ",
+    "description": "ETB • รับลูกเตะเพลิง 1 ใบขึ้นมือ",
     "descriptionEn": "ETB: Add one Flame Kick to hand.",
     "attack": 5,
     "health": 1
@@ -1532,10 +1527,10 @@
     "id": "gbr-v2-red-058",
     "name": "ทรราชเหล็กเถ้าถ่าน",
     "nameEn": "Ash-Iron Tyrant",
-    "cost": 9,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "RED": 9
+        "RED": 6
       },
       "generic": 0
     },
@@ -1556,8 +1551,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Molten Armor (1)\nAfterburn: +3/+0 และ Haste จนจบเทิร์น",
-    "descriptionEn": "Molten Armor 1. Afterburn: +3/+0 and Haste this turn.",
+    "description": "Molten Armor (1)\nAfterburn • ได้ +2/+3 ถาวร และได้ Haste จนจบเทิร์นนี้",
+    "descriptionEn": "Molten Armor (1). Afterburn: Gain +2/+3 permanently and Haste until end of turn.",
     "attack": 6,
     "health": 1,
     "emberMoltenArmor": 1
@@ -1599,10 +1594,10 @@
     "id": "gbr-v2-red-060",
     "name": "นักรบค้อนสงครามแห่งนรก",
     "nameEn": "Infernal Warhammer",
-    "cost": 10,
+    "cost": 5,
     "manaCost": {
       "colored": {
-        "RED": 10
+        "RED": 5
       },
       "generic": 0
     },
@@ -1625,11 +1620,11 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Molten Armor (1)\nFinal Trigger: สุ่มครีเชอร์ฝั่งใดก็ได้ 1 ตัว ได้ +5/+0 ถาวร",
-    "descriptionEn": "Molten Armor 1. Final Trigger: Give one random creature on either side +5/+0 permanently.",
+    "description": "Molten Armor (3)\nFinal Trigger • สุ่มครีเชอร์บนมือเรา 1 ใบให้ +5/+0 ถาวร ถ้าไม่มีให้ข้าม",
+    "descriptionEn": "Molten Armor (3). Final Trigger: Give a random creature card in your hand +5/+0 permanently.",
     "attack": 7,
     "health": 1,
-    "emberMoltenArmor": 1,
+    "emberMoltenArmor": 3,
     "finalTrigger": [
       {
         "type": "RED_EMBER",
@@ -1641,10 +1636,10 @@
     "id": "gbr-v2-red-061",
     "name": "ผู้กลืนกินแห่งเตาหลอม",
     "nameEn": "Devourer of the Furnace",
-    "cost": 10,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "RED": 10
+        "RED": 6
       },
       "generic": 0
     },
@@ -1672,7 +1667,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB: ทำลาย Field ฝ่ายเราแล้วได้ +4/+4 (ถ้าไม่มี Field ข้าม)",
+    "description": "ETB • ทำลาย Field ฝ่ายเราแล้วได้ +4/+4 ถ้าไม่มี Field ให้ข้าม",
     "descriptionEn": "ETB: If you control a Field, destroy it and gain +4/+4.",
     "attack": 6,
     "health": 1
@@ -2526,10 +2521,10 @@
     "id": "gbr-v2-red-091",
     "name": "จอมช่างหลอมแห่งภูเขาไฟ",
     "nameEn": "Volcano Forgemaster",
-    "cost": 6,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "RED": 6
+        "RED": 4
       },
       "generic": 0
     },
@@ -2550,14 +2545,14 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Tap (1 ครั้ง/เทิร์น): รับชุดเกราะหลอมลาวา 1 ใบขึ้นมือ",
-    "descriptionEn": "Once per turn, Tap: Gain 1 Lava-Forged Armor.",
-    "attack": 8,
+    "description": "จ่ายทรัพยากรแดง 4 • รับชุดเกราะหลอมลาวา 1 ใบขึ้นมือ ใช้ได้เทิร์นละครั้งโดยไม่ต้อง Tap",
+    "descriptionEn": "Once per turn, pay 4 Red resources (no Tap): Add a Lava-Forged Armor to your hand.",
+    "attack": 4,
     "health": 1,
     "activatedAbility": {
       "id": "gbr-v2-red-091-ability",
       "name": "Volcano Forgemaster",
-      "description": "Tap (1 ครั้ง/เทิร์น): รับชุดเกราะหลอมลาวา 1 ใบขึ้นมือ",
+      "description": "จ่ายทรัพยากรแดง 4 (1 ครั้ง/เทิร์น ไม่ Tap): รับชุดเกราะหลอมลาวา 1 ใบขึ้นมือ",
       "cost": {
         "colored": {},
         "generic": 0
@@ -2569,18 +2564,22 @@
           "action": "GBR_91_ACTIVATE"
         }
       ],
-      "tapSelf": true,
-      "oncePerTurn": true
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "graveResourceCost": {
+        "color": "RED",
+        "amount": 4
+      }
     }
   },
   {
     "id": "gbr-v2-red-092",
     "name": "จอมเวทเพลิงโลหิต",
     "nameEn": "Bloodfire Magus",
-    "cost": 7,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "RED": 7
+        "RED": 4
       },
       "generic": 0
     },
@@ -2608,7 +2607,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ETB: ตลอดเกมนี้ เราใช้ทรัพยากรแดงทำดาเมจได้เพิ่ม 1 ครั้งต่อเทิร์น (เล็งฮีโร่ศัตรูได้ 1 ครั้งเช่นเดิม)\nAura: ดาเมจจากทรัพยากรแดงใส่ครีเชอร์ศัตรูเพิ่ม 1",
+    "description": "ETB • ตลอดเกมนี้ เราใช้ทรัพยากรแดงทำดาเมจได้เพิ่ม 1 ครั้งต่อเทิร์น แต่ยังเล็งฮีโร่ศัตรูได้เพียง 1 ครั้งต่อเทิร์น\nAura • ทรัพยากรแดงทำดาเมจแก่ครีเชอร์ศัตรูเพิ่ม 1",
     "descriptionEn": "ETB: Permanently gain one extra Red resource damage activation each turn (enemy hero still once per turn). Aura: your Red resource damage to enemy creatures increases by 1.",
     "attack": 4,
     "health": 3
@@ -2726,10 +2725,10 @@
     "id": "gbr-v2-red-096",
     "name": "โกเลมสงครามแห่งมหาวิบัติ",
     "nameEn": "Calamity War Golem",
-    "cost": 11,
+    "cost": 8,
     "manaCost": {
       "colored": {
-        "RED": 11
+        "RED": 8
       },
       "generic": 0
     },
@@ -2752,10 +2751,10 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Wall\nเมื่อรับดาเมจ: สุ่มครีเชอร์หรือฮีโร่ศัตรูรับ 2 ดาเมจ",
-    "descriptionEn": "Wall. Whenever this creature takes damage, deal 2 damage to a random enemy character.",
-    "attack": 5,
-    "health": 6
+    "description": "Wall\nเมื่อรับดาเมจ สุ่มทำ 3 ดาเมจแก่ครีเชอร์ศัตรู 1 ตัว ถ้าไม่มีให้ทำแก่ฮีโร่ศัตรูแทน",
+    "descriptionEn": "Wall. Whenever this creature takes damage, deal 3 damage to a random enemy creature, or the enemy hero if none.",
+    "attack": 2,
+    "health": 8
   },
   {
     "id": "gbr-v2-red-097",
@@ -2801,10 +2800,10 @@
     "id": "gbr-v2-red-098",
     "name": "ชุดเกราะหลอมลาวา",
     "nameEn": "Lava-Forged Armor",
-    "cost": 3,
+    "cost": 1,
     "manaCost": {
       "colored": {
-        "RED": 3
+        "RED": 1
       },
       "generic": 0
     },
@@ -2820,10 +2819,6 @@
     "targetRequirement": "FRIENDLY_MINION",
     "effects": [
       {
-        "type": "SELF_DAMAGE",
-        "amount": 3
-      },
-      {
         "type": "BUFF_MINION",
         "attack": 0,
         "health": 3
@@ -2835,9 +2830,9 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ฮีโร่เรารับ 3 ดาเมจ ครีเชอร์ฝ่ายเรา 1 ตัวได้ +0/+3 ถาวร\nOverheat (4): ฮีโร่รับ 3 ดาเมจเพิ่ม และตัวนั้นได้ +0/+3 จนจบเทิร์น",
-    "descriptionEn": "Your hero takes 3 damage. Give one friendly creature +0/+3 permanently. Overheat 4: take 3 more hero damage and give it +0/+3 this turn.",
-    "emberOverheat": 4,
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1 ตัวให้ +0/+3 ถาวร\nOverheat (3) • ให้ +0/+6 ถาวรแทน",
+    "descriptionEn": "Give one friendly creature +0/+3 permanently. Overheat (3): Give +0/+6 permanently instead.",
+    "emberOverheat": 3,
     "noDefaultTokenCombatWear": true
   },
   {
@@ -3584,7 +3579,24 @@
     "descriptionEn": "Reach. Wall. Titan. Once per turn, discard 1–4 cards from your hand (no mana or Tap cost): permanently gain +0/+X equal to their total printed cost. Immune to opposing mono-Red cards. When your hero loses actual HP, grant them equal Armor. When damaged, deal 1 to all creatures; mono-Red creatures gain Molten Armor 1 instead.",
     "attack": 0,
     "health": 12,
-    "activatedAbility": {"id": "gbr-v2-red-124-ability", "name": "Eternal Furnace", "description": "ทิ้งการ์ดบนมือฝ่ายเรา 1–4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร", "cost": {"colored": {}, "generic": 0}, "targetRequirement": "NONE", "effects": [{"type": "RED_EMBER", "action": "GBR_124_ACTIVATE"}], "tapSelf": false, "oncePerTurn": true}
+    "activatedAbility": {
+      "id": "gbr-v2-red-124-ability",
+      "name": "Eternal Furnace",
+      "description": "ทิ้งการ์ดบนมือฝ่ายเรา 1–4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "RED_EMBER",
+          "action": "GBR_124_ACTIVATE"
+        }
+      ],
+      "tapSelf": false,
+      "oncePerTurn": true
+    }
   },
   {
     "id": "gbr-v2-red-125",
@@ -3717,14 +3729,14 @@
     "id": "gbr-v2-red-131",
     "name": "แสงตะวันแห่งนรก",
     "nameEn": "Sunlight of Hell",
-    "cost": 25,
+    "cost": 20,
     "manaCost": {
       "colored": {
-        "RED": 25
+        "RED": 20
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3746,7 +3758,7 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เปลี่ยนเป็นกลางวันทันที ครีเชอร์ทั้งสองฝ่ายรวมถึงตัวที่ดำน้ำได้รับ Burn ที่ลบไม่ได้เมื่อเข้าสนามและเริ่มเทิร์นเจ้าของ สะสมได้จนถึงกลางคืน",
+    "description": "เปลี่ยนเป็นกลางวันทันที เมื่อครีเชอร์ฝ่ายใดเข้าสนามหรือเริ่มเทิร์นเจ้าของ ให้ครีเชอร์นั้นติด Burn สะสมได้และลบไม่ได้จนถึงกลางคืน รวมถึงตัวที่อยู่ใต้น้ำ",
     "descriptionEn": "Immediately switch to day. All creatures, including submerged creatures, gain locked Burn on entry and each owner turn until night."
   },
   {

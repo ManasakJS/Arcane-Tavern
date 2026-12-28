@@ -124,7 +124,7 @@ function rowScope(e: CardEffect): 'own' | 'enemy' | 'both' | undefined {
 }
 
 export function spellShowcaseProfile(card: CardDefinition) {
-  if (!card.collectible || (card.type !== 'INSTANT' && card.type !== 'SORCERY')) return;
+  if (!card.collectible || (card.type !== 'INSTANT' && card.type !== 'SORCERY' && card.type !== 'ALTAR')) return;
   const effects = allEffects(card);
   const selection = card.multiCreatureTargets;
   const direct = effects.some(activatesDamage);
@@ -228,7 +228,7 @@ export function planResolvedSpellImpact(
 /** GBR casts are shown by their actual resolution events; delayed/choice spells
  * show a ritual first and don't pretend to hit an unselected creature. */
 function gbrSpellShowcase(card: CardDefinition, cast: SpellCast, anchors: SpellAnchors, batch: readonly GameEvent[]):SpellCue[]|undefined {
-  if(!card.id.startsWith('gbr-v2-') || (card.type!=='SORCERY'&&card.type!=='INSTANT'))return;
+  if(!card.id.startsWith('gbr-v2-') || (card.type!=='SORCERY'&&card.type!=='INSTANT'&&card.type!=='ALTAR'))return;
   const red=card.color==='RED',blue=card.color==='BLUE',row=Number(card.id.slice(-3));
   const own=anchors.board(cast.playerId)??anchors.hero(cast.playerId);
   const foe=anchors.board(otherSide(cast.playerId))??anchors.hero(otherSide(cast.playerId));
@@ -658,7 +658,7 @@ export function planSpellShowcase(card: CardDefinition, cast: SpellCast, anchors
   }
   const grayTime = planGrayTimeSpellCast(cast, anchors);
   if (grayTime) return grayTime;
-  if (card.type !== 'INSTANT' && card.type !== 'SORCERY') return [];
+  if (card.type !== 'INSTANT' && card.type !== 'SORCERY' && card.type !== 'ALTAR') return [];
   const green = planGreenSpell(cast, anchors, batch);
   if (green) return green;
   const profile = spellShowcaseProfile(card);

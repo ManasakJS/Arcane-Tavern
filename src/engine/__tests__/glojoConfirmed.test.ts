@@ -93,11 +93,12 @@ describe('GLOJO rulings received after the first staging pass',()=>{
   const both=Object.values(s.players),p=s.players.player,q=s.players.ai;
   const a=p.board[0]!, one=q.board[0]!, two=q.board[6]!;
   for(const m of [a,one,two]){m.health=m.maxHealth=20;m.armor=0;}
-  both.forEach(x=>x.hero.hp=30);
+  both.forEach(x=>x.hero.hp=30);s.rngState=6274;
+  for(const m of [one,two]){m.statuses.wet=1;m.statuses.wetTurns=[2];}
   const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId});
   expect(r.state.players.player.manaPool.BLUE).toBe(p.manaPool.BLUE-10);
   expect(r.state.players.player.board[0]).toMatchObject({health:20,statuses:{wet:0,freeze:0}});
-  for(const slot of [0,6])expect(r.state.players.ai.board[slot]).toMatchObject({health:12,statuses:{wet:4,freeze:1}});
+  for(const slot of [0,6])expect(r.state.players.ai.board[slot]).toMatchObject({health:12,statuses:{wet:0,freeze:0,frostResistance:1}});
   for(const x of Object.values(r.state.players))expect(x.hero).toMatchObject({hp:30,statuses:{wet:0,freeze:0}});
   expect(r.events.filter(e=>e.type==='DAMAGE_DEALT').map(e=>e.target)).toEqual([
     {kind:'MINION',instanceId:one.instanceId},{kind:'MINION',instanceId:two.instanceId},
@@ -177,6 +178,7 @@ it('freezes the two complementary groups of enemy slots as printed',()=>{
   const s=createCardPractice(id,56)!,p=s.players.player,q=s.players.ai;
   q.board.fill(null);
   for(let j=0;j<7;j++)placeMinionInSlot(s,'ai',getCardDef('squire_token'),'enemy-'+j,j);
+  s.rngState=6274;
   const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId}).state;
   expect(r.players.ai.board.flatMap((m,j)=>m?.statuses.freeze?[j]:[])).toEqual(slots);
  }

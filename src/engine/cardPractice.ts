@@ -31,7 +31,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   Object.assign(state, { phase: 'PLAYING', turnStep: 'MAIN_1', turnNumber: 1, firstPlayer: 'player', activePlayer: 'player' });
   state.clock.activeClockPlayer = 'player';
   // Practice isolates the selected card; do not inherit unrelated start-of-game contracts from preset decks.
-  for(const seat of Object.values(state.players)){delete seat.grayV2Timeline;delete seat.myrAmber;}
+  for(const seat of Object.values(state.players)){delete seat.grayV2Timeline;delete seat.myrAmber;seat.altars=[null,null,null];}
 
   state.timeOfDay = card.onlyPlayableAt ?? card.activatedAbility?.onlyAt ?? state.timeOfDay;
   const player = state.players.player;
