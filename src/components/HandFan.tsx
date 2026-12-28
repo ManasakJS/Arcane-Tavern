@@ -14,6 +14,8 @@ import { sfx } from '@/audio/sfx';
 import { CardView } from './CardView';
 import type { DragArrowOverride } from './TargetingArrow';
 
+const DRAG_DISTANCE = 18;
+
 interface DragState {
   instanceId: string;
   cardId: string;
@@ -132,6 +134,7 @@ export const HandFan: React.FC<HandFanProps> = ({
   const inspectedCard = useGameStore((s) => s.inspectedCard);
   const selectHandCard = useGameStore((s) => s.selectHandCard);
   const playCard = useGameStore((s) => s.playCard);
+  const startSlotPlacement = useGameStore((s) => s.startSlotPlacement);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
   const setInspectedCard = useGameStore((s) => s.setInspectedCard);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
@@ -163,8 +166,7 @@ export const HandFan: React.FC<HandFanProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!dragState) return;
-
+    // Listen before pointerdown so a fast release cannot beat the next render.
     const handlePointerMove = (e: PointerEvent) => {
       const curr = dragRef.current;
       if (!curr) return;
@@ -182,7 +184,7 @@ export const HandFan: React.FC<HandFanProps> = ({
 
       setPointerPos({ x: e.clientX, y: e.clientY });
 
-      const activeDrag = curr.canPlay && (curr.isDragging || (dist >= 18 && upward >= 10));
+      const activeDrag = curr.canPlay && (curr.isDragging || (dist >= DRAG_DISTANCE && upward >= 10));
       if (!activeDrag) return;
 
       if (!curr.isDragging) {
@@ -239,11 +241,10 @@ export const HandFan: React.FC<HandFanProps> = ({
 
     const handlePointerUp = (e: PointerEvent) => {
       const curr = dragRef.current;
+      if (!curr) return;
       dragRef.current = null;
       setDragState(null);
       onDragStatusChange?.({ isDragging: false, insertIndex: null, spellArrow: null });
-
-      if (!curr) return;
 
       const phoneTap = (viewport.isTouch || viewport.isMobile) && !curr.isDragging;
       // A phone tap is handled by the native button click. The window listener
@@ -290,6 +291,12 @@ export const HandFan: React.FC<HandFanProps> = ({
           ? computeBoardSlotIndex(e.clientX, e.clientY) ?? undefined
           : undefined;
 
+        if (finalSlotIndex !== undefined && !droppedTarget &&
+            !canPlayCard(gameState, 'player', curr.instanceId, undefined, finalSlotIndex).valid) {
+          startSlotPlacement(curr.instanceId, curr.origin, finalSlotIndex);
+          return;
+        }
+
         const overBoard =
           elements.some(
             (el) =>
@@ -310,7 +317,7 @@ export const HandFan: React.FC<HandFanProps> = ({
       }
 
       const isTouchOrMobile = viewport.isTouch || viewport.isMobile;
-      const tapThreshold = isTouchOrMobile ? 12 : 8;
+      const tapThreshold = isTouchOrMobile ? 12 : DRAG_DISTANCE;
       if (dist < tapThreshold) {
         if (isTouchOrMobile) {
           const currentInspected = inspectedCardRef.current;
@@ -337,6 +344,7 @@ export const HandFan: React.FC<HandFanProps> = ({
 
     const handlePointerCancel = () => {
       const curr = dragRef.current;
+      if (!curr) return;
       dragRef.current = null;
       setDragState(null);
       if (curr?.isDragging) {
@@ -353,10 +361,10 @@ export const HandFan: React.FC<HandFanProps> = ({
       window.removeEventListener('pointercancel', handlePointerCancel);
     };
   }, [
-    dragState !== null,
     gameState,
     onDragStatusChange,
     playCard,
+    startSlotPlacement,
     selectHandCard,
     setHoveredCard,
     setInspectedCard,
