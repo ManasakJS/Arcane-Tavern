@@ -9,9 +9,9 @@ import {
 import { BOARD_CARD_FACE_MATERIAL_TUNING } from './ArenaCards3D';
 import { resolveBoardFitRect } from './ArenaGroundLayout';
 import {
+  ALTAR_SLOT_COUNT,
+  ALTAR_SLOT_X,
   BACK_ROW_Z,
-  BACK_SLOT_COUNT,
-  BACK_SLOT_X,
   FIELD_SIZE,
 } from './arenaSlotCoords';
 import {
@@ -1843,14 +1843,14 @@ describe('3D Abandoned Ancient Temple Arena (TempleArenaManager)', () => {
     winter.dispose();
   });
 
-  it('inlays 3 Field-sized back-row slot grooves on both sides aligned under creature slots 1–3', () => {
+  it('inlays 3 Field-sized Altar slot grooves on both sides aligned under creature slots 1–3', () => {
     const manager = createTempleArena({ highFx: true, initialMode: 'day', themeId: 'default' });
     const size = new THREE.Vector3();
     for (const side of ['ai', 'player'] as const) {
-      for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
-        const groove = manager.root.getObjectByName(`BackSlotGroove_${side}_${i}`) as THREE.Mesh;
+      for (let i = 0; i < ALTAR_SLOT_COUNT; i += 1) {
+        const groove = manager.root.getObjectByName(`AltarSlotGroove_${side}_${i}`) as THREE.Mesh;
         expect(groove).toBeDefined();
-        expect(groove.position.x).toBeCloseTo(BACK_SLOT_X[i], 4);
+        expect(groove.position.x).toBeCloseTo(ALTAR_SLOT_X[i], 4);
         expect(groove.position.z).toBeCloseTo(BACK_ROW_Z[side], 4);
         groove.geometry.computeBoundingBox();
         groove.geometry.boundingBox!.getSize(size);

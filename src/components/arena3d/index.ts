@@ -16,10 +16,10 @@ export type { BiomePalette, EffectiveBiomes } from './FieldBiomeTerrain3D';
 export { SunMoonDial } from './SunMoonDial';
 export type { SunMoonDialProps } from './SunMoonDial';
 export {
-  BACK_SLOT_COUNT,
-  BACK_SLOT_SIZE,
-  BACK_SLOT_X,
-  getBackSlotWorldPos,
+  ALTAR_SLOT_COUNT,
+  ALTAR_SLOT_SIZE,
+  ALTAR_SLOT_X,
+  getAltarSlotWorldPos,
   projectArenaAnchors,
   areAnchorsClose,
 } from './arenaSlotCoords';

@@ -23,10 +23,10 @@ import {
 import { useGameStore } from '@/store/useGameStore';
 import type { ArenaFxQuality } from './FieldBiomeTerrain3D';
 import {
+  ALTAR_SLOT_SIZE,
+  ALTAR_SLOT_X,
   ARENA_SURFACE_Y,
   BACK_ROW_Z,
-  BACK_SLOT_SIZE,
-  BACK_SLOT_X,
   CARD_DEPTH,
   CARD_THICKNESS,
   CARD_WIDTH,
@@ -522,7 +522,7 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
         }),
       )}
 
-      {/* Back-row Field, Deck & Graveyard floor inlays */}
+      {/* Back-row Altar, Field, Deck & Graveyard floor inlays */}
       {sides.map((side) => {
         const z = BACK_ROW_Z[side];
         const fieldInst = gameState.players[side].field;
@@ -544,13 +544,13 @@ const ArenaSlotFrames3D: React.FC<ArenaSlotFrames3DProps> = ({
 
         return (
           <group key={`back-frames-${side}`}>
-            {BACK_SLOT_X.map((bx, idx) => (
+            {ALTAR_SLOT_X.map((ax, idx) => (
               <SlotPlate3D
-                key={`back-slot-${side}-${idx}`}
-                x={bx}
+                key={`altar-slot-${side}-${idx}`}
+                x={ax}
                 z={z}
-                width={BACK_SLOT_SIZE.width + 0.08}
-                depth={BACK_SLOT_SIZE.depth + 0.08}
+                width={ALTAR_SLOT_SIZE.width + 0.08}
+                depth={ALTAR_SLOT_SIZE.depth + 0.08}
                 texture={slotTextures.field}
                 opacity={0.86}
               />

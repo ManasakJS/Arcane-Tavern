@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {
+  ALTAR_SLOT_X,
   ARENA_HALF_DEPTH,
   ARENA_HALF_WIDTH,
   ARENA_SURFACE_Y,
   BACK_ROW_Z,
-  BACK_SLOT_X,
   CARD_DEPTH,
   CARD_WIDTH,
   CREATURE_ROW_Z,
@@ -540,11 +540,11 @@ export function buildTempleFloorAndCliff(
       m.position.set(sx, ARENA_SURFACE_Y + 0.0007, CREATURE_ROW_Z[side]);
       group.add(m);
     }
-    for (let i = 0; i < BACK_SLOT_X.length; i += 1) {
-      const backM = new THREE.Mesh(fieldSlotGeo, grooveMat);
-      backM.name = `BackSlotGroove_${side}_${i}`;
-      backM.position.set(BACK_SLOT_X[i], ARENA_SURFACE_Y + 0.0007, BACK_ROW_Z[side]);
-      group.add(backM);
+    for (let i = 0; i < ALTAR_SLOT_X.length; i += 1) {
+      const altarM = new THREE.Mesh(fieldSlotGeo, grooveMat);
+      altarM.name = `AltarSlotGroove_${side}_${i}`;
+      altarM.position.set(ALTAR_SLOT_X[i], ARENA_SURFACE_Y + 0.0007, BACK_ROW_Z[side]);
+      group.add(altarM);
     }
 
     const fieldM = new THREE.Mesh(fieldSlotGeo, grooveMat);

@@ -14,6 +14,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyn
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
+  Diamond,
   Flag,
   Hourglass,
   Sparkles,
@@ -52,7 +53,7 @@ import { Battlefield } from './Battlefield';
 import { ManaColorPickerStrip } from './LandRow';
 import { FieldZone } from './FieldZone';
 import { useFieldTransition } from './arena3d/FieldTransition';
-import { Arena3DCanvas, BACK_SLOT_COUNT, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
+import { Arena3DCanvas, ALTAR_SLOT_COUNT, CombatEmblem3DOverlay, SunMoonDial, type ArenaProjectedAnchors } from './arena3d';
 import { markBoardMounted } from './arena3d/arenaBootPerf';
 import { ENABLE_3D_COMBAT_EMBLEMS } from './arena3d/arenaVfxFlags';
 import { LOCK_PRIMARY_TEMPLE_ARENA } from './arena3d/templeThemeConfig';
@@ -1152,17 +1153,26 @@ export const GameBoard: React.FC = () => {
                         />
                       ) : (
                         <div
-                          aria-hidden="true"
+                          aria-label={t('โซนแท่นบูชาของคู่ต่อสู้', "Opponent's Altar zone")}
                           className="tavern-counter flex items-center gap-2 px-2 py-1 rounded-xl bg-black/60 border border-amber-500/25"
                         >
-                          {Array.from({ length: BACK_SLOT_COUNT }, (_, idx) => (
+                          <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-amber-300/65 pr-1.5 border-r border-amber-500/20">
+                            {t('แท่นบูชา', 'Altar')}
+                          </span>
+                          {Array.from({ length: ALTAR_SLOT_COUNT }, (_, idx) => (
                             <div
-                              key={`ai-back-slot-${idx}`}
+                              key={`ai-altar-slot-${idx}`}
                               data-board-side="ai"
-                              data-slot-kind="BACK_SLOT"
+                              data-slot-kind="ALTAR"
                               data-slot-index={idx}
-                              className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner"
-                            />
+                              title={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
+                              className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner flex flex-col items-center justify-center text-stone-500 gap-0.5"
+                            >
+                              <Diamond className="w-2.5 h-2.5 opacity-45" />
+                              <span className="text-[8px] font-semibold opacity-50 leading-none">
+                                {t('แท่นบูชา', 'Altar')}
+                              </span>
+                            </div>
                           ))}
                         </div>
                       )}
@@ -1210,17 +1220,26 @@ export const GameBoard: React.FC = () => {
                         />
                       ) : (
                         <div
-                          aria-hidden="true"
+                          aria-label={t('โซนแท่นบูชาของคุณ', 'Your Altar zone')}
                           className="tavern-counter flex items-center gap-2 px-2 py-1 rounded-xl bg-black/60 border border-amber-500/25"
                         >
-                          {Array.from({ length: BACK_SLOT_COUNT }, (_, idx) => (
+                          <span className="hidden xl:inline-block text-[9px] font-bold uppercase tracking-wider text-amber-300/65 pr-1.5 border-r border-amber-500/20">
+                            {t('แท่นบูชา', 'Altar')}
+                          </span>
+                          {Array.from({ length: ALTAR_SLOT_COUNT }, (_, idx) => (
                             <div
-                              key={`player-back-slot-${idx}`}
+                              key={`player-altar-slot-${idx}`}
                               data-board-side="player"
-                              data-slot-kind="BACK_SLOT"
+                              data-slot-kind="ALTAR"
                               data-slot-index={idx}
-                              className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner"
-                            />
+                              title={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
+                              className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner flex flex-col items-center justify-center text-stone-500 gap-0.5"
+                            >
+                              <Diamond className="w-2.5 h-2.5 opacity-45" />
+                              <span className="text-[8px] font-semibold opacity-50 leading-none">
+                                {t('แท่นบูชา', 'Altar')}
+                              </span>
+                            </div>
                           ))}
                         </div>
                       )}
@@ -1267,21 +1286,27 @@ export const GameBoard: React.FC = () => {
               />
 
               {(['ai', 'player'] as const).map((side) =>
-                arenaAnchors.backSlots[side].map((rect, idx) => (
+                arenaAnchors.altarSlots[side].map((rect, idx) => (
                   <div
-                    key={`projected-back-slot-${side}-${idx}`}
-                    aria-hidden="true"
+                    key={`projected-altar-slot-${side}-${idx}`}
                     data-board-side={side}
-                    data-slot-kind="BACK_SLOT"
+                    data-slot-kind="ALTAR"
                     data-slot-index={idx}
+                    aria-label={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
+                    title={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
                     style={{
                       left: rect.left,
                       top: rect.top,
                       width: rect.width,
                       height: rect.height,
                     }}
-                    className="pointer-events-none absolute z-10 rounded-lg"
-                  />
+                    className="pointer-events-none absolute z-10 rounded-lg flex flex-col items-center justify-center text-stone-300/45 gap-0.5"
+                  >
+                    <Diamond className="w-2.5 h-2.5" />
+                    <span className="text-[8px] font-semibold leading-none">
+                      {t('แท่นบูชา', 'Altar')}
+                    </span>
+                  </div>
                 )),
               )}
 

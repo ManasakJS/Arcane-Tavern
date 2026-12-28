@@ -4,13 +4,13 @@ import { PerspectiveCamera } from 'three';
 import { createEmptyStatuses, type MinionInstance } from '@/engine';
 import { fitGroundCamera } from '../arena3d/ArenaGroundLayout';
 import {
+  ALTAR_SLOT_COUNT,
+  ALTAR_SLOT_SIZE,
+  ALTAR_SLOT_X,
   areAnchorsClose,
   BACK_ROW_Z,
-  BACK_SLOT_COUNT,
-  BACK_SLOT_SIZE,
-  BACK_SLOT_X,
   FIELD_SIZE,
-  getBackSlotWorldPos,
+  getAltarSlotWorldPos,
   getCreatureSlotWorldPos,
   projectArenaAnchors,
 } from '../arena3d/arenaSlotCoords';
@@ -68,8 +68,8 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
 
       expect(anchors.creatures.ai).toHaveLength(7);
       expect(anchors.creatures.player).toHaveLength(7);
-      expect(anchors.backSlots.ai).toHaveLength(BACK_SLOT_COUNT);
-      expect(anchors.backSlots.player).toHaveLength(BACK_SLOT_COUNT);
+      expect(anchors.altarSlots.ai).toHaveLength(ALTAR_SLOT_COUNT);
+      expect(anchors.altarSlots.player).toHaveLength(ALTAR_SLOT_COUNT);
 
       const allRects = [
         anchors.boardRect,
@@ -77,8 +77,8 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
         anchors.playerRowRect,
         ...anchors.creatures.ai,
         ...anchors.creatures.player,
-        ...anchors.backSlots.ai,
-        ...anchors.backSlots.player,
+        ...anchors.altarSlots.ai,
+        ...anchors.altarSlots.player,
         anchors.fields.ai,
         anchors.fields.player,
         anchors.decks.ai,
@@ -107,30 +107,30 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
         expect(plCurr.left + plCurr.width).toBeLessThan(plNext.left);
       }
 
-      // Monotonic X ordering and zero overlap between adjacent back-row slots and Field
-      for (let i = 0; i < BACK_SLOT_COUNT - 1; i += 1) {
-        const aiBackCurr = anchors.backSlots.ai[i];
-        const aiBackNext = anchors.backSlots.ai[i + 1];
-        expect(aiBackCurr.left + aiBackCurr.width).toBeLessThan(aiBackNext.left);
+      // Monotonic X ordering and zero overlap between adjacent Altar slots and Field
+      for (let i = 0; i < ALTAR_SLOT_COUNT - 1; i += 1) {
+        const aiAltarCurr = anchors.altarSlots.ai[i];
+        const aiAltarNext = anchors.altarSlots.ai[i + 1];
+        expect(aiAltarCurr.left + aiAltarCurr.width).toBeLessThan(aiAltarNext.left);
 
-        const plBackCurr = anchors.backSlots.player[i];
-        const plBackNext = anchors.backSlots.player[i + 1];
-        expect(plBackCurr.left + plBackCurr.width).toBeLessThan(plBackNext.left);
+        const plAltarCurr = anchors.altarSlots.player[i];
+        const plAltarNext = anchors.altarSlots.player[i + 1];
+        expect(plAltarCurr.left + plAltarCurr.width).toBeLessThan(plAltarNext.left);
       }
       expect(
-        anchors.backSlots.ai[BACK_SLOT_COUNT - 1].left +
-          anchors.backSlots.ai[BACK_SLOT_COUNT - 1].width,
+        anchors.altarSlots.ai[ALTAR_SLOT_COUNT - 1].left +
+          anchors.altarSlots.ai[ALTAR_SLOT_COUNT - 1].width,
       ).toBeLessThan(anchors.fields.ai.left);
       expect(
-        anchors.backSlots.player[BACK_SLOT_COUNT - 1].left +
-          anchors.backSlots.player[BACK_SLOT_COUNT - 1].width,
+        anchors.altarSlots.player[ALTAR_SLOT_COUNT - 1].left +
+          anchors.altarSlots.player[ALTAR_SLOT_COUNT - 1].width,
       ).toBeLessThan(anchors.fields.player.left);
 
-      // Back-row slots sit on the same horizontal plane as the Field slot with matching Field dimensions
+      // Altar slots sit on the same horizontal plane as the Field slot with matching Field dimensions
       for (const side of ['ai', 'player'] as const) {
         const fieldRect = anchors.fields[side];
-        for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
-          const slotRect = anchors.backSlots[side][i];
+        for (let i = 0; i < ALTAR_SLOT_COUNT; i += 1) {
+          const slotRect = anchors.altarSlots[side][i];
           expect(Math.abs(slotRect.cy - fieldRect.cy)).toBeLessThan(1.5);
           expect(Math.abs(slotRect.height - fieldRect.height)).toBeLessThan(1.5);
         }
@@ -156,31 +156,31 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
 
       expect(areAnchorsClose(anchors, anchors)).toBe(true);
 
-      const shiftedBack = {
+      const shiftedAltar = {
         ...anchors,
-        backSlots: {
-          ...anchors.backSlots,
-          player: anchors.backSlots.player.map((r, i) =>
+        altarSlots: {
+          ...anchors.altarSlots,
+          player: anchors.altarSlots.player.map((r, i) =>
             i === 1 ? { ...r, left: r.left + 3 } : r,
           ),
         },
       };
-      expect(areAnchorsClose(anchors, shiftedBack)).toBe(false);
+      expect(areAnchorsClose(anchors, shiftedAltar)).toBe(false);
     },
   );
 
-  it('aligns the 3 back-row slots cleanly beneath creature slots 1–3 with exact Field dimensions', () => {
-    expect(BACK_SLOT_COUNT).toBe(3);
-    expect(BACK_SLOT_SIZE).toEqual(FIELD_SIZE);
-    for (let i = 0; i < BACK_SLOT_COUNT; i += 1) {
+  it('aligns the 3 Altar slots cleanly beneath creature slots 1–3 with exact Field dimensions', () => {
+    expect(ALTAR_SLOT_COUNT).toBe(3);
+    expect(ALTAR_SLOT_SIZE).toEqual(FIELD_SIZE);
+    for (let i = 0; i < ALTAR_SLOT_COUNT; i += 1) {
       const [aiCreatureX] = getCreatureSlotWorldPos('ai', i);
-      const [aiBackX, , aiBackZ] = getBackSlotWorldPos('ai', i);
-      const [plBackX, , plBackZ] = getBackSlotWorldPos('player', i);
+      const [aiAltarX, , aiAltarZ] = getAltarSlotWorldPos('ai', i);
+      const [plAltarX, , plAltarZ] = getAltarSlotWorldPos('player', i);
 
-      expect(aiBackX).toBeCloseTo(aiCreatureX, 5);
-      expect(plBackX).toBeCloseTo(BACK_SLOT_X[i], 5);
-      expect(aiBackZ).toBeCloseTo(BACK_ROW_Z.ai, 5);
-      expect(plBackZ).toBeCloseTo(BACK_ROW_Z.player, 5);
+      expect(aiAltarX).toBeCloseTo(aiCreatureX, 5);
+      expect(plAltarX).toBeCloseTo(ALTAR_SLOT_X[i], 5);
+      expect(aiAltarZ).toBeCloseTo(BACK_ROW_Z.ai, 5);
+      expect(plAltarZ).toBeCloseTo(BACK_ROW_Z.player, 5);
     }
   });
 

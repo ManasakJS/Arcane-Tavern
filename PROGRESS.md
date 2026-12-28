@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-28): Named 3 Back-Row Slots as "Altar / แท่นบูชา" across 3D Arena, 2D Fallback & Tests
+
+- Renamed `BACK_SLOT_COUNT` / `BACK_SLOT_SIZE` / `BACK_SLOT_X` / `getBackSlotWorldPos` / `ArenaProjectedAnchors.backSlots` → `ALTAR_SLOT_COUNT` / `ALTAR_SLOT_SIZE` / `ALTAR_SLOT_X` / `getAltarSlotWorldPos` / `ArenaProjectedAnchors.altarSlots` in [arenaSlotCoords.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/arenaSlotCoords.ts) and [arena3d/index.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/index.ts).
+- Renamed 3D floor grooves (`AltarSlotGroove_${side}_${i}` in [TempleFloorAndCliff.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/temple/TempleFloorAndCliff.ts)) and 3D carved plates (`altar-slot-${side}-${idx}` in [ArenaCards3D.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/ArenaCards3D.tsx)) with 0 extra GPU allocations.
+- Updated 3D Hybrid projected overlays and 2D Fallback slots in [GameBoard.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/GameBoard.tsx) (`data-slot-kind="ALTAR"`) with localized `แท่นบูชา` / `Altar` labels, `Diamond` icon, and accessible `aria-label` / `title` tooltips (still non-interactive until Altar mechanics are designed).
+- Updated tests in [arenaSlotCoords.test.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/__tests__/arenaSlotCoords.test.tsx), [abandonedTempleArena.test.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/abandonedTempleArena.test.ts), and [solarWallPresence.test.tsx](file:///d:/CardGame/Arcane-Tavern/src/components/__tests__/solarWallPresence.test.tsx). Verified: `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), 5 Arena/Board suites (**47/47 passed**, 0 skipped), and `npm.cmd run build:all` (0 errors).
+
+---
+
 ## Web update (2026-12-27): Valkarian, Eternal Furnace discard cost
 
 - Activated ability now requires exactly four owned hand cards to be discarded into the graveyard, then permanently adds their combined printed cost to current/max HP. Still once per turn, no mana or Tap cost, and other abilities unchanged.
