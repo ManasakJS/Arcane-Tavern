@@ -301,8 +301,8 @@
     ],
     "type": "INSTANT",
     "rarity": "EPIC",
-    "description": "สร้างความเสียหาย 2 แก่ครีเชอร์ศัตรู 1 ตัว เพิ่ม 3 ต่อครีเชอร์ที่มี Reach บนสนาม",
-    "descriptionEn": "Deal 2 damage to a chosen enemy creature, plus 3 for each creature with Reach on the board.",
+    "description": "ทำดาเมจแก่ครีเชอร์ศัตรูทุกตัว ตัวละ 2 เพิ่มอีกตัวละ 1 ต่อครีเชอร์ฝ่ายเราที่มี Reach ในสนาม",
+    "descriptionEn": "Deal 2 damage to all enemy creatures, plus 1 for each friendly creature with Reach on the board.",
     "collectible": true,
     "art": {
       "theme": "gold",
@@ -311,7 +311,7 @@
       "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
     },
     "keywords": [],
-    "targetRequirement": "ENEMY_MINION",
+    "targetRequirement": "NONE",
     "effects": [
       {
         "type": "MIDAS_REACH_VOLLEY"

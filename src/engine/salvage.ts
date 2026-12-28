@@ -4,14 +4,14 @@ import {findCardDef,getCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {allocEventId,allocInstanceId,addCardToGraveyard,applyDamage,applyStatus,buffCreature,drawCards,findMinionOnBoard,gainResource,resolveDeaths,resolveEffects,setCreatureTapped,spendPlayerMana} from './effects';
 import {MANA_COLOR_ORDER,withInstanceManaCost} from './mana';
 import {getBoardMinions,getEffectiveCreatureStats,isBoardSlotAvailable,isCenterSlot,isFlankSlot} from './positioning';
-import {consumeBleeding,setBurnStacks} from './status';
+import {consumeBleeding,getBurnStacks,setBurnStacks} from './status';
 import {nextInt} from './rng';
 import {hasKeyword,canPlayCard} from './validation';
 import {isFrozen,type CardInstance,type CardRarity,type GameState,type MinionInstance,type PlayerId} from './types';
 import type {GameEvent} from './events';
 
 export type DiveLevel='DEEP'|'ABYSSAL';
-export interface DiveState {level:DiveLevel; chestId?:string; dueAfter?:number; credit?:number; target?:string}
+export interface DiveState {level:DiveLevel; chestId?:string; dueAfter?:number; credit?:number; target?:string; pressure?:number}
 export interface SalvageChest {id:string;ownerId:PlayerId;slotIndex:number;remaining:number;initial:number;source?:CardInstance}
 const ids={manorLake:'manor-v2-031',wreck:'ccr-blue-036',crate:'ccr-blue-085',orb:'ccr-blue-089',bottle:'ccr-blue-094',cargo:'ccr-blue-126',chart:'ccr-blue-136',ray:'ccr-blue-023',eel:'ccr-blue-026',octopus:'ccr-blue-074',diver:'ccr-blue-114',ship:'ccr-blue-113'};
 const other=(side:PlayerId)=>side==='player'?'ai':'player';
@@ -53,10 +53,6 @@ function randomColor(s:GameState,side:PlayerId,count:number,amount:number,id:str
  for(let i=0;i<count&&colors.length;i++){
   const [c]=colors.splice(die(s,colors.length),1);gainResource(s,side,c!,amount,id,events);
  }
-}
-function temp(s:GameState,side:PlayerId,id:string,amount:number,events:GameEvent[]){
- resolveEffects(s,side,getCardDef(id),'salvage-mana',undefined,events,0,
-  [{type:'GAIN_COLOR_MANA',amount,color:'BLUE',temporaryUntilTurnEnd:true}]);
 }
 export function settleSalvageNow(s:GameState,side:PlayerId,id:string,source:string,events:GameEvent[]){
  if(id===ids.manorLake)resolveEffects(s,side,getCardDef(id),source,undefined,events,0,[{type:'SCHEDULE_TURN_EFFECTS',turns:1,onceOn:'NEXT_OWNER_TURN',effects:[{type:'GAIN_COLOR_MANA',amount:2,color:'BLACK',temporaryUntilTurnEnd:true}]}]);
@@ -101,7 +97,7 @@ function reduceChest(s:GameState,id:string,side:PlayerId,amount:number,events:Ga
  if(k===ids.manorLake)resolveEffects(s,side,getCardDef(k),source.instanceId,undefined,events,0,[{type:'MODIFY_COLOR_MAX_MANA',color:'BLACK',amount:2},{type:'ADD_GENERATED_CARD_TO_HAND',cardId:'manor-v2-068',count:1}]);
  if(k===ids.wreck)gainResource(s,side,'BLUE',4,k,events);
  if(k===ids.crate)randomColor(s,side,1,6,k,events);
- if(k===ids.orb)temp(s,side,k,8,events);
+ if(k===ids.orb)resolveEffects(s,side,getCardDef(k),source.instanceId,undefined,events,0,[{type:'MODIFY_COLOR_MAX_MANA',color:'BLUE',amount:6}]);
  if(k===ids.bottle){
   drawCards(s,side,2,events);
   for(const next of [...s.salvageChests].filter(chest=>chest.ownerId===side))reduceChest(s,next.id,side,1,events);
@@ -116,16 +112,24 @@ function reduceChest(s:GameState,id:string,side:PlayerId,amount:number,events:Ga
 export function enterDive(s:GameState,m:MinionInstance,dive:DiveState,events:GameEvent[],paidTap=false){
  if(m.diveState)return false;
  if(m.statuses.burn>0){
-  events.push({id:allocEventId(s),type:'STATUS_REMOVED',sourcePlayerId:m.ownerId,target:ref(m),status:'burn',amount:m.statuses.burn,totalStacks:0});
-  setBurnStacks(m.statuses,[],m.ownerId);
+  const prior=getBurnStacks(m.statuses,other(m.ownerId)),locked=prior.filter(stack=>stack.gbrSolarLock);
+  const cleared=prior.length-locked.length;
+  setBurnStacks(m.statuses,locked,m.ownerId);
+  if(cleared>0)events.push({id:allocEventId(s),type:'STATUS_REMOVED',sourcePlayerId:m.ownerId,target:ref(m),status:'burn',amount:cleared,totalStacks:m.statuses.burn});
  }
  if(paidTap)setCreatureTapped(s,m.ownerId,m,true,events);
  else if(m.statuses.bleeding>0)consumeBleeding(s,m.ownerId,m,ref(m),events);
  if(getEffectiveCreatureStats(s,m).health<=0){resolveDeaths(s,events);return false;}
  delete m.leviathanDiveUsed;
+ if(m.cardId===ids.octopus&&dive.target){
+  const target=findMinionOnBoard(s,dive.target)?.minion;
+  if(target){
+   const hp=getEffectiveCreatureStats(s,target).health;
+   dive={...dive,pressure:getCardDef(target.cardId).rarity==='LEGENDARY'?Math.min(3,Math.max(0,hp-1)):3};
+  }
+ }
  m.diveState=dive;
  m.statuses.sleep=0;
- if(m.cardId===ids.ray)m.diveFrostShot=true;
  return true;
 }
 export function surfaceDive(s:GameState,m:MinionInstance,events:GameEvent[],forced:boolean){
@@ -146,9 +150,16 @@ export function surfaceDive(s:GameState,m:MinionInstance,events:GameEvent[],forc
   offerAbyssalStrike(s);
  }
  if(m.cardId===ids.eel&&!m.diveBonusUsed&&d.level==='ABYSSAL'){m.diveBonusUsed=true;buffCreature(s,m,2,0,false,undefined,events);}
+ if(m.cardId===ids.ray){
+  const pool=divingTargets(s,m.ownerId);
+  for(let i=0;i<2&&pool.length;i++){
+    const [target]=pool.splice(die(s,pool.length),1);
+    applyStatus(s,m.ownerId,ref(target!),'freeze',1,events);
+  }
+ }
  if(m.cardId===ids.diver){
-  if(d.level==='DEEP'&&die(s,100)<10)gainCards(s,m.ownerId,1,c=>Boolean(c.salvageSpell)&&(c.rarity==='COMMON'||c.rarity==='RARE'));
-  if(d.level==='ABYSSAL'){
+  if((d.chestId||d.level==='DEEP')&&die(s,100)<10)gainCards(s,m.ownerId,1,c=>Boolean(c.salvageSpell)&&(c.rarity==='COMMON'||c.rarity==='RARE'));
+  if(!d.chestId&&d.level==='ABYSSAL'){
    if(die(s,100)<5)gainCards(s,m.ownerId,2,c=>c.rarity==='EPIC'&&(c.type==='INSTANT'||c.type==='SORCERY'));
    if(die(s,100)<80){resolveDeaths(s,events,new Set([m.instanceId]));return;}
   }
@@ -191,7 +202,4 @@ export function settleDivePressure(s:GameState,events:GameEvent[]){
   const t=m.diveState?.target;
   if(t&&!findMinionOnBoard(s,t))surfaceDive(s,m,events,true);
  }
-}
-export function freezeFromStingray(s:GameState,blocker:MinionInstance,target:MinionInstance,damage:number,events:GameEvent[]){
- if(blocker.diveFrostShot&&damage>0){delete blocker.diveFrostShot;applyStatus(s,blocker.ownerId,ref(target),'freeze',1,events);}
 }

@@ -14,7 +14,7 @@ import type {
 } from './types';
 
 export type GameEvent =
-  | { id:string; type:"MILLION_YEAR_RESOLVED"; playerId:PlayerId; cardId:string; instanceId?:string; mode:"start"|"threshold"|"amber-eggs"|"amber-buff"|"field-time"|"field-hand"|"field-roll"|"field-choice"|"field-era"; stage?:number; era?:number; cards?:number; affected?:number; roll?:number; waitingChoice?:boolean; time?:number; green?:number; amber?:number }
+  | { id:string; type:"MILLION_YEAR_RESOLVED"; playerId:PlayerId; cardId:string; instanceId?:string; mode:"start"|"threshold"|"amber-eggs"|"amber-buff"|"field-time"|"field-hand"|"field-roll"|"field-choice"|"field-era"; stage?:number; era?:number; cards?:number; affected?:number; roll?:number; waitingChoice?:boolean; time?:number; green?:number; amber?:number; bonus?:'GREEN'|'AMBER'|'TIME' }
   | {
       id: string;
       type: 'GAME_STARTED';

@@ -91,6 +91,7 @@ const TYPE_FILTERS: { id: TypeFilter; label: string }[] = [
   { id: 'INSTANT', label: 'Instant' },
   { id: 'SORCERY', label: 'Sorcery' },
   { id: 'FIELD', label: 'Field' },
+  { id: 'ALTAR', label: 'Altar' },
 ];
 
 const COLLECTION_PAGE_SIZE = 48;

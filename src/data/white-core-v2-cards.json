@@ -935,8 +935,8 @@
     ],
     "rarity": "RARE",
     "cardSet": "STANDARD",
-    "description": "Oath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ได้รับ Untiring ถาวร\nBroken Oath — ลด ATK และ HP ของตัวนี้อย่างละ 3 ถาวร",
-    "descriptionEn": "Oath: Do not attack for your next three full turns. Fulfilled: Permanent Untiring. Broken: Permanently lose 3 ATK and HP.",
+    "description": "Oath • งดโจมตีด้วยตัวนี้ตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไปของเรา สำเร็จได้ Untiring ถาวร\nBroken Oath • ตัวนี้ได้รับ −3/−3 ถาวร",
+    "descriptionEn": "Oath: Do not attack until the end of your next two turns. Fulfilled: Gain permanent Untiring. Broken: Permanently lose 3 ATK and HP.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1103,11 +1103,11 @@
     "id": "core-white-v2-083",
     "name": "บททดสอบแห่งความศรัทธา",
     "nameEn": "Trial of Faith",
-    "type": "SORCERY",
-    "cost": 4,
+    "type": "ALTAR",
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 4
+        "WHITE": 3
       },
       "generic": 0
     },
@@ -1117,8 +1117,8 @@
     ],
     "rarity": "RARE",
     "cardSet": "STANDARD",
-    "description": "เรียก “นักบวช” 0/6 หนึ่งตัว หากตัวนั้นอยู่ในสนามต่อเนื่องครบ 2 เทิร์นของเรา ให้เพิ่มมานาขาวสูงสุด 1 หน่วย และรับมานาขาวเพิ่ม 1 หน่วยเฉพาะเทิร์นที่สำเร็จ",
-    "descriptionEn": "Summon a Priest 0/6. If it survives continuously for two of your turns, gain 1 max White mana and 1 White mana in that turn.",
+    "description": "เรียกนักบวช 0/6 หนึ่งตัว ถ้าอยู่ในสนามต่อเนื่องครบ 2 เทิร์นของเรา ให้นำตัวนั้นออกจากเกม เพิ่มมานาขาวสูงสุด 1 และฟื้น HP ฮีโร่เรา 2",
+    "descriptionEn": "Summon a 0/6 Priest. If it remains continuously on the board for two of your turns, exile it, gain 1 maximum White mana and heal your hero for 2.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1617,11 +1617,11 @@
     "id": "core-white-v2-126",
     "name": "คำสาบานของกองทัพผู้รับใช้แสงสว่าง",
     "nameEn": "Oath of the Army of Light",
-    "type": "SORCERY",
-    "cost": 6,
+    "type": "ALTAR",
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 6
+        "WHITE": 3
       },
       "generic": 0
     },
@@ -1631,8 +1631,8 @@
     ],
     "rarity": "EPIC",
     "cardSet": "STANDARD",
-    "description": "เลือกครีเชอร์ฝ่ายเราที่ไม่มี Oath ได้สูงสุด 3 ตัว ตรวจแยกแต่ละตัว\nOath — ห้ามโจมตีตั้งแต่ตอนนี้จนจบ 3 เทิร์นถัดไปของเรา\nสำเร็จ — ตัวนั้นได้ +3/+3 ถาวร\nBroken Oath — ตัวที่โจมตีรับความเสียหาย 2 หน่วย\nถ้าสำเร็จครบ 3 ตัว ทั้งสามได้ Vigilance ถาวรและล้างสถานะผิดปกติทันที ตัวที่ออกจากสนามก่อนครบกำหนดไม่นับ",
-    "descriptionEn": "Choose up to 3 friendly creatures with no Oath. They must not attack for your next three turns. Fulfilled: +3/+3 permanently. Broken: takes 2 damage. If 3 fulfill, they also gain Vigilance permanently and clear negative statuses.",
+    "description": "เลือกครีเชอร์เรา 1–3 ตัวที่ไม่มี Oath ตรวจแยกแต่ละตัว\nOath • งดโจมตีตั้งแต่ตอนนี้จนจบ 2 เทิร์นถัดไปของเรา สำเร็จได้ +4/+4 ถาวร\nBroken Oath • ตัวที่โจมตีรับ 2 ดาเมจ\nถ้าทุกตัวที่เลือกสำเร็จ ให้ล้างสถานะผิดปกติและมอบ Vigilance ถาวรแก่ทุกตัวนั้น ตัวที่ออกจากสนามไม่นับ",
+    "descriptionEn": "Choose 1–3 friendly creatures with no Oath. Oath: Do not attack until the end of your next two turns; gain +4/+4 permanently. Broken Oath: Take 2 damage. If at least one succeeds and none breaks, cleanse and grant permanent Vigilance to each successful creature.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1805,11 +1805,11 @@
     "id": "core-white-v2-137",
     "name": "ละเว้นผู้อ่อนแอ",
     "nameEn": "Spare the Weak",
-    "type": "SORCERY",
-    "cost": 6,
+    "type": "ALTAR",
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 6
+        "WHITE": 3
       },
       "generic": 0
     },
@@ -1819,8 +1819,8 @@
     ],
     "rarity": "EPIC",
     "cardSet": "STANDARD",
-    "description": "Virtue — เลือกครีเชอร์ศัตรู 1 ตัวที่มี ATK ต่ำสุด ภายใน 3 เทิร์นของเรา ตัวนั้นต้องได้รับ ATK เพิ่มสะสมอย่างน้อย 3 หน่วยจากฝ่ายใดก็ได้\nBlessing — สุ่มการ์ดครีเชอร์ในมือเรา 3 ใบ ให้ +3/+0 ถาวร",
-    "descriptionEn": "Virtue – Choose an enemy creature with the lowest ATK. It must gain at least 3 total ATK from either side within 3 of your turns. Blessing – Three random creatures in your hand gain +3/+0 permanently.",
+    "description": "Virtue • เลือกครีเชอร์ศัตรู 1 ตัวที่ ATK ต่ำสุด เป็นเวลา 3 เทิร์นของเรา เราบล็อกตัวนั้นไม่ได้ และเมื่อตัวนั้นบล็อกฝ่ายเรา มันไม่รับดาเมจจากการปะทะนั้น\nBlessing • ฟื้น HP ฮีโร่เรา 6 สุ่มครีเชอร์บนมือเราสูงสุด 3 ใบให้ +3/+0 ถาวร ถ้าไม่มีให้จั่ว 2 ใบแทนการบัฟ",
+    "descriptionEn": "Virtue: Choose a lowest-ATK enemy creature. For your next three turns, you cannot block it, and if it blocks your attacker, prevent combat damage to it. Blessing: Heal your hero for 6; give up to three random creature cards in your hand +3/+0 permanently, or draw two if none.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1844,11 +1844,11 @@
     "id": "core-white-v2-138",
     "name": "บททดสอบแห่งความเมตตา",
     "nameEn": "Trial of Mercy",
-    "type": "SORCERY",
-    "cost": 6,
+    "type": "ALTAR",
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "WHITE": 6
+        "WHITE": 3
       },
       "generic": 0
     },
@@ -1858,8 +1858,8 @@
     ],
     "rarity": "EPIC",
     "cardSet": "STANDARD",
-    "description": "ฟื้น HP ฮีโร่คู่แข่ง 6 หน่วย\nVirtue — งดโจมตีตลอดเทิร์นถัดไปของเรา\nBlessing — สุ่มครีเชอร์ฝ่ายเรา 1 ตัว ให้ +2/+2 ถาวร หากไม่มีครีเชอร์ ให้จั่ว 2 ใบแทน",
-    "descriptionEn": "Restore 6 HP to the enemy hero. Virtue – Do not attack on your next turn. Blessing – A random friendly creature gains +2/+2 permanently; if none, draw 2.",
+    "description": "ฟื้น HP ฮีโร่คู่แข่ง 6\nVirtue • งดโจมตีตลอดเทิร์นถัดไปของเรา\nBlessing • ฟื้น HP ฮีโร่เรา 6 และสุ่มครีเชอร์ฝ่ายเราสูงสุด 2 ตัวให้ +2/+2 ถาวร ถ้าไม่มีครีเชอร์ให้จั่ว 2 ใบแทนการบัฟ",
+    "descriptionEn": "Heal the enemy hero for 6. Virtue: Do not attack during your next turn. Blessing: Heal your hero for 6; give up to two random friendly creatures +2/+2 permanently, or draw two if there are none.",
     "keywords": [],
     "collectible": true,
     "art": {

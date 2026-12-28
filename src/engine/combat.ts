@@ -5,7 +5,6 @@ import {gbrRedCombatAllowed} from './redGbr';
 import { gainNaturalW7Faith,declareW7Attack,declareCoreWhiteAttack,declareCoreWhiteBlock,settleCoreWhiteAttackSentence } from './effects';
 import {FLYING_FISH} from './batchSeventeen';
 import {surfaceDive} from './salvage';
-import {freezeFromStingray} from './salvage';
 import {emberBurnExtra,emberEndCombat} from './redEmber';
 import {markMidasRaidKill} from './midasRaid';
 import {midasCombatDamageBonus} from './midasSupport';
@@ -401,7 +400,6 @@ function resolveStrikeStep(
         deathtouchMarked.add(att.instanceId);
       }
       applyOnDamageStatuses(draft, defendingPlayer, blk, attTarget, dealt, events);
-      freezeFromStingray(draft,blk,att,dealt,events);
       if (blockerHadLifelink) {
         lifelinkGain[defendingPlayer] +=
           dealt + getNightDrainBonus(draft, defendingPlayer, findCardDef(blk.cardId));

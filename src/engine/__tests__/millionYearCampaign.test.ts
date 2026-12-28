@@ -64,7 +64,7 @@ describe('บันทึกล้านปี • รายการและ�
                 expect(getCardDef(key)).toMatchObject({ rarity, tribe: 'DINOSAUR' });
         const s = setup(), q = s.players.player, results = new Set<string>();
         for (let i = 0; i < 1200; i++) {
-            q.hand = [{ cardId: eggId, instanceId: 'egg' + i, myrEgg: { initialTurns: 20, remainingTurns: 1 } }];
+            q.hand = [{ cardId: eggId, instanceId: 'egg' + i, myrEgg: { initialTurns: [1,4,8,13][i%4], remainingTurns: 1 } }];
             advanceEggs(s, 'player', []);
             results.add(q.hand[0].cardId);
             if (results.size === 22)
@@ -87,14 +87,14 @@ describe('บันทึกล้านปี • รายการและ�
         for (const c of [p.hand[0], p.deck[0], m])
             expect(c.cardId).not.toBe(eggId);
     });
-    it('30 เรียกไข่สองฟอง ใช้ตารางพิเศษ และไม่เปิด ETB ตอนฟัก', () => {
+    it('30 เรียกไข่สองฟอง ใช้ตารางพิเศษ และเปิด ETB ตอนฟัก', () => {
         const s = play(setup(30)), p = s.players.player, ms = getBoardMinions(p);
         expect(ms.length).toBe(2);
         expect(ms[0].myrEgg?.fixedWeights).toBe('MYSTERY_PILE');
         ms[0].myrHatch = id(18);
         advanceEggs(s, 'player', [], 20);
         expect(ms[0].cardId).toBe(id(18));
-        expect(p.deck).toHaveLength(0);
+        expect(p.deck).toHaveLength(3);
     });
 });
 describe('บันทึกล้านปี • คำสั่งร่าย จ่าย เลือก และรอ', () => {
@@ -211,7 +211,7 @@ describe('บันทึกล้านปี • คำสั่งร่า�
         act(s, 16);
         pick(s, 'hand/1');
         turn(s);
-        expect(q.deck[0].myrEgg!.initialTurns).toBeGreaterThanOrEqual(16);
+        expect(q.deck[0].myrEgg!.initialTurns).toBeGreaterThanOrEqual(13);
         q.graveyard = [];
         turn(s);
         expect(q.myrJobs).toBeUndefined();
@@ -296,27 +296,24 @@ describe('บันทึกล้านปี • การต่อสู้�
         applyDamage(s, 'player', m.instanceId, m.cardId, { kind: 'HERO', playerId: 'ai' }, 1, [], { combatAttack: true });
         expect(m.myrStrike).toBeUndefined();
     });
-    it('03 chooses era, can skip, and first cast reduces both pips; Tap asks before charging',()=>{
+    it('03 no start-turn wheel; Tap asks before charging and accelerates all owned eggs',()=>{
         const s=play(setup(3)),p=s.players.player;
         myrStart(s,'player',[]);
-        pick(s,'pass');
-        expect(p.myrDiscount).toBeUndefined();
-        myrStart(s,'player',[]);
-        for(let seed=1;seed<1000;seed++)if(nextInt(seed,4).value===0){s.rngState=seed;break;}
-        pick(s,'spin');
-        pick(s,'era/0/accept');
+        expect(s.pendingBoardKeepChoice).toBeUndefined();
         const def=getCardDef(id(19));
-        expect(withInstanceManaCost(def,{coloredManaDiscount:{}},s,'player').cost).toBe(def.cost-2);
+        expect(withInstanceManaCost(def,{coloredManaDiscount:{}},s,'player').cost).toBe(def.cost);
+        p.hand=[{instanceId:'egg',cardId:eggId,myrEgg:{initialTurns:8,remainingTurns:4}}];
         p.resources.GREEN=0;const time=s.clock.remainingMs.player;
         resolveEffects(s,'player',getCardDef(id(3)),p.field!.instanceId,undefined,[],0,[{type:'MYR',num:3,mode:'FIELD'}]);
         expect(s.clock.remainingMs.player).toBe(time);
         expect(s.pendingBoardKeepChoice?.myr?.options).toEqual(['time']);
         pick(s,'time');expect(s.clock.remainingMs.player).toBe(time-45000);
+        expect(p.hand[0].myrEgg?.remainingTurns).toBe(3);
         expect(p.deck).toHaveLength(1);
     });
-    it('04 tracks spent resources, clock, levels, and permanently reserves center',()=>{
+    it('04 tracks spent resources, clock, levels, and occupies Altar without reserving center',()=>{
         const s=setup(4),p=s.players.player;initAmber(s);announceAmberStart(s,[]);
-        expect(p.hand).toHaveLength(1);expect(isBoardSlotOpen(p,3)).toBe(false);
+        expect(p.hand).toHaveLength(1);expect(isBoardSlotOpen(p,3)).toBe(true);
         s.clock.remainingMs.player-=125000;emitClockUpdated(s,[]);
         gainResource(s,'player','GREEN',21,'test',[]);
         expect(p.myrAmber).toMatchObject({level:13,green:0,time:5000});
@@ -329,12 +326,12 @@ describe('บันทึกล้านปี • การต่อสู้�
         p.myrAmber={...p.myrAmber!,level:1};
         spendGrayCardTime(s,'player',60000,[]);expect(p.myrAmber?.level).toBe(0);
         expect(s.pendingBoardKeepChoice?.myr?.kind).toBe('amber-summon');
-        expect(isBoardSlotOpen(p,3)).toBe(false);
+        expect(isBoardSlotOpen(p,3)).toBe(true);
         spendGrayCardTime(s,'player',60000,[]);expect(s.myrQueue??[]).toHaveLength(0);
         pick(s,s.pendingBoardKeepChoice!.myr!.options[0]);
         myrStart(s,'ai',[]);expect(p.myrAmber?.level).toBe(0);
         myrStart(s,'player',[]);expect(p.myrAmber?.level).toBe(15);
-        expect(isBoardSlotOpen(p,3)).toBe(false);
+        expect(isBoardSlotOpen(p,3)).toBe(true);
     });
     it('05 เมื่อเฟสออกจะทำดาเมจ ส่วน 07 ใช้สีของตัวบล็อก', () => {
         const s = setup(), m = put(s, 5), b = put(s, 8, 0, 'ai'), fly = put(s, 7, 1);
@@ -420,7 +417,7 @@ describe('รายละเอียดกติกาท้ายชีท แ
         advanceEggs(s, 'player', []);
         const c = q.hand[0];
         expect(c.instanceId).toBe('h');
-        expect(withInstanceManaCost(getCardDef(c.cardId), c).cost).toBe(16);
+        expect(withInstanceManaCost(getCardDef(c.cardId), c).cost).toBe(14);
         q.manaPool.BLUE = 0;
         expect(canPlayCard(s, 'player', 'h').valid).toBe(false);
     });

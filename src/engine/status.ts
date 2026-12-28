@@ -369,6 +369,11 @@ export function resolveBleedingOnCombatAction(
 }
 
 /** Run one Wet/Freeze tick without advancing unrelated status clocks. */
+/** Chance to apply ordinary Freeze to a creature, including resistance level 0. */
+export function creatureFreezeChance(statuses: Pick<StatusEffects,'frostResistance'>): number {
+  const level = Math.max(0, Math.min(4, Math.floor(statuses.frostResistance ?? 0)));
+  return [75, 50, 25, 12, 5][level]!;
+}
 export function addFrostResistance(statuses:StatusEffects):void {
   statuses.frostResistance=Math.min(4,(statuses.frostResistance??0)+1);
 }

@@ -50,7 +50,7 @@ export function isTitanSlotLocked(player: PlayerState, slotIndex: number): boole
 export function isBoardSlotOpen(player: PlayerState, slotIndex: number): boolean {
   return Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_CREATURE_SLOTS &&
     !player.salvageSlots?.includes(slotIndex) && player.titanReservedSlot !== slotIndex && !isTitanSlotLocked(player, slotIndex) && player.slotLockedThroughTurn?.[slotIndex]===undefined &&
-    !(isCenterSlot(slotIndex) && (player.centerLockedThroughTurn !== undefined || player.myrAmber));
+    !(isCenterSlot(slotIndex) && (player.centerLockedThroughTurn !== undefined));
 }
 
 export function isBoardSlotAvailable(player: PlayerState, slotIndex: number): boolean {
@@ -133,7 +133,12 @@ export function getEffectiveCreatureStats(
   const enabled = !minion.myrSeal;
 
   let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
-  let healthBonus = -3*getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).length;
+  const divePressure=getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).reduce((sum,m)=>sum+(m.diveState?.pressure??3),0);
+  let healthBonus = 0;
+  if(owner.field?.cardId==='black-v2-156'&&cardDef?.cost===0){
+    const count=owner.board.filter(m=>m&&m.health>0&&findCardDef(m.cardId)?.cost===0).length;
+    attackBonus+=count;healthBonus+=count;
+  }
   let armorBonus = 0;
   const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
   const adaptation=state.combat?.myrAdaptation?.[minion.instanceId];
@@ -351,6 +356,8 @@ export function getEffectiveCreatureStats(
   const baseWithBonus=minion.attack+attackBonus+(enabled?(minion.souls??0):0);
   const effectiveAttack = Math.max(0, ((cardDef?.whiteCannotGainAttack||cardDef?.cannotGainAttack)?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
+  // Pressure is capped at application, not on later damage; actual damage can be lethal.
+  healthBonus-=divePressure;
   return {
     attack: (minion.coreWhiteZeroThroughTurn??-1)>=state.turnNumber || (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
       : weakened > 0 && effectiveAttack > 0 ? Math.max(1, Math.floor(effectiveAttack / 2)) : effectiveAttack,

@@ -47,9 +47,9 @@ describe('Board keep modal', () => {
     render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
     const [time,hand,fossil,submit]=screen.getAllByRole('button') as HTMLButtonElement[];
     expect(time.textContent).toMatch(/45 วินาที|45 seconds/);
-    expect(time.textContent).toMatch(/เร่งไข่บนสนาม|advance every egg/);
-    expect(hand.textContent).toMatch(/ทรัพยากรเขียว 6|6 Green resources/);
-    expect(hand.textContent).toMatch(/\+1\/\+1/);
+    expect(time.textContent).toMatch(/เร่งไข่ฝ่ายเรา|advance every owned egg/);
+    expect(hand.textContent).toMatch(/ทรัพยากรเขียว 10|10 Green resources/);
+    expect(hand.textContent).toMatch(/\+1\/\+3/);
     expect(fossil.textContent).toMatch(/1–4.*5–6/);
     expect(screen.queryByText(/NaN/)).toBeNull();
     expect(submit.disabled).toBe(true);

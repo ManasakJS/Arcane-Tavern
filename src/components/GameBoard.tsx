@@ -528,6 +528,18 @@ export const GameBoard: React.FC = () => {
     );
   };
 
+  const altarContent=(side:PlayerId,idx:number)=>{
+    const a=state.players[side].altars?.[idx],def=a&&findCardDef(a.cardId);
+    if(!a||!def)return <><Diamond className="w-2.5 h-2.5 opacity-45"/><span className="text-[8px] opacity-50">{t('แท่นบูชา','Altar')}</span></>;
+    return <button type="button" title={t(def.name,def.nameEn)} aria-label={t(def.name,def.nameEn)}
+      className="pointer-events-auto rounded border border-amber-400/70 bg-indigo-950/85 text-amber-100 w-full h-full min-h-6 p-0.5 flex flex-col items-center justify-center overflow-hidden"
+      onClick={()=>setInspectedCard({source:'ALTAR',instanceId:a.instanceId,cardId:a.cardId,ownerId:side})}>
+      <Diamond className="w-3 h-3 text-amber-300"/>
+      <span className="text-[9px] font-bold leading-none line-clamp-2">{t(def.name,def.nameEn)}</span>
+      {a.remaining!==undefined&&<span className="text-[10px] font-bold">{a.remaining}/4</span>}
+      {a.cardId==='million-year-004'&&<span className="text-[10px] font-bold">{state.players[side].myrAmber?.level??15}/15</span>}
+    </button>;
+  };
   return (
     <div
       data-pve-settled={pveSettled || undefined}
@@ -1139,6 +1151,11 @@ export const GameBoard: React.FC = () => {
               ) : (
                 <>
                   {/* AI Back Row (Flat 2D Fallback) */}
+                  {isMobilePortrait && state.players.ai.altars?.some(Boolean) && (
+                    <div className="relative z-20 flex justify-center gap-1" aria-label={t('แท่นบูชา','Altar')}>
+                      {Array.from({length:ALTAR_SLOT_COUNT},(_,idx)=><div key={idx} data-board-side="ai" data-slot-kind="ALTAR" data-slot-index={idx} className="w-20 h-9 rounded border border-stone-600/60">{altarContent('ai',idx)}</div>)}
+                    </div>
+                  )}
                   {(!isMobilePortrait || showMobileUtilities) && (
                     <div className={`relative flex items-center justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities phone-field-tools phone-field-tools--opponent' : 'z-10'}`}>
                       {isMobilePortrait ? (
@@ -1165,13 +1182,10 @@ export const GameBoard: React.FC = () => {
                               data-board-side="ai"
                               data-slot-kind="ALTAR"
                               data-slot-index={idx}
-                              title={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
+                              title={t(`ช่องแท่นบูชา ${idx + 1}`, `Altar slot ${idx + 1}`)}
                               className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner flex flex-col items-center justify-center text-stone-500 gap-0.5"
                             >
-                              <Diamond className="w-2.5 h-2.5 opacity-45" />
-                              <span className="text-[8px] font-semibold opacity-50 leading-none">
-                                {t('แท่นบูชา', 'Altar')}
-                              </span>
+                              {altarContent('ai',idx)}
                             </div>
                           ))}
                         </div>
@@ -1209,6 +1223,11 @@ export const GameBoard: React.FC = () => {
                   </div>
 
                   {/* Player Back Row (Flat 2D Fallback) */}
+                  {isMobilePortrait && state.players.player.altars?.some(Boolean) && (
+                    <div className="relative z-20 flex justify-center gap-1" aria-label={t('แท่นบูชา','Altar')}>
+                      {Array.from({length:ALTAR_SLOT_COUNT},(_,idx)=><div key={idx} data-board-side="player" data-slot-kind="ALTAR" data-slot-index={idx} className="w-20 h-9 rounded border border-stone-600/60">{altarContent('player',idx)}</div>)}
+                    </div>
+                  )}
                   {(!isMobilePortrait || showMobileUtilities) && (
                     <div className={`relative flex items-end justify-between gap-2 px-1 flex-wrap ${isMobilePortrait ? 'field-zone-utilities phone-field-tools phone-field-tools--player' : 'z-10'}`}>
                       {isMobilePortrait ? (
@@ -1232,13 +1251,10 @@ export const GameBoard: React.FC = () => {
                               data-board-side="player"
                               data-slot-kind="ALTAR"
                               data-slot-index={idx}
-                              title={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
+                              title={t(`ช่องแท่นบูชา ${idx + 1}`, `Altar slot ${idx + 1}`)}
                               className="w-16 h-14 rounded-lg border border-stone-600/45 bg-stone-950/55 shadow-inner flex flex-col items-center justify-center text-stone-500 gap-0.5"
                             >
-                              <Diamond className="w-2.5 h-2.5 opacity-45" />
-                              <span className="text-[8px] font-semibold opacity-50 leading-none">
-                                {t('แท่นบูชา', 'Altar')}
-                              </span>
+                              {altarContent('player',idx)}
                             </div>
                           ))}
                         </div>
@@ -1292,20 +1308,17 @@ export const GameBoard: React.FC = () => {
                     data-board-side={side}
                     data-slot-kind="ALTAR"
                     data-slot-index={idx}
-                    aria-label={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
-                    title={t(`ช่องแท่นบูชา ${idx + 1} (ว่าง)`, `Altar slot ${idx + 1} (Empty)`)}
+                    aria-label={t(`ช่องแท่นบูชา ${idx + 1}`, `Altar slot ${idx + 1}`)}
+                    title={t(`ช่องแท่นบูชา ${idx + 1}`, `Altar slot ${idx + 1}`)}
                     style={{
                       left: rect.left,
                       top: rect.top,
                       width: rect.width,
                       height: rect.height,
                     }}
-                    className="pointer-events-none absolute z-10 rounded-lg flex flex-col items-center justify-center text-stone-300/45 gap-0.5"
+                    className="pointer-events-auto absolute z-10 rounded-lg flex flex-col items-center justify-center text-stone-300/45 gap-0.5"
                   >
-                    <Diamond className="w-2.5 h-2.5" />
-                    <span className="text-[8px] font-semibold leading-none">
-                      {t('แท่นบูชา', 'Altar')}
-                    </span>
+                    {altarContent(side,idx)}
                   </div>
                 )),
               )}

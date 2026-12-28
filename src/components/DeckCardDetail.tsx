@@ -72,7 +72,7 @@ export function DeckCardDetail({
       : undefined);
   const type = {
     CREATURE: t('ครีเชอร์', 'Creature'), INSTANT: t('เวทฉับพลัน', 'Instant'),
-    SORCERY: t('เวทมนตร์', 'Sorcery'), FIELD: t('ฟิลด์', 'Field'), RELIC: t('รีลิก', 'Relic'),
+    SORCERY: t('เวทมนตร์', 'Sorcery'), FIELD: t('ฟิลด์', 'Field'), ALTAR: t('แท่นบูชา', 'Altar'), RELIC: t('รีลิก', 'Relic'),
   }[activeCard.type];
   const cardSetBadge = activeCard.cardSet === 'STANDARD'
     ? { label: t('มาตรฐาน', 'Standard'), className: 'border-emerald-400/50 bg-emerald-950/70 text-emerald-200' }

@@ -280,9 +280,9 @@
     "name": "ปลากระเบนผิวน้ำแข็ง",
     "nameEn": "Ice-Shelf Stingray",
     "cost": 4,
-    "rarity": "COMMON",
-    "description": "ETB: เข้าสู่ Deep Dive ทันที\nDeep Dive (1 ครั้ง/เทิร์น): ครีเชอร์ที่ได้รับดาเมจจากการ Block ครั้งถัดไปของตัวนี้ ติด Freeze 1 เทิร์น",
-    "descriptionEn": "ETB: Enter Deep Dive. The next creature damaged by its block receives Freeze 1.",
+    "rarity": "RARE",
+    "description": "Deep Dive • เทิร์นละครั้ง\nETB • ดำลงทันที\nSurface • สุ่มครีเชอร์ศัตรูสูงสุด 2 ตัวให้รับผล Freeze",
+    "descriptionEn": "Deep Dive once per turn. ETB: Dive immediately. Surface: Attempt Freeze on up to two distinct random enemy creatures.",
     "effects": [
       {
         "type": "SALVAGE_ENTER_DEEP"
@@ -1898,10 +1898,10 @@
     "id": "ccr-blue-074",
     "name": "ปลาหมึกสุ่มโจมตี",
     "nameEn": "Lurking Deep Octopus",
-    "cost": 6,
+    "cost": 4,
     "rarity": "RARE",
-    "description": "Deep Dive: ศัตรู 1 ตัวได้ -0/-3 จนกว่าตัวนี้จะขึ้นสู่สนาม หากเป้าหมายออกจากสนาม ตัวนี้จะขึ้นทันที",
-    "descriptionEn": "Deep Dive: give a chosen enemy −0/−3 while submerged. Surface if that creature leaves the board.",
+    "description": "Deep Dive • เทิร์นละครั้ง เลือกครีเชอร์ศัตรู 1 ตัวแล้วดำลง เป้าหมายเสีย HP 3 ตราบที่ตัวนี้ยังดำอยู่ ผลนี้ลด HP ของ Legendary ได้ต่ำสุด 1 ถ้าเป้าหมายออกจากสนาม ให้ตัวนี้ขึ้นน้ำทันที",
+    "descriptionEn": "Deep Dive once per turn: choose an enemy creature. It loses 3 HP while this creature remains submerged; this effect cannot reduce a Legendary below 1 HP. Surface immediately if the target leaves the board.",
     "effects": [],
     "type": "CREATURE",
     "targetRequirement": "NONE",
@@ -1911,7 +1911,7 @@
     ],
     "manaCost": {
       "colored": {
-        "BLUE": 6
+        "BLUE": 4
       },
       "generic": 0
     },
@@ -1923,8 +1923,8 @@
       "accentColor": "#58d9ec",
       "bgGradient": "linear-gradient(145deg,#0d243b,#16445e)"
     },
-    "attack": 2,
-    "health": 7,
+    "attack": 3,
+    "health": 5,
     "diveOptions": [
       "DEEP"
     ],
@@ -2304,8 +2304,8 @@
     "nameEn": "Arcane Cavern Orb",
     "cost": 6,
     "rarity": "RARE",
-    "description": "เลือก 1 อย่าง:\n• เทิร์นหน้าได้รับ Mana ฟ้าชั่วคราว 3 หน่วย\n• Salvage (6/Center): ผู้ชนะได้รับ Mana ฟ้าชั่วคราว 8 หน่วยทันที",
-    "descriptionEn": "At your next turn start gain three temporary Blue mana, or Salvage (6/Center): winner gains eight temporary Blue mana.",
+    "description": "เลือก 1 ข้อ\n① รับมานาฟ้าชั่วคราว 3 ในเทิร์นหน้า\n② Salvage (6/Center) ผู้ชนะได้มานาฟ้าสูงสุดเพิ่ม 6",
+    "descriptionEn": "Choose: gain three temporary Blue mana on your next turn; or Salvage (6/Center), winner gains 6 maximum Blue mana.",
     "effects": [
       {
         "type": "SALVAGE_NOW"
@@ -3085,8 +3085,8 @@
     "nameEn": "Heavy Iron Diver",
     "cost": 8,
     "rarity": "EPIC",
-    "description": "เมื่อ Tap เพื่อ Salvage: ลดจำนวนที่ต้องกู้ 4 ทันที\nDeep Dive: เมื่อขึ้นจากน้ำ มีโอกาส 10% รับ Salvage ระดับ Common หรือ Rare 1 ใบ\nAbyssal: เมื่อขึ้นจากน้ำ มีโอกาส 5% รับ Instant/Sorcery ระดับ Epic 2 ใบ และโอกาส 80% ถูกทำลาย",
-    "descriptionEn": "Salvage: reduces by four immediately if it survives entry. Deep Dive surfacing: 10% gain a Salvage card. Abyssal surfacing: 5% gain two Epic spells and 80% risk of death.",
+    "description": "เลือกดำแบบ Deep Dive หรือ Abyssal\nSalvage • ลดจำนวนที่ต้องกู้อีก 4 ทันที เมื่อขึ้นจากการกู้ มีโอกาส 10% รับ Salvage ระดับ Common หรือ Rare 1 ใบ\nSurface จาก Deep Dive • โอกาส 10% รับ Salvage ระดับ Common หรือ Rare 1 ใบ\nSurface จาก Abyssal • โอกาส 5% รับ Instant หรือ Sorcery ระดับ Epic 2 ใบ และโอกาส 80% ที่ตัวนี้จะถูกทำลาย",
+    "descriptionEn": "Choose Deep Dive or Abyssal. Salvage: reduce the remaining amount by 4 immediately; on surfacing from Salvage, 10% chance to gain a Common/Rare Salvage card. Ordinary Deep Dive surface: 10% chance to gain a Common/Rare Salvage card. Ordinary Abyssal surface: independent 5% chance to gain two Epic Instants or Sorceries and 80% chance of destruction.",
     "effects": [],
     "type": "CREATURE",
     "targetRequirement": "NONE",
@@ -3991,11 +3991,11 @@
       "generic": 0
     },
     "rarity": "EPIC",
-    "type": "CREATURE",
+    "type": "ALTAR",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "เมื่อจั่ว: ลด Max Mana ฟ้า 8 ลงสนามทันที หากลงไม่ได้ให้ส่งลงสุสาน",
-    "descriptionEn": "When drawn, lose 8 maximum Blue mana. Play this immediately, or send it to the graveyard if there is no open slot.",
+    "description": "เมื่อจั่ว • วางใบนี้บน Altar ถ้าวางไม่ได้ให้ลดมานาฟ้าสูงสุด 8 ทันที\nAltar • เมื่อต้นเทิร์นเรา ลดมานาฟ้าสูงสุด 2 ทำทั้งหมด 4 ครั้ง",
+    "descriptionEn": "When drawn, enter a free Altar slot. At the start of each of your next four turns, lose 2 maximum Blue mana. If all Altar slots are full when drawn, lose 8 maximum Blue mana immediately and send this to your graveyard.",
     "keywords": [],
     "collectible": false,
     "art": {
@@ -4005,9 +4005,6 @@
       "bgGradient": "linear-gradient(145deg,#141321,#163e57)"
     },
     "autoCastOnDraw": true,
-    "attack": 0,
-    "health": 1,
-    "baseArmor": 0,
     "cardSet": "STANDARD"
   },
   {

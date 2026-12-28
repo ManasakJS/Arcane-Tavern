@@ -151,7 +151,7 @@ const VALID_CARD_COLORS = new Set<string>([
   'COLORLESS',
   'MULTI',
 ]);
-const VALID_CARD_TYPES = new Set<string>(['CREATURE', 'INSTANT', 'SORCERY', 'FIELD']);
+const VALID_CARD_TYPES = new Set<string>(['CREATURE', 'INSTANT', 'SORCERY', 'FIELD', 'ALTAR']);
 const VALID_RARITIES = new Set<string>(['COMMON', 'RARE', 'EPIC', 'LEGENDARY']);
 const VALID_ART_THEMES = new Set<string>([
   'fire',
@@ -520,7 +520,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         expect(card.attack).toBeUndefined();
         expect(card.health).toBeUndefined();
         expect(
-          (card.id==='gray-v2-thanks'&&!card.collectible&&card.cost===40&&card.effects.length===0)||card.effects.length > 0 || Boolean(card.w7CastModes?.some(mode=>mode.effects.length>0)) || Boolean(card.multiCreatureTargets || card.boardSlotPair || card.cleanseModes) ||
+          (card.id==='ccr-blue-141'&&card.type==='ALTAR'&&!card.collectible&&card.cost===0)||(card.id==='gray-v2-thanks'&&!card.collectible&&card.cost===40&&card.effects.length===0)||card.effects.length > 0 || Boolean(card.w7CastModes?.some(mode=>mode.effects.length>0)) || Boolean(card.multiCreatureTargets || card.boardSlotPair || card.cleanseModes) ||
             Boolean(card.fieldAura) ||
             Boolean(card.activatedAbility) ||
             Boolean(card.resourceUpgrade) || Boolean(card.harvestGreenDeaths) || (['manor-v2-009','million-year-004'].includes(card.id)&&card.startOfGameContract===true&&card.cardSet==='CAMPAIGN'),

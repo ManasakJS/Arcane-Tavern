@@ -1,4 +1,5 @@
 import {Shield} from 'lucide-react';
+import {creatureFreezeChance} from '@/engine/status';
 import {findCardDef} from '@/engine/cardRegistry';
 import type { CardDefinition, CardInstance, CombatWear, FieldInstance, GameState, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
 import { blackNecropolisCost } from '@/engine/batchNineteen';
@@ -46,7 +47,7 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance, 
   if(m.coreWhiteSpiritOriginalId)result.push(item('spirit-form','Spirit · '+(findCardDef(m.coreWhiteSpiritOriginalId)?.name??m.coreWhiteSpiritOriginalId),'sky',['ปิดความสามารถเดิม ตายหลังบล็อกครั้งแรก','Original abilities disabled; dies after first block']));
   if(m.coreWhiteNoAttackThroughTurn!==undefined)result.push(item('core-no-attack','Sin · No attack','rose'));
   if(m.coreWhitePriestDueTurn!==undefined)result.push(item('priest-trial','Trial · turn #'+m.coreWhitePriestDueTurn,'amber'));
-  if(m.coreWhiteOath)result.push(item('core-oath',`Oath ${m.coreWhiteOath.remaining}/3`,'amber',['ห้ามตัวนี้โจมตี นับเทิร์นเราที่เหลือ','This creature must not attack; remaining owner turns']));
+  if(m.coreWhiteOath)result.push(item('core-oath',`Oath ${m.coreWhiteOath.remaining}/${['FLAG','SPEAR','ARMY'].includes(m.coreWhiteOath.kind)?2:3}`,'amber',['ห้ามตัวนี้โจมตี นับเทิร์นเราที่เหลือ','This creature must not attack; remaining owner turns']));
   if(m.coreWhiteOathHealing)result.push(item('core-oath-healing',`Oath Heal +${m.coreWhiteOathHealing}`,'amber'));
   // Virtue is a public player pact tied to one battlefield instance, not a card-wide stack.
   if (card.id === 'core-white-v2-116' && gameState) {
@@ -118,7 +119,7 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
     ]));
     if ((s.burnImmunityOwnerTurns ?? 0) > 0) result.push(item('burn-immunity', `Burn Immunity ${s.burnImmunityOwnerTurns}T`, 'amber'));
     if(!m&&(s.moltenArmor??0)>0)result.push(item('molten-armor',`Molten Armor ${s.moltenArmor}`,'rose'));
-    if(m&&(s.frostResistance??0)>0)result.push(item('frost-resistance',`Frost Resistance ${s.frostResistance}/4 · ${25*(s.frostResistance??0)}%`,'sky'));
+    if(m&&(s.frostResistance??0)>0)result.push(item('frost-resistance',`Frost Resistance ${s.frostResistance}/4 · Freeze ${creatureFreezeChance(s)}%`,'sky'));
     if (s.wet > 0) result.push(item('wet', `Wet ${s.wet}`, 'sky'));
     if (s.innateFreeze || s.freeze > 0) result.push(item('freeze', `Freeze ${s.innateFreeze ? '∞' : s.freeze}`, 'sky'));
     if (s.prisonFreezeThroughTurn !== undefined) result.push(item('ice-prison', 'Ice Prison', 'sky'));

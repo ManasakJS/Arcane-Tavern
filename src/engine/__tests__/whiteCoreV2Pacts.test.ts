@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {getCardDef} from '../cardRegistry';
 import {createCardPractice} from '../cardPractice';
-import {resolveEffects,healTarget,spendPlayerMana,spendSupplementalResource,settleCoreWhitePacts,placeMinionInSlot,buffCreature,declareCoreWhiteAttack,declareCoreWhiteBlock,applyDamage,startTurn,settleCoreWhiteAttackSentence,declareCoreWhiteWatchedAction,drawCards} from '../effects';
+import {resolveEffects,healTarget,spendPlayerMana,spendSupplementalResource,settleCoreWhitePacts,placeMinionInSlot,declareCoreWhiteAttack,declareCoreWhiteBlock,applyDamage,startTurn,settleCoreWhiteAttackSentence,declareCoreWhiteWatchedAction,drawCards} from '../effects';
 import {getEffectiveCreatureStats} from '../positioning';
 import {canActivateAbility,getValidTargetsForCard} from '../validation';
 import {dispatchAction} from '../reducer';
@@ -48,14 +48,15 @@ describe('White main-set Sin and Virtue',()=>{
   expect(getValidTargetsForCard(s,'player','judgment')).toEqual([{kind:'MINION',instanceId:'low'}]);
   p.board.fill(null);expect(getValidTargetsForCard(s,'player','judgment')).toHaveLength(0);
  });
- it('W137 targets only lowest ATK and counts independent positive increases, not end stats',()=>{
-  const s=fixture(),p=s.players.player;const low=placeMinionInSlot(s,'ai',getCardDef('dec11-white-025'),'low',0),high=placeMinionInSlot(s,'ai',getCardDef('dec11-white-025'),'high',1);low.attack=2;high.attack=5;
+ it('W137 targets only lowest ATK, resolves after three full owner turns',()=>{
+  const s=fixture(),p=s.players.player;
+  const low=placeMinionInSlot(s,'ai',getCardDef('dec11-white-025'),'low',0),high=placeMinionInSlot(s,'ai',getCardDef('dec11-white-025'),'high',1);low.attack=2;high.attack=5;
   p.hand=[{cardId:id(137),instanceId:'spare'},...Array.from({length:4},(_,i)=>({cardId:'dec11-white-025',instanceId:'unit'+i}))];
   expect(getValidTargetsForCard(s,'player','spare')).toEqual([{kind:'MINION',instanceId:'low'}]);
   resolveEffects(s,'player',getCardDef(id(137)),'spare',{kind:'MINION',instanceId:'low'},[]);
-  buffCreature(s,low,2,0,false,undefined,[]);buffCreature(s,low,-2,0,false,undefined,[]);expect(p.coreWhitePacts?.[0]?.progress).toBe(2);
-  buffCreature(s,high,4,0,false,undefined,[]);expect(p.coreWhitePacts?.[0]?.progress).toBe(2);
-  buffCreature(s,low,1,0,true,undefined,[]);expect(p.coreWhitePacts).toHaveLength(0);
+  const hp=p.hero.hp;
+  for(let i=1;i<=3;i++){s.turnNumber+=2;settleCoreWhitePacts(s,'player',[]);if(i<3)expect(p.coreWhitePacts).toHaveLength(1);}
+  expect(p.coreWhitePacts).toHaveLength(0);expect(p.hero.hp).toBe(hp+6);
   expect(p.hand.filter(c=>c.handAttackBonus===3)).toHaveLength(3);
  });
  it('W138 only checks the next owner turn, heals enemy then rewards peaceful turn',()=>{

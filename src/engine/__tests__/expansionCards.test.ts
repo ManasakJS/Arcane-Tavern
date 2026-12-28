@@ -196,7 +196,7 @@ describe('Expansion catalog and balance constraints', () => {
     const split=(color:string)=>rarities.map(rarity=>cards.filter(c=>c.color===color&&c.rarity===rarity).length);
     const activeTiers={
       BLACK:[48,52,39,15], GRAY:[31,32,24,11], WHITE:[43,40,27,11],
-      BLUE:[30,33,27,9], RED:[30,32,24,10], YELLOW:[38,43,35,13],
+      BLUE:[29,34,27,9], RED:[30,32,24,10], YELLOW:[38,43,35,13],
       GREEN:[33,36,30,10], MULTI:[15,19,13,4], COLORLESS:[14,15,8,4],
     };
     for(const [color,expected] of Object.entries(activeTiers))expect(split(color),color).toEqual(expected);

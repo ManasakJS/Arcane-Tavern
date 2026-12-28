@@ -132,15 +132,15 @@ describe('Midas support effects',()=>{
     expect(camp.slice(-5).map(c=>c.cardId)).toEqual(Array.from({length:5},()=> 'glo-yel-001'));
     expect(new Set(camp.map(c=>c.instanceId)).size).toBe(camp.length);
   });
-  it('adds 3 damage per currently effective Reach from either side to the chosen target only',()=>{
+  it('adds 1 damage per friendly Reach to all enemy creatures, not enemy Reach',()=>{
     const s=fixture();
     put(s,'player',0,'glo-yel-017');
     put(s,'ai',0,'glo-yel-017');
-    const target=put(s,'ai',1,id(39));
-    const {state,events}=cast(s,45,{target:{kind:'MINION',instanceId:target.instanceId}});
-    expect(state.players.ai.board[1]?.health).toBe(26-11);
-    expect(state.players.ai.board[0]?.health).toBe(s.players.ai.board[0]?.health);
-    expect(events.filter(e=>e.type==='DAMAGE_DEALT')).toHaveLength(1);
+    put(s,'ai',1,id(39));
+    const {state,events}=cast(s,45);
+    expect(state.players.ai.board[1]?.health).toBe(26-3);
+    expect(state.players.ai.board[0]).toBeFalsy(); // The three-HP Reach creature dies to the area damage.
+    expect(events.filter(e=>e.type==='DAMAGE_DEALT')).toHaveLength(2);
   });
   it('halves damage from effective Flying sources and shoots only distinct grounded-or-flying eligible targets',()=>{
     const s=fixture();

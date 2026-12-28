@@ -7956,9 +7956,9 @@
     "cost": 8,
     "manaCost": {
       "colored": {
-        "YELLOW": 1
+        "YELLOW": 8
       },
-      "generic": 7
+      "generic": 0
     },
     "color": "YELLOW",
     "colors": [
@@ -7967,11 +7967,11 @@
     "rarity": "EPIC",
     "type": "SORCERY",
     "keywords": [],
-    "targetRequirement": "NONE",
+    "targetRequirement": "ENEMY_MINION",
     "effects": [
       {
-        "type": "AOE_ENEMY_MINIONS",
-        "amount": 4
+        "type": "DAMAGE",
+        "amount": 8
       }
     ],
     "collectible": true,
@@ -7981,8 +7981,8 @@
       "accentColor": "#e5b658",
       "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
     },
-    "description": "ทำดาเมจ 4 แก่ครีเชอร์ศัตรูทุกตัว",
-    "descriptionEn": "Deal 4 damage to every enemy creature."
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัว ทำดาเมจ 8 แก่ตัวนั้น",
+    "descriptionEn": "Deal 8 damage to one selected enemy creature."
   },
   {
     "id": "glo-pdf-red-goblin",
