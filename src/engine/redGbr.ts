@@ -207,7 +207,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 118:if(phase==='DEATH'){for(let i=0;i<12;i++){const t=pick(s,all(s));if(t)b(t,1);resolveDeaths(s,e);}}else for(const m of sample(s,live(s,foe(owner)),3))b(r(m),1);return;
  case 119:if(departedSlot!==undefined)for(const m of getAdjacentMinions(p.board,departedSlot))h(r(m),3);return;
  case 124:{
-  if(p.hand.length>=4&&!s.pendingBoardKeepChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_VALKARIAN_HAND',limit:4,casterMustMaximize:true,privateCards:p.hand.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
+  if(p.hand.length&&!s.pendingBoardKeepChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_VALKARIAN_HAND',limit:Math.min(4,p.hand.length),privateCards:p.hand.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
  case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e);return;
@@ -242,7 +242,7 @@ export function settleGbrRedHandChoice(s:GameState,owner:PlayerId,ids:string[],e
  const p=s.players[owner],chosen=p.hand.filter(k=>ids.includes(k.instanceId));if(chosen.length!==ids.length)throw new Error('Choose current hand cards');
  delete s.pendingBoardKeepChoice;
  if(pending.outcome==='GBR_RED_HAND_EXILE'){for(const k of chosen)recordPermanentExile(s,owner,k);p.hand=p.hand.filter(k=>!ids.includes(k.instanceId));p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;}
- else if(pending.outcome==='GBR_RED_VALKARIAN_HAND'){if(chosen.length!==4)throw new Error('Discard exactly four hand cards');const hp=chosen.reduce((sum,k)=>sum+(findCardDef(k.cardId)?.cost??0),0);discard(s,owner,chosen,e);boost(s,findMinionOnBoard(s,pending.sourceInstanceId)?.minion,0,hp,e);}
+ else if(pending.outcome==='GBR_RED_VALKARIAN_HAND'){if(chosen.length<1||chosen.length>4)throw new Error('Discard one to four hand cards');const hp=chosen.reduce((sum,k)=>sum+(findCardDef(k.cardId)?.cost??0),0);discard(s,owner,chosen,e);boost(s,findMinionOnBoard(s,pending.sourceInstanceId)?.minion,0,hp,e);}
  else {discard(s,owner,chosen,e);boost(s,findMinionOnBoard(s,pending.gbrRedTargetId??'')?.minion,4,0,e);}
 }
 export function gbrRedOverheat(s:GameState,owner:PlayerId,c:CardDefinition,source:string,target:TargetRef|undefined,e:GameEvent[]){

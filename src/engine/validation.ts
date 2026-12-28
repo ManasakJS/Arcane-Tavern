@@ -1014,7 +1014,7 @@ export function canActivateAbility(
 
   if(cardDef.id==='gray-v2-090'&&(state.turnStep!=='MAIN_1'||player.grayV2ActedAtTurn===state.turnNumber))return {valid:false,reason:'ต้องพักผ่อนก่อนเริ่มเล่นในเทิร์นนี้',requiresTarget:false};
   if(cardDef.id==='gray-v2-125'&&(ability.id==='gray-v2-125-roll'?state.clock.remainingMs[playerId]<5000:((fieldSource?.grayV2MallPoints??0)<6)))return {valid:false,reason:'เวลา หรือแต้มในห้างไม่พอ',requiresTarget:false};
-  if(cardDef.id===gbrRedId(124)&&player.hand.length<4)return {valid:false,reason:'ต้องมีการ์ดบนมืออย่างน้อย 4 ใบเพื่อทิ้ง',requiresTarget:false};
+  if(cardDef.id===gbrRedId(124)&&!player.hand.length)return {valid:false,reason:'ต้องมีการ์ดบนมืออย่างน้อย 1 ใบเพื่อทิ้ง',requiresTarget:false};
   if(cardDef.id===gbrRedId(136)&&!getBoardMinions(player).some(m=>m.health>0&&isMonoRed(findCardDef(m.cardId))))return {valid:false,reason:'Requires a Red creature',requiresTarget:false};
   if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
   if(cardDef.id===TIME_DRAGON&&(minionSource?.timeDragonAwake||minionSource?.timeDragonAttemptTurn===state.turnNumber&&(minionSource.timeDragonAttemptCount??0)>=3))return {valid:false,reason:'มังกรตื่นแล้วหรือพยายามครบ 3 ครั้งในเทิร์นนี้',requiresTarget:false};

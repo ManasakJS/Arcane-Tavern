@@ -1783,7 +1783,7 @@ export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
   if (pending?.playerId !== playerId) return {min: 0, max: 0};
   const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
   const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
-  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE')?Math.min(1,max):0, max};
+  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE'||pending.outcome==='GBR_RED_VALKARIAN_HAND')?Math.min(1,max):0, max};
 }
 
 function handleResolveBoardKeepChoice(

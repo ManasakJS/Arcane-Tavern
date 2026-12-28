@@ -41,7 +41,7 @@ function makeTestMinion(
 }
 
 describe('computeProjectedPlayOptions choice specs', () => {
-  it('projects Valkarian as a mandatory private four-card discard choice', () => {
+  it('projects Valkarian as a private one-to-four discard choice', () => {
     const state=createCardPractice('gbr-v2-red-124',42)!;
     const hand=state.players.player.hand.filter(c=>c.cardId!=='gbr-v2-red-124');
     expect(hand.length).toBeGreaterThanOrEqual(4);
@@ -50,8 +50,8 @@ describe('computeProjectedPlayOptions choice specs', () => {
     m.summoningSickness=false;
     const activated=dispatchAction(state,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'v',abilityId:'gbr-v2-red-124-ability'}).state;
     const opts=computeProjectedPlayOptions(activated,'player').boardKeepChoice!;
-    expect(opts).toMatchObject({min:4,max:4,titleTh:'เลือกทิ้งการ์ดบนมือ 4 ใบ'});
-    expect(opts.descriptionEn).toContain('Discard four selected cards');
+    expect(opts).toMatchObject({min:1,max:4,titleTh:'เลือกทิ้งการ์ดบนมือ 1–4 ใบ'});
+    expect(opts.descriptionEn).toContain('Discard 1–4 selected cards');
     expect(opts.cardCandidates.map(c=>c.instanceId)).toEqual(hand.map(c=>c.instanceId));
     expect(computeProjectedPlayOptions(activated,'ai').boardKeepChoice).toBeUndefined();
   });
