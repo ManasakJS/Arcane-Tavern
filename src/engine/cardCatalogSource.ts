@@ -1,3 +1,4 @@
+import patch010003Retired from '../data/patch010003-retired.json';
 import grayV2Retired from '../data/gray-v2-retired.json';
 import grayV2Cards from '../data/gray-v2-cards.json';
 import millionYearCampaign from '../data/million-year-campaign-cards.json';
@@ -101,6 +102,7 @@ const retiredIds = new Set([
   ...w7CampaignRetired,
   ...whiteCoreV2Retired,
   ...grayV2Retired,
+  ...patch010003Retired,
 ]);
 for (const id of [
   'ex-blue-006',

@@ -56,7 +56,7 @@ export function withInstanceManaCost(
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'grayV2CostShift' | 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'coreWhiteGenericCost' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'>,
+  instance?: Pick<CardInstance, 'grayV2CostShift' | 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'coreWhiteGenericCost' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'> & {instanceId?:string},
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -71,6 +71,10 @@ export function instanceManaCost(
   const discount=state?.activePlayer===ownerId&&fieldOwner?.field?.cardId==='million-year-003'&&fieldOwner.myrDiscount;
   if(discount&&def.colors.length===2&&def.colors.includes('GREEN')&&def.colors.includes('GRAY'))
     instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,GREEN:(instance.coloredManaDiscount?.GREEN??0)+1,GRAY:(instance.coloredManaDiscount?.GRAY??0)+1}};
+  if(fieldOwner?.field?.cardId==='gbr-v2-blue-162'&&
+    (def.id==='dec11-blue-046'||def.id==='dec13-frost-021')&&
+    fieldOwner.hand.some(c=>c.instanceId===instance?.instanceId))
+    instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,BLUE:(instance.coloredManaDiscount?.BLUE??0)+1}};
   if(def.id==='gray-v2-093'){const amount=Math.max(0,Math.min(10,instance.timeReturnX??0));return {...def,effects:[{type:'GAIN_COLOR_MANA',color:'GRAY',amount,temporaryUntilTurnEnd:true}],description:'รับมานาเทา '+amount+' หน่วย',descriptionEn:'Gain '+amount+' Gray mana.'};}
   if(instance.coreWhiteGenericCost!==undefined){const cost=Math.max(0,instance.coreWhiteGenericCost-(instance.coloredManaDiscount?.GENERIC??0));return {...def,cost,manaCost:{colored:{},generic:cost,...(def.manaCost.hasX&&{hasX:true,minX:def.manaCost.minX,maxX:def.manaCost.maxX})}};}
   if(def.id==='ccr-blue-058'&&instance.reservedWaterHeal!==undefined){

@@ -1,6 +1,7 @@
 import millionYearCampaign from '@/data/million-year-campaign-cards.json';
 import grayV2Cards from '@/data/gray-v2-cards.json';
 import grayV2Retired from '@/data/gray-v2-retired.json';
+import patch010003Retired from '@/data/patch010003-retired.json';
 import whiteCoreV2 from '@/data/white-core-v2-cards.json';
 import whiteCoreV2Retired from '@/data/white-core-v2-retired.json';
 import gbrV2Green from '@/data/gbr-v2-green-cards.json';
@@ -294,7 +295,7 @@ function validateEffectList(effects: readonly CardEffect[], uniqueIds: ReadonlyS
         break;
       case 'GAIN_ARMOR':
         expect(effect.amount).toBeGreaterThan(0);
-        expect(['SELF_HERO', 'TARGET', 'BOTH_HEROES']).toContain(effect.target);
+        expect(['SELF_HERO', 'OPPONENT_HERO', 'TARGET', 'BOTH_HEROES']).toContain(effect.target);
         break;
       case 'APPLY_STATUS':
         expect(VALID_STATUS_KINDS.has(effect.status)).toBe(true);
@@ -386,13 +387,13 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
     expect(millionYearCampaign).toHaveLength(62);
     expect(millionYearCampaign.filter(c=>c.collectible)).toHaveLength(48);
     expect(authored).toHaveLength(1662+2+62); // Two new Manor cards plus the 62-entry Million Year slice.
-    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired,...w7CampaignRetired,...whiteCoreV2Retired,...grayV2Retired]);
+    const retired = new Set([...blueRetired,...whiteRetired,...glojoBlackRetired,...grayRetired,...greenDec13Retired,...sheetDec20Retired,...blackManorV2Retired,...gbrV2Retired,...w7CampaignRetired,...whiteCoreV2Retired,...grayV2Retired,...patch010003Retired]);
     // Explicitly reinstated Blue cards remain active despite older historical retirement lists.
     for(const id of ['ex-blue-006','aqua_shifter','dec13-time-016','dec12-gray-032','dec12-gray-012','dec12-gray-031','dec12-gray-036'])retired.delete(id);
-    expect(retired.size).toBe(614);
+    expect(retired.size).toBe(614+19);
     expect(allCards).toHaveLength(authored.length);
     const expectedActive=authored.filter(c=>c.collectible && !('retired' in c && c.retired) && !retired.has(c.id));
-    expect(expectedActive).toHaveLength(855+48-7+2);
+    expect(expectedActive).toHaveLength(855+48-7+2-18);
     expect(collectible.map(c=>c.id).sort()).toEqual(expectedActive.map(c=>c.id).sort());
     expect(allCards.filter(c=>c.retired).map(c=>c.id).sort()).toEqual(authored.filter(c=>('retired' in c&&c.retired)||retired.has(c.id)).map(c=>c.id).sort());
 
@@ -520,7 +521,7 @@ describe('Data Integrity & Pure MTG v3 7-Color Engine Architecture', () => {
         expect(card.attack).toBeUndefined();
         expect(card.health).toBeUndefined();
         expect(
-          (card.id==='ccr-blue-141'&&card.type==='ALTAR'&&!card.collectible&&card.cost===0)||(card.id==='gray-v2-thanks'&&!card.collectible&&card.cost===40&&card.effects.length===0)||card.effects.length > 0 || Boolean(card.w7CastModes?.some(mode=>mode.effects.length>0)) || Boolean(card.multiCreatureTargets || card.boardSlotPair || card.cleanseModes) ||
+          (card.id==='gray-v2-155'&&card.type==='ALTAR'&&card.startOfGameContract&&card.cost===0)||(card.id==='ccr-blue-141'&&card.type==='ALTAR'&&!card.collectible&&card.cost===0)||(card.id==='gray-v2-thanks'&&!card.collectible&&card.cost===40&&card.effects.length===0)||card.effects.length > 0 || Boolean(card.w7CastModes?.some(mode=>mode.effects.length>0)) || Boolean(card.multiCreatureTargets || card.boardSlotPair || card.cleanseModes) ||
             Boolean(card.fieldAura) ||
             Boolean(card.activatedAbility) ||
             Boolean(card.resourceUpgrade) || Boolean(card.harvestGreenDeaths) || (['manor-v2-009','million-year-004'].includes(card.id)&&card.startOfGameContract===true&&card.cardSet==='CAMPAIGN'),

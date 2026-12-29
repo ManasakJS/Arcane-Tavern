@@ -1,6 +1,7 @@
 import {myrRequirement,myrTarget} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {blueReserve, GBR_TOWER} from './gbrBlue';
+import {GBR_XINGLING,xinglingModesUsed,XINGLING_MODE_COUNT} from './gbrBlueIds';
 import {gbrRedPlayRequirement,gbrRedId,isMonoRed} from './redGbr';
 import {BLOOD_CONTRACT} from './manorBloodContract';
 import {blackV2DollCandidates,blackV2SwordCandidates,canBlackV2Deal,canBlackV2Spirit,manorChoiceCandidates} from './batchTwentyTwo';
@@ -683,7 +684,7 @@ export function canPlayCard(
   if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
   if(cardDef.type==='ALTAR'&&player.altars?.every(a=>a!==null)) return {valid:false,reason:'Altar is full',requiresTarget:false};
   if(cardDef.id==='million-year-token-amber-prison'||cardDef.id==='million-year-004'||cardDef.id==='ccr-blue-141')return {valid:false,reason:'การ์ดนี้ทำงานอัตโนมัติ',requiresTarget:false};
-  if(cardDef.id===BLOOD_CONTRACT&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
+  if((cardDef.id===BLOOD_CONTRACT||cardDef.id==='gray-v2-155')&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
     return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
@@ -1015,6 +1016,7 @@ export function canActivateAbility(
 
   if(cardDef.id==='gray-v2-090'&&(state.turnStep!=='MAIN_1'||player.grayV2ActedAtTurn===state.turnNumber))return {valid:false,reason:'ต้องพักผ่อนก่อนเริ่มเล่นในเทิร์นนี้',requiresTarget:false};
   if(cardDef.id==='gray-v2-125'&&(ability.id==='gray-v2-125-roll'?state.clock.remainingMs[playerId]<5000:((fieldSource?.grayV2MallPoints??0)<6)))return {valid:false,reason:'เวลา หรือแต้มในห้างไม่พอ',requiresTarget:false};
+  if(cardDef.id===gbrRedId(124)&&(minionSource?.gbrRedValkarianDiscarded??0)>=4)return {valid:false,reason:'วัลคาเรียนทิ้งการ์ดครบ 4 ใบแล้ว',requiresTarget:false};
   if(cardDef.id===gbrRedId(124)&&!player.hand.length)return {valid:false,reason:'ต้องมีการ์ดบนมืออย่างน้อย 1 ใบเพื่อทิ้ง',requiresTarget:false};
   if(cardDef.id===gbrRedId(136)&&!getBoardMinions(player).some(m=>m.health>0&&isMonoRed(findCardDef(m.cardId))))return {valid:false,reason:'Requires a Red creature',requiresTarget:false};
   if((cardDef.id===timeId(5)||cardDef.id===TIME_DRAGON||cardDef.id==='dec12-gray-011')&&state.clock.remainingMs[playerId]<(cardDef.id==='dec12-gray-011'?45000:20000))return {valid:false,reason:'เวลาแข่งขันไม่พอจ่าย',requiresTarget:false};
@@ -1087,6 +1089,8 @@ export function canActivateAbility(
       (player.fieldAbilityUsesThisTurn?.[ability.id] ?? 0) >= canopyFieldLimit(fieldSource,ability.fieldUsesPerTurn)) {
     return {valid:false,reason:'ใช้ความสามารถ Field ครบจำนวนครั้งของเทิร์นนี้แล้ว',requiresTarget};
   }
+  if(cardDef.id===GBR_XINGLING&&minionSource&&(minionSource.gbrXinglingUsedTurn===state.turnNumber||xinglingModesUsed(minionSource.gbrXinglingMask)>=XINGLING_MODE_COUNT))
+    return {valid:false,reason:'ซิงหลิงใช้ความสามารถครบแล้วหรือใช้ไปแล้วในเทิร์นนี้',requiresTarget};
   if (ability.oncePerTurn && source.activatedUsedThisTurn) {
     return {
       valid: false,
@@ -1231,7 +1235,7 @@ export function getValidGraveyardResourceTargets(
   if (color==='GREEN' && hasHydraQueenAura(state,playerId)) return [];
   const targets = getValidTargetsForRequirement(state, playerId,
     color==='BLACK'&&state.players[playerId].manorBloodContract?'ENEMY':color === 'BLUE' && waterDropAppliesWet(state,playerId) ? 'ENEMY_MINION' : getResourceMeta(color).targetRequirement);
-  if (color === 'RED' && (state.players[playerId].flameUpgradedForMatch || !state.players[playerId].flameHeroTargetedThisTurn)) {
+  if (color === 'RED' && ((state.players[playerId].flameUpgradedForMatch&&!(state.players[playerId].gbrRedFlameBonus??0)) || !state.players[playerId].flameHeroTargetedThisTurn)) {
     const opponent: TargetRef = { kind: 'HERO', playerId: getOpponentId(playerId) };
     return [opponent, ...targets.filter((target) => target.kind === 'MINION')];
   }

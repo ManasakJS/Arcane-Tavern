@@ -329,9 +329,10 @@ export function getEffectiveCreatureStats(
 
   const turnReduction = minion.turnAttackReduction?.turnNumber === state.turnNumber
     ? minion.turnAttackReduction.amount : 0;
-  const asraelBlocking=state.combat?.attackingPlayer===minion.ownerId?false:getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).some(m=>m.cardId==='core-white-v2-152'&&!m.myrSeal&&state.combat?.blockers[m.instanceId]?.includes(minion.instanceId));
-  const asraelReduction=asraelBlocking?({COMMON:1,RARE:2,EPIC:3,LEGENDARY:4}[cardDef?.rarity??'COMMON']):0;
-  const combatReduction = (state.combat?.attackReductions?.[minion.instanceId] ?? 0)+asraelReduction;
+  const enemyAsrael=getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).some(
+    m=>m.cardId==='core-white-v2-152'&&!m.myrSeal&&!m.diveState&&m.health>0);
+  const asraelReduction=enemyAsrael?({COMMON:1,RARE:2,EPIC:3,LEGENDARY:4}[cardDef?.rarity??'COMMON']):0;
+  const combatReduction = state.combat?.attackReductions?.[minion.instanceId] ?? 0;
 
   const timedReduction = minion.timedAttackReductions?.reduce(
     (sum, reduction) => reduction.throughTurn >= state.turnNumber ? sum + reduction.amount : sum,
@@ -354,13 +355,17 @@ export function getEffectiveCreatureStats(
   if(enabled&&minion.cardId===emberId(1)&&minion.armor>0&&Object.values(state.combat?.blockers??{}).some(list=>list.includes(minion.instanceId)))attackBonus+=2;
   if(minion.greenFlyingRemoved)keywordSet.delete('FLYING');
   const baseWithBonus=minion.attack+attackBonus+(enabled?(minion.souls??0):0);
-  const effectiveAttack = Math.max(0, ((cardDef?.whiteCannotGainAttack||cardDef?.cannotGainAttack)?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - timedReduction);
+  const effectiveAttack = Math.max(0, ((cardDef?.whiteCannotGainAttack||cardDef?.cannotGainAttack)?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - asraelReduction - timedReduction);
   const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   // Pressure is capped at application, not on later damage; actual damage can be lethal.
   healthBonus-=divePressure;
+  const attackAfterStatuses=(minion.coreWhiteZeroThroughTurn??-1)>=state.turnNumber || (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
+      : weakened > 0 && effectiveAttack > 0 ? Math.max(1, Math.floor(effectiveAttack / 2)) : effectiveAttack;
+  // Break Their Will snapshots current, already-modified ATK; subtract afterwards
+  // so Weakened does not halve the reduction twice and expiry never mutates base ATK.
+  const willBreak=minion.gbrRedWillBreakTurn===state.turnNumber?(minion.gbrRedWillBreakAmount??0):0;
   return {
-    attack: (minion.coreWhiteZeroThroughTurn??-1)>=state.turnNumber || (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0
-      : weakened > 0 && effectiveAttack > 0 ? Math.max(1, Math.floor(effectiveAttack / 2)) : effectiveAttack,
+    attack: Math.max(0,attackAfterStatuses-willBreak),
     health: minion.health + healthBonus,
     maxHealth: Math.max(1, minion.maxHealth + healthBonus),
     armor: Math.max(0, minion.armor + armorBonus),

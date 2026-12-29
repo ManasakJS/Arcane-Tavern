@@ -80,11 +80,15 @@ function resultLines(mark:GrayV2Mark,events:readonly GameEvent[],owner:PlayerId,
  }
  case 'outside':return [[`เฟสครีเชอร์ ${phased} ตัว · Field ${fields} ใบ`,`Phase ${phased} creatures · ${fields} Fields`],['ทยอยกลับตามค่าร่ายต่ำสุด','Return in ascending mana cost']];
  case 'outsideReturn':return [['การ์ดกลับจากนอกกระแสเวลา 1 ใบ','1 card returned from outside time']];
- case 'bouquet':return [[`นำออกจากสนาม ${exiled} ตัว · สุสาน ${grave} ใบ`,`Exile ${exiled} creatures · ${grave} grave cards`],...(['player','ai'] as const).map((side):GrayResultLine=>{
-   const count=events.filter(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE'&&e.ownerId===side).length;const [th,en]=who(side);return [`${th} ได้เวลา +${count*30} วินาที`,`${en}: +${count*30}s`];}),...(buffed?[[`เจ้าสาวได้รับบัฟ (${buffed} ครั้ง)`,`Bride buffed (${buffed} times)`] as const]:[])];
- case 'work':return [[`เข้า AFK ${mark.remaining??0} เทิร์นของเรา`,`AFK for ${mark.remaining??0} own turns`],['ครบกำหนดรับ Common / Rare / Epic','Receive Common / Rare / Epic on completion']];
+ case 'bouquet':{
+   const outcomes=events.filter((e):e is Extract<GameEvent,{type:'GRAY_V2_BOUQUET_RESOLVED'}>=>e.type==='GRAY_V2_BOUQUET_RESOLVED');
+   const hand=outcomes.reduce((n,e)=>n+e.handRemoved,0),board=outcomes.length?outcomes.reduce((n,e)=>n+e.boardRemoved,0):exiled,graves=outcomes.length?outcomes.reduce((n,e)=>n+e.graveRemoved,0):grave;
+   return [[`สนาม ${board} ตัว · สุสาน ${graves} ใบ · มือชั่วคราว ${hand} ใบ`,`Exile: ${board} board · ${graves} grave · ${hand} temporary hand`],...(['player','ai'] as const).map((side):GrayResultLine=>{
+    const count=outcomes.length?(outcomes.find(e=>e.playerId===side)?.boardRemoved??0):events.filter(e=>e.type==='CREATURE_LEFT_BOARD'&&e.destination==='EXILE'&&e.ownerId===side).length;const [th,en]=who(side);return [`${th} ได้เวลา +${count*30} วินาที`,`${en}: +${count*30}s`];}),...(hand?[[`การ์ดจากมือกลับภายใน 3 เทิร์นเจ้าของ`,`Held hand cards return within 3 owner turns`] as const]:[]),...(buffed?[[`เจ้าสาวได้รับบัฟ (${buffed} ครั้ง)`,`Bride buffed (${buffed} times)`] as const]:[])];
+ }
+ case 'work':return [[`เข้า AFK ${mark.remaining??0} เทิร์นของเรา`,`AFK for ${mark.remaining??0} own turns`],['ครบกำหนดรับ Common / Rare / Epic อย่างละ 2','Receive two of each Common / Rare / Epic on completion']];
  case 'workProgress':return mark.remaining?[[`เหลืออีก ${mark.remaining} เทิร์น`,`${mark.remaining} turns remaining`]]:[[`เสร็จงาน · รับการ์ด ${mark.received??0} ใบ`,`Job complete · received ${mark.received??0} cards`]];
- case 'timelineCast':return [['เพิ่มเวลา 120 วินาที','Gain 120 seconds']];
+ case 'timelineCast':return [['แท่นกำหนดเส้นเวลา','Sacred Timeline Altar']];
  case 'timeline':{
   const n=mark.actualCount??0,stage=mark.stage??0;
   const detail:GrayResultLine=mark.power==='ROAR'?[`เพิ่ม +${stage+2}/+${stage+2} ถาวรให้ ${n} ตัว`,`Permanently buff ${n} creatures +${stage+2}/+${stage+2}`]:mark.power==='JESTER'?[`ได้รับ ${n} ใบ · ค่าร่ายเหลือ 1`,`Receive ${n} cards · cost 1`]:mark.power==='IDLE'?[`AI เล่นแทน 1 เทิร์น · รับ ${n} ใบ`,`AI plays one turn · gain ${n} cards`]:[`เฟส ${phased} ตัว · เรียกยักษ์ ${n} ตัว`,`Phase ${phased} · summon ${n} giants`];
@@ -120,7 +124,7 @@ export function planGrayV2Cinematic(cast:Extract<GameEvent,{type:'SPELL_CAST'}>,
  else mark={mode:cardId==='gray-v2-155'?'timelineCast':cardId==='gray-v2-149'?'outside':cardId==='gray-v2-141'?'bouquet':'work',targets};
  if(!mark)return [];
  mark.routes=routes;
- if(mark.mode==='wager'||(mark.mode==='fate'&&mark.outcome===0)||mark.mode==='timelineCast'){
+ if(mark.mode==='wager'||(mark.mode==='fate'&&mark.outcome===0)){
   const p=anchors.hero(playerId);if(p)routes.push({at:p,icon:'clock',kind:'clock'});
  }
  if(mark.mode==='work'){
@@ -330,7 +334,7 @@ export function drawGrayV2Cinematic(ctx:CanvasRenderingContext2D,cue:SpellCue,el
    if(!grok||mark.mode==='timeline')icon(ctx,mark.mode==='timelineCast'?'hourglass':iconKey,0,0,r*.65*appear,reduced?0:(1-ease(reveal))*TAU*.9);
    if(reveal>.4){
       label(ctx,mark.mode==='timelineCast'?'SACRED TIMELINE':threshold,-r*1.16,r,'#ffe0a6');
-      label(ctx,mark.mode==='timelineCast'?'+2:00':name,r*.94,r*.9,'#a9f6cd');
+      label(ctx,mark.mode==='timelineCast'?'ALTAR':name,r*.94,r*.9,'#a9f6cd');
       if(mark.mode==='timeline')label(ctx,mark.power==='ROAR'?`+${stage+2}/+${stage+2} ×${count}`:mark.power==='GIANTS'?`SUMMON ×${count}`:mark.power==='IDLE'?`AFK · +${count} CARDS`:`+${count} CARDS`,r*1.13,r*.8);
    }
  }else if(mark.mode==='outsideReturn'){

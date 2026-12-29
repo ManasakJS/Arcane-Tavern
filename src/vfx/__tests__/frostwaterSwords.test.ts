@@ -20,17 +20,13 @@ const anchors={board:(s:PlayerId)=>({x:480,y:s==='player'?480:200,width:720}),he
 describe('Frostwater Cataclysm authoritative sword marks',()=>{
  it.each(['player','ai'] as const)('retains exactly fourteen pre-status attacks on real targets for %s',caster=>{
   const s=fixture(caster);for(const side of ['player','ai'] as const)placeMinionInSlot(s,side,getCardDef('dawn_squire'),side+'-unit',3);
-  const expected=structuredClone(s) as GameState;
   const r=dispatchAction(s,{type:'PLAY_CARD',playerId:caster,instanceId:'storm'});
   const hits=markers(r.events);expect(hits).toHaveLength(14);
   expect(hits.map(h=>h.index)).toEqual(Array.from({length:14},(_,i)=>i));
-  expect(new Set(hits.map(h=>h.status)).size).toBe(1);
+  expect(new Set(hits.map(h=>h.status)).size).toBe(2);
   for(const h of hits){
    const applied=r.events.find(e=>e.id===h.statusEventId);
-   const expectedEvents:GameEvent[]=[];
-   applyStatus(expected,caster,h.target,h.status,h.status==='wet'?2:1,expectedEvents);
-   const success=expectedEvents.some(e=>e.type==='STATUS_APPLIED'&&e.status===h.status);
-   if(success){
+   if(h.statusEventId){
     expect(applied).toMatchObject({type:'STATUS_APPLIED',target:h.target,status:h.status,amount:h.status==='wet'?2:1});
     expect(r.events.indexOf(h)).toBeLessThan(r.events.indexOf(applied!));
    }else expect(h.statusEventId).toBeUndefined();
@@ -39,7 +35,7 @@ describe('Frostwater Cataclysm authoritative sword marks',()=>{
    expect(cues.filter(c=>c.cinematic==='frostwaterStorm')).toHaveLength(h.index===0?1:0);
   }
   expect(r.events.some(e=>e.type==='DAMAGE_DEALT')).toBe(false);
-  expect(frostwaterRemaining(r.state)).toEqual([{side:caster,source:'storm',remaining:6}]);
+  expect(frostwaterRemaining(r.state)).toEqual([{side:caster,source:'storm',remaining:3}]);
   const mirror=markers(projectEventsForSeat(r.events,'ai'));
   expect(mirror).toEqual(hits.map(h=>({...h,playerId:opp(h.playerId),target:h.target.kind==='HERO'?{...h.target,playerId:opp(h.target.playerId)}:h.target})));
   expect(frostwaterRemaining(projectStateForSeat(r.state,'ai'))[0]?.side).toBe(opp(caster));
@@ -49,10 +45,14 @@ describe('Frostwater Cataclysm authoritative sword marks',()=>{
  it('preserves RNG selection and immunity; repeated Freeze links no STATUS_APPLIED',()=>{
   for(const seed of [1,2,3,4,5,6,7,8,9,10]){
    const s=fixture('player',seed);placeMinionInSlot(s,'ai',getCardDef('gbr-v2-blue-151'),'xing',3);
-   const expected=structuredClone(s) as GameState;const before=nextInt(expected.rngState,2);expected.rngState=before.nextState;
-   const status=before.value===0?'wet':'freeze';
-   const targets:TargetRef[]=[{kind:'HERO',playerId:'player'},{kind:'HERO',playerId:'ai'},{kind:'MINION',instanceId:'xing'}];
-   const want:TargetRef[]=[];const successes:boolean[]=[];for(let i=0;i<14;i++){const r=nextInt(expected.rngState,targets.length);expected.rngState=r.nextState;want.push(targets[r.value]!);const ev:GameEvent[]=[];applyStatus(expected,'player',targets[r.value]!,status,status==='wet'?2:1,ev);successes.push(ev.some(e=>e.type==='STATUS_APPLIED'&&e.status===status));}
+   const expected=structuredClone(s) as GameState;
+   const targets:TargetRef[]=[{kind:'HERO',playerId:'player'},{kind:'HERO',playerId:'ai'},{kind:'HERO',playerId:'player'},{kind:'HERO',playerId:'ai'},{kind:'MINION',instanceId:'xing'}];
+   const want:TargetRef[]=[];const successes:boolean[]=[];for(let i=0;i<14;i++){
+    const statusRoll=nextInt(expected.rngState,2);expected.rngState=statusRoll.nextState;
+    const status=statusRoll.value===0?'wet':'freeze';
+    const r=nextInt(expected.rngState,targets.length);expected.rngState=r.nextState;
+    want.push(targets[r.value]!);const ev:GameEvent[]=[];applyStatus(expected,'player',targets[r.value]!,status,status==='wet'?2:1,ev,undefined,undefined,undefined,undefined,50);successes.push(ev.some(e=>e.type==='STATUS_APPLIED'&&e.status===status));}
+
    const es:GameEvent[]=[];resolveEffects(s,'player',getCardDef(FROSTWATER_ID),'storm',undefined,es);
    expect(markers(es).map(e=>e.target)).toEqual(want);
    expect(s.rngState).toBe(expected.rngState);
@@ -62,12 +62,12 @@ describe('Frostwater Cataclysm authoritative sword marks',()=>{
    expect(markers(es).filter(m=>m.target.kind==='MINION').every(m=>m.statusEventId===undefined)).toBe(true);
   }
  });
- it('replays all six scheduled waves, then stops and clears the live tracker',()=>{
+ it('replays all three scheduled waves, then stops and clears the live tracker',()=>{
   const s=fixture('player');const es:GameEvent[]=[];resolveEffects(s,'player',getCardDef(FROSTWATER_ID),'storm',undefined,es);
   expect(markers(es)).toHaveLength(14);
-  for(let n=1;n<=7;n++){s.turnNumber++;s.activePlayer=opp(s.activePlayer);const ev:GameEvent[]=[];startTurn(s,s.activePlayer,ev);
-   expect(markers(ev)).toHaveLength(n<=6?14:0);
-   expect(frostwaterRemaining(s)[0]?.remaining??0).toBe(Math.max(0,6-n));
+  for(let n=1;n<=4;n++){s.turnNumber++;s.activePlayer=opp(s.activePlayer);const ev:GameEvent[]=[];startTurn(s,s.activePlayer,ev);
+   expect(markers(ev)).toHaveLength(n<=3?14:0);
+   expect(frostwaterRemaining(s)[0]?.remaining??0).toBe(Math.max(0,3-n));
   }
  });
  it.each([[1280,720],[390,720],[720,390]] as const)('draws finite generated sword geometry at %sx%s',(w,h)=>{

@@ -692,11 +692,11 @@
     "id": "million-year-047",
     "name": "ยางไม้โบราณเกิดพอลิเมอไรเซชัน",
     "nameEn": "Ancient Resin Polymerization",
-    "cost": 5,
+    "cost": 3,
     "manaCost": {
       "colored": {
         "GREEN": 1,
-        "GRAY": 4
+        "GRAY": 2
       },
       "generic": 0
     },
@@ -707,13 +707,13 @@
     ],
     "cardSet": "CAMPAIGN",
     "rarity": "COMMON",
-    "type": "SORCERY",
-    "description": "อีก 6 เทิร์นเรา เพิ่มอำพันดึกดำบรรพ์ 6 ใบลงสุสานเรา",
-    "descriptionEn": "At the start of your sixth following turn, add 6 Primordial Amber cards to your graveyard.",
+    "type": "ALTAR",
+    "description": "อีก 2 เทิร์นเรา เพิ่มอำพันดึกดำบรรพ์ 6 ใบลงสุสานเรา",
+    "descriptionEn": "At the start of your second following turn, add 6 Primordial Amber cards to your graveyard.",
     "effects": [
       {
         "type": "SCHEDULE_TURN_EFFECTS",
-        "turns": 12,
+        "turns": 4,
         "onceOn": "NEXT_OWNER_TURN",
         "effects": [
           {
@@ -798,9 +798,9 @@
     ],
     "cardSet": "CAMPAIGN",
     "rarity": "RARE",
-    "type": "SORCERY",
-    "description": "เลือกเพิ่ม Max Mana เทา 2 หรือเขียว 2 ทันที หรือรอ 6 เทิร์นเราแล้วเพิ่มทั้งสองสีอย่างละ 2",
-    "descriptionEn": "Choose: +2 Gray Max Mana now, +2 Green Max Mana now, or gain both at the start of your sixth following turn.",
+    "type": "ALTAR",
+    "description": "เลือกเพิ่ม Max Mana เทา 2 หรือเขียว 2 ทันที หรือรอ 4 เทิร์นเราแล้วเพิ่มทั้งสองสีอย่างละ 2",
+    "descriptionEn": "Choose: +2 Gray Max Mana now, +2 Green Max Mana now, or gain both at the start of your fourth following turn.",
     "effects": [],
     "keywords": [],
     "targetRequirement": "NONE",
@@ -840,12 +840,12 @@
       },
       {
         "id": "million-both",
-        "labelTh": "รอ 6 เทิร์น: Max Mana เทาและเขียว +2",
-        "labelEn": "Wait 6 owner turns: +2 Gray and Green Max Mana",
+        "labelTh": "รอ 4 เทิร์น: Max Mana เทาและเขียว +2",
+        "labelEn": "Wait 4 owner turns: +2 Gray and Green Max Mana",
         "effects": [
           {
             "type": "SCHEDULE_TURN_EFFECTS",
-            "turns": 12,
+            "turns": 8,
             "onceOn": "NEXT_OWNER_TURN",
             "effects": [
               {
@@ -1116,11 +1116,11 @@
     "id": "million-year-025",
     "name": "แทะอำพันเอาอาหาร",
     "nameEn": "Amber Feast",
-    "cost": 5,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "GREEN": 3,
-        "GRAY": 2
+        "GREEN": 2,
+        "GRAY": 1
       },
       "generic": 0
     },
@@ -1132,7 +1132,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "RARE",
     "type": "SORCERY",
-    "description": "นำอำพันดึกดำบรรพ์จากสุสานเราออกจากเกม1–9 ใบ รับทรัพยากรเขียวและเทาอย่างละ 1 ต่อใบที่นำออก",
+    "description": "นำอำพันดึกดำบรรพ์จากสุสานเราออกจากเกม 1–9 ใบ รับทรัพยากรเขียวและเทาอย่างละ 1 ต่อใบที่นำออก",
     "descriptionEn": "Choose 1–9 Primordial Amber cards in your graveyard to exile. Gain 1 Green and 1 Gray resource per card exiled.",
     "effects": [],
     "keywords": [],
@@ -1714,7 +1714,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "FIELD",
-    "description": "Aura • เมื่อเราเล่นการ์ดที่มีค่าร่ายทั้งเทาและเขียว เร่งไข่ไดโนเสาร์ของเราในสนาม มือ และเด็ค 1 จังหวะ\nTap • เลือก 1 ข้อที่จ่ายได้ รับผลหลักเสมอและมีโอกาส 60% ได้โบนัสของข้อนั้น\n① เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็คแล้วเร่งไข่ทั้งหมด 1 จังหวะ โบนัส รับทรัพยากรเขียว 6\n② จ่ายทรัพยากรเขียว 10 ไดโนเสาร์บนมือเราได้ +1/+3 ถาวร โบนัส เพิ่มอำพัน 5 ใบในสุสาน\n③ สุ่มนำอำพัน 4 ใบในสุสานเราออกจากเกม ทอยได้ 1–4 รับไข่ 1 ใบ หรือ 5–6 เลือกรับ 1 จาก 2 สายพันธุ์ที่หายไป โบนัส เพิ่มเวลา 55 วินาที",
+    "description": "Tap • เลือก 1 ข้อที่จ่ายได้ รับผลหลักเสมอและมีโอกาส 60% ได้โบนัสของข้อนั้น (โบนัสจะทำงานก็ต่อเมื่อมีทรัพยากรพอในการจ่าย)\n① เสียเวลา 45 วินาที สับไข่ 1 ใบเข้าเด็คแล้วเร่งไข่ทั้งหมด 1 จังหวะ ( โบนัส : เสียเวลาอีก 45 วินาที เร่งไข่ทั้งหมด 2 จังหวะ และ รับทรัพยากรเขียว 4 )\n② จ่ายทรัพยากรเขียว 10 ไดโนเสาร์บนมือเราได้ +1/+1 ถาวร ( โบนัส : จ่ายทรัพยากรเขียวอีก 10 หน่วย ไดโนเสาร์บนมือเราได้ +1/+1 ถาวร และ รับการ์ด ยางไม้โบราณเกิดพอลิเมอไรเซชัน )\n③ สุ่มนำอำพัน 4 ใบในสุสานเราออกจากเกม ทอยได้ 1–4 รับไข่ 1 ใบ หรือ 5–6 เลือกรับ 1 จาก 2 สายพันธุ์ที่หายไป ( โบนัส : รับการ์ด แทะอำพันเอาอาหาร)",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1744,7 +1744,7 @@
       "oncePerTurn": true
     },
     "fieldBiome": "FOREST",
-    "descriptionEn": "Aura: Playing a card requiring Gray and Green advances all owned Dinosaur Eggs. Tap: Choose an affordable option; receive its main effect and 60% chance for its listed bonus. 45 seconds: shuffle an egg and advance all eggs, bonus 6 Green resources. 10 Green resources: hand Dinosaurs +1/+3, bonus five Amber in graveyard. Exile four Amber: roll 1–4 gain egg or 5–6 choose one of two lost species, bonus +55 seconds."
+    "descriptionEn": "Tap: Choose an affordable option. Its main effect always resolves; its bonus has a 60% chance and only resolves if the additional cost can be paid.\n① Spend 45 seconds, shuffle one Dinosaur Egg into your deck and advance all your eggs once. Bonus: spend another 45 seconds, advance them twice more and gain 4 Green resources.\n② Spend 10 Green resources: all Dinosaurs in your hand permanently gain +1/+1. Bonus: spend another 10 Green resources, repeat the buff and receive Ancient Resin Polymerization.\n③ Randomly exile 4 Amber from your graveyard and roll: 1–4 gain one egg; 5–6 choose one of two lost species. Bonus: receive Amber Feast."
   },
   {
     "id": "million-year-004",
@@ -1763,7 +1763,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "ALTAR",
-    "description": "เริ่มเกม • วางบน Altar ช่องว่างใดก็ได้ถาวร ไม่ล็อกช่องครีเชอร์ เริ่มที่ 15 ขั้น ลด 1 ทุกเทิร์นเรา ทุกครั้งที่เสียเวลาสะสมครบ 60 วินาที หรือใช้ทรัพยากรเขียวครบ 10\n15 • สุ่มรับแตกกิ่งบรรพกาลหรือวิวัฒนาการเพื่อคงอยู่ 1 ใบ\n12 • เรียกลูกแรปเตอร์ 2 ตัว ช่องไม่พอรับไข่แรปเตอร์แทน\n9 • เรียกไข่ไดโนเสาร์ 2 ใบ ช่องไม่พอรับสัญญาณแห่งดึกดำบรรพ์แทน\n6 • ไดโนเสาร์ฝ่ายเราในสนามและบนมือได้ +1/+3 ถาวร\n3 • สุ่มรับสายพันธุ์ที่หายไป 1 ใบ\n0 • เลือก 1 จาก 3 สายพันธุ์ที่หายไป เรียกและใช้ ETB จากนั้นเริ่มรอบใหม่ที่ 15 ในเทิร์นเราถัดไป",
+    "description": "เริ่มเกม • วางบน Altar ช่องว่างใดก็ได้ถาวร ไม่ล็อกช่องครีเชอร์ เริ่มที่ 15 ขั้น ลด 1 ทุกเทิร์นเรา ทุกครั้งที่เสียเวลาสะสมครบ 80 วินาที หรือใช้ทรัพยากรเขียวครบ 15\n15 • สุ่มรับแตกกิ่งบรรพกาลหรือวิวัฒนาการเพื่อคงอยู่ 1 ใบ\n12 • เรียกลูกแรปเตอร์ 2 ตัว ช่องไม่พอรับไข่แรปเตอร์แทน\n9 • เรียกไข่ไดโนเสาร์ 2 ใบ ช่องไม่พอรับสัญญาณแห่งดึกดำบรรพ์แทน\n6 • ไดโนเสาร์ฝ่ายเราในสนามและบนมือได้ +1/+2 ถาวร\n3 • สุ่มรับสายพันธุ์ที่หายไป 1 ใบ\n0 • เลือก 1 จาก 3 สายพันธุ์ที่หายไป เรียกและใช้ ETB จากนั้นเริ่มรอบใหม่ที่ 15 ในเทิร์นเราถัดไป",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -1775,7 +1775,7 @@
     "targetRequirement": "NONE",
     "effects": [],
     "startOfGameContract": true,
-    "descriptionEn": "At game start, place this permanently into any free Altar slot. It does not lock creature slots. Start at level 15 and progress by owner turns, 60 seconds of time spent, or 10 Green resources spent."
+    "descriptionEn": "At game start, place this permanently in an open Altar slot; it never locks a creature slot. Start at level 15. Reduce by 1 each of your turns, or whenever you spend 80 accumulated seconds or 15 Green resources.\n15: Randomly receive Ancestral Divergence or Evolution to Survive.\n12: Summon two Raptor Hatchlings; receive Raptor Eggs for any that cannot enter.\n9: Summon two Dinosaur Eggs; receive a Prehistoric Signal for any that cannot enter.\n6: Dinosaurs you control in play and in hand permanently gain +1/+2.\n3: Receive a random lost species.\n0: Choose one of three lost species, summon it and resolve its ETB. Start a new cycle at level 15 on your next turn."
   },
   {
     "id": "million-year-token-mosasaurus",
@@ -1905,7 +1905,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "LEGENDARY",
     "type": "CREATURE",
-    "description": "ETB • เลือกครีเชอร์ศัตรู 1 ตัวให้ติด Bleeding 2 ชั้น ดาเมจต่อชั้นเท่ากับ 1 ใน 3 ของ ATK ตัวนี้\nFinal Trigger • รับทรัพยากรม่วง 8",
+    "description": "ETB • สุ่มครีเชอร์ศัตรู 6 ครั้ง มอบ Bleeding 1 ชั้น ดาเมจต่อชั้นเท่ากับ 1 ใน 3 ของ ATK ตัวนี้\nFinal Trigger • รับทรัพยากรม่วง 8",
     "collectible": false,
     "art": {
       "theme": "nature",
@@ -1917,7 +1917,7 @@
       "ETB",
       "FINAL_TRIGGER"
     ],
-    "targetRequirement": "ENEMY_MINION",
+    "targetRequirement": "NONE",
     "effects": [
       {
         "type": "MYR",
@@ -1934,7 +1934,8 @@
         "color": "BLACK",
         "amount": 8
       }
-    ]
+    ],
+    "descriptionEn": "ETB: Randomly select an enemy creature six times, applying 1 Bleeding stack each time. Each stack deals one-third of this creature’s ATK.\nFinal Trigger: Gain 8 Purple resources."
   },
   {
     "id": "million-year-005",
@@ -2631,7 +2632,7 @@
     "cardSet": "CAMPAIGN",
     "rarity": "COMMON",
     "type": "CREATURE",
-    "description": "Wall • Reach\nTap • เลือก 1 อย่าง\n• จ่ายทรัพยากรเขียว 4 ทำดาเมจ 2 แก่ครีเชอร์ 1 ตัวทันที\n• จ่ายทรัพยากรเทา 2 เลือก 1 ช่อง ต้นเทิร์นหน้าเราทำดาเมจ 3 แก่ตัวที่อยู่ในช่องนั้น ถ้าว่างให้ข้าม",
+    "description": "Wall • Reach\nTap • เลือก 1 อย่าง\n• จ่ายทรัพยากรเขียว 4 : ทำดาเมจ 2 แก่ครีเชอร์ 1 ตัวทันที\n• จ่ายทรัพยากรเทา 2 : เลือกครีเชอร์อีกฝ่าย 1 ตัว เมื่อเริ่มเทิร์นถัดไปของเรา ทำดาเมจ 3 หน่วยให้มัน",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -2677,7 +2678,7 @@
         "colored": {},
         "generic": 0
       },
-      "targetRequirement": "NONE",
+      "targetRequirement": "ENEMY_MINION",
       "effects": [
         {
           "type": "MYR",
@@ -2691,7 +2692,8 @@
         "color": "GRAY",
         "amount": 2
       }
-    }
+    },
+    "descriptionEn": "Wall • Reach\nTap: Choose one. Spend 4 Green resources to deal 2 damage to any creature now; or spend 2 Gray resources to choose an enemy creature and deal 3 damage to that same creature at the start of your next turn."
   },
   {
     "id": "million-year-039",

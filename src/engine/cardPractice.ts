@@ -49,7 +49,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if (card.id === 'dec12-black-034' || card.id === 'dec13-purple-010') player.hero.hp = player.hero.maxHp - 8;
   player.hand = [{ instanceId: `c${state.nextInstanceNum++}`, cardId }];
   if(cardId==='gray-v2-093')player.hand[0].timeReturnX=3;
-  if(cardId==='gray-v2-155')player.grayV2Timeline={powers:['ROAR','JESTER','IDLE','GIANTS'],fired:0};
+  if(cardId==='gray-v2-155'){player.altars=[player.hand.shift()!,null,null];player.grayV2Timeline={powers:['ROAR','JESTER','IDLE','GIANTS'],fired:0};}
   const practiceCard=(id:string)=>({cardId:id,instanceId:`c${state.nextInstanceNum++}`});
   if(cardId==='dec13-frost-001'||cardId==='dec13-frost-013'){
     player.hand.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE].flatMap(id=>[practiceCard(id),practiceCard(id)]));

@@ -3175,7 +3175,7 @@
     "id": "gray-v2-141",
     "name": "ช่อดอกไม้จากความโกลาหล",
     "nameEn": "Bouquet of Chaos",
-    "type": "INSTANT",
+    "type": "ALTAR",
     "color": "GRAY",
     "colors": [
       "GRAY"
@@ -3186,8 +3186,8 @@
       "generic": 0
     },
     "rarity": "LEGENDARY",
-    "description": "สำเร็จ 3 รอบแรก จากนั้นโอกาส 50%, 25%, 12.5% ลดครึ่งจนพลาด • แต่ละรอบเนรเทศครีเชอร์ที่ไม่ใช่ Legendary สุ่มฝ่ายละ 1 ถ้าไม่มีใช้การ์ดในสุสานสูงสุด 5 แทน ต้องมีเป้าทั้งคู่ • เจ้าของรับ 30 วิ ต่อตัวจากสนาม เจ้าสาวที่ยังอยู่ +1/+1 ถาวรต่อใบที่เนรเทศ",
-    "descriptionEn": "First three rounds guaranteed; then roll 50%, 25%, 12.5%, halving until failure. Both sides must have targets: exile a random non-Legendary creature on each side, otherwise exile up to five non-Legendary grave cards on that side. Each owner gains 30s per battlefield creature; surviving Brides gain permanent +1/+1 per exiled card.",
+    "description": "แต่ละรอบต้องมีเป้าทั้งสองฝ่าย สุ่มเนรเทศการ์ดที่ไม่ใช่ Legendary จากมือ สนาม หรือสุสาน ฝ่ายละ 1 ใบแยกโอกาส • ศัตรูสำเร็จ 4 รอบแรก เราสำเร็จ 3 รอบ (มีเจ้าสาว AFK ลดเหลือ 2) จากนั้นแต่ละฝ่ายสุ่ม 50%, 25%, 12.5% ลดครึ่งจนฝ่ายนั้นพลาด • การ์ดจากมือกลับภายใน 3 เทิร์นเจ้าของ ไม่ถือเป็นเนรเทศถาวร • เจ้าของรับเวลา 30 วิ ต่อตัวจากสนาม เจ้าสาวที่ยังอยู่ +1/+1 ถาวรต่อใบที่เนรเทศ",
+    "descriptionEn": "Each round requires eligible targets on both sides. Independently exile one random non-Legendary card per successful side from their hand, creature board or graveyard. Enemy succeeds for the first 4 rounds; you succeed for 3 (2 if you control AFK Bride), then each side rolls 50%, 25%, 12.5%, halving until that side fails. Hand cards return within 3 of their owner's turns and are not permanent exiles. Each owner gains 30 seconds per exiled battlefield creature. Your remaining AFK Brides gain permanent +1/+1 per exiled card.",
     "collectible": false,
     "art": {
       "theme": "temporal",
@@ -3208,7 +3208,7 @@
     "id": "gray-v2-142",
     "name": "เจ้าสาว AFK กำลังทำงานในห้อง AFK",
     "nameEn": "AFK Bride at Work",
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "GRAY",
     "colors": [
       "GRAY"
@@ -3221,8 +3221,8 @@
       "generic": 0
     },
     "rarity": "LEGENDARY",
-    "description": "บังคับเรา AFK 3 เทิร์นรวมเทิร์นนี้ (มีเจ้าสาว AFK ใช้ 2 เทิร์น) เมื่อครบ รับครีเชอร์ Common/Rare/Epic สุ่มอย่างละ 1 ใบ ค่าร่ายเหลือ 1 ตามสีเดิม",
-    "descriptionEn": "Force yourself AFK for three of your turns including this one (two if you control AFK Bride). On completion, generate one random Common, Rare and Epic creature, each costing one mana of its original color.",
+    "description": "AI เล่นแทนเราตลอด 3 เทิร์นของเรา รวมเทิร์นนี้ (มีเจ้าสาว AFK ใช้ 2 เทิร์น) • เมื่อครบ สุ่มรับครีเชอร์ Common / Rare / Epic อย่างละ 2 ใบ ค่าร่ายไร้สี 2",
+    "descriptionEn": "AI takes over your next three own turns including this one (two if you control AFK Bride). On completion, generate two random creatures of each Common / Rare / Epic rarity, each costing two generic mana.",
     "collectible": false,
     "art": {
       "theme": "temporal",
@@ -3292,7 +3292,7 @@
     "id": "gray-v2-149",
     "name": "พาออกนอกกระแสเวลา",
     "nameEn": "Beyond the Flow of Time",
-    "type": "INSTANT",
+    "type": "ALTAR",
     "color": "GRAY",
     "colors": [
       "GRAY"
@@ -3801,10 +3801,10 @@
     "colors": [
       "GRAY"
     ],
-    "cost": 6,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "GRAY": 6
+        "GRAY": 4
       },
       "generic": 0
     },
@@ -3815,8 +3815,8 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "จบเทิร์นแบบ AFK: รับเวลา 30 วิ และสุ่ม 2–5 ผลไม่ซ้ำ • ① ครีเชอร์เรา +0/+4 ถาวร • ② สุ่มเฟสครีเชอร์เราอื่น 1–4 ตัว นาน 1–4 เทิร์นรวมต่อตัว • ③ ครีเชอร์เราได้ Flying ถาวร และสุ่มโจมตี • ④ Tap ครีเชอร์เราทั้งหมด สุ่มฟื้น HP หรือรับเกราะ 1–2 ต่อหนึ่งตัวที่ Tap สำเร็จ • ⑤ กลับขึ้นมือพร้อม +4/+4 ถาวร • ⑥ ร่ายช่อดอกไม้จากความโกลาหลฟรี • ⑦ รับเจ้าสาว AFK กำลังทำงานในห้อง AFK",
-    "descriptionEn": "AFK end turn: gain 30 seconds and resolve 2–5 distinct random results: ① Your creatures get permanent +0/+4. ② Phase 1–4 random other allies for 1–4 global turns each. ③ Allies gain permanent Flying; make a random legal attack. ④ Tap all allies; randomly heal or gain 1–2 hero armor per newly tapped ally. ⑤ Return to hand with permanent +4/+4. ⑥ Cast Bouquet of Chaos free. ⑦ Gain AFK Bride at Work.",
+    "description": "จบเทิร์นแบบ AFK: รับเวลา 30 วิ และสุ่ม 2–5 ผลไม่ซ้ำ ล็อกผลที่ออกจนใช้ครบทั้ง 7 ผลจึงเริ่มใหม่ • ① ครีเชอร์เรา +0/+4 ถาวร • ② สุ่มเฟสครีเชอร์เราอื่น 1–4 ตัว นาน 1–4 เทิร์นรวมต่อตัว • ③ ครีเชอร์เราได้ Flying ถาวร และสุ่มโจมตี • ④ Tap ครีเชอร์เราทั้งหมด ฟื้น HP และรับเกราะ 3–4 ต่อหนึ่งตัวที่ Tap สำเร็จ • ⑤ กลับขึ้นมือพร้อม +4/+4 ถาวร • ⑥ ร่ายช่อดอกไม้จากความโกลาหลฟรี • ⑦ รับเจ้าสาว AFK กำลังทำงานในห้อง AFK",
+    "descriptionEn": "AFK end turn: gain 30 seconds and resolve 2–5 distinct random results; each result is locked until all seven have been used, then begin a new cycle: ① Your creatures get permanent +0/+4. ② Phase 1–4 random other allies for 1–4 global turns each. ③ Allies gain permanent Flying; make a random legal attack. ④ Tap all allies; heal and gain 3–4 hero armor per newly tapped ally. ⑤ Return to hand with permanent +4/+4. ⑥ Cast Bouquet of Chaos free. ⑦ Gain AFK Bride at Work.",
     "art": {
       "theme": "temporal",
       "emblem": "hourglass",
@@ -3877,21 +3877,19 @@
     "id": "gray-v2-155",
     "name": "กำหนดเส้นเวลาศักดิ์สิทธิ์",
     "nameEn": "Sacred Timeline Decree",
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "GRAY",
     "colors": [
       "GRAY"
     ],
-    "cost": 40,
+    "cost": 0,
     "manaCost": {
-      "colored": {
-        "GRAY": 40
-      },
+      "colored": {},
       "generic": 0
     },
     "rarity": "LEGENDARY",
-    "description": "เริ่มเกม: จับคู่พลังทั้ง 4 กับเวลา 11:15 / 7:30 / 3:45 / 0:45 ใช้พลังเมื่อถึงเวลาครั้งเดียว • ร่าย: เพิ่มเวลา 2 นาที\nมังกร: ทุกตัวฝ่ายเรา +2/+2 / +3/+3 / +4/+4 / +5/+5 ถาวร\nตัวตลก: รับ Common, Rare, Epic อย่างละ 1/2/3/4 ใบ ค่าร่ายเหลือ 1 ช่วงสุดท้ายเพิ่ม Legendary 1 ใบ\nเทพ AFK: AI เล่นแทน รับสุ่ม 3/4/5/6 ใบ (Legendary เฉพาะช่วงสุดท้าย)\nยักษ์: สุ่มเฟส 1–3/2–4/3–5/5–7 ตัวฝ่ายเรา เรียกยักษ์เท่าจำนวนที่เฟสได้ เกราะ 3–5/4–6/5–7/6–8 ต่อตัว",
-    "descriptionEn": "At game start assign the four powers to 11:15 / 7:30 / 3:45 / 0:45. Each triggers only once at its time. Cast: gain 2 minutes.\nDragon: all allies permanently gain +2/+2 / +3/+3 / +4/+4 / +5/+5.\nJester: gain 1/2/3/4 random cards of each Common, Rare and Epic, costing 1; last milestone adds 1 Legendary.\nIdle God: AI takes over; gain 3/4/5/6 random cards, Legendary only at the last milestone.\nGiants: randomly phase 1–3/2–4/3–5/5–7 allies; summon an equal number of random giants with 3–5/4–6/5–7/6–8 armor each.",
+    "description": "เริ่มเกม: วางในแท่นบูชา แล้วจับคู่พลังทั้ง 4 กับเวลา 11:15 / 7:30 / 3:45 / 0:45 ใช้พลังเมื่อถึงเวลาครั้งเดียว\nมังกร: ทุกตัวฝ่ายเรา +2/+2 / +3/+3 / +4/+4 / +5/+5 ถาวร\nตัวตลก: รับ Common, Rare, Epic อย่างละ 1/2/3/4 ใบ ค่าร่ายเหลือ 1 ช่วงสุดท้ายเพิ่ม Legendary 1 ใบ\nเทพ AFK: AI เล่นแทน รับสุ่ม 3/4/5/6 ใบ (Legendary เฉพาะช่วงสุดท้าย)\nยักษ์: สุ่มเฟส 1–3/2–4/3–5/5–7 ตัวฝ่ายเรา เรียกยักษ์เท่าจำนวนที่เฟสได้ เกราะ 3–5/4–6/5–7/6–8 ต่อตัว",
+    "descriptionEn": "At game start place this on an Altar, then assign the four powers to 11:15 / 7:30 / 3:45 / 0:45. Each triggers only once at its time.\nDragon: all allies permanently gain +2/+2 / +3/+3 / +4/+4 / +5/+5.\nJester: gain 1/2/3/4 random cards of each Common, Rare and Epic, costing 1; last milestone adds 1 Legendary.\nIdle God: AI takes over; gain 3/4/5/6 random cards, Legendary only at the last milestone.\nGiants: randomly phase 1–3/2–4/3–5/5–7 allies; summon an equal number of random giants with 3–5/4–6/5–7/6–8 armor each.",
     "collectible": true,
     "art": {
       "theme": "temporal",
@@ -3900,12 +3898,8 @@
       "bgGradient": "linear-gradient(140deg,#161a27,#474f62)"
     },
     "keywords": [],
-    "effects": [
-      {
-        "type": "GRAY_V2",
-        "action": "SACRED_TIMELINE"
-      }
-    ],
-    "targetRequirement": "NONE"
+    "effects": [],
+    "targetRequirement": "NONE",
+    "startOfGameContract": true
   }
 ]

@@ -41,7 +41,13 @@ const modes:Record<string,readonly Option[]>={
   'dec12-black-047':[{id:'manor-chef-soup',th:'ซุปเลือด: รอ 1 เทิร์นเรา',en:'Blood Soup: one owner turn'},{id:'manor-chef-special',th:'สุ่มอาหารพิเศษ: รอ 2 เทิร์นเรา',en:'Random special dish: two owner turns'}],
   'black-v2-126':[{id:'grave-deal-accept',th:'ตกลง: ให้เลือก 4 ใบและฟื้น HP 8',en:'Accept: give four cards and heal 8 HP'},{id:'grave-deal-refuse',th:'ปฏิเสธ: สุ่มเสียสูงสุด 8 ใบ อีกฝ่ายรับดาเมจ',en:'Refuse: lose up to eight random cards; caster takes damage'}],
   'dec12-blue-016':[{id:'water-master-draw',th:'รับมีดวารี 4 ใบ',en:'Create four Water Knives'},{id:'water-master-cast',th:'ร่ายมีดวารีสูงสุด 4 ใบ',en:'Cast up to four Water Knives'}],
-  [GBR_XINGLING]:[{id:'gbr-xingling-combo',th:'รับการ์ด Combo',en:'Receive Combo cards'},{id:'gbr-xingling-summon',th:'เรียกดาบวารีเหมันต์ 10 ใบ',en:'Summon ten swords'},{id:'gbr-xingling-discard',th:'ทิ้งมือ รับดาบสองใบต่อใบ',en:'Discard hand, receive two swords per card'},{id:'gbr-xingling-cataclysm',th:'รับมหาวิบัติพายุดาบ',en:'Receive Cataclysm'}],
+  [GBR_XINGLING]:[
+    {id:'gbr-xingling-combo',th:'รับ Combo วารี/เหมันต์ Rare และ Epic อย่างละ 2 ใบ',en:'Receive two Rare and two Epic Water/Frost Combo cards'},
+    {id:'gbr-xingling-summon',th:'เรียกดาบวารีเหมันต์ 10 ใบ ที่ลงไม่ได้ขึ้นมือ',en:'Summon 10 Frostwater Swords; overflow to hand'},
+    {id:'gbr-xingling-manual',th:'รับคัมภีร์วิชาลับในตำนานของซิงหลิง 2 ใบ',en:'Receive 2 Xingling’s Legendary Secret Manuals'},
+    {id:'gbr-xingling-disciples',th:'เรียกปรมาจารย์มีดวารี/เหมันต์ และนักระบำมีดวารี/เหมันต์ อย่างละ 1 ตัว (เมื่อมีช่องว่าง)',en:'Summon one each of the Water/Frost Knife Masters and Dancers (while slots are free)'},
+    {id:'gbr-xingling-cataclysm',th:'รับมหาวิบัติพายุดาบเหมันต์วารี 1 ใบ',en:'Receive 1 Cataclysm of Frostwater Swords'},
+  ],
   'dec13-frost-020':[
     {id:'frost-master-draw',th:'รับมีดเหมันต์ 2 ใบ',en:'Create two Frost Knives'},
     {id:'frost-master-cast',th:'ร่ายมีดเหมันต์สูงสุด 2 ใบ',en:'Cast up to two Frost Knives'},

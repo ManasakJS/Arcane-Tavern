@@ -24,8 +24,8 @@
         "mode": "MOBILIZE"
       }
     ],
-    "description": "สุ่มเรียกครีเชอร์ค่าร่ายเหลืองล้วน 7 ตัว (Common 70% / Rare 20% / Epic 10%) แต่ละตัวที่ลงไม่ได้ ให้ครีเชอร์ฝ่ายเราทุกตัว +1/+1 ถาวร",
-    "descriptionEn": "Summon 7 random mono-Yellow creatures (70% Common / 20% Rare / 10% Epic). For each one that could not land, give all friendly creatures +1/+1 permanently.",
+    "description": "สุ่มเรียกครีเชอร์ค่าร่ายเหลืองล้วน 7 ตัว\nCommon 70% • Rare 20% • Epic 10%\nทุกครั้งที่ลงไม่ได้ ครีเชอร์ฝ่ายเราแต่ละตัวสุ่มได้ +1/+0 หรือ +0/+1 ถาวร",
+    "descriptionEn": "Summon 7 random creatures with mono-Yellow costs (Common 70% / Rare 20% / Epic 10%). For each that cannot be placed, each friendly creature independently gains either +1/+0 or +0/+1 permanently at random.",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -89,8 +89,8 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "เมื่อครีเชอร์ฝ่ายเราตาย รับ 1 แต้มวีรชน • Tap (เทิร์นละครั้ง) จ่าย 2/4/6/8 แต้ม เลือกรับเกราะครั้งถัดไปสองเท่า / ลดค่าร่ายการ์ดในมือ / บัฟทั้งสนาม / เกราะและการ์ดสุ่ม",
-    "descriptionEn": "Gain 1 Heroism when a friendly creature dies. Tap once per turn and spend 2/4/6/8 points for double next armor, hand discounts, a board buff, or armor and a random card.",
+    "description": "เมื่อครีเชอร์เราตาย รับ 1 แต้มวีรชนต่อตัว\nTap เทิร์นละครั้ง • จ่ายแต้มเพื่อเลือก 1 ข้อ\n2 แต้ม • ฮีโร่เราได้รับเกราะครั้งถัดไป 2 เท่า\n4 แต้ม • เลือกการ์ดในมือ 2 ใบ ลดค่าร่ายเหลืองใบละ 2 ค่าร่ายรวมต่ำสุด 1\n6 แต้ม • ครีเชอร์เราทั้งหมดได้ +2/+2 จนจบเทิร์น\n8 แต้ม • ฮีโร่เราได้รับเกราะ 12 และรับการ์ดเหลืองสุ่ม 1 ใบ",
+    "descriptionEn": "When a friendly creature dies, gain 1 Heroism. Tap once per turn; pay points to choose one effect.\n2 points: your hero’s next armor gain is doubled.\n4 points: choose 2 cards in hand, each costs 2 less Yellow mana (minimum total cost 1).\n6 points: all friendly creatures gain +2/+2 until end of turn.\n8 points: your hero gains 12 armor and you receive 1 random Yellow card.",
     "collectible": true,
     "art": {
       "theme": "holy",
@@ -102,7 +102,7 @@
     "activatedAbility": {
       "id": "monument-heroism",
       "name": "สดุดีวีรชน",
-      "description": "เลือกผลตามแต้มวีรชน",
+      "description": "เลือกจ่าย 2/4/6/8 แต้มวีรชนเพื่อรับผลตามที่ระบุบนการ์ด",
       "cost": {
         "colored": {},
         "generic": 0

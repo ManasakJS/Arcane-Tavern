@@ -19,6 +19,8 @@ export function recordPermanentExile(draft:GameState,zoneOwner:PlayerId,card:Car
     ...(card.coloredManaDiscount && {coloredManaDiscount:{...card.coloredManaDiscount}}),
     ...(card.fixedManaPip && {fixedManaPip:card.fixedManaPip}),
     ...(card.activatedUseCount !== undefined && {activatedUseCount:card.activatedUseCount}),
+    ...(card.gbrXinglingMask!==undefined&&{gbrXinglingMask:card.gbrXinglingMask}),
+    ...(card.gbrXinglingUsedTurn!==undefined&&{gbrXinglingUsedTurn:card.gbrXinglingUsedTurn}),
     ...(card.handAttackBonus !== undefined && {handAttackBonus:card.handAttackBonus}),
     ...(card.handHealthBonus !== undefined && {handHealthBonus:card.handHealthBonus}),
     ...(card.handHealthPenalty !== undefined && {handHealthPenalty:card.handHealthPenalty}),

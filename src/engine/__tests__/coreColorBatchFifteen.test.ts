@@ -17,11 +17,12 @@ const setup=(id:string)=>{
  return {s,p,e,card,cast:(target?:string)=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:card.instanceId,...(target?{target:{kind:'MINION',instanceId:target}}:{})})};
 };
 describe('Water, Frost and Bone round 15',()=>{
- it('fills the deck using the four actual cards successfully drawn',()=>{
+ it('fills the hand with knives using the four actual cards successfully drawn',()=>{
   const {p,cast}=setup('ccr-blue-131');p.deck=make(['glo-yel-001','glo-yel-002','glo-grn-001','glo-grn-002',W,I,'ccr-blue-132','ccr-blue-133','glo-yel-001']);
   const out=cast().state.players.player;
-  expect(out.hand).toHaveLength(4);
-  expect(out.deck.filter(c=>c.cardId===W)).toHaveLength(9);
+  expect(out.hand).toHaveLength(12);
+  expect(out.hand.filter(c=>c.cardId===W)).toHaveLength(8);
+  expect(out.deck.filter(c=>c.cardId===W)).toHaveLength(1);
   expect(out.deck.filter(c=>c.cardId===I)).toHaveLength(1);
  });
  it('Water exiles only chosen water knives and can hit the same creature more than once',()=>{
@@ -92,6 +93,8 @@ describe('Water, Frost and Bone round 15',()=>{
   expect(r.state.players.ai.board[2]?.health).toBe(99);
   expect(r.events.filter(e=>e.type==='STATUS_APPLIED').length).toBeGreaterThan(0);
   expect(r.state.players.ai.hero.hp).toBe(s.players.ai.hero.hp);
+  expect(r.state.players.player.hand.filter(c=>c.cardId===W)).toHaveLength(3);
+  expect(r.state.players.player.hand.filter(c=>c.cardId===I)).toHaveLength(3);
  });
  it('Eight-Armed Skeleton is generated, and its normal death makes four Grave Skeletons',()=>{
   const {cast}=setup('ccr-black-083');

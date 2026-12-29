@@ -2838,8 +2838,8 @@
       },
       "generic": 0
     },
-    "description": "สุ่มศัตรู 12 ครั้ง แต่ละครั้งสุ่มมอบ Wet 1 หรือ Freeze หากสุ่ม Freeze ใส่ตัวที่ติดแล้ว ทำ 1 ดาเมจแทน",
-    "descriptionEn": "Choose random enemies 12 times, applying randomly 1 Wet or Freeze; a Freeze roll on an already Frozen target deals 1 damage instead."
+    "description": "สุ่มศัตรู 12 ครั้ง แต่ละครั้งสุ่มมอบ Wet 1 หรือ Freeze 1 หากสุ่มได้ Freeze ซ้ำ ทำ 1 ดาเมจแทน\nถ้ามีมีดวารีและมีดเหมันต์บนมือครบทั้งสองชนิด ร่ายฟรีชนิดละไม่เกิน 3 ใบ แต่ละใบแสดงผล 2 ครั้ง",
+    "descriptionEn": "Choose random enemies 12 times, each applying 1 Wet or 1 Freeze at random; a Freeze roll on an already Frozen target instead deals 1 damage. If both Water and Frost Knives are in your hand, cast up to three of each for free, resolving each twice."
   },
   {
     "id": "ccr-blue-103",
@@ -3578,8 +3578,8 @@
     "cost": 12,
     "rarity": "EPIC",
     "type": "SORCERY",
-    "description": "จั่ว 4 ใบ สับมีดวารี 2 ใบเข้าเด็คต่อ Creature ที่จั่วได้ และมีดเหมันต์ 1 ใบต่อการ์ดประเภทอื่น",
-    "descriptionEn": "Draw 4. For each creature drawn shuffle 2 Water Knives into your deck; for each other card shuffle 1 Frost Knife.",
+    "description": "จั่ว 4 ใบ แล้วรับมีดขึ้นมือตามใบที่จั่วได้ ครีเชอร์แต่ละใบ รับมีดวารี 2 ใบ การ์ดอื่นแต่ละใบ รับมีดเหมันต์ 1 ใบ",
+    "descriptionEn": "Draw 4 cards. Add 2 Water Knives to your hand for each creature drawn and 1 Frost Knife for each other card drawn.",
     "effects": [
       {
         "type": "FROST_WAVE",
@@ -3902,8 +3902,8 @@
     "cost": 18,
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "รับมีดวารี 12 ใบ และมีดเหมันต์ 6 ใบขึ้นมือ แล้วร่ายมีดทั้งสองชนิดทั้งหมดจากมือฟรี ใส่ศัตรูแบบสุ่ม",
-    "descriptionEn": "Add 12 Water Knives and six Frost Knives. Cast both kinds from your hand at random legal enemies for free.",
+    "description": "รับมีดวารี 12 ใบ และมีดเหมันต์ 6 ใบขึ้นมือ แล้วร่ายมีดทั้งสองชนิดทั้งหมดบนมือฟรีใส่ศัตรูแบบสุ่ม\nเมื่อจบผล รับมีดวารีและมีดเหมันต์อย่างละ 2 ใบต่อศัตรูที่ตายระหว่างการร่ายชุดนี้",
+    "descriptionEn": "Add 12 Water Knives and 6 Frost Knives to your hand, then cast all knives of both kinds from your hand at random legal enemies for free. After resolution, add 2 Water Knives and 2 Frost Knives for each enemy creature that died during this sequence.",
     "effects": [
       {
         "type": "ADD_GENERATED_CARD_TO_HAND",
@@ -3948,8 +3948,8 @@
     "cost": 10,
     "rarity": "EPIC",
     "type": "INSTANT",
-    "description": "นำมีดวารีหรือมีดเหมันต์จากสุสานเราออกจากเกมรวม 14 ใบ สุ่มศัตรู 14 ครั้ง มอบ Wet 1 หรือ Freeze 1 แบบสุ่ม หากเป้าหมายติด Freeze อยู่แล้ว มอบ Wet 1 แทน",
-    "descriptionEn": "Exile 14 Water or Frost Knives from your graveyard, then 14 times apply random 1 Wet or Freeze to random enemy creatures. A Frozen target receives Wet instead.",
+    "description": "นำมีดวารีและ/หรือมีดเหมันต์รวม 14 ใบจากสุสานเราออกจากเกม สุ่มศัตรู 14 ครั้ง หากเป้าหมายติด Freeze อยู่ ให้ Wet 1 มิฉะนั้นสุ่มให้ Wet 1 หรือ Freeze 1\nรับมีดวารีและมีดเหมันต์ขึ้นมืออย่างละ 3 ใบ",
+    "descriptionEn": "Exile 14 Water and/or Frost Knives from your graveyard. Choose random enemy creatures 14 times; if Frozen, give 1 Wet, otherwise give 1 Wet or 1 Freeze at random. Add 3 Water Knives and 3 Frost Knives to your hand.",
     "effects": [
       {
         "type": "REFRESH_CHOICE",
@@ -4191,12 +4191,12 @@
     "attack": 12,
     "health": 24,
     "baseArmor": 0,
-    "description": "Reach / ไม่ติด Wet และ Freeze\nเลือกใช้ 1 อย่าง/เทิร์น ไม่ต้อง Tap และแต่ละแบบใช้ได้ครั้งเดียว:\n• รับ Combo วารี/เหมันต์ระดับ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ ที่ลงไม่พอให้ขึ้นมือ\n• ทิ้งมือทั้งหมด รับดาบวารีเหมันต์ 2 ใบต่อใบที่ทิ้ง\n• รับมหาวิบัติพายุดาบเหมันต์วารี\nใช้ครบทุกแบบ: ตัวนี้ออกจากเกม",
-    "descriptionEn": "Reach. Immune to Wet and Freeze. Once per turn choose an unused mode: gain two Rare and two Epic qualifying Combo outputs; summon 10 Frostwater Swords (overflow to hand); discard your hand and create two Swords per card discarded; or obtain Cataclysm. After using all four, exile this creature.",
+    "description": "Reach / ไม่ติด Wet และ Freeze\nเลือก 1 แบบ/เทิร์น แต่ละแบบใช้ได้ครั้งเดียว ไม่ต้อง Tap:\n• รับ Combo วารี/เหมันต์ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ ที่ลงไม่ได้ขึ้นมือ\n• รับคัมภีร์วิชาลับในตำนานของซิงหลิง 2 ใบ\n• เรียกปรมาจารย์มีดวารี ปรมาจารย์มีดเหมันต์ นักระบำมีดวารี และนักระบำมีดเหมันต์ อย่างละ 1 ตัว\n• รับมหาวิบัติพายุดาบเหมันต์วารี 1 ใบ\nใช้ครบ 5 แบบ: ตัวนี้ออกจากเกม",
+    "descriptionEn": "Reach. Immune to Wet and Freeze. Once per turn, without tapping, choose a mode not used by this instance:\n• Receive two Rare and two Epic Water/Frost Combo cards.\n• Summon 10 Frostwater Swords; overflow to hand.\n• Receive 2 Xingling’s Legendary Secret Manuals.\n• Summon one each of the Water/Frost Knife Masters and Dancers.\n• Receive 1 Cataclysm of Frostwater Swords.\nAfter using all five modes, exile this creature.",
     "activatedAbility": {
       "id": "gbr-blue-xingling",
       "name": "วิชาดาบวารีเหมันต์",
-      "description": "เลือก 1 แบบ/เทิร์น ไม่ซ้ำ ไม่ต้อง Tap:\n• รับ Combo วารี/เหมันต์ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ (ที่ลงไม่ได้ขึ้นมือ)\n• ทิ้งมือทั้งหมด รับดาบ 2 ใบต่อใบที่ทิ้ง\n• รับมหาวิบัติพายุดาบเหมันต์วารี\nใช้ครบ 4 แบบ: ตัวนี้ออกจากเกม",
+      "description": "เลือก 1 แบบ/เทิร์น ไม่ซ้ำ ไม่ต้อง Tap:\n• รับ Combo วารี/เหมันต์ Rare และ Epic อย่างละ 2 ใบ\n• เรียกดาบวารีเหมันต์ 10 ใบ ที่ลงไม่ได้ขึ้นมือ\n• รับคัมภีร์วิชาลับในตำนานของซิงหลิง 2 ใบ\n• เรียกปรมาจารย์มีดวารี ปรมาจารย์มีดเหมันต์ นักระบำมีดวารี และนักระบำมีดเหมันต์ อย่างละ 1 ตัว\n• รับมหาวิบัติพายุดาบเหมันต์วารี 1 ใบ\nใช้ครบ 5 แบบ: ตัวนี้ออกจากเกม",
       "cost": {
         "colored": {},
         "generic": 0
@@ -4267,7 +4267,7 @@
       },
       {
         "type": "SCHEDULE_TURN_EFFECTS",
-        "turns": 6,
+        "turns": 3,
         "effects": [
           {
             "type": "GBR_BLUE",
@@ -4278,7 +4278,7 @@
     ],
     "cardSet": "STANDARD",
     "name": "มหาวิบัติพายุดาบเหมันต์วารี",
-    "type": "SORCERY",
+    "type": "ALTAR",
     "rarity": "LEGENDARY",
     "color": "BLUE",
     "colors": [
@@ -4292,8 +4292,8 @@
       },
       "generic": 0
     },
-    "description": "มีผลทันทีและเริ่มเทิร์นทั้งสองฝ่าย 3 ครั้งถัดไป: สุ่มเลือกระหว่างมอบ Wet 2 หรือ Freeze 1 จำนวน 14 ครั้ง โดยแต่ละครั้งสุ่มครีเชอร์หรือฮีโร่ทั้งสองฝ่าย",
-    "descriptionEn": "Immediately and for three turns of each side: on each turn start randomly choose one effect — apply 2 Wet 14 times, or Freeze 14 times. Each target is random among creatures and heroes on both sides."
+    "description": "ทำงานทันทีและทุกต้นเทิร์นของทั้งสองฝ่ายรวมอีก 3 ครั้ง\nแต่ละรอบ สุ่มฮีโร่หรือครีเชอร์จากทั้งสองฝ่าย 14 ครั้ง แต่ละครั้งสุ่มมอบ Wet 2 หรือ Freeze 1\nครีเชอร์ที่มีมานาฟ้าในค่าร่ายมีน้ำหนักในการสุ่มครึ่งเดียว เมื่อสุ่มได้ Freeze โอกาสติดหลังค่าต้านทานไม่ต่ำกว่า 50%",
+    "descriptionEn": "Resolve immediately and at the next 3 turn starts across both players. Each wave, choose a random hero or creature from both players 14 times, independently applying 2 Wet or 1 Freeze at random. Creatures with Blue in their printed mana cost have half the targeting weight. Freeze has a minimum 50% application chance after resistance, except immunities."
   },
   {
     "id": "gbr-v2-blue-154",
@@ -4435,12 +4435,12 @@
       },
       "generic": 0
     },
-    "description": "Aura: เพิ่มขีดจำกัดการ์ดบนมือเป็น 20\nTap + จ่าย Mana ฟ้า 2: รับมีดวารี 4 ใบ และมีดเหมันต์ 2 ใบ\nทุกครั้งที่ใช้ ค่าจ่ายครั้งถัดไปเพิ่ม 3 (สูงสุด 30) และจำนวนมีดที่รับเพิ่มอย่างละ 1 (สูงสุดวารี 12 / เหมันต์ 6)",
-    "descriptionEn": "Hand limit 20. Tap: pay 2 Blue mana and gain 4 Water Knives and 2 Frost Knives; each use increases the next cost by 3 (cap 30) and each quantity by 1 (caps 12 and 6).",
+    "description": "Aura: ขีดจำกัดการ์ดบนมือ 24 ใบ มีดวารีและมีดเหมันต์บนมือใช้มานาฟ้าลดลง 1\nTap + มานาฟ้า 2: รับมีดวารี 4 ใบ และมีดเหมันต์ 2 ใบ\nทุกครั้งที่ใช้ ค่าจ่ายครั้งถัดไปเพิ่ม 3 (สูงสุด 24) และรับมีดแต่ละชนิดเพิ่ม 1 ใบ (สูงสุดวารี 15 / เหมันต์ 8)",
+    "descriptionEn": "Aura: hand limit 24; Water and Frost Knives in your hand cost 1 less Blue mana. Tap: pay 2 Blue mana and add 4 Water Knives and 2 Frost Knives. Each use increases the next payment by 3 (cap 24) and each quantity by 1 (caps 15 Water / 8 Frost).",
     "activatedAbility": {
       "id": "gbr-blue-school",
       "name": "ฝึกวิชาดาบ",
-      "description": "Tap + Mana ฟ้า เริ่ม 2: รับมีดวารี 4 และมีดเหมันต์ 2 ครั้งถัดไปค่าจ่ายเพิ่ม 3 (สูงสุด 30) และมีดเพิ่มอย่างละ 1 (สูงสุดวารี 12/เหมันต์ 6)",
+      "description": "Tap + มานาฟ้า เริ่ม 2: รับมีดวารี 4 และมีดเหมันต์ 2 ครั้งถัดไปค่าจ่ายเพิ่ม 3 (สูงสุด 24) และมีดเพิ่มอย่างละ 1 (สูงสุดวารี 15/เหมันต์ 8)",
       "cost": {
         "colored": {
           "BLUE": 2

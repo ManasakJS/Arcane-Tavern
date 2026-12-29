@@ -35,5 +35,5 @@ export function prepareManorV2Practice(s:GameState,card:CardDefinition){
  }
  if(id==='manor-v2-022')p.manaPool.BLACK=Math.max(p.manaPool.BLACK,15);
  if(id==='dec12-black-081')p.manaPool.BLACK=Math.max(p.manaPool.BLACK,5);
- if(card.startOfGameContract){p.manorBloodContract=true;p.hero.manorBloodContract=true;p.resources.BLACK=4;}
+ if(card.id==='manor-v2-009'&&card.startOfGameContract){p.manorBloodContract=true;p.hero.manorBloodContract=true;p.resources.BLACK=4;}
 }

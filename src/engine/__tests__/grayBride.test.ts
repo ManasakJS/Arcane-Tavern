@@ -28,7 +28,7 @@ function setup(modes:number[], place=true) {
   const s=createMatch({playerDeckId:'gray_deck',aiDeckId:'blue_deck',aiDifficulty:'normal',seed:42}).state;
   Object.assign(s,{phase:'PLAYING',turnStep:'MAIN_1',activePlayer:'player',turnNumber:8});
   for(const p of Object.values(s.players)){
-    p.board.fill(null);p.hand=[];p.graveyard=[];p.manaPool.GRAY=35;p.manaPool.WHITE=20;p.resources.GRAY=20;
+    delete p.grayV2Timeline;p.altars=[null,null,null];p.board.fill(null);p.hand=[];p.graveyard=[];p.manaPool.GRAY=35;p.manaPool.WHITE=20;p.resources.GRAY=20;
     p.deck=Array.from({length:6},(_,i)=>({instanceId:p.id+'-d'+i,cardId:'dawn_squire'}));
   }
   if(place)add(s,'player','bride',3,BRIDE);
@@ -49,7 +49,7 @@ describe('Gray V2 AFK Bride',()=>{
     a.attack=6;
     const priorClock=s.clock.remainingMs.player, priorHp=s.players.ai.hero.hp;
     const out=trigger(s);
-    expect(getCardDef(BRIDE)).toMatchObject({attack:0,health:6,rarity:'LEGENDARY',collectible:true,manaCost:{colored:{GRAY:6},generic:0}});
+    expect(getCardDef(BRIDE)).toMatchObject({attack:0,health:6,rarity:'LEGENDARY',collectible:true,manaCost:{colored:{GRAY:4},generic:0}});
     expect(s.clock.remainingMs.player).toBe(priorClock+30_000);
     const p=s.players.player;
     // Dawn Squire has real Combat Wear (-1 HP on attack), proving combat was not fake damage.
@@ -83,13 +83,13 @@ describe('Gray V2 AFK Bride',()=>{
     expect(p.phasedOut).toHaveLength(0);
     expect(p.hand).toContainEqual(expect.objectContaining({cardId:WORK,createdToken:true}));
   });
-  it('per tap rolls exactly one 1–2 HP/armor reward; already-tapped allies cannot generate a reward',()=>{
+  it('per tap grants both 3–4 HP and armor; already-tapped allies cannot generate a reward',()=>{
     const s=setup([4,7]);add(s,'player','ally',1);add(s,'player','already',2).tapped=true;
     s.players.player.hero.hp=10;const hp=s.players.player.hero.hp, armor=s.players.player.hero.armor;
     trigger(s);
     expect(s.players.player.board[1]?.tapped).toBe(true);expect(s.players.player.board[3]?.tapped).toBe(true);
-    const gained=s.players.player.hero.hp-hp+s.players.player.hero.armor-armor;
-    expect(gained).toBeGreaterThanOrEqual(2);expect(gained).toBeLessThanOrEqual(4);
+    const healed=s.players.player.hero.hp-hp, armored=s.players.player.hero.armor-armor;
+    expect(healed).toBeGreaterThanOrEqual(6);expect(healed).toBeLessThanOrEqual(8);expect(armored).toBe(healed);
   });
   it('modifies bounced hand card permanently; Bouquet free-cast does not consume original Chaos card or mana',()=>{
     const s=setup([5,6]);add(s,'player','ally',2);add(s,'ai','enemy',2);

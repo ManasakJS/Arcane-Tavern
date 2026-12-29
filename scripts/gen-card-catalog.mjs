@@ -34,6 +34,7 @@ const retiredFiles = [
   'w7-campaign-retired.json',
   'white-core-v2-retired.json',
   'gray-v2-retired.json',
+  'patch010003-retired.json',
 ];
 
 const retiredIds = new Set();

@@ -52,7 +52,7 @@ export function getFrostAbilityCost(ability:ActivatedAbility, source:FieldInstan
     const q=leviathanQuota('diveState'in source?source:undefined);
     return {colored:{BLUE:q===4?0:q===2?4:8},generic:0};
   }
-  if(ability.id==='gbr-blue-school')return {colored:{BLUE:Math.min(30,2+(source.activatedUseCount??0)*3)},generic:0};
+  if(ability.id==='gbr-blue-school')return {colored:{BLUE:Math.min(24,2+(source.activatedUseCount??0)*3)},generic:0};
   if(ability.id!=='frost-arcane-academy')return undefined;
   return {colored:{BLUE:Math.min(20,2+(source.activatedUseCount??0)*3)},generic:0};
 }
@@ -100,6 +100,36 @@ export function settleFrostStoneTurn(state:GameState, owner:PlayerId,events:Game
   emitManaUpdated(state,owner,events);
 }
 
+/** Resolve only the supplied snapshot of blades, once to grave per blade and without mana. */
+export function castFrostKnives(s:GameState,side:PlayerId,blades:readonly CardInstance[],events:GameEvent[],repetitions=1):number {
+  const p=s.players[side],opposite=getOpponentId(side),enemy=s.players[opposite];
+  const dead=new Set<string>();
+  const living=()=>getBoardMinions(enemy).filter(m=>getEffectiveCreatureStats(s,m).health>0);
+  const choicesFor=(def:CardDefinition)=>getValidTargetsForRequirement(s,side,def.targetRequirement)
+    .filter(t=>!getTargetRejectionReason(s,side,def,t)&&(t.kind==='HERO'?t.playerId===opposite:living().some(m=>m.instanceId===t.instanceId)));
+  for(const blade of blades) {
+    if(!p.hand.some(c=>c.instanceId===blade.instanceId))continue;
+    const def=getCardDef(blade.cardId);
+    if(!choicesFor(def).length)continue;
+    p.hand=p.hand.filter(c=>c.instanceId!==blade.instanceId);
+    let cast=false;
+    for(let i=0;i<repetitions;i++){
+      const choices=choicesFor(def);if(!choices.length||enemy.hero.hp<=0)break;
+      const roll=nextInt(s.rngState,choices.length);s.rngState=roll.nextState;
+      const target=choices[roll.value]!;
+      if(!cast){events.push({id:allocEventId(s),type:'SPELL_CAST',playerId:side,instanceId:blade.instanceId,cardId:blade.cardId,target});cast=true;}
+      const before=events.length;
+      const doomed=resolveEffects(s,side,def,blade.instanceId,target,events);
+      resolveDeaths(s,events,doomed);
+      for(const event of events.slice(before))if(event.type==='MINION_DIED'&&event.ownerId===opposite)dead.add(event.instanceId);
+    }
+    if(cast)addCardToGraveyard(s,side,blade,events,false);
+    else p.hand.push(blade);
+    if(enemy.hero.hp<=0)break;
+  }
+  return dead.size;
+}
+
 export function resolveFrostEffect(
   state:GameState,owner:PlayerId,card:CardDefinition,source:string,target:TargetRef|undefined,events:GameEvent[],x:number,effect:FrostEffect,
 ):void {
@@ -132,9 +162,12 @@ export function resolveFrostEffect(
       const actual=drawCards(state,owner,card.id==='ccr-blue-131'?4:8,events);
       for(const c of actual){
         const creature=findCardDef(c.cardId)?.type==='CREATURE';
-        for(let n=0;n<(creature?2:1);n++)p.deck.push({cardId:creature?FROST_WATER_KNIFE:FROST_ICE_KNIFE,instanceId:allocInstanceId(state)});
+        const id=creature?FROST_WATER_KNIFE:FROST_ICE_KNIFE;
+        if(card.id==='ccr-blue-131'){
+          resolveEffects(state,owner,card,source,undefined,events,0,[{type:'ADD_GENERATED_CARD_TO_HAND',cardId:id,count:creature?2:1}]);
+        }else for(let n=0;n<(creature?2:1);n++)p.deck.push({cardId:id,instanceId:allocInstanceId(state)});
       }
-      if(actual.length){
+      if(actual.length&&card.id!=='ccr-blue-131'){
         const shuffled=shuffleWithRng(p.deck,state.rngState);p.deck=shuffled.items;state.rngState=shuffled.nextState;
         p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
       }
@@ -212,19 +245,11 @@ export function resolveFrostEffect(
     }
     case 'RAIN': {
       const blades=p.hand.filter(c=>c.cardId===FROST_WATER_KNIFE||c.cardId===FROST_ICE_KNIFE);
-      if(!blades.length)return;
-      for (const blade of blades) {
-        const bladeDef=getCardDef(blade.cardId);
-        const choices=getValidTargetsForRequirement(state,owner,bladeDef.targetRequirement).filter(t=>!getTargetRejectionReason(state,owner,bladeDef,t)&&(t.kind==='HERO' ? t.playerId===opposite : living().some(m=>m.instanceId===t.instanceId)));
-        if(!choices.length)continue; // No legal enemy target, keep this blade in hand.
-        const target=choices[roll(choices.length)]!;
-        p.hand=p.hand.filter(c=>c.instanceId!==blade.instanceId);
-        events.push({id:allocEventId(state),type:'SPELL_CAST',playerId:owner,instanceId:blade.instanceId,cardId:blade.cardId,target});
-        const doomed=resolveEffects(state,owner,bladeDef,blade.instanceId,target,events);
-        addCardToGraveyard(state,owner,blade,events,false);
-        resolveDeaths(state,events,doomed);
-        if(enemy.hero.hp<=0)break;
-      }
+      const killed=castFrostKnives(state,owner,blades,events);
+      if(card.id==='ccr-blue-139'&&killed)resolveEffects(state,owner,card,source,undefined,events,0,[
+        {type:'ADD_GENERATED_CARD_TO_HAND',cardId:FROST_WATER_KNIFE,count:killed*2},
+        {type:'ADD_GENERATED_CARD_TO_HAND',cardId:FROST_ICE_KNIFE,count:killed*2},
+      ]);
       return;
     }
     case 'AVATARS': {

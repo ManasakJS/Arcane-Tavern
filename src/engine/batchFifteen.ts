@@ -1,5 +1,5 @@
 import {findCardDef} from './cardRegistry';
-import {applyStatus} from './effects';
+import {applyStatus,resolveEffects} from './effects';
 import {FROST_ICE_KNIFE,FROST_WATER_KNIFE} from './frostWave';
 import {getBoardMinions,getEffectiveCreatureStats,isBoardSlotOpen} from './positioning';
 import {nextInt} from './rng';
@@ -19,6 +19,7 @@ export function hauntedSlots(p:PlayerState,slot:number) {
   return [slot-1,slot+1].filter(i=>isBoardSlotOpen(p,i)&&!p.board[i]?.keywords.includes('TITAN')&&(!p.board[i]||isBoardSlotOpen(p,slot)));
 }
 export function settleRending(s:GameState,side:PlayerId,cardId:string,source:string,mode:string,count:number,events:GameEvent[]){
+  if(mode==='REND_TWIN'&&count!==14)throw Error('Twin Rending Deluge requires exactly fourteen knives');
   const enemy=s.players[side==='player'?'ai':'player'];
   const used=new Set<string>();
   for(let i=0;i<count;i++){
@@ -36,5 +37,12 @@ export function settleRending(s:GameState,side:PlayerId,cardId:string,source:str
       applyStatus(s,side,target,mode==='REND_WATER'?'wet':'freeze',mode==='REND_WATER'?2:1,events);
       const status=events[last];if(status?.type==='STATUS_APPLIED'){status.sourceCardId=cardId;status.sourceInstanceId=source;}
     }
+  }
+  if(mode==='REND_TWIN'){
+    const card=findCardDef(cardId);
+    if(card)resolveEffects(s,side,card,source,undefined,events,0,[
+      {type:'ADD_GENERATED_CARD_TO_HAND',cardId:FROST_WATER_KNIFE,count:3},
+      {type:'ADD_GENERATED_CARD_TO_HAND',cardId:FROST_ICE_KNIFE,count:3},
+    ]);
   }
 }

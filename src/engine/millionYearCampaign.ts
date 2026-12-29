@@ -4,7 +4,7 @@ import { getCardDef, findCardDef } from './cardRegistry';
 import { getBoardMinions, getEffectiveCreatureStats as stats, chooseTitanLockSlot, isBoardSlotOpen } from './positioning';
 import { nextInt, shuffleWithRng } from './rng';
 import { createDinosaurEgg, advanceDinosaurEgg, rollEggRarity, digEggChance, type DinosaurEgg } from './millionYearEggRules';
-import { gainResource, emitClockUpdated, placeAltar, allocInstanceId, allocEventId, placeMinionInSlot, findMinionOnBoard, chooseFreeBoardSlot, drawCards, spendPlayerMana, spendSupplementalResource, addCardToGraveyard, buffCreature, applyDamage, applyStatus, setCreatureTapped, resolveDeaths, resolveEffects, phaseCreature, exileCreature, checkHeroDeath,checkClockExpiration,applySearingCenter,grantFirstFlankEntry } from './effects';
+import { gainResource, placeAltar, allocInstanceId, allocEventId, placeMinionInSlot, findMinionOnBoard, chooseFreeBoardSlot, drawCards, spendPlayerMana, spendSupplementalResource, addCardToGraveyard, buffCreature, applyDamage, applyStatus, setCreatureTapped, resolveDeaths, resolveEffects, phaseCreature, exileCreature, checkHeroDeath,checkClockExpiration,applySearingCenter,grantFirstFlankEntry } from './effects';
 import { applyOnDamageStatuses } from './combat';
 import { spendGrayCardTime } from './grayCore';
 import { recordPermanentExile } from './grayTimeline';
@@ -200,8 +200,8 @@ function deliver(s: State, p: Side, j: Job, e: Events) {
                 hunt(s, j.party ?? [], m, true, e);
             break;
         case 'tail': {
-            const victim = s.players[j.side!].board[j.slots![0]];
-            if (victim)
+            const victim = j.target ? unit(s,j.target) : undefined;
+            if (victim?.ownerId===getOpponentId(p) && !victim.diveState && victim.health>0)
                 applyDamage(s, p, undefined, id(38), ref(victim), 3, e);
             break;
         }
@@ -242,7 +242,7 @@ export function myrStart(s: State, p: Side, e: Events) {
     resolveDeaths(s, e);
 }
 const labels: Record<string, string> = {
-    stopped: 'หยุดคุ้ยไข่แล้ว เพราะโอวิแรปเตอร์ออกจากสุสาน', now: 'รับผลทันที', wait: 'รอรับผล', green: 'เพิ่ม Max Mana เขียว 2', gray: 'เพิ่ม Max Mana เทา 2', both: 'รอ 6 เทิร์น รับทั้งสองสี',
+    stopped: 'หยุดคุ้ยไข่แล้ว เพราะโอวิแรปเตอร์ออกจากสุสาน', now: 'รับผลทันที', wait: 'รอรับผล', green: 'เพิ่ม Max Mana เขียว 2', gray: 'เพิ่ม Max Mana เทา 2', both: 'รอ 4 เทิร์น รับทั้งสองสี',
     left: 'เลื่อนไปทางซ้าย 3 ช่อง', right: 'เลื่อนไปทางขวา 3 ช่อง', pass: 'ไม่ทุบในเทิร์นนี้', mana: 'จ่ายมานา 2', resource: 'จ่ายทรัพยากร 2'
 };
 const manaColors: ManaColor[] = ['GREEN', 'GRAY', 'WHITE', 'BLUE', 'RED', 'BLACK', 'YELLOW'];
@@ -254,7 +254,7 @@ export function myrOptions(keys: readonly string[], kind = '') {
         hunt: ['โจมตีทันที ฆ่าได้ให้ +1/+1', 'รอ 1 เทิร์นเรา รับ +1/+2 แล้วโจมตี'],
         tracks: ['รับไดโนเสาร์ Common 2 ใบ', 'รอ 2 เทิร์นเรา รับอำพันและสัญญาณ']
     };
-    const english:Record<string,string>={stopped:'Excavation stopped: Oviraptor left the graveyard',now:'Resolve now',wait:'Resolve later',green:'+2 Green Max Mana',gray:'+2 Gray Max Mana',both:'Wait 6 owner turns for both colors',left:'Shift left 3 slots',right:'Shift right 3 slots',pass:'Do not break this turn',mana:'Pay 2 mana',resource:'Pay 2 resources'};
+    const english:Record<string,string>={stopped:'Excavation stopped: Oviraptor left the graveyard',now:'Resolve now',wait:'Resolve later',green:'+2 Green Max Mana',gray:'+2 Gray Max Mana',both:'Wait 4 owner turns for both colors',left:'Shift left 3 slots',right:'Shift right 3 slots',pass:'Do not break this turn',mana:'Pay 2 mana',resource:'Pay 2 resources'};
     const englishOutcomes:Record<string,string[]>={jaw:['Gain +12/−6 now','Wait 6 owner turns: +12/+0'],bite:['Deal 6 damage now','Wait 2 owner turns: deal 8 damage'],hunt:['Attack now; +1/+1 per kill','Wait 1 owner turn; +1/+2 then attack'],tracks:['Gain 2 Common Dinosaurs','Wait 2 owner turns: gain Amber and Signal']};
     return keys.map(key => {
         const [tag, n, cost, color] = key.split('/');
@@ -286,9 +286,9 @@ export function myrOptions(keys: readonly string[], kind = '') {
         let detailTh = '', detailEn = '';
         const set=(thai:string,english:string)=>{detailTh=thai;detailEn=english;};
         if(kind==='field-action'){
-            if(key==='time')set('สับไข่ไดโนเสาร์ 1 ใบเข้าเด็ค เร่งไข่ฝ่ายเราทั้งหมด 1 จังหวะ; โบนัส 60% รับทรัพยากรเขียว 6','Shuffle one Dinosaur Egg into your deck and advance every owned egg one step; 60% bonus: gain 6 Green resources.');
-            if(key==='hand')set('ไดโนเสาร์ทุกใบบนมือเราได้รับ +1/+3 ถาวร; โบนัส 60% เพิ่มอำพัน 5 ใบในสุสาน','All Dinosaurs in hand gain +1/+3 permanently; 60% bonus: add five Amber to your graveyard.');
-            if(key==='fossil')set('สุ่มนำอำพัน 4 ใบออกจากสุสานแล้วทอยเต๋า: 1–4 รับไข่ 1 ใบ; 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป; โบนัส 60% เพิ่มเวลา 55 วินาที','Randomly exile 4 Amber from your graveyard and roll: 1–4 gain one egg; 5–6 choose one of two lost species; 60% bonus: gain 55 seconds.');
+            if(key==='time')set('สับไข่ไดโนเสาร์ 1 ใบเข้าเด็ค เร่งไข่ฝ่ายเราทั้งหมด 1 จังหวะ; โบนัส 60% หากจ่ายเวลาอีก 45 วินาทีได้ เร่งอีก 2 จังหวะและรับทรัพยากรเขียว 4','Shuffle one Dinosaur Egg into your deck and advance every owned egg one step; 60% bonus if affordable: spend another 45 seconds, advance twice more and gain 4 Green resources.');
+            if(key==='hand')set('ไดโนเสาร์ทุกใบบนมือเราได้รับ +1/+1 ถาวร; โบนัส 60% หากจ่ายเขียวอีก 10 ได้ รับบัฟ +1/+1 ซ้ำและรับยางไม้โบราณเกิดพอลิเมอไรเซชัน 1 ใบ','All Dinosaurs in hand gain +1/+1 permanently; 60% bonus if affordable: spend 10 more Green resources, repeat the buff, and receive Ancient Resin Polymerization.');
+            if(key==='fossil')set('สุ่มนำอำพัน 4 ใบออกจากสุสานแล้วทอยเต๋า: 1–4 รับไข่ 1 ใบ; 5–6 เลือก 1 จาก 2 สายพันธุ์ที่หายไป; โบนัส 60% รับแทะอำพันเอาอาหาร 1 ใบ','Randomly exile 4 Amber from your graveyard and roll: 1–4 gain one egg; 5–6 choose one of two lost species; 60% bonus: receive Amber Feast.');
         }else if(kind==='wheel'){
             set(key==='spin'?'สุ่ม 1 ใน 4 ยุค โอกาสเท่ากัน (25% ต่อผล) จากนั้นยืนยันหรือจ่ายเวลาเพื่อสุ่มใหม่ได้หนึ่งครั้ง':'ไม่รับผลวงล้อในเทิร์นนี้',key==='spin'?'Roll one of four eras, each with a 25% chance. Accept or pay time for one reroll.':'Receive no wheel effect this turn.');
         }else if(kind==='wheel-result'){
@@ -304,7 +304,7 @@ export function myrOptions(keys: readonly string[], kind = '') {
         else if(kind==='tracks')set('การ์ดแต่ละใบที่ได้รับสุ่มลดค่าร่ายสีหนึ่ง 1 หน่วย','Each received card gets a random one-mana colored discount.');
         else if(kind==='hunt')set(key==='now'?'ผู้โจมตีที่รอดได้ +1/+1 ถาวรถ้าเป้าหมายตาย':'ผู้โจมตีที่เลือกจะได้ +1/+2 ถาวรแล้วโจมตีเทิร์นหน้า หากเป้าหมายออกจากสนาม ยกเลิกทั้งผล',key==='now'?'Surviving attackers permanently gain +1/+1 if the target dies.':'Next owner turn, selected attackers permanently gain +1/+2 then attack. Cancel if the target leaves the battlefield.');
         else if(kind==='slam')set('อีก 2 เทิร์นเรา ครีเชอร์บนสองช่องนี้ถูก Tap และข้าม Untap ครั้งถัดไป; ช่องว่างถูกล็อก 2 เทิร์นเรา','In two owner turns, tap occupants of these slots and skip their next untap; lock empty slots for two owner turns.');
-        else if(kind==='tail')set('ต้นเทิร์นหน้าเราทำดาเมจ 3 แก่ตัวที่อยู่ในช่องนี้; ถ้าว่างให้ข้าม','At the start of your next turn, deal 3 damage to the creature in this slot (skip if empty).');
+        else if(kind==='tail')set('ต้นเทิร์นหน้าเราทำดาเมจ 3 แก่ตัวที่เลือก ถ้าตัวเดิมออกจากสนามให้ข้าม','At the start of your next turn, deal 3 damage to the selected enemy creature; skip if it has left play.');
         else if(kind==='seal')set(key==='pass'?'ไม่ทุบในเทิร์นนี้; ผนึกยังอยู่และนับเวลาตามปกติ':'ลดจำนวนครั้งที่ต้องทุบเพื่อปลดผนึกตามจำนวนที่จ่าย',key==='pass'?'Do not break the seal this turn; its normal countdown continues.':'Reduce remaining seal cracks by the number paid for.');
         else if(kind==='FIND')set('จั่วไข่ไดโนเสาร์จากเด็ค 1 ใบ ถ้ามี','Draw one Dinosaur Egg from your deck if available.');
         else if(kind==='BURY')set('อีก 2 เทิร์นเรา สับไข่ไดโนเสาร์ 2 ใบเข้าเด็ค','In two owner turns, shuffle two Dinosaur Eggs into your deck.');
@@ -500,9 +500,11 @@ export function chooseMyr(s: State, pr: Prompt, key: string, e: Events) {
         case 'slam':
             job(s, p, { kind, left: 2, slots: [slot, Number(b)] });
             break;
-        case 'tail':
-            job(s, p, { kind, left: 1, side: tag === 'slot' ? p : getOpponentId(p), slots: [slot] });
+        case 'tail': { // compatibility with already-open legacy slot choices: snapshot the current enemy
+            const victim=tag==='foe'?s.players[getOpponentId(p)].board[slot]:undefined;
+            if(victim)job(s,p,{kind,left:1,target:victim.instanceId});
             break;
+        }
         case 'hunt':
             if (m) {
                 if (key === 'now')
@@ -624,7 +626,7 @@ function lowerAmber(s:State,p:Side,count:number,e:Events){
         switch(level){
             case 12:for(let j=0;j<2;j++)if(!spawn(s,p,id(35),e))give(s,p,make(s,raptorEgg));break;
             case 9:for(let j=0;j<2;j++)if(!spawn(s,p,eggId,e))give(s,p,make(s,id(44)));break;
-            case 6:for(const m of list(s,p).filter(dino))buff(s,m,1,3,e);for(const c of q.hand.filter(dino)){c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+3;}break;
+            case 6:for(const m of list(s,p).filter(dino))buff(s,m,1,2,e);for(const c of q.hand.filter(dino)){c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+2;}break;
             case 3:give(s,p,make(s,random(s,special)));break;
             case 0:ask(s,p,id(4),id(4),'amber-summon',sample(s,[0,1,2,3],3).map(n=>'rare/'+n));break;
         }
@@ -636,12 +638,8 @@ export function noteAmber(s: State, p: Side, green = 0,e:Events=[]) {
     const last=s.clock.remainingMs[p];
     if(!a.started||a.level===0){q.myrAmber={...a,last};return;}
     const time=a.time+Math.max(0,a.last-last),g=a.green+green;
-    q.myrAmber={...a,time:time%60000,green:g%10,last};
-    lowerAmber(s,p,Math.floor(time/60000)+Math.floor(g/10),e);
-}
-export function playedMyr(s: State, p: Side, _c: Card, def: Def, _e: Events) {
-    const q = s.players[p];
-    if(q.field?.cardId===id(3)&&(def.manaCost.colored.GREEN??0)>0&&(def.manaCost.colored.GRAY??0)>0)advanceEggs(s,p,_e,1);
+    q.myrAmber={...a,time:time%80000,green:g%15,last};
+    lowerAmber(s,p,Math.floor(time/80000)+Math.floor(g/15),e);
 }
 function fieldOptions(s: State, p: Side) {
     const q = s.players[p];
@@ -649,27 +647,33 @@ function fieldOptions(s: State, p: Side) {
 }
 function field(s: State, p: Side, source: string, choice:string,e: Events) {
     switch (choice) {
-        case 'time':
+        case 'time': {
             spendGrayCardTime(s, p, 45000, e);
             addEggs(s, p, 1);
-            const advanced=advanceEggs(s,p,e,1);const bonus=roll(s,100)<60;if(bonus)gainResource(s,p,'GREEN',6,id(3),e);
+            const advanced=advanceEggs(s,p,e,1);
+            const bonus=roll(s,100)<60&&s.clock.remainingMs[p]>=45000;
+            if(bonus){spendGrayCardTime(s,p,45000,e);advanceEggs(s,p,e,2);gainResource(s,p,'GREEN',4,id(3),e);}
             myrVisual(s,p,e,id(3),'field-time',{instanceId:source,time:45,cards:1,affected:advanced,bonus:bonus?'GREEN':undefined});
             break;
-        case 'hand':
+        }
+        case 'hand': {
             spendSupplementalResource(s, p, 'GREEN', 10, e);
             const boosted=s.players[p].hand.filter(dino);
-            for(const c of boosted){c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+3;}
-            const amberBonus=roll(s,100)<60;if(amberBonus)for(let i=0;i<5;i++)addCardToGraveyard(s,p,make(s,id(41)),e,false);
-            myrVisual(s,p,e,id(3),'field-hand',{instanceId:source,green:10,affected:boosted.length,bonus:amberBonus?'AMBER':undefined});
+            const buffHand=()=>{for(const c of s.players[p].hand.filter(dino)){c.handAttackBonus=(c.handAttackBonus??0)+1;c.handHealthBonus=(c.handHealthBonus??0)+1;}};
+            buffHand();
+            const bonus=roll(s,100)<60&&s.players[p].resources.GREEN>=10;
+            if(bonus){spendSupplementalResource(s,p,'GREEN',10,e);buffHand();give(s,p,make(s,id(47)));}
+            myrVisual(s,p,e,id(3),'field-hand',{instanceId:source,green:10,affected:boosted.length,bonus:bonus?'RESIN':undefined});
             break;
+        }
         case 'fossil': {
             for (const c of sample(s, amber(s, p), 4))
                 removeGrave(s, p, c, e);
             const r = roll(s, 6) + 1;
             if(r>=5)ask(s,p,id(3),source,'rare',sample(s,[0,1,2,3],2).map(i=>'rare/'+i));
             else give(s,p,egg(s));
-            const bonus=roll(s,100)<60;if(bonus){s.clock.remainingMs[p]+=55000;emitClockUpdated(s,e);}
-            myrVisual(s,p,e,id(3),'field-roll',{instanceId:source,amber:4,roll:r,cards:r>=5?0:1,waitingChoice:r>=5,bonus:bonus?'TIME':undefined});
+            const bonus=roll(s,100)<60;if(bonus)give(s,p,make(s,id(25)));
+            myrVisual(s,p,e,id(3),'field-roll',{instanceId:source,amber:4,roll:r,cards:r>=5?0:1,waitingChoice:r>=5,bonus:bonus?'FEAST':undefined});
         }
     }
 }
@@ -891,7 +895,7 @@ export function resolveMyr(s: State, p: Side, def: Def, source: string, target: 
         return;
     }
     if (mode === 'DELAY') {
-        choose('tail', row.flatMap(i => ['slot/' + i, 'foe/' + i]));
+        if(t?.ownerId===foe)job(s,p,{kind:'tail',left:1,target:t.instanceId});
         return;
     }
     switch (n) {
@@ -1010,8 +1014,15 @@ export function resolveMyr(s: State, p: Side, def: Def, source: string, target: 
             }
             break;
         case 110:
-            if (m && t)
-                applyStatus(s, p, ref(t), 'bleeding', 2, e, stats(s, m).attack);
+            if(m){
+                const attack=stats(s,m).attack;
+                for(let i=0;i<6;i++){
+                    const enemies=list(s,foe);
+                    if(!enemies.length)break;
+                    applyStatus(s,p,ref(random(s,enemies)),'bleeding',1,e,attack);
+                    resolveDeaths(s,e);
+                }
+            }
             break;
     }
 }

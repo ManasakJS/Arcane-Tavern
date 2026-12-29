@@ -1,12 +1,14 @@
 import {describe,expect,it} from 'vitest';
 import blueRows from '../../data/gbr-v2-blue-cards.json';
 import {getAllCards,getCardDef} from '../cardRegistry';
-import {applyStatus,placeMinionInSlot,resolveEffects} from '../effects';
+import {applyStatus,bounceCreature,findMinionOnBoard,placeMinionInSlot,resolveEffects} from '../effects';
 import {dispatchAction} from '../reducer';
 import {combineFrostHand,getFrostAbilityCost} from '../frostWave';
 import {canActivateAbility,canPlayCard,getAdjacentMoveSlots} from '../validation';
 import {getEndTurnHandLimit} from '../endTurnHandLimit';
-import {resolveXingling} from '../gbrBlue';
+import {availableXinglingModes,resolveXingling} from '../gbrBlue';
+import {XINGLING_COMBO_IDS,XINGLING_DISCIPLE_IDS,XINGLING_MANUAL_ID,XINGLING_CATACLYSM_ID,xinglingModesUsed} from '../gbrBlueIds';
+import {grayModeOptions,pickGrayMode} from '../grayModeChoice';
 import {buildLegacyCardScenario} from './legacyCardScenario';
 import type {GameState,FieldInstance} from '../types';
 const g=(n:number)=>'gbr-v2-blue-'+String(n).padStart(3,'0');
@@ -56,10 +58,10 @@ describe('GBR v2 Blue card set',()=>{
   const s=fixture();placeMinionInSlot(s,'player',getCardDef('dawn_squire'),'mid',3);
   expect(getAdjacentMoveSlots(s,{kind:'MINION',instanceId:'mid'},getCardDef('ex-blue-010'))).toEqual([0,6]);
  });
- it('B162 stores 20 hand limit and scales output and price',()=>{
+ it('B162 stores 24 hand limit and scales output and price',()=>{
   let s=fixture();field(s,g(162));mana(s,40);
   const ab=getCardDef(g(162)).activatedAbility!;
-  expect(getEndTurnHandLimit(s,'player')).toBe(20);
+  expect(getEndTurnHandLimit(s,'player')).toBe(24);
   for(let i=0;i<4;i++){
    mana(s,40);const f=s.players.player.field!;f.tapped=false;f.activatedUsedThisTurn=false;s.players.player.hand=[];
    expect(getFrostAbilityCost(ab,f)?.colored.BLUE).toBe(2+3*i);
@@ -68,15 +70,63 @@ describe('GBR v2 Blue card set',()=>{
    expect(s.players.player.hand.filter(c=>c.cardId==='dec13-frost-021')).toHaveLength(2+i);
   }
  });
- it('B151 rejects direct Wet/Freeze and cannot reuse modes; fourth use exiles',()=>{
-  const s=fixture();const m=placeMinionInSlot(s,'player',getCardDef(g(151)),'xing',0);
+ it('B151 retains 12/24, uses five distinct free no-Tap choices through actual dispatch, and exiles after the fifth',()=>{
+  let s=fixture(),p=s.players.player;const def=getCardDef(g(151));
+  const m=placeMinionInSlot(s,'player',def,'xing',0);m.summoningSickness=false;
+  expect([def.attack,def.health,def.cost]).toEqual([12,24,40]);expect(def.keywords).toContain('REACH');
   applyStatus(s,'ai',{kind:'MINION',instanceId:'xing'},'wet',5,[]);applyStatus(s,'ai',{kind:'MINION',instanceId:'xing'},'freeze',1,[]);
   expect(m.statuses.wet+m.statuses.freeze).toBe(0);
-  resolveXingling(s,'player','gbr-xingling-combo','xing',[]);
-  expect(()=>resolveXingling(s,'player','gbr-xingling-combo','xing',[])).toThrow();
-  resolveXingling(s,'player','gbr-xingling-summon','xing',[]);expect(s.players.player.board.filter(c=>c?.cardId===g(154)).length+s.players.player.hand.filter(c=>c.cardId===g(154)).length).toBe(10);
-  resolveXingling(s,'player','gbr-xingling-discard','xing',[]);resolveXingling(s,'player','gbr-xingling-cataclysm','xing',[]);
-  expect(s.players.player.board.some(c=>c?.instanceId==='xing')).toBe(false);expect(s.players.player.hand.some(c=>c.cardId===g(153))).toBe(true);
+  const modes=grayModeOptions(def.id).map(o=>o.id);
+  expect(modes).toEqual(['gbr-xingling-combo','gbr-xingling-summon','gbr-xingling-manual','gbr-xingling-disciples','gbr-xingling-cataclysm']);
+  const activate={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:'xing',abilityId:def.activatedAbility!.id} as const;
+  const choose=(id:string)=>{
+   s=dispatchAction(s,activate).state;
+   expect(s.pendingBoardKeepChoice?.eligibleInstanceIds).toContain(id);
+   s=dispatchAction(s,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[id]}).state;
+   p=s.players.player;
+  };
+  const next=()=>{s.turnNumber++;findMinionOnBoard(s,'xing')!.minion.activatedUsedThisTurn=false;};
+  const manaBefore=p.manaPool.BLUE;
+  choose(modes[0]!);
+  expect(p.hand.filter(c=>XINGLING_COMBO_IDS.some(id=>id===c.cardId)&&getCardDef(c.cardId).rarity==='RARE')).toHaveLength(2);
+  expect(p.hand.filter(c=>XINGLING_COMBO_IDS.some(id=>id===c.cardId)&&getCardDef(c.cardId).rarity==='EPIC')).toHaveLength(2);
+  expect(p.manaPool.BLUE).toBe(manaBefore);expect(findMinionOnBoard(s,'xing')?.minion.tapped).toBe(false);
+  expect(canActivateAbility(s,'player','MINION','xing',activate.abilityId).valid).toBe(false);
+  next();choose(modes[2]!);expect(p.hand.filter(c=>c.cardId===XINGLING_MANUAL_ID)).toHaveLength(2);
+  next();choose(modes[3]!);for(const id of XINGLING_DISCIPLE_IDS)expect(p.board.filter(c=>c?.cardId===id)).toHaveLength(1);
+  next();choose(modes[1]!);expect(p.board.filter(c=>c?.cardId===g(154)).length+p.hand.filter(c=>c.cardId===g(154)).length).toBe(10);
+  expect(findMinionOnBoard(s,'xing')).toBeDefined();
+  expect(xinglingModesUsed(findMinionOnBoard(s,'xing')?.minion.gbrXinglingMask)).toBe(4);
+  next();
+  s=dispatchAction(s,activate).state;
+  expect(s.pendingBoardKeepChoice?.eligibleInstanceIds).toEqual([modes[4]]);
+  expect(pickGrayMode(s,def.id,'player','player')).toBe(modes[4]); // bot / timeout cannot select a spent option.
+  expect(()=>dispatchAction(s,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[modes[0]!]})).toThrow();
+  s=dispatchAction(s,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:[modes[4]!]}).state;
+  expect(findMinionOnBoard(s,'xing')).toBeUndefined();
+  expect(s.players.player.hand.filter(c=>c.cardId===XINGLING_CATACLYSM_ID)).toHaveLength(1);
+  expect(s.players.player.exiledCards?.find(c=>c.instanceId==='xing')?.gbrXinglingMask).toBe(59);
+ });
+ it('B151 ignores the legacy discard bit, preserves remaining mode IDs and same-turn use across a bounce',()=>{
+  let s=fixture();const m=placeMinionInSlot(s,'player',getCardDef(g(151)),'xing',0);m.summoningSickness=false;
+  m.gbrXinglingMask=1|4|8; // old combo and cataclysm spent; old discard is no longer a mode
+  expect(xinglingModesUsed(m.gbrXinglingMask)).toBe(2);
+  expect(availableXinglingModes(m,grayModeOptions(g(151))).map(x=>x.id)).toEqual(['gbr-xingling-summon','gbr-xingling-manual','gbr-xingling-disciples']);
+  resolveXingling(s,'player','gbr-xingling-manual','xing',[]);
+  expect(()=>resolveXingling(s,'player','gbr-xingling-summon','xing',[])).toThrow();
+  bounceCreature(s,'xing',[]);mana(s,40);
+  s=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'xing',slotIndex:0}).state;
+  const played=findMinionOnBoard(s,'xing')!.minion;
+  expect(xinglingModesUsed(played.gbrXinglingMask)).toBe(3);
+  expect(played.gbrXinglingUsedTurn).toBe(s.turnNumber);
+  expect(canActivateAbility(s,'player','MINION','xing','gbr-blue-xingling').valid).toBe(false);
+ });
+ it('B151 disciple mode summons only into free slots, without inventing extra hand copies',()=>{
+  const s=fixture();placeMinionInSlot(s,'ai',getCardDef(g(151)),'xing',0);
+  for(let i=1;i<=5;i++)placeMinionInSlot(s,'ai',getCardDef('dawn_squire'),'fill-'+i,i);
+  resolveXingling(s,'ai','gbr-xingling-disciples','xing',[]);
+  expect(s.players.ai.board.filter(c=>c&&XINGLING_DISCIPLE_IDS.some(id=>id===c.cardId))).toHaveLength(1);
+  expect(s.players.ai.hand.filter(c=>XINGLING_DISCIPLE_IDS.some(id=>id===c.cardId))).toHaveLength(0);
  });
  it('B87 banks paid mana and spends reserve only on opposing-turn Instants',()=>{
   let s=fixture();const f=field(s,g(87));mana(s,10);

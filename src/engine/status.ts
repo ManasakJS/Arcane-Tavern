@@ -1,12 +1,11 @@
 import {gbrRedCommandLethal,gbrRedAfterDamage} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
-import {healTarget,gainNaturalW7Faith,redirectW7Damage,settleWhiteCovenants,recordCoreWhiteEnemyHeroDamage} from './effects';
+import {healTarget,redirectW7Damage,settleWhiteCovenants,recordCoreWhiteEnemyHeroDamage} from './effects';
 import {advancePansaSeeds} from './pansaGrove';
 import {emberPactPrevents,emberPactPrice} from './redEmber';
-import {bankEdenHealing} from './whiteEden';
 import {nextInt as midasRoll} from './rng';
 import {getActiveCombatWear, isQueenDamageReduced} from './midasQueen';
-import { awakenWhiteDamageCrest, getWhiteZone, preventsWhiteCreatureDamage, storeWhiteHealing, whiteRemielMultiplier } from './whiteTime';
+import { awakenWhiteDamageCrest, getWhiteZone, preventsWhiteCreatureDamage } from './whiteTime';
 import { findCardDef } from './cardRegistry';
 import type { GameEvent } from './events';
 import {
@@ -331,19 +330,7 @@ export function awardForestReclaimLethal(draft: GameState, source: PlayerId, eve
     color: 'GREEN', amount: 2, newTotal: player.resources.GREEN, sourceCardId,
   });
   advancePansaSeeds(draft,source,2,events);
-  const field = player.field ? findCardDef(player.field.cardId)?.fieldAura : undefined;
-  const amount=whiteRemielMultiplier(draft,source,'HEAL')+(field?.kind==='HEALING_BONUS'?field.amount:0);
-  const result = applyHealingWithLaceration(player.hero,heroHealingForTurn(draft,source,amount));
-  storeWhiteHealing(draft,result.healedAmount);
-  player.coreWhiteFriendlyHeal=(player.coreWhiteFriendlyHeal??0)+result.healedAmount;
-  bankEdenHealing(draft,source,sourceCardId,result.healedAmount);
-  if (result.healedAmount > 0) {
-    events.push({
-      id: nextEventId(draft), type: 'HEALING_DONE', sourcePlayerId: source, sourceCardId,
-      target: {kind:'HERO',playerId:source}, amount:result.healedAmount,newHp:result.newHp,
-    });
-    gainNaturalW7Faith(draft,source,'HEAL',true,events);
-  }
+  healTarget(draft,source,sourceCardId,{kind:'HERO',playerId:source},1,events);
 }
 
 export function consumeBleeding(

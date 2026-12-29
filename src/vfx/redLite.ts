@@ -18,7 +18,7 @@ const delayedRows=new Set([37,46,103,106,107,108,114]);
 const choiceRows=new Set([66,82,83,84,108]);
 const deferredHits=new Set([46,82,83,84,86,103,106,107,108,114]);
 export function redLiteTier(card:Pick<CardDefinition,'id'|'color'|'type'|'rarity'>):RedLiteTier|undefined{
- return card.id.startsWith('gbr-v2-red-')&&card.color==='RED'&&(card.type==='SORCERY'||card.type==='INSTANT')&&card.rarity!=='LEGENDARY'
+ return card.id.startsWith('gbr-v2-red-')&&card.color==='RED'&&(card.type==='SORCERY'||card.type==='INSTANT'||card.type==='ALTAR')&&card.rarity!=='LEGENDARY'
     ?card.rarity as RedLiteTier:undefined;
 }
 const rowOf=(cardId:string)=>Number(cardId.slice(-3));

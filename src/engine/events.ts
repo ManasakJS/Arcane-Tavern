@@ -14,7 +14,7 @@ import type {
 } from './types';
 
 export type GameEvent =
-  | { id:string; type:"MILLION_YEAR_RESOLVED"; playerId:PlayerId; cardId:string; instanceId?:string; mode:"start"|"threshold"|"amber-eggs"|"amber-buff"|"field-time"|"field-hand"|"field-roll"|"field-choice"|"field-era"; stage?:number; era?:number; cards?:number; affected?:number; roll?:number; waitingChoice?:boolean; time?:number; green?:number; amber?:number; bonus?:'GREEN'|'AMBER'|'TIME' }
+  | { id:string; type:"MILLION_YEAR_RESOLVED"; playerId:PlayerId; cardId:string; instanceId?:string; mode:"start"|"threshold"|"amber-eggs"|"amber-buff"|"field-time"|"field-hand"|"field-roll"|"field-choice"|"field-era"; stage?:number; era?:number; cards?:number; affected?:number; roll?:number; waitingChoice?:boolean; time?:number; green?:number; amber?:number; bonus?:'GREEN'|'AMBER'|'TIME'|'RESIN'|'FEAST' }
   | {
       id: string;
       type: 'GAME_STARTED';
@@ -228,6 +228,7 @@ export type GameEvent =
   | { id:string; type:'FROSTWATER_SWORD_STRUCK'; playerId:PlayerId; cardId:string; instanceId:string; index:number; target:TargetRef; status:'wet'|'freeze'; statusEventId?:string }
   | { id: string; type: 'INFERNAL_PILLAR_ERUPTED'; playerId: PlayerId; ownerId: PlayerId; cardId: string; instanceId: string; slotIndex: number; index:number; power:number }
   | {id:string;type:'GRAY_V2_OUTSIDE_FIELD_PHASED';playerId:PlayerId;instanceId:string;cardId:string}
+  | {id:string;type:'GRAY_V2_BOUQUET_RESOLVED';playerId:PlayerId;sourceInstanceId:string;handRemoved:number;boardRemoved:number;graveRemoved:number}
   | {id:string;type:'GRAY_V2_BRIDE_WORK_PROGRESS';playerId:PlayerId;remaining:number;received:number;initial:boolean}
   | {id:string;type:'GRAY_V2_OUTSIDE_RETURNED';playerId:PlayerId;cardId:string;instanceId:string}
   | {id:string;type:'GRAY_V2_MALL_ROLLED';playerId:PlayerId;face:number;points:number;destroyed:boolean}

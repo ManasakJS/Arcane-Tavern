@@ -5,12 +5,12 @@ import {placeMinionInSlot,resolveEffects} from '../effects';
 import {gbrRedOverheat} from '../redGbr';
 const blank=()=>{const s=createCardPractice('gbr-v2-red-034',53)!;for(const p of Object.values(s.players)){p.board.fill(null);p.hand=[];p.field=null;}return s;};
 describe('Patch 0.10002 Red and Yellow',()=>{
- it.each([[19,2],[61,6],[57,4],[60,5],[58,6],[56,1],[92,4],[96,8],[91,4],[98,1]])('red %s costs %s',(n,cost)=>{
+ it.each([[19,2],[61,6],[57,4],[60,5],[58,6],[56,1],[92,5],[96,8],[91,4],[98,1]])('red %s costs %s',(n,cost)=>{
   expect(getCardDef('gbr-v2-red-'+String(n).padStart(3,'0')).cost).toBe(cost);
  });
- it('magus stays 4/3 and Warhammer buffs only friendly hand',()=>{
+ it('magus now 4/1 and Warhammer buffs only friendly hand',()=>{
   const s=blank(),mage=getCardDef('gbr-v2-red-092'),hammer=getCardDef('gbr-v2-red-060');
-  expect([mage.attack,mage.health]).toEqual([4,3]);
+  expect([mage.attack,mage.health]).toEqual([4,1]);
   expect(hammer.emberMoltenArmor).toBe(3);
   s.players.player.hand=[{cardId:mage.id,instanceId:'friendly'}];
   s.players.ai.hand=[{cardId:mage.id,instanceId:'enemy'}];

@@ -72,9 +72,9 @@ function finiteRender(cue:ReturnType<typeof planGrayV2ResolvedCinematic>[number]
 }
 
 describe('Gray legendary V2 motion coverage',()=>{
- it('covers every live Gray legendary sorcery and instant and uses actual wheel/die outcomes',()=>{
-   const active=getAllCards().filter(c=>!c.retired&&c.color==='GRAY'&&c.rarity==='LEGENDARY'&&(c.type==='SORCERY'||c.type==='INSTANT'));
-   expect(active).toHaveLength(11);
+ it('covers every live Gray legendary sorcery, instant and altar and uses actual wheel/die outcomes',()=>{
+   const active=getAllCards().filter(c=>!c.retired&&c.color==='GRAY'&&c.rarity==='LEGENDARY'&&(c.type==='SORCERY'||c.type==='INSTANT'||c.type==='ALTAR'));
+   expect(active).toHaveLength(10); // Base 0c192c2 already has ten active spell/altar IDs.
    expect(active.every(c=>GRAY_V2_CINEMATIC_IDS.has(c.id)||[TIME_CHAOS_ID,TIME_DUEL_ID].includes(c.id))).toBe(true);
    const outcomes=new Set<number>();
    for(let seed=1;seed<=40&&outcomes.size<5;seed++){
@@ -106,8 +106,8 @@ describe('Gray legendary V2 motion coverage',()=>{
    const marker=play.events.find(e=>e.type==='GRAY_V2_BRIDE_WORK_PROGRESS');
    expect(marker).toMatchObject({initial:true,received:0});expect(planGrayV2ResolvedCinematic(marker!,anchors,play.events)).toEqual([]);
    const steps:GameEvent[]=[];while(play.state.players.player.grayV2BrideAfkTurnsRemaining)finishGrayAfkOwnerTurn(play.state,'player',steps);
-   const reward=steps[steps.length-1]!;expect(reward).toMatchObject({type:'GRAY_V2_BRIDE_WORK_PROGRESS',remaining:0,received:3,initial:false});
-   const mirrored=projectEventsForSeat(steps,'ai');expect(mirrored[mirrored.length-1]).toMatchObject({playerId:'ai',received:3});
+   const reward=steps[steps.length-1]!;expect(reward).toMatchObject({type:'GRAY_V2_BRIDE_WORK_PROGRESS',remaining:0,received:6,initial:false});
+   const mirrored=projectEventsForSeat(steps,'ai');expect(mirrored[mirrored.length-1]).toMatchObject({playerId:'ai',received:6});
    expect(mirrored[mirrored.length-1]).not.toHaveProperty('cardId');
    finiteRender(planGrayV2ResolvedCinematic(reward,anchors,steps)[0]);
  });

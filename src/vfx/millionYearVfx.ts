@@ -26,15 +26,15 @@ export const planMillionYearEntry=(e:Extract<GameEvent,{type:'FIELD_PLAYED'}>,a:
 export const planMillionYearResult=(e:Result,a:Anchors)=>plan(e.cardId,e.playerId,e.instanceId,a,e.mode,e);
 export function millionYearSummary(m:MillionYearMark):readonly string[]{
  const affected=(label:string)=>m.affected===undefined?label:`${label} ×${m.affected}`;
- const bonus=m.bonus==='GREEN'?'โบนัส +6 ทรัพยากรเขียว':m.bonus==='AMBER'?'โบนัส +5 อำพันในสุสาน':m.bonus==='TIME'?'โบนัส +55 วินาที':undefined;
+ const bonus=m.bonus==='GREEN'?'โบนัส เสียอีก 45 วิ · เร่งไข่ 2 จังหวะ · เขียว +4':m.bonus==='RESIN'?'โบนัส เขียว −10 · +1/+1 ซ้ำ · รับยางไม้':m.bonus==='FEAST'?'โบนัส รับแทะอำพันเอาอาหาร 1 ใบ':undefined;
  switch(m.mode){
- case 'enter':return ['อาณาจักรจูราสสิกเปิดใช้งาน','ร่ายเขียว–เทาช่วยเร่งไข่'];
+ case 'enter':return ['อาณาจักรจูราสสิกเปิดใช้งาน','Tap เพื่อเลือกผลและโบนัส 60%'];
  case 'start':return ['มหาอำพันตื่นขึ้น · 15 ขั้น','ได้รับการ์ดรางวัล 1 ใบ'];
  case 'threshold':return [`อำพันเหลือ ${m.stage??0} ขั้น`,'ความคืบหน้าลดลง'];
  case 'amber-eggs':return [`สับไข่ลงเด็ค ${m.cards} ใบ`,affected('เร่งการฟักไข่')];
  case 'amber-buff':return [`จั่ว ${m.cards} ใบ`,affected('ไดโนเสาร์บนมือ +1/+1')];
  case 'field-time':return [`เสียเวลา ${m.time} วินาที · สับไข่ ${m.cards} ใบ`,affected('เร่งการฟักไข่'),...(bonus?[bonus]:[])];
- case 'field-hand':return [`จ่ายทรัพยากรเขียว ${m.green}`,affected('ไดโนเสาร์บนมือ +1/+3'),...(bonus?[bonus]:[])];
+ case 'field-hand':return [`จ่ายทรัพยากรเขียว ${m.green}`,affected('ไดโนเสาร์บนมือ +1/+1'),...(bonus?[bonus]:[])];
  case 'field-roll':return [`นำอำพันออก ${m.amber} · ทอยได้ ${m.roll}`,m.waitingChoice?'รอเลือกการ์ดพิเศษ':`รับการ์ด ${m.cards} ใบ`,...(bonus?[bonus]:[])];
  case 'field-era':return [['ไทรแอสซิก','จูราสซิก','ครีเทเชียส','กาลเวลาแทรกแซง'][m.era??0],['ลดค่าร่ายเขียว–เทาใบแรก','เลือกไดโนเสาร์รับ +2/+2','สุ่มโจมตีศัตรู 4','ครีเชอร์ไม่มีมานาเทารับ 1'][m.era??0]];
  case 'field-choice':return [`รับการ์ดที่เลือก ${m.cards} ใบ`,'เข้ามือ'];

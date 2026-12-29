@@ -4,7 +4,7 @@
  * Never expose another seat's untriggered timeline assignments.
  */
 import { getRandomCollectibleCards,findCardDef } from './cardRegistry';
-import { allocEventId,allocInstanceId,buffCreature,emitClockUpdated,gainArmor,phaseCreature,placeMinionInSlot,syncActiveClockPlayer } from './effects';
+import { allocEventId,allocInstanceId,buffCreature,gainArmor,phaseCreature,placeMinionInSlot,syncActiveClockPlayer } from './effects';
 import type { GameEvent } from './events';
 import type { CardDefinition,CardInstance,GameState,PlayerId,PlayerState } from './types';
 import { getBoardMinions } from './positioning';
@@ -68,7 +68,7 @@ export function rewardRestPlatformAfk(s:GameState,owner:PlayerId,events:GameEven
   if(d)give(s,owner,d,events,{coloredManaDiscount:{GRAY:Math.min(3,d.manaCost.colored.GRAY??0),GENERIC:Math.min(d.manaCost.generic,Math.max(0,3-(d.manaCost.colored.GRAY??0)))}});
 }
 export function markGrayV2TimelineContract(p:PlayerState):void {
-  if([...p.deck,...p.hand].some(c=>c.cardId===GRAY_V2_SACRED_TIMELINE))p.grayV2Timeline={powers:[],fired:0};
+  if(!p.grayV2Timeline&&[...p.deck,...p.hand,...(p.altars??[])].some(c=>c?.cardId===GRAY_V2_SACRED_TIMELINE))p.grayV2Timeline={powers:[],fired:0};
 }
 export function offerGrayV2TimelineSetup(s:GameState):void{
   if(s.phase!=='PLAYING'||s.pendingBoardKeepChoice||s.pendingDrawHandChoice)return;
@@ -92,9 +92,6 @@ export function settleGrayV2TimelineSetup(s:GameState,owner:PlayerId,ids:string[
   delete s.pendingBoardKeepChoice;
   offerGrayV2TimelineSetup(s);
   syncActiveClockPlayer(s);
-}
-export function addGrayV2TimelineTime(s:GameState,owner:PlayerId,events:GameEvent[]):void{
-  s.clock.remainingMs[owner]+=120_000;emitClockUpdated(s,events);
 }
 
 const inAdvance=new WeakSet<GameState>();

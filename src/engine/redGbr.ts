@@ -11,7 +11,7 @@ import {leaveFrostAcademy} from './frostWave';
 import {nextInt} from './rng';
 import {getBurnStacks,setBurnStacks,consumeArmor} from './status';
 import {emberLoseHP,emberInferno,emberFieldLeaves} from './redEmber';
-import {MAX_MANA_PER_COLOR, type CardDefinition, type CardInstance,type GameState,type MinionInstance,type PlayerId,type TargetRef,type Keyword,type PendingBoardKeepChoice} from './types';
+import {MAX_MANA_PER_COLOR, type CardDefinition, type CardInstance,type AltarInstance,type GameState,type MinionInstance,type PlayerId,type TargetRef,type Keyword,type PendingBoardKeepChoice} from './types';
 import type {GameEvent} from './events';
 import {MANA_COLOR_ORDER} from './mana';
 
@@ -90,6 +90,65 @@ function offer(s:GameState,owner:PlayerId,id:string,source:string,eligible:strin
  s.pendingBoardKeepChoice={playerId:owner,casterId:owner,sourceInstanceId:source,casterCardId:id,outcome:'GRAY_MODE_CHOICE',limit:1,casterMustMaximize:true,opponentMustMaximize:true,eligibleInstanceIds:eligible,...extra};
  syncActiveClockPlayer(s);emitClockUpdated(s,e);
 }
+/** All ongoing Red rituals live on the exact Altar instance, never a shared player slot. */
+const RED_ALTARS=new Set([103,104,106,107,108,110,114,116,117].map(gbrRedId));
+export const isGbrRedPatchAltar=(id:string)=>RED_ALTARS.has(id);
+const altarEntries=(s:GameState)=>seats.flatMap(side=>(s.players[side].altars??[]).filter((a):a is AltarInstance=>!!a&&isGbrRedPatchAltar(a.cardId)).map(a=>({side,a})));
+const redAltar=(s:GameState,owner:PlayerId,source:string)=>s.players[owner].altars?.find(a=>a?.instanceId===source)??undefined;
+export function gbrRedAltarFinished(s:GameState,_owner:PlayerId,a:AltarInstance){
+ if(a.cardId===gbrRedId(103))return a.remaining===0||a.gbrRedSide===undefined||!s.players[a.gbrRedSide].board[a.gbrRedSlots?.[0]??-1];
+ if(a.cardId===gbrRedId(108)&&s.pendingBoardKeepChoice?.sourceInstanceId===a.instanceId)return false;
+ if(a.cardId===gbrRedId(117))return !seats.some(side=>(a.gbrRedCommand?.[side]?.remaining??0)>0);
+ return (a.remaining??0)<=0;
+}
+function refreshCommandMarks(s:GameState){
+ for(const side of seats){
+  const p=s.players[side],commands=altarEntries(s).flatMap(({a})=>{const q=a.gbrRedCommand?.[side];return q&&q.remaining>0?[q]:[]});
+  const ids=new Set(commands.flatMap(q=>q.ids));
+  for(const k of [...p.hand,...p.deck]){if(ids.has(k.instanceId))k.gbrRedCommandMark=true;else delete k.gbrRedCommandMark;}
+  if(commands.length){p.gbrRedCommandExpires=Math.min(...commands.map(q=>q.remaining));p.gbrRedCommandPlayed=Math.max(...commands.map(q=>q.played));}
+  else {delete p.gbrRedCommandExpires;delete p.gbrRedCommandPlayed;}
+ }
+}
+function discardMarkedZones(s:GameState,side:PlayerId,ids:Set<string>,e:GameEvent[]){
+ const p=s.players[side],hand=p.hand.filter(k=>ids.has(k.instanceId)),deck=p.deck.filter(k=>ids.has(k.instanceId));
+ for(const k of [...hand,...deck])delete k.gbrRedCommandMark;
+ if(hand.length)discard(s,side,hand,e);
+ if(deck.length){p.deck=p.deck.filter(k=>!ids.has(k.instanceId));p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
+   for(const k of deck)addCardToGraveyard(s,side,k,e,!!findCardDef(k.cardId)?.collectible);}
+ return hand.length+deck.length;
+}
+function advanceRedAltars(s:GameState,active:PlayerId,e:GameEvent[]){
+ for(const {side,a} of altarEntries(s)){
+  if(s.winner)return;
+  const n=Number(a.cardId.slice(-3)),def=getCardDef(a.cardId),source=a.instanceId;
+  if(n===103){
+   const targetSide=a.gbrRedSide,slot=a.gbrRedSlots?.[0];if(targetSide===undefined||slot===undefined||a.remaining===0)continue;
+   const m=s.players[targetSide].board[slot];if(!m){a.remaining=0;continue;}
+   if(active===targetSide)hit(s,side,source,a.cardId,r(m),3,e);
+  }else if(n===114&&(a.remaining??0)>0){
+   const step=4-a.remaining!,slots=[[0,6],[1,5],[2,4],[3]][step]!;
+   for(const targetSide of seats){const p=s.players[targetSide],locks={...p.slotLockedThroughTurn};for(const slot of slots){
+    locks[slot]=Math.max(locks[slot]??0,s.turnNumber);const m=p.board[slot];if(m)hit(s,side,source,a.cardId,r(m),step===3?6:3,e);
+   }p.slotLockedThroughTurn=locks;}
+   a.remaining!--;
+  }else if(n===116&&side===active&&(a.remaining??0)>0){
+   // Cast on our turn. Each following caster start follows one full enemy turn.
+   a.remaining!--;
+  }else if(n===117){
+   // Each player receives three complete turns, counting the caster's current turn.
+   const previous=foe(active),q=a.gbrRedCommand?.[previous];
+   if(q&&q.remaining>0&&--q.remaining<=0){discardMarkedZones(s,previous,new Set(q.ids),e);q.ids=[];}
+  }else if([106,107,108,110].includes(n)&&active===side&&(a.remaining??0)>0){
+   if(--a.remaining!>0)continue;
+   if(n===106||n===107)resolveGbrRed(s,side,def,source,undefined,e,`GBR_${n}_TICK`);
+   else if(n===108){for(const m of both(s))hit(s,side,source,a.cardId,r(m),3*(a.gbrRedGoal??1),e);}
+   else {const count=discardMarkedZones(s,side,new Set(a.gbrRedDrawIds??[]),e);a.gbrRedDrawIds=[];for(let i=0;i<count;i++)hit(s,side,source,a.cardId,hero(side),3,e);}
+  }
+  resolveDeaths(s,e);checkHeroDeath(s,e);
+ }
+ if(altarEntries(s).some(({a})=>a.cardId===gbrRedId(117)))refreshCommandMarks(s);
+}
 function after(s:GameState,owner:PlayerId,n:number,source:string,turns:number,action:GbrRedAction){
  // A due global deadline plus owner-only guard gives exactly N subsequent owner starts.
  (s.players[owner].scheduledBlueEffects??=[]).push({cardId:gbrRedId(n),sourceInstanceId:source,turns,dueTurn:s.turnNumber+(2*turns),ownerOnly:true,effects:[{type:'RED_EMBER',action}]});
@@ -104,7 +163,7 @@ export function getGbrRedModeOptions(id?:string){
   return list;
  }
  if(id===gbrRedId(97))return [{id:'gbr-keep-field',th:'ไม่ทำลาย Field',en:'Keep Field'},{id:'gbr-sac-field',th:'ทำลาย Field +8/+8',en:'Destroy Field for +8/+8'}];
- if(id===gbrRedId(108))return Array.from({length:7},(_,i)=>({id:'gbr-turn-'+(i+1),th:(i+1)+' เทิร์น',en:(i+1)+' owner turns'}));
+ if(id===gbrRedId(108))return Array.from({length:7},(_,i)=>({id:'gbr-turn-'+(i+1),th:(i+1)+' เทิร์น • '+3*(i+1)+' ดาเมจทุกครีเชอร์',en:(i+1)+' owner turns • '+3*(i+1)+' damage to all creatures'}));
  if(id===gbrRedId(134))return [{id:'gbr-heads',th:'หัว',en:'Heads'},{id:'gbr-tails',th:'ก้อย',en:'Tails'}];
  return [];
 }
@@ -135,8 +194,8 @@ export function applyGbrRedModeChoice(s:GameState,owner:PlayerId,id:string,mode:
   else if(mode.startsWith('gbr-stop-'))pressure(s,owner,n,source,Number(mode.slice(-1)),e);return;
  }
  if(n===97){if(mode==='gbr-sac-field'&&destroyField(s,owner,e))boost(s,findMinionOnBoard(s,source)?.minion,8,8,e);return;}
- if(n===108){const turns=Number(mode.slice(-1)),p=s.players[owner];if(turns>=1&&turns<=7)
-  (p.scheduledBlueEffects??=[]).push({cardId:id,sourceInstanceId:source,turns,dueTurn:s.turnNumber+2*turns,ownerOnly:true,effects:[{type:'AOE_ENEMY_MINIONS',amount:3*turns},{type:'AFFECT_FILTERED_CREATURES',scope:'FRIENDLY',filter:{},action:{kind:'DAMAGE',amount:3*turns}}]});return;
+ if(n===108){const turns=Number(mode.slice(-1)),a=redAltar(s,owner,source);
+  if(a&&turns>=1&&turns<=7){a.remaining=turns;a.gbrRedGoal=turns;}return;
  }
  if(n===134){
   if(pending?.damage===undefined){offer(s,foe(owner),id,source,['gbr-heads','gbr-tails'],e,{damage:mode==='gbr-heads'?0:1,casterId:owner});return;}
@@ -153,7 +212,7 @@ export function applyGbrRedModeChoice(s:GameState,owner:PlayerId,id:string,mode:
  }
 }
 export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source:string,target:TargetRef|undefined,e:GameEvent[],action:GbrRedAction,departedSlot?:number){
- const [,number,phase]=action.split('_');const n=Number(number),p=s.players[owner],enemy=s.players[foe(owner)],self=findMinionOnBoard(s,source)?.minion;
+ const [,number,...phases]=action.split('_');const phase=phases.join('_'),n=Number(number),p=s.players[owner],enemy=s.players[foe(owner)],self=findMinionOnBoard(s,source)?.minion;
  const selected=target?.kind==='MINION'?findMinionOnBoard(s,target.instanceId)?.minion:undefined;
  const h=(t:TargetRef,amount:number,piercing=false)=>hit(s,owner,source,c.id,t,amount,e,piercing);
  const b=(t:TargetRef,amount:number)=>burn(s,owner,t,amount,e);
@@ -173,7 +232,7 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 60:{const card=pick(s,p.hand.filter(k=>findCardDef(k.cardId)?.type==='CREATURE'));if(card)card.handAttackBonus=(card.handAttackBonus??0)+5;return;}
  case 61:if(destroyField(s,owner,e))boost(s,self,4,4,e);return;
  case 66:if(selected&&p.hand.length>=2&&!s.pendingBoardKeepChoice&&!s.pendingDrawHandChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_DISCARD_BUFF',limit:2,casterMustMaximize:true,privateCards:p.hand.map(k=>({...k})),gbrRedTargetId:selected.instanceId};syncActiveClockPlayer(s);}return;
- case 70:for(const side of seats){const m=s.players[side].board[3];if(m)h(r(m),5);}return;
+ case 70:for(const side of seats){const m=s.players[side].board[3];if(m)h(r(m),8);}return;
  case 72:repeatRandom(6,2);return;
  case 73:{const chosen=sample(s,p.graveyard.filter(k=>isMonoRed(findCardDef(k.cardId))),4);if(chosen.length===4){retireGrave(s,owner,chosen,e);gainResource(s,owner,'RED',4,c.id,e);}return;}
  case 75:{const chosen=sample(s,p.graveyard.filter(k=>findCardDef(k.cardId)?.emberMoltenArmor),4);if(chosen.length===4){retireGrave(s,owner,chosen,e);drawCards(s,owner,3,e);}return;}
@@ -193,21 +252,31 @@ export function resolveGbrRed(s:GameState,owner:PlayerId,c:CardDefinition,source
  case 92:p.gbrRedFlameBonus=(p.gbrRedFlameBonus??0)+1;return;
  case 95:{let removed=0;for(const t of all(s))removed+=removeBurn(s,owner,t,e);boost(s,self,removed,removed,e);return;}
  case 97:if(p.field)offer(s,owner,c.id,source,['gbr-keep-field','gbr-sac-field'],e);return;
- case 103:if(selected){s.players[selected.ownerId].gbrRedRaySlots={...s.players[selected.ownerId].gbrRedRaySlots,[selected.slotIndex]:true};}return;
+ case 103:{const a=redAltar(s,owner,source);if(a&&selected){a.gbrRedSide=selected.ownerId;a.gbrRedSlots=[selected.slotIndex];}return;}
  case 104:if(phase==='DESTROY_FIELD'&&target&&destroyField(s,owner,e))h(target,12);return;
- case 106:case 107:if(phase==='BASE')after(s,owner,n,source,3,`GBR_${n}_TICK`);else if(n===106)allCreatures(15);else repeatRandom(15,3,true);return;
+ case 106:case 107:if(phase==='BASE'){const a=redAltar(s,owner,source);if(a)a.remaining=3;}else if(n===106)allCreatures(15);else repeatRandom(15,3,true);return;
  case 108:offer(s,owner,c.id,source,Array.from({length:7},(_,i)=>`gbr-turn-${i+1}`),e);return;
  case 109:allCreatures(destroyField(s,owner,e,true)?10:5);return;
- case 110:if(p.field||enemy.field){for(const k of drawCards(s,owner,6,e)){k.gbrRedExpiryTurn=s.turnNumber+6;k.gbrRedExpiryDamage=3;}}return;
+ case 110:{const a=redAltar(s,owner,source);if(a&&p.field){a.gbrRedDrawIds=drawCards(s,owner,6,e).map(k=>k.instanceId);a.remaining=3;}return;}
  case 113:{const chosen=sample(s,seats.flatMap(side=>s.players[side].graveyard.map(k=>({side,k}))),12);for(const side of seats)retireGrave(s,side,chosen.filter(x=>x.side===side).map(x=>x.k),e);return;}
- case 114:for(const side of seats)s.players[side].gbrRedClosingFlames=0;return;
- case 115:for(const m of both(s))if(m.statuses.burn)boost(s,m,-2*m.statuses.burn,0,e,true);return;
- case 116:{const slots=sample(s,getFreeBoardSlots(enemy),2);if(slots.length){enemy.gbrRedMarkedSlots=slots;enemy.gbrRedMarkedTurns=3;}return;}
- case 117:for(const side of seats){const seat=s.players[side];seat.gbrRedCommandExpires=3;seat.gbrRedCommandPlayed=0;for(const k of seat.hand)k.gbrRedCommandMark=true;}return;
+ case 114:{const a=redAltar(s,owner,source);if(a)a.remaining=4;return;}
+ case 115:{
+  for(const m of live(s,foe(owner))){
+   if(m.diveState?.level==='ABYSSAL')continue;
+   const stats=getEffectiveCreatureStats(s,m),lost=Math.max(0,stats.maxHealth-stats.health);
+   const amount=Math.floor(stats.attack*lost/stats.maxHealth);
+   if(amount>0){
+    const previous=m.gbrRedWillBreakTurn===s.turnNumber?(m.gbrRedWillBreakAmount??0):0;
+    m.gbrRedWillBreakTurn=s.turnNumber;m.gbrRedWillBreakAmount=previous+amount;
+   }
+  }return;
+ }
+ case 116:{const slots=sample(s,getFreeBoardSlots(enemy),2),a=redAltar(s,owner,source);if(a&&slots.length){a.gbrRedSide=foe(owner);a.gbrRedSlots=slots;a.remaining=3;}return;}
+ case 117:{const a=redAltar(s,owner,source);if(a){a.gbrRedCommand={};for(const side of seats)a.gbrRedCommand[side]={remaining:3,played:0,ids:s.players[side].hand.map(k=>k.instanceId)};refreshCommandMarks(s);}return;}
  case 118:if(phase==='DEATH'){for(let i=0;i<12;i++){const t=pick(s,all(s));if(t)b(t,1);resolveDeaths(s,e);}}else for(const m of sample(s,live(s,foe(owner)),3))b(r(m),1);return;
  case 119:if(departedSlot!==undefined)for(const m of getAdjacentMinions(p.board,departedSlot))h(r(m),3);return;
  case 124:{
-  if(p.hand.length&&!s.pendingBoardKeepChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_VALKARIAN_HAND',limit:Math.min(4,p.hand.length),privateCards:p.hand.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
+  const remaining=Math.max(0,4-(self?.gbrRedValkarianDiscarded??0));if(self&&remaining&&p.hand.length&&!s.pendingBoardKeepChoice){s.pendingBoardKeepChoice={casterId:owner,playerId:owner,sourceInstanceId:source,casterCardId:c.id,outcome:'GBR_RED_VALKARIAN_HAND',limit:Math.min(remaining,p.hand.length),privateCards:p.hand.map(x=>({...x}))};syncActiveClockPlayer(s);}return;}
  case 125:repeatRandom(11,2);return;
  case 126:gbrRedGorvath(s,owner,source,c.id,phase==='DEATH'?4:2,e);return;
  case 131:resolveEffects(s,owner,c,source,undefined,e,0,[{type:'SET_TIME_OF_DAY',timeOfDay:'DAY',force:true}]);s.gbrRedSolarOwner=owner;for(const m of [...both(s),...seats.flatMap(side=>s.players[side].phasedOut.map(entry=>entry.minion))])gbrRedSolarBurn(s,m,e,owner);return;
@@ -240,10 +309,17 @@ export function isGbrRedHandChoice(outcome:string){return outcome==='GBR_RED_HAN
 export function settleGbrRedHandChoice(s:GameState,owner:PlayerId,ids:string[],e:GameEvent[]){
  const pending=s.pendingBoardKeepChoice;if(!pending||!isGbrRedHandChoice(pending.outcome))throw new Error('Missing Red hand choice');
  const p=s.players[owner],chosen=p.hand.filter(k=>ids.includes(k.instanceId));if(chosen.length!==ids.length)throw new Error('Choose current hand cards');
- delete s.pendingBoardKeepChoice;
  if(pending.outcome==='GBR_RED_HAND_EXILE'){for(const k of chosen)recordPermanentExile(s,owner,k);p.hand=p.hand.filter(k=>!ids.includes(k.instanceId));p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;}
- else if(pending.outcome==='GBR_RED_VALKARIAN_HAND'){if(chosen.length<1||chosen.length>4)throw new Error('Discard one to four hand cards');const hp=chosen.reduce((sum,k)=>sum+(findCardDef(k.cardId)?.cost??0),0);discard(s,owner,chosen,e);boost(s,findMinionOnBoard(s,pending.sourceInstanceId)?.minion,0,hp,e);}
+ else if(pending.outcome==='GBR_RED_VALKARIAN_HAND'){
+  const m=findMinionOnBoard(s,pending.sourceInstanceId)?.minion;
+  if(!m||m.ownerId!==owner||m.cardId!==gbrRedId(124)||m.health<=0)throw new Error('Valkarian is no longer in play');
+  const used=m.gbrRedValkarianDiscarded??0;
+  if(chosen.length<1||chosen.length>4-used)throw new Error('Valkarian total lifetime discard limit is four');
+  const hp=chosen.reduce((sum,k)=>sum+(findCardDef(k.cardId)?.cost??0),0);
+  discard(s,owner,chosen,e);m.gbrRedValkarianDiscarded=used+chosen.length;boost(s,m,0,hp,e);
+ }
  else {discard(s,owner,chosen,e);boost(s,findMinionOnBoard(s,pending.gbrRedTargetId??'')?.minion,4,0,e);}
+ delete s.pendingBoardKeepChoice;
 }
 export function gbrRedOverheat(s:GameState,owner:PlayerId,c:CardDefinition,source:string,target:TargetRef|undefined,e:GameEvent[]){
  const m=findMinionOnBoard(s,source)?.minion,selected=target?.kind==='MINION'?findMinionOnBoard(s,target.instanceId)?.minion:undefined;
@@ -266,6 +342,7 @@ export function gbrRedEntry(s:GameState,m:MinionInstance,e:GameEvent[]){
  if(m.cardId===gbrRedId(59)&&isCenterSlot(m.slotIndex)){m.gbrRedPositionBuff=true;boost(s,m,2,3,e);}
  if(m.cardId===gbrRedId(97)&&isFlankSlot(m.slotIndex)){m.gbrRedPositionBuff=true;boost(s,m,0,4,e);}
  if(s.players[m.ownerId].gbrRedMarkedSlots?.includes(m.slotIndex))burn(s,foe(m.ownerId),r(m),1,e);
+ for(const {side,a} of altarEntries(s))if(a.cardId===gbrRedId(116)&&(a.remaining??0)>0&&a.gbrRedSide===m.ownerId&&a.gbrRedSlots?.includes(m.slotIndex))burn(s,side,r(m),1,e);
  if(s.gbrRedSolarOwner!==undefined)gbrRedSolarBurn(s,m,e);
 }
 export function gbrRedSolarBurn(s:GameState,m:MinionInstance,e:GameEvent[],castOwner?:PlayerId){
@@ -288,6 +365,8 @@ export function gbrRedNight(s:GameState,e:GameEvent[]){
 }
 export function gbrRedStartTurn(s:GameState,owner:PlayerId,e:GameEvent[]){
  const p=s.players[owner];
+ advanceRedAltars(s,owner,e);
+ if(s.winner)return;
  if(p.field?.cardId===gbrRedId(136)){p.field.gbrRedStoredBurn=Math.max(0,(p.field.gbrRedStoredBurn??0)-1);}
  if(p.gbrRedClosingFlames!==undefined){const step=p.gbrRedClosingFlames,slots=[[0,6],[1,5],[2,4],[3]][step];if(slots){const locks={...p.slotLockedThroughTurn};for(const slot of slots){locks[slot]=s.turnNumber;const m=p.board[slot];if(m)hit(s,foe(owner),gbrRedId(114),gbrRedId(114),r(m),step===3?6:3,e);}p.slotLockedThroughTurn=locks;}if(step>=3)delete p.gbrRedClosingFlames;else p.gbrRedClosingFlames=step+1;}
  for(const [slot,value] of Object.entries(p.gbrRedRaySlots??{}))if(value){const m=p.board[Number(slot)];if(!m)delete p.gbrRedRaySlots![Number(slot)];else hit(s,foe(owner),gbrRedId(103),gbrRedId(103),r(m),3,e);}
@@ -311,6 +390,7 @@ export function gbrRedStartTurn(s:GameState,owner:PlayerId,e:GameEvent[]){
  }
 }
 export function gbrRedCleanEmptyRay(s:GameState){
+ for(const {a} of altarEntries(s))if(a.cardId===gbrRedId(103)&&a.gbrRedSide!==undefined&&a.gbrRedSlots?.length&&!s.players[a.gbrRedSide].board[a.gbrRedSlots[0]])a.remaining=0;
  for(const side of seats){const p=s.players[side];for(const slot of Object.keys(p.gbrRedRaySlots??{}))if(!p.board[Number(slot)])delete p.gbrRedRaySlots![Number(slot)];}
 }
 export function gbrRedSync(s:GameState,e:GameEvent[]){
@@ -349,9 +429,15 @@ export function gbrRedExpiry(s:GameState,active:PlayerId,e:GameEvent[]){
   p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
   for(const k of expired){if(k.gbrRedExpiryExile){recordPermanentExile(s,active,k,false);}else if(k.gbrRedExpiryDamage){addCardToGraveyard(s,active,k,e,!!getCardDef(k.cardId).collectible);hit(s,active,k.instanceId,gbrRedId(110),hero(active),k.gbrRedExpiryDamage,e);}else discard(s,active,[k],e);}
  }
- if(p.gbrRedCommandExpires!==undefined&&--p.gbrRedCommandExpires<=0){discard(s,active,p.hand.filter(k=>k.gbrRedCommandMark),e);const doomed=p.deck.filter(k=>k.gbrRedCommandMark);p.deck=p.deck.filter(k=>!k.gbrRedCommandMark);for(const k of doomed)addCardToGraveyard(s,active,k,e,!!findCardDef(k.cardId)?.collectible);delete p.gbrRedCommandExpires;delete p.gbrRedCommandPlayed;}
+ if(!altarEntries(s).some(({a})=>a.cardId===gbrRedId(117))&&p.gbrRedCommandExpires!==undefined&&--p.gbrRedCommandExpires<=0){discard(s,active,p.hand.filter(k=>k.gbrRedCommandMark),e);const doomed=p.deck.filter(k=>k.gbrRedCommandMark);p.deck=p.deck.filter(k=>!k.gbrRedCommandMark);for(const k of doomed)addCardToGraveyard(s,active,k,e,!!findCardDef(k.cardId)?.collectible);delete p.gbrRedCommandExpires;delete p.gbrRedCommandPlayed;}
 }
 export function gbrRedPlayed(s:GameState,side:PlayerId,c:CardInstance){
+ const sources=altarEntries(s);for(const {side:owner,a} of sources){
+  if(owner===side&&a.gbrRedDrawIds?.includes(c.instanceId))a.gbrRedDrawIds=a.gbrRedDrawIds.filter(id=>id!==c.instanceId);
+  const q=a.gbrRedCommand?.[side];if(!q||q.remaining<=0||!q.ids.includes(c.instanceId))continue;
+  q.ids=q.ids.filter(id=>id!==c.instanceId);if(++q.played>=3){q.remaining=0;q.ids=[];}
+ }
+ if(sources.some(({a})=>a.cardId===gbrRedId(117))){delete c.gbrRedCommandMark;refreshCommandMarks(s);return;}
  if(!c.gbrRedCommandMark)return;const p=s.players[side];if(p.gbrRedCommandExpires===undefined)return;
  p.gbrRedCommandPlayed=(p.gbrRedCommandPlayed??0)+1;
  if(p.gbrRedCommandPlayed>=3){for(const zone of ['hand','deck'] as const)for(const k of p[zone])delete k.gbrRedCommandMark;delete p.gbrRedCommandExpires;delete p.gbrRedCommandPlayed;}
@@ -373,7 +459,7 @@ export function gbrRedPlayRequirement(s:GameState,side:PlayerId,card:CardDefinit
   case 75:if(p.graveyard.filter(k=>findCardDef(k.cardId)?.emberMoltenArmor).length<4)return 'Need four Molten Armor cards in graveyard';break;
   case 77:if(p.hero.armor<8)return 'Need eight hero armor';break;
   case 95:if(p.board.some(m=>m?.cardId===card.id))return 'Only one Obsidian Flame Thief per side';break;
-  case 104:case 110:if(!p.field&&!s.players[foe(side)].field)return 'Requires a Field on either side';break;
+  case 104:case 110:if(!p.field)return 'Requires your own Field';break;
   case 111:if(p.graveyard.filter(k=>{const d=findCardDef(k.cardId);return d?.type==='CREATURE'&&d.keywords.includes('HASTE');}).length<7)return 'Need seven Haste creatures in graveyard';break;
  }
  return;
