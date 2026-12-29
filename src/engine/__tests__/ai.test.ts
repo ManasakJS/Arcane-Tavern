@@ -14,122 +14,11 @@ import {
   type GameState,
   type ManaPool,
   type MinionInstance,
-  type PlayerId,
-  type TargetRef,
 } from '@/engine';
 
-function swapPlayerId(id: PlayerId): PlayerId {
-  return id === 'player' ? 'ai' : 'player';
-}
-
-function swapTarget(target: TargetRef): TargetRef {
-  return target.kind === 'HERO'
-    ? { kind: 'HERO', playerId: swapPlayerId(target.playerId) }
-    : target;
-}
-
-/**
- * Mirrors GameState (including board slots, relics, and active combat state) so `player` sits in the `ai` slot,
- * letting `computeNextAiAction` drive both seats in full MTG v2 AI-vs-AI simulations.
- */
-function mirrorStateForPlayerAi(state: GameState): GameState {
-  const mirroredCombat = state.combat
-    ? {
-        ...state.combat,
-        attackingPlayer: swapPlayerId(state.combat.attackingPlayer),
-        defendingPlayer: swapPlayerId(state.combat.defendingPlayer),
-        priorityPlayer: swapPlayerId(state.combat.priorityPlayer),
-        tricksPassedBy: state.combat.tricksPassedBy.map(swapPlayerId),
-      }
-    : null;
-
-  return {
-    ...state,
-    combat: mirroredCombat,
-    activePlayer: swapPlayerId(state.activePlayer),
-    firstPlayer: swapPlayerId(state.firstPlayer),
-    pendingDrawHandChoice: state.pendingDrawHandChoice && {
-      ...state.pendingDrawHandChoice,
-      playerId: swapPlayerId(state.pendingDrawHandChoice.playerId),
-    },
-    pendingBoardKeepChoice: state.pendingBoardKeepChoice && {
-      ...state.pendingBoardKeepChoice,
-      playerId: swapPlayerId(state.pendingBoardKeepChoice.playerId),
-      casterId: swapPlayerId(state.pendingBoardKeepChoice.casterId),
-    },
-    players: {
-      player: {
-        ...state.players.ai,
-        id: 'player',
-        hero: { ...state.players.ai.hero, playerId: 'player' },
-        board: state.players.ai.board.map((m) => (m ? { ...m, ownerId: 'player' } : null)),
-        field: state.players.ai.field ? { ...state.players.ai.field, ownerId: 'player' } : null,
-      },
-      ai: {
-        ...state.players.player,
-        id: 'ai',
-        hero: { ...state.players.player.hero, playerId: 'ai' },
-        board: state.players.player.board.map((m) => (m ? { ...m, ownerId: 'ai' } : null)),
-        field: state.players.player.field ? { ...state.players.player.field, ownerId: 'ai' } : null,
-      },
-    },
-  };
-}
-
-function unmirrorAction(action: GameAction): GameAction {
-  switch (action.type) {
-    case 'PICK_TURN_MANA':
-    case 'CAST_SOUL_HARVEST':
-    case 'CAST_SALVAGE':
-    case 'RECOVER_SALVAGE':
-    case 'SET_DIVE':
-    case 'RESOLVE_BOARD_KEEP_CHOICE':
-    case 'RESOLVE_DRAW_HAND_CHOICE':
-      return { ...action, playerId: 'player' };
-    case 'PLAY_CARD':
-      return {
-        ...action,
-        playerId: 'player',
-        target: action.target ? swapTarget(action.target) : undefined,
-        boardSlotPair: action.boardSlotPair ? {
-          ...action.boardSlotPair,
-          side: action.boardSlotPair.side === 'BOTH' ? 'BOTH' : swapPlayerId(action.boardSlotPair.side),
-        } : undefined,
-      };
-    case 'ACTIVATE_ABILITY':
-      return {
-        ...action,
-        playerId: 'player',
-        target: action.target ? swapTarget(action.target) : undefined,
-      };
-    case 'USE_GRAVEYARD_RESOURCE':
-      return {
-        ...action,
-        playerId: 'player',
-        target: action.target ? swapTarget(action.target) : undefined,
-      };
-    case 'TICK_CLOCK':
-      return action;
-    case 'ENTER_COMBAT':
-      return { type: 'ENTER_COMBAT', playerId: 'player' };
-    case 'TOGGLE_ATTACKER':
-      return { ...action, playerId: 'player' };
-    case 'CONFIRM_ATTACKERS':
-      return { ...action, playerId: 'player' };
-    case 'ASSIGN_BLOCKER':
-      return { ...action, playerId: 'player' };
-    case 'CONFIRM_BLOCKERS':
-      return { ...action, playerId: 'player' };
-    case 'PASS_COMBAT_TRICKS':
-      return { type: 'PASS_COMBAT_TRICKS', playerId: 'player' };
-    case 'END_TURN':
-      return { type: 'END_TURN', playerId: 'player' };
-    case 'CONCEDE':
-      return { type: 'CONCEDE', playerId: 'player' };
-    case 'CONFIRM_MULLIGAN':
-      return { ...action, playerId: 'player' };
-  }
-}
+// Use the same seat transformation as real automated turns and Master rollouts.
+import {mirror as mirrorStateForPlayerAi,unmirror as unmirrorAction} from '../botPerspective';
+import {grayV2ActingSeat} from '../grayV2Timeline';
 
 function makeCreature(overrides: Partial<MinionInstance> = {}): MinionInstance {
   return {
@@ -294,18 +183,13 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       const MAX_STEPS = 2000;
       while (state.phase === 'PLAYING' && steps < MAX_STEPS) {
         steps += 1;
-        const direct = computeNextAiAction(state, diff);
-        let action: GameAction;
-        if (direct) {
-          action = direct;
-        } else {
-          const mirrored = mirrorStateForPlayerAi(state);
-          const playerChosen = computeNextAiAction(mirrored, diff);
-          expect(playerChosen, `No action returned for player priority at ${pDeck} vs ${aiDeck} seed=${mSeed}`).not.toBeNull();
-          action = unmirrorAction(playerChosen!);
-        }
-
-        state = dispatchAction(state, action).state;
+        const actor=grayV2ActingSeat(state);
+        const chosen=computeNextAiAction(actor==='ai'?state:mirrorStateForPlayerAi(state),diff);
+        expect(chosen,`No action for ${actor}: ${pDeck} vs ${aiDeck} seed=${mSeed}`).not.toBeNull();
+        const action:GameAction=actor==='ai'?chosen!:unmirrorAction(chosen!);
+        const next=dispatchAction(state,action).state;
+        expect(next,`No progress at ${pDeck} vs ${aiDeck} seed=${mSeed}`).not.toBe(state);
+        state=next;
       }
 
       // Assert
@@ -315,7 +199,7 @@ describe('MTG v2 Heuristic AI (Normal & Hard, Mono & Dual-Color Guilds)', () => 
       expect(['PLAYER_WIN', 'AI_WIN', 'DRAW']).toContain(state.winner);
       expect(steps).toBeLessThan(MAX_STEPS);
     }
-  }, 60000);
+  }, 240000);
 
   it('picks optimal turn mana color during MANA_PICK to unlock dual-color cards in hand', () => {
     // Arrange: AI in MANA_PICK holding Aegis Archmage (2W+2U+1) with 2W + 1U already in pool

@@ -4,6 +4,16 @@
 
 ---
 
+## Web bot audit (2026-12-29) — release candidate, not deployed
+
+- Fixed legal deck-split picks, full-board Titan deployment, correct mirrored ownership (Salvage/Solar/Abyssal/MYR and delayed effects), Altar hand valuation, probability-aware Freeze targeting, and conservative legal Dive/Salvage choices. Valkarian avoids discarding the entire hand by default. No card stats, deck rosters, UI assets or reward economy changed.
+- Local/online/PvE replay share one reducer-validated fallback for null, rejected or throwing bot decisions. Long legal action chains yield and resume instead of forcing a premature end turn; stale/no-op decisions are not retried unchanged. Master/Nightmare include root-ranking time in their bounded search.
+- Audit: baseline 167/168 completed (Hard DECK_SPLIT failure reproduced); corrected candidate 304/304 completed across 76 presets × four difficulties (Master/Nightmare bounded to 60ms, 30 nodes); 70/70 PvE NPC simulations completed. 76/76 decks validated; all 898 collectible card-practice scenarios visited per Normal/Hard (not a claim every card/effect was played; 840/769 selected card plays). Hard White offer needed 18 legal actions rather than a 16-step harness limit and completed when continued. Regression baseline failures in historical upgrade test (Gray Phasing now 3 Legendaries; Enchanted Fruit now 3 mana) reproduced on unchanged main; no roster/rule change to hide these. New explicit choice/target/seat/clock/recovery tests cover the fixes.
+- Exact final checks and deployment gate: verify CI and local regression results; do not merge to main until approved. No live match or player data modified.
+
+
+---
+
 ## Web update (2026-12-28): Named 3 Back-Row Slots as "Altar / แท่นบูชา" across 3D Arena, 2D Fallback & Tests
 
 - Renamed `BACK_SLOT_COUNT` / `BACK_SLOT_SIZE` / `BACK_SLOT_X` / `getBackSlotWorldPos` / `ArenaProjectedAnchors.backSlots` → `ALTAR_SLOT_COUNT` / `ALTAR_SLOT_SIZE` / `ALTAR_SLOT_X` / `getAltarSlotWorldPos` / `ArenaProjectedAnchors.altarSlots` in [arenaSlotCoords.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/arenaSlotCoords.ts) and [arena3d/index.ts](file:///d:/CardGame/Arcane-Tavern/src/components/arena3d/index.ts).

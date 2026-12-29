@@ -5,7 +5,7 @@ import { createPveNpcMatch, PVE_NPC_MATCHES } from '../src/engine/pveNpcMatches'
 import { PVE_STAGES_PER_CHAPTER, type PveProgress } from '../src/engine/pveProgress';
 import { computeAiMulligan, dispatchAction, endTurnOnTimeout,
   resolveMandatoryChoiceOnTimeout, type GameState, type GameAction } from '../src/engine';
-import { isAiPriority, buildSafeAiFallback,computeAutoSeatAction, type PveMove } from '../src/engine/pveActions';
+import { isAiPriority, dispatchAutomatedDecision,computeAutoSeatAction, type PveMove } from '../src/engine/pveActions';
 import { validateDeckSubmission, type ValidatedDeck } from './deckValidator';
 import type { OnlineDeckSubmission } from './protocol';
 import type { IPlayerRepository, PveRun, VerifiedPveMatch } from './repositories/types';
@@ -16,11 +16,9 @@ function advanceBot(state: GameState) {
       replaceInstanceIds: computeAiMulligan(state, 'ai') });
   }
   if (!isAiPriority(state)) throw new Error('Unexpected bot action');
-  const action = computeAutoSeatAction(state,grayV2ActingSeat(state),state.aiDifficulty);
-  if (action) {
-    try { return dispatchAction(state, action); } catch { /* same fallback as the game */ }
-  }
-  return dispatchAction(state, buildSafeAiFallback(state));
+  let action:GameAction|null=null;
+  try{action=computeAutoSeatAction(state,grayV2ActingSeat(state),state.aiDifficulty);}catch{/* use the same legal recovery as the browser */}
+  return dispatchAutomatedDecision(state,action);
 }
 
 // Only accept a legal replay of the issued match. Never deserialize client game state,

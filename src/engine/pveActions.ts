@@ -5,7 +5,7 @@ import type { BotReplayProfile } from './botReplayProfile';
 import type { AiDifficulty } from './types';
 import { chooseEndTurnDiscards } from './endTurnHandLimit';
 import { createEmptyManaPool, findCardDef, withInstanceManaCost, MANA_COLOR_ORDER,
-  getEffectiveXCost, getMinimumX, type GameState, type GameAction, type PlayerId, type ManaColor } from './index';
+  getEffectiveXCost, getMinimumX, dispatchAction, resolveMandatoryChoiceOnTimeout, type GameState, type GameAction, type PlayerId, type ManaColor } from './index';
 
 export type PveMove = GameAction | 'bot' | 'timeout-choice' | 'timeout-end';
 export interface PveTicket { runId: string; seed: number; colors: ManaColor[] }
@@ -94,4 +94,21 @@ export function buildSafeAiFallback(state:GameState,seat:PlayerId=grayV2ActingSe
   }
   const action=buildAiFallbackForPerspective(view);
   return seat==='player'?unmirror(action):action;
+}
+
+/** Single authoritative recovery path for local bot games, PvE replay and online bots.
+ * A rejected decision must not try to end a turn while a modal owns priority.
+ * A failed policy never bypasses the reducer or modifies mana/HP directly.
+ */
+export function dispatchAutomatedDecision(state:GameState,action:GameAction|null){
+  if(action){
+    try{
+      const result=dispatchAction(state,action);
+      if(result.state!==state||result.events.length)return result;
+    }catch{ /* recover a legal turn or the mandatory choice below */ }
+  }
+  if(state.pendingBoardKeepChoice||state.pendingDrawHandChoice){
+    return resolveMandatoryChoiceOnTimeout(state);
+  }
+  return dispatchAction(state,buildSafeAiFallback(state));
 }

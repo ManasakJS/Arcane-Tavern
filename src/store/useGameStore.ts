@@ -31,7 +31,7 @@ import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
 import {validMidasHandChoice} from '@/engine/midas';
-import { isAiPriority, chooseAutoPrimaryManaColor, buildSafeAiFallback,computeAutoSeatAction, type PveMove, type PveTicket } from '@/engine/pveActions';
+import { isAiPriority, chooseAutoPrimaryManaColor, dispatchAutomatedDecision,computeAutoSeatAction, type PveMove, type PveTicket } from '@/engine/pveActions';
 import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
 import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { VAMPIRE_MANOR_MAID_ID } from '@/vfx/legendarySummon';
@@ -2386,6 +2386,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     logMove(state, action.type !== 'TICK_CLOCK' && action.type !== 'CONCEDE' && (action.playerId === 'ai'||isGrayV2AutoTurn(state,action.playerId)) ? 'bot' : action);
     return result;
   };
+  const dispatchBotDecision=(state:GameState,action:GameAction|null)=>{
+    const result=dispatchAutomatedDecision(state,action);
+    if(result.state!==state||result.events.length)logMove(state,'bot');
+    return result;
+  };
   const endTurnOnTimeout: typeof reduceTimeout = (...args) => {
     const result = reduceTimeout(...args);
     logMove(args[0], 'timeout-end');
@@ -4087,6 +4092,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     if(get().gameMode==='ONLINE')return;
     let current = get().gameState;
     let safety = 0;
+    let progressed=false;
 
     while (
       sessionId === activeSessionId &&
@@ -4095,22 +4101,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       safety < 60
     ) {
       safety += 1;
-      const nextAction = computeAutoSeatAction(current,grayV2ActingSeat(current),current.aiDifficulty,matchReplayProfile(current));
-      const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(current);
+      progressed=false;
+      let nextAction:GameAction|null=null;
+      try{nextAction=computeAutoSeatAction(current,grayV2ActingSeat(current),current.aiDifficulty,matchReplayProfile(current));}
+      catch(err){console.error('[AI] Sync computation failed:',err);}
+      let result:ReturnType<typeof dispatchAction>;
+      try{result=dispatchBotDecision(current,nextAction);}
+      catch(err){console.error('[AI] Sync fallback failed:',err);break;}
+      if(result.state===current&&!result.events.length)break;
 
-      let result: ReturnType<typeof dispatchAction>;
-      try {
-        result = dispatchAction(current, actionToRun);
-      } catch (err) {
-        console.error('[AI] Sync action failed, falling back:', err);
-        try {
-          result = dispatchAction(current, buildSafeAiFallback(current));
-        } catch (fallbackErr) {
-          console.error('[AI] Sync fallback action failed:', fallbackErr);
-          break;
-        }
-      }
-
+      progressed=true;
       const addedLogs = buildLogEntries(result.events, current, result.state);
       settleLocalPve(result.state, result.events);
       current = result.state;
@@ -4124,27 +4124,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }));
     }
 
-    if (sessionId === activeSessionId && current && isAiPriority(current)) {
-      try {
-        const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
-        const addedLogs = buildLogEntries(
-          fallbackResult.events,
-          current,
-          fallbackResult.state
-        );
-        settleLocalPve(fallbackResult.state, fallbackResult.events);
-        current = fallbackResult.state;
-        set((state) => ({
-          gameState: current,
-          displayState: current,
-          isAnimating: false,
-          hoveredCard: pruneHoveredCard(state.hoveredCard, current),
-          actionLog: appendLogEntries(state.actionLog, addedLogs),
-          recapLog: appendRecap(state.recapLog, addedLogs),
-        }));
-      } catch (fallbackErr) {
-        console.error('[AI] Post-loop sync fallback failed:', fallbackErr);
-      }
+    // A long legal combo is not a failed bot turn. Yield the event loop and
+    // continue the same session; a rejected/no-op decision is not retried unchanged.
+    if(safety>=60&&progressed&&sessionId===activeSessionId&&current&&isAiPriority(current)){
+      scheduleTimeout(()=>runAiTurnSync(sessionId),0,sessionId);
+      return;
     }
 
     if (sessionId === activeSessionId && current && isPlayerPriority(current)) {
@@ -4164,8 +4148,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     if (activeAiSessionId === sessionId) return;
     activeAiSessionId = sessionId;
 
+    let continueAfterChunk=false;
     try {
       let safety = 0;
+      let progressed=false;
       while (sessionId === activeSessionId && safety < 60) {
         const current = get().gameState;
         if (!current || !isAiPriority(current)) {
@@ -4181,6 +4167,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
 
         safety += 1;
+        progressed=false;
         const latest = get().gameState;
         if (!latest || !isAiPriority(latest)) {
           break;
@@ -4200,6 +4187,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             actingSeat === 'ai'
               ? await computeAiActionAsync(latest, latest.aiDifficulty, matchReplayProfile(latest))
               : computeAutoSeatAction(latest, actingSeat, latest.aiDifficulty, matchReplayProfile(latest));
+        } catch(err) {
+          console.error('[AI] Computation failed, falling back:',err);
         } finally {
           if (thinkingTimer !== null) clearTimeout(thinkingTimer);
           if (get().aiThinking) set({ aiThinking: false });
@@ -4214,26 +4203,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         // If a real gameplay event (e.g. burn death or timeout) occurred during thinking,
         // re-evaluate against the fresh state instead of applying a stale action or stalling.
         if (gameplayOriginOf(currentAfterThink) !== latestOrigin || get().isAnimating) {
+          progressed=gameplayOriginOf(currentAfterThink)!==latestOrigin;
           continue;
         }
-        const actionToRun: GameAction = nextAction ?? buildSafeAiFallback(currentAfterThink);
+        let result:ReturnType<typeof dispatchAction>;
+        try{result=dispatchBotDecision(currentAfterThink,nextAction);}
+        catch(err){console.error('[AI] Fallback failed:',err);break;}
+        if(result.state===currentAfterThink&&!result.events.length)break;
 
-        let result: ReturnType<typeof dispatchAction>;
-        try {
-          result = dispatchAction(currentAfterThink, actionToRun);
-          if (result.state === currentAfterThink && result.events.length === 0) {
-            result = dispatchAction(currentAfterThink, buildSafeAiFallback(currentAfterThink));
-          }
-        } catch (err) {
-          console.error('[AI] Action failed, falling back:', err);
-          try {
-            result = dispatchAction(currentAfterThink, buildSafeAiFallback(currentAfterThink));
-          } catch (fallbackErr) {
-            console.error('[AI] Fallback action failed:', fallbackErr);
-            break;
-          }
-        }
-
+        progressed=true;
         await runEventQueue(currentAfterThink, result.state, result.events, sessionId);
 
         if (sessionId !== activeSessionId) return;
@@ -4249,29 +4227,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
       }
 
-      const current = get().gameState;
-      if (sessionId === activeSessionId && current && isAiPriority(current)) {
-        try {
-          const fallbackResult = dispatchAction(current, buildSafeAiFallback(current));
-          await runEventQueue(
-            current,
-            fallbackResult.state,
-            fallbackResult.events,
-            sessionId
-          );
-          if (sessionId !== activeSessionId) return;
-          if (isPlayerPriority(fallbackResult.state)) {
-            set({ turnSecondsLeft: DEFAULT_TURN_SECONDS });
-            maybeScheduleAutoPickPlayerMana(sessionId);
-          }
-        } catch (fallbackErr) {
-          console.error('[AI] Post-loop fallback failed:', fallbackErr);
-        }
-      }
+      const current=get().gameState;
+      continueAfterChunk=safety>=60&&progressed&&sessionId===activeSessionId&&!!current&&isAiPriority(current);
     } finally {
       if (activeAiSessionId === sessionId) {
         activeAiSessionId = null;
       }
+      if(continueAfterChunk&&sessionId===activeSessionId)
+        scheduleTimeout(()=>{void runAiTurn(sessionId);},0,sessionId);
     }
   };
 

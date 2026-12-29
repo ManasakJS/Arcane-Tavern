@@ -5,6 +5,7 @@ import { isBatchTwentyTwoHand } from './batchTwentyTwo';
 import { isGbrRedHandChoice } from './redGbr';
 import { getTotalAvailableMana } from './mana';
 import { getCardComboInfo, MIDAS_LETTER_STACK_IDS } from './comboRecipes';
+import { deckOrderCards, orderKind } from './refreshChoices';
 import { resolveChoiceViaFairSim } from './aiSimEval';
 import type { CardInstance, GameAction, GameState, ManaColor } from './types';
 
@@ -56,6 +57,9 @@ export function masterCardKeepValue(state: GameState, card: CardInstance): numbe
     if (hasRemoval) value += oppBoard.length >= 1 ? 4.2 : 1.8;
     if (hasDraw) value += own.hand.length <= 3 ? 4.0 : 2.0;
     if (def.type === 'INSTANT') value += 0.9;
+  } else if (def.type === 'ALTAR') {
+    const occupied=own.altars?.filter(Boolean).length??0;
+    value += occupied>=3 ? -4 : 3.2;
   } else if (def.type === 'FIELD') {
     value += own.field ? 0.5 : def.rarity === 'LEGENDARY' || def.rarity === 'EPIC' ? 4.8 : 3.2;
   }
@@ -112,6 +116,14 @@ export function resolveMasterBoardKeepChoice(state: GameState): GameAction | nul
   const own = state.players.ai;
   const opp = state.players.player;
 
+  // The masked simulation cannot use unrevealed deck identities. DECK_SPLIT
+  // requires different card types, so rank the actual revealed candidates.
+  if(p.outcome==='DECK_SPLIT'||p.outcome==='DECK_SEVEN'){
+    const cards=deckOrderCards(p.privateCards??[],p.outcome)
+      .sort((a,b)=>masterCardKeepValue(state,b)-masterCardKeepValue(state,a));
+    const picks=p.outcome==='DECK_SEVEN'?cards.slice(0,p.limit):[cards.find(c=>orderKind(c)==='CREATURE'),cards.find(c=>orderKind(c)==='SPELL')];
+    return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:picks.flatMap(c=>c?[c.instanceId]:[])};
+  }
   if (isWhiteCoreModeChoice(p.outcome)) {
     const eligible = p.eligibleInstanceIds ?? [];
     if (!eligible.length) return { type: 'RESOLVE_BOARD_KEEP_CHOICE', playerId: 'ai', instanceIds: [] };
@@ -180,7 +192,9 @@ export function resolveMasterBoardKeepChoice(state: GameState): GameAction | nul
       p.outcome === 'WHITE_REPLACE' ||
       p.outcome === 'WHITE_GIVE_DRAW' ||
       p.outcome === 'WHITE_OFFER_DISCARD' ||
-      p.outcome === 'WHITE_OFFER_GIVE';
+      p.outcome === 'WHITE_OFFER_GIVE' ||
+      p.outcome === 'GBR_RED_HAND_EXILE' || p.outcome === 'GBR_RED_DISCARD_BUFF' ||
+      p.outcome === 'GBR_RED_VALKARIAN_HAND';
 
     if (p.outcome === 'WHITE_SPIRIT') {
       // Spirit becomes 0 ATK Wall that dies after first block -> maximize HP + Armor + defensive keywords
@@ -206,7 +220,9 @@ export function resolveMasterBoardKeepChoice(state: GameState): GameAction | nul
     return {
       type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: 'ai',
-      instanceIds: ranked.slice(0, p.limit).map((c) => c.instanceId),
+      instanceIds: ranked.slice(0, p.outcome==='GBR_RED_VALKARIAN_HAND'
+        ? Math.max(1,Math.min(p.limit,ranked.filter(c=>masterCardKeepValue(state,c)<=3).length))
+        : p.limit).map((c) => c.instanceId),
     };
   }
 
