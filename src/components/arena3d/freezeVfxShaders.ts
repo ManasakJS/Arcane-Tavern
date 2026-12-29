@@ -10,9 +10,9 @@ import { ARENA_SURFACE_Y } from './arenaSlotCoords';
 const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
 export const FREEZE_TEXTURE_PATHS = {
-  snowflakeAtlas: `${PUBLIC_BASE}vfx/freeze/snowflake-atlas.png`,
-  frostMap: `${PUBLIC_BASE}vfx/freeze/frost-map.png`,
-  frostNormal: `${PUBLIC_BASE}vfx/freeze/frost-normal.png`,
+  snowflakeAtlas: `${PUBLIC_BASE}vfx/freeze/snowflake-atlas.webp`,
+  frostMap: `${PUBLIC_BASE}vfx/freeze/frost-map.webp`,
+  frostNormal: `${PUBLIC_BASE}vfx/freeze/frost-normal.webp`,
 } as const;
 
 export interface FreezeTextureSet {

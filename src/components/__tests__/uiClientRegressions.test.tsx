@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 describe('UI/client regressions (U4/U5/U6/U7)', () => {
-  it('opens the Bot Match Setup popup from Vs AI, remembers settings, and starts a fresh deal on confirm', () => {
+  it('opens the Bot Match Setup popup from Vs AI, remembers settings, and starts a fresh deal on confirm', async () => {
     let seed = 101;
     vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((out) => {
       if (out instanceof Uint32Array) out[0] = seed++;
@@ -72,7 +72,7 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
 
     // 1) Clicking Vs AI opens the Bot Match Setup popup (not immediate start)
     fireEvent.click(screen.getByRole('button', { name: /Vs AI/ }));
-    const dialog = screen.getByTestId('bot-match-setup-modal');
+    const dialog = await screen.findByTestId('bot-match-setup-modal', {}, { timeout: 10_000 });
     expect(dialog).toBeTruthy();
 
     // User can adjust difficulty & match options directly inside the popup
@@ -85,7 +85,7 @@ describe('UI/client regressions (U4/U5/U6/U7)', () => {
     // 2) Returning to lobby and launching again remembers chosen decks & difficulty, dealing a fresh hand
     act(() => useGameStore.getState().returnToLobby());
     fireEvent.click(screen.getByRole('button', { name: /Vs AI/ }));
-    fireEvent.click(screen.getByTestId('bot-setup-confirm-start'));
+    fireEvent.click(await screen.findByTestId('bot-setup-confirm-start', {}, { timeout: 10_000 }));
     const second = useGameStore.getState().gameState!;
     expect(second.matchId).not.toBe(first.matchId);
     expect(second.aiDifficulty).toBe('master');

@@ -189,7 +189,7 @@ describe('AdaptiveBgmEngine', () => {
     engine.dispose();
   });
 
-  it('tries WAV if the browser cannot decode the medieval Ogg', async () => {
+  it('tries MP3 if the browser cannot decode the medieval Ogg', async () => {
     const { ctx } = createMockBgmContext();
     vi.mocked(ctx.decodeAudioData).mockRejectedValueOnce(new Error('Cannot decode Vorbis'));
     vi.stubGlobal('AudioContext', vi.fn(() => ctx));
@@ -202,7 +202,7 @@ describe('AdaptiveBgmEngine', () => {
     audioBus.applySettings({ muted: false, bgmMuted: false, bgmVolume: .5 });
     engine.setMood('deck_library');
     await vi.waitFor(() => expect(ctx.createBufferSource).toHaveBeenCalledTimes(1));
-    expect(fetchTrack.mock.calls.map(([url])=>url)).toEqual(['/audio/bgm/bards-tale.ogg','/audio/bgm/bards-tale.wav']);
+    expect(fetchTrack.mock.calls.map(([url])=>url)).toEqual(['/audio/bgm/bards-tale.ogg','/audio/bgm/bards-tale.mp3']);
     engine.dispose();
   });
 });

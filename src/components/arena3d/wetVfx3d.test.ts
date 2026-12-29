@@ -31,17 +31,15 @@ afterEach(() => {
 });
 
 describe('4-Stage Three.js Wet VFX Pipeline (wetVfxShaders)', () => {
-  it('ships valid non-empty PNG textures for water atlas, wet beads map, and wet beads normal map', () => {
+  it('ships valid non-empty WebP textures for water atlas, wet beads map, and wet beads normal map', () => {
     const publicDir = path.resolve(process.cwd(), 'public');
     for (const rel of Object.values(WET_TEXTURE_PATHS)) {
       const fullPath = path.join(publicDir, rel.replace(/^\//, ''));
       expect(fs.existsSync(fullPath)).toBe(true);
       const buf = fs.readFileSync(fullPath);
       expect(buf.length).toBeGreaterThan(1024);
-      expect(buf[0]).toBe(0x89);
-      expect(buf[1]).toBe(0x50);
-      expect(buf[2]).toBe(0x4e);
-      expect(buf[3]).toBe(0x47);
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('RIFF');
+      expect(buf.subarray(8, 12).toString('ascii')).toBe('WEBP');
     }
   });
 

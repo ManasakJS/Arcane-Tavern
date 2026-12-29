@@ -5,7 +5,7 @@ import type { MinionInstance } from '@/engine/types';
 import { createW7State } from '@/engine/w7Mechanics';
 import { placeMinionInSlot } from '@/engine/effects';
 import { useGameStore } from '@/store/useGameStore';
-import { BoardMinionToken } from '../CardView';
+import { BoardMinionToken } from '../BoardMinionToken';
 import { MobileCardSheet } from '../MobileCardSheet';
 import { BattlefieldCardPreview } from '../BattlefieldCardPreview';
 import { CardStatusReadout, CompactNewStatusBadges } from '../CardStatusReadout';

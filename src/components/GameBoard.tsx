@@ -76,12 +76,14 @@ import { MulliganModal } from './MulliganModal';
 import { DrawHandChoiceModal } from './DrawHandChoiceModal';
 import { CastModePicker } from './CastModePicker';
 import { MultiTargetPicker } from './MultiTargetPicker';
-import { GameOverModal } from './GameOverModal';
 import { PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
 import { XCostPickerModal } from './XCostPickerModal';
 import { CardView } from './CardView';
 import { BattlefieldCardPreview } from './BattlefieldCardPreview';
 import { CardCutsceneOverlay } from './CardCutsceneOverlay';
+const LazyGameOverModal = lazy(() =>
+  import('./GameOverModal').then((m) => ({ default: m.GameOverModal })),
+);
 const LazyVfxCanvas = lazy(() =>
   import('./VfxCanvas').then((m) => ({ default: m.VfxCanvas })),
 );
@@ -1691,7 +1693,11 @@ export const GameBoard: React.FC = () => {
         <DrawHandChoiceModal key={gameState.pendingDrawHandChoice.sourceInstanceId} state={gameState} />
       )}
       {state.phase === 'MULLIGAN' && <MulliganModal gameState={state} />}
-      {state.phase === 'GAME_OVER' && !lethalClimaxPending && (!pveNpcId || pveSettled) && <GameOverModal gameState={state} />}
+      {state.phase === 'GAME_OVER' && !lethalClimaxPending && (!pveNpcId || pveSettled) && (
+        <Suspense fallback={null}>
+          <LazyGameOverModal gameState={state} />
+        </Suspense>
+      )}
       </div>
     </div>
   );

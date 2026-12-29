@@ -1,5 +1,6 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
 import path from 'node:path';
 const version = '0.10002'; // Public web patch label, independent of package SemVer.
 
@@ -9,6 +10,41 @@ const buildId = /^[a-f0-9]{7,40}$/i.test(revision)
   ? revision.slice(0, 7)
   : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ') + ' TH';
 
+function readCardCatalogVersion(): string {
+  try {
+    const src = fs.readFileSync(path.resolve(__dirname, 'src/engine/cardCatalogVersion.ts'), 'utf8');
+    const match = src.match(/CARD_CATALOG_VERSION\s*=\s*'([^']+)'/);
+    if (match?.[1]) return match[1];
+  } catch {
+    // Fallback if version file has not been generated yet
+  }
+  return 'dev';
+}
+
+function browserCardCatalogPlugin(): Plugin {
+  const browserSource = path.resolve(__dirname, 'src/engine/cardCatalogSource.browser.ts');
+  return {
+    name: 'arcane-browser-card-catalog',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer || importer.replace(/\\/g, '/').endsWith('src/engine/cardCatalogSource.browser.ts')) {
+        return null;
+      }
+      const normalized = source.replace(/\\/g, '/');
+      if (
+        normalized === './cardCatalogSource' ||
+        normalized === './cardCatalogSource.ts' ||
+        normalized === '@/engine/cardCatalogSource' ||
+        normalized.endsWith('/engine/cardCatalogSource') ||
+        normalized.endsWith('/engine/cardCatalogSource.ts')
+      ) {
+        return browserSource;
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   if (spark && command === 'build') {
     const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -16,32 +52,91 @@ export default defineConfig(({ command, mode }) => {
     const missing = required.filter(key => !env['VITE_FIREBASE_' + key]?.trim());
     if (missing.length) throw new Error('Spark build is missing public Firebase config: ' + missing.join(', '));
   }
+  const base = spark ? '/Arcane-Tavern-Web/' : '/';
+  const catalogVersion = readCardCatalogVersion();
   return {
-  base: spark ? '/Arcane-Tavern-Web/' : '/',
-  plugins: [react(), {
+  base,
+  plugins: [browserCardCatalogPlugin(), react(), {
     name: 'arcane-build-label',
-    transformIndexHtml() {
-      return [{
-        tag: 'span',
-        injectTo: 'body' as const,
-        attrs: {
-          id: 'arcane-version',
-          style: [
-            'position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%)',
-            'z-index:9999;pointer-events:none;user-select:none;white-space:nowrap',
-            'padding:0 8px;border:1px solid #c9a36460;border-top:0;border-radius:0 0 7px 7px',
-            'background:#170f0de6;color:#f4d499;font:600 10px/12px ui-monospace,monospace',
-          ].join(';'),
-        },
-        children: `v${version} · ${buildId}`,
-      }];
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html, ctx) {
+        const tags: Array<{
+          tag: string;
+          injectTo: 'head' | 'body';
+          attrs?: Record<string, string>;
+          children?: string;
+        }> = [
+          {
+            tag: 'link',
+            injectTo: 'head',
+            attrs: {
+              rel: 'preload',
+              href: `${base}data/card-catalog.json?v=${catalogVersion}`,
+              as: 'fetch',
+              crossorigin: 'anonymous',
+            },
+          },
+        ];
+
+        // Parallelize cold-boot downloads: preload App & Locale chunks alongside card-catalog.json
+        // while main.tsx still guarantees hydrateCardCatalog() completes before evaluating App.
+        if (ctx.bundle) {
+          const preloadFiles = new Set<string>();
+          for (const output of Object.values(ctx.bundle)) {
+            if (output.type === 'chunk' && (output.name === 'App' || output.name === 'Locale')) {
+              preloadFiles.add(output.fileName);
+              for (const imp of output.imports) {
+                preloadFiles.add(imp);
+              }
+            }
+          }
+          for (const fileName of preloadFiles) {
+            const href = `${base}${fileName}`;
+            if (!html.includes(`href="${href}"`) && !html.includes(`src="${href}"`)) {
+              tags.push({
+                tag: 'link',
+                injectTo: 'head',
+                attrs: {
+                  rel: 'modulepreload',
+                  crossorigin: '',
+                  href,
+                },
+              });
+            }
+          }
+        }
+
+        tags.push({
+          tag: 'span',
+          injectTo: 'body',
+          attrs: {
+            id: 'arcane-version',
+            style: [
+              'position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%)',
+              'z-index:9999;pointer-events:none;user-select:none;white-space:nowrap',
+              'padding:0 8px;border:1px solid #c9a36460;border-top:0;border-radius:0 0 7px 7px',
+              'background:#170f0de6;color:#f4d499;font:600 10px/12px ui-monospace,monospace',
+            ].join(';'),
+          },
+          children: `v${version} · ${buildId}`,
+        });
+        return tags;
+      },
     },
   }],
+  worker: {
+    format: 'es',
+    plugins: () => [browserCardCatalogPlugin()],
+  },
   clearScreen: false,
   build: {
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+            return 'vendor-react';
+          }
           if (!id.includes('node_modules')) return undefined;
           if (
             id.includes('/three/') ||

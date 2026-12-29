@@ -72,9 +72,12 @@ export function startLobbyArenaPrewarm(options: LobbyArenaPrewarmOptions): () =>
   const isLowFx = options.fxQuality === 'low';
 
   const defaultSteps: Array<() => void | Promise<void>> = [
-    // Step 1: Prefetch GameBoard + vendor-three chunks into browser cache
+    // Step 1: Prefetch GameBoard, vendor-three & matchVfxPlayback chunks into browser cache
     async () => {
-      await import('../GameBoard');
+      await Promise.all([
+        import('../GameBoard'),
+        import('@/store/matchVfxPlayback'),
+      ]);
     },
     // Step 2: Prefetch the active theme's Day Vista WebP panorama
     async () => {

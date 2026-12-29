@@ -10,9 +10,9 @@ import { ARENA_SURFACE_Y } from './arenaSlotCoords';
 const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
 export const BURN_TEXTURE_PATHS = {
-  flameAtlas: `${PUBLIC_BASE}vfx/burn/flame-atlas.png`,
-  charCracksMap: `${PUBLIC_BASE}vfx/burn/char-cracks-map.png`,
-  charCracksNormal: `${PUBLIC_BASE}vfx/burn/char-cracks-normal.png`,
+  flameAtlas: `${PUBLIC_BASE}vfx/burn/flame-atlas.webp`,
+  charCracksMap: `${PUBLIC_BASE}vfx/burn/char-cracks-map.webp`,
+  charCracksNormal: `${PUBLIC_BASE}vfx/burn/char-cracks-normal.webp`,
 } as const;
 
 export interface BurnTextureSet {

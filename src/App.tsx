@@ -4,11 +4,7 @@ import { bgm, getAppBgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { launchAccountPve, selectAccountEnding, useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
-import { AuthModal } from './components/AuthModal';
 import { LobbyScreen } from './components/LobbyScreen';
-import { GlojoReview } from './glojo/GlojoReview';
-import { TutorialScreen } from './tutorial/TutorialScreen';
-import { HowToPlayModal } from './components/HowToPlayModal';
 import { useLocale } from './i18n/Locale';
 import { DeckDoorProvider, useDeckDoor } from './components/DeckDoorTransition';
 import { startLobbyArenaPrewarm } from './components/arena3d/arenaPrewarm';
@@ -16,6 +12,10 @@ import { startLobbyArenaPrewarm } from './components/arena3d/arenaPrewarm';
 const loadPveCampaign = () => import('./components/PveCampaign');
 const PveCampaign = lazy(loadPveCampaign);
 const GameBoard = lazy(() => import('./components/GameBoard').then(m => ({ default: m.GameBoard })));
+const GlojoReview = lazy(() => import('./glojo/GlojoReview').then(m => ({ default: m.GlojoReview })));
+const TutorialScreen = lazy(() => import('./tutorial/TutorialScreen').then(m => ({ default: m.TutorialScreen })));
+const HowToPlayModal = lazy(() => import('./components/HowToPlayModal').then(m => ({ default: m.HowToPlayModal })));
+const AuthModal = lazy(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
 
 const AppContent: React.FC = () => {
   const { start: showDeckDoor } = useDeckDoor();
@@ -51,8 +51,24 @@ const AppContent: React.FC = () => {
   const pveLastResult = useGameStore((s) => s.pveLastResult);
   const pveLastNpcId = useGameStore((s) => s.pveLastNpcId);
   const getDeckList = useGameStore((s) => s.getDeckList);
-  const displayState = useGameStore((s) => s.displayState);
-  const hoveredCard = useGameStore((s) => s.hoveredCard);
+  const hasDisplayState = useGameStore((s) => s.displayState !== null);
+  const isDisplayGameOver = useGameStore((s) => s.displayState?.phase === 'GAME_OVER');
+  const isDisplayNight = useGameStore((s) => s.displayState?.timeOfDay === 'NIGHT');
+  const isDisplayTension = useGameStore((s) => {
+    const d = s.displayState;
+    if (!d) return false;
+    const pHero = d.players.player.hero;
+    const aHero = d.players.ai.hero;
+    return (
+      pHero.hp <= 10 ||
+      aHero.hp <= 10 ||
+      (pHero.statuses.burn ?? 0) > 0 ||
+      (aHero.statuses.burn ?? 0) > 0
+    );
+  });
+  const howToPlayOpen = useGameStore((s) => s.howToPlayOpen);
+  const authModalOpen = useAuthStore((s) => s.authModalOpen);
+  const hasUnpinnedHoveredCard = useGameStore((s) => s.hoveredCard !== null && !s.hoveredCard.previewSide);
   const interactionMode = useGameStore((s) => s.interaction.mode);
   const setPointerPos = useGameStore((s) => s.setPointerPos);
   const setHoveredCard = useGameStore((s) => s.setHoveredCard);
@@ -86,17 +102,14 @@ const AppContent: React.FC = () => {
   }, []);
 
   // Keep the selected match song continuous across all day/night and HP changes.
-  const pHero = displayState?.players.player.hero;
-  const aHero = displayState?.players.ai.hero;
   const musicMood = getAppBgmMood({
-    inMatch: screen === 'GAME' && Boolean(displayState),
+    inMatch: screen === 'GAME' && hasDisplayState,
     inTowerMenu: screen === 'PVE' || (screen === 'LOBBY' && !tutorial && !glojoReview),
     inLibrary: screen === 'LOBBY' && musicLibraryOpen && !tutorial && !glojoReview,
     inPractice: Boolean(practiceCardId),
-    gameOver: displayState?.phase === 'GAME_OVER',
-    night: displayState?.timeOfDay === 'NIGHT',
-    tension: (pHero?.hp ?? 40) <= 10 || (aHero?.hp ?? 40) <= 10 ||
-      (pHero?.statuses.burn ?? 0) > 0 || (aHero?.statuses.burn ?? 0) > 0,
+    gameOver: isDisplayGameOver,
+    night: isDisplayNight,
+    tension: isDisplayTension,
   });
   useEffect(() => bgm.setMood(musicMood), [musicMood]);
 
@@ -112,12 +125,12 @@ const AppContent: React.FC = () => {
 
   // Prevent hoveredCard flicker on touch devices
   useEffect(() => {
-    if (isTouch && hoveredCard !== null && !hoveredCard.previewSide) {
+    if (isTouch && hasUnpinnedHoveredCard) {
       setHoveredCard(null);
     }
-  }, [isTouch, hoveredCard, setHoveredCard]);
+  }, [isTouch, hasUnpinnedHoveredCard, setHoveredCard]);
 
-  // Track pointer position & allow Escape / Right-Click cancel for all targeting/slot-pick modes
+  // Track pointer position & allow Escape / Right-Click cancel only while targeting
   useEffect(() => {
     const isInteractiveTargeting =
       interactionMode === 'CARD_TARGET' ||
@@ -126,26 +139,24 @@ const AppContent: React.FC = () => {
       interactionMode === 'BLOCK_TARGET' ||
       interactionMode === 'RESOURCE_TARGET';
 
+    if (!isInteractiveTargeting) return;
+
     const handlePointerMove = (e: PointerEvent) => {
-      if (isInteractiveTargeting) {
-        setPointerPos({ x: e.clientX, y: e.clientY });
-      }
+      setPointerPos({ x: e.clientX, y: e.clientY });
     };
 
     const handleContextMenu = (e: MouseEvent) => {
-      if (isInteractiveTargeting) {
-        e.preventDefault();
-        cancelInteraction();
-      }
+      e.preventDefault();
+      cancelInteraction();
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isInteractiveTargeting) {
+      if (e.key === 'Escape') {
         cancelInteraction();
       }
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('contextmenu', handleContextMenu);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -166,8 +177,20 @@ const AppContent: React.FC = () => {
     return () => window.clearInterval(interval);
   }, [screen, gameMode, practiceCardId, settings.turnTimerEnabled, tickTurnTimer]);
 
-  if (glojoReview && screen === 'LOBBY') return <GlojoReview onExit={() => setGlojoReview(false)} />;
-  if (tutorial && screen === 'LOBBY') return <TutorialScreen onExit={() => setTutorial(false)} />;
+  if (glojoReview && screen === 'LOBBY') {
+    return (
+      <Suspense fallback={<div role="status" className="p-6 text-amber-100">{t('กำลังโหลด…', 'Loading…')}</div>}>
+        <GlojoReview onExit={() => setGlojoReview(false)} />
+      </Suspense>
+    );
+  }
+  if (tutorial && screen === 'LOBBY') {
+    return (
+      <Suspense fallback={<div role="status" className="p-6 text-amber-100">{t('กำลังโหลดบทเรียน…', 'Loading tutorial…')}</div>}>
+        <TutorialScreen onExit={() => setTutorial(false)} />
+      </Suspense>
+    );
+  }
 
   if (screen === 'PVE') {
     const deck = getDeckList().find((d) => d.id === settings.playerDeckId);
@@ -237,8 +260,16 @@ const AppContent: React.FC = () => {
           <GameBoard />
         </Suspense>
       )}
-      <HowToPlayModal />
-      <AuthModal />
+      {howToPlayOpen && (
+        <Suspense fallback={null}>
+          <HowToPlayModal />
+        </Suspense>
+      )}
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal />
+        </Suspense>
+      )}
     </>
   );
 };

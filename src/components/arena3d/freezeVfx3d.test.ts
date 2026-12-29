@@ -35,18 +35,16 @@ afterEach(() => {
 });
 
 describe('4-Stage Three.js Freeze VFX Pipeline (freezeVfxShaders)', () => {
-  it('ships valid non-empty PNG textures for snowflake atlas, frost map, and frost normal map', () => {
+  it('ships valid non-empty WebP textures for snowflake atlas, frost map, and frost normal map', () => {
     const publicDir = path.resolve(process.cwd(), 'public');
     for (const rel of Object.values(FREEZE_TEXTURE_PATHS)) {
       const fullPath = path.join(publicDir, rel.replace(/^\//, ''));
       expect(fs.existsSync(fullPath)).toBe(true);
       const buf = fs.readFileSync(fullPath);
       expect(buf.length).toBeGreaterThan(1024);
-      // Verify PNG magic signature: 89 50 4E 47 0D 0A 1A 0A
-      expect(buf[0]).toBe(0x89);
-      expect(buf[1]).toBe(0x50);
-      expect(buf[2]).toBe(0x4e);
-      expect(buf[3]).toBe(0x47);
+      // Verify WebP RIFF....WEBP magic signature
+      expect(buf.subarray(0, 4).toString('ascii')).toBe('RIFF');
+      expect(buf.subarray(8, 12).toString('ascii')).toBe('WEBP');
     }
   });
 

@@ -15,7 +15,7 @@ import {
   projectArenaAnchors,
 } from '../arena3d/arenaSlotCoords';
 import { SunMoonDial } from '../arena3d/SunMoonDial';
-import { BoardMinionToken } from '../CardView';
+import { BoardMinionToken } from '../BoardMinionToken';
 
 function makeTestMinion(): MinionInstance {
   return {

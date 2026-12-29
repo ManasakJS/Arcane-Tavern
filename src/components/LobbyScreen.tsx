@@ -1,12 +1,11 @@
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
-import {PackShop} from './PackShop';
 import {packRequest} from '../store/useAuthStore';
 import {Store,PackageOpen} from 'lucide-react';
 import { localBotReplay } from '../storage/localBotReplay';
 import { DECK_SIZE } from '@/engine/types';
 import { cardText, useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play,
   Sparkle,
@@ -42,13 +41,21 @@ import { useGameStore } from '@/store/useGameStore';
 import { sfx } from '@/audio/sfx';
 import { CardView, ManaCostPips } from './CardView';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
-import { DeckBuilderModal } from './DeckBuilderModal';
-import { BotMatchSetupModal } from './HeroSelectModal';
 import { useDeckDoor } from './DeckDoorTransition';
-import { OnlineLobbyModal } from './OnlineLobbyModal';
 import './LobbyScreen.css';
 import { LobbyIdleScene } from './LobbyIdleScene';
 import { InstallGameButton } from './InstallGameButton';
+
+const LazyPackShop = lazy(() => import('./PackShop').then((m) => ({ default: m.PackShop })));
+const LazyDeckBuilderModal = lazy(() =>
+  import('./DeckBuilderModal').then((m) => ({ default: m.DeckBuilderModal })),
+);
+const LazyBotMatchSetupModal = lazy(() =>
+  import('./HeroSelectModal').then((m) => ({ default: m.BotMatchSetupModal })),
+);
+const LazyOnlineLobbyModal = lazy(() =>
+  import('./OnlineLobbyModal').then((m) => ({ default: m.OnlineLobbyModal })),
+);
 
 type LobbyPage = 'home' | 'decks' | 'settings';
 type DeckGroup = 'mono' | 'guild' | 'custom';
@@ -348,7 +355,11 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
           </nav>
         </header>
 
-        {shop&&authUser&&authProfile?.id===authUser.uid&&<PackShop key={authUser.uid} initial={shop} close={()=>setShop(undefined)} request={o=>packRequest(authUser.uid,o)}/>}
+        {shop && authUser && authProfile?.id === authUser.uid && (
+          <Suspense fallback={null}>
+            <LazyPackShop key={authUser.uid} initial={shop} close={() => setShop(undefined)} request={(o) => packRequest(authUser.uid, o)} />
+          </Suspense>
+        )}
         <main className="lobby-frame-width lobby-main">
           {page === 'home' && (
             <>
@@ -855,34 +866,50 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
         </main>
       </div>
 
-      <OnlineLobbyModal
-        open={onlineLobbyOpen}
-        onClose={() => setOnlineLobbyOpen(false)}
-        onOpenDeckBuilder={() => setDeckBuilderOpen(true)}
-      />
+      {onlineLobbyOpen && (
+        <Suspense fallback={null}>
+          <LazyOnlineLobbyModal
+            open
+            onClose={() => setOnlineLobbyOpen(false)}
+            onOpenDeckBuilder={() => setDeckBuilderOpen(true)}
+          />
+        </Suspense>
+      )}
 
-      <BotMatchSetupModal
-        open={botSetupOpen}
-        onClose={() => setBotSetupOpen(false)}
-      />
+      {botSetupOpen && (
+        <Suspense fallback={null}>
+          <LazyBotMatchSetupModal
+            open
+            onClose={() => setBotSetupOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      {collectionOpen && <DeckBuilderModal open mode="collection" initialDetailId={returnCardId} onClose={closeCollection} />}
+      {collectionOpen && (
+        <Suspense fallback={null}>
+          <LazyDeckBuilderModal open mode="collection" initialDetailId={returnCardId} onClose={closeCollection} />
+        </Suspense>
+      )}
 
-      <DeckBuilderModal
-        open={deckBuilderOpen}
-        onClose={() => setDeckBuilderOpen(false)}
-        onSelectDeck={(deckId) => {
-          updateSettings({ playerDeckId: deckId });
-          setDeckGroup(null);
-          const created = useGameStore
-            .getState()
-            .getDeckList()
-            .find((d) => d.id === deckId);
-          if (created && created.cardIds[0]) {
-            setPreviewCardId(created.cardIds[0]);
-          }
-        }}
-      />
+      {deckBuilderOpen && (
+        <Suspense fallback={null}>
+          <LazyDeckBuilderModal
+            open
+            onClose={() => setDeckBuilderOpen(false)}
+            onSelectDeck={(deckId) => {
+              updateSettings({ playerDeckId: deckId });
+              setDeckGroup(null);
+              const created = useGameStore
+                .getState()
+                .getDeckList()
+                .find((d) => d.id === deckId);
+              if (created && created.cardIds[0]) {
+                setPreviewCardId(created.cardIds[0]);
+              }
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

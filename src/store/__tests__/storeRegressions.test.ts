@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createEmptyStatuses,
   createMatch,
@@ -8,7 +8,11 @@ import {
 } from '@/engine';
 import { sfx } from '@/audio/sfx';
 import { HIDDEN_CARD_ID, onlineClient } from '@/net/onlineClient';
-import { useGameStore } from '@/store/useGameStore';
+import { preloadMatchVfxPlayback, useGameStore } from '@/store/useGameStore';
+
+beforeAll(async () => {
+  await preloadMatchVfxPlayback();
+}, 30_000);
 
 function makeMinion(
   overrides: Partial<MinionInstance> & {

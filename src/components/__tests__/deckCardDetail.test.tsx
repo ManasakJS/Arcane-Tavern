@@ -112,7 +112,7 @@ describe('Card Collection', () => {
     render(<LocaleProvider><LobbyScreen /></LocaleProvider>);
     const menu = screen.getByRole('button', { name: 'Collection' });
     fireEvent.click(menu);
-    const collection = screen.getByRole('dialog', { name: 'Card Collection' });
+    const collection = await screen.findByRole('dialog', { name: 'Card Collection' });
     const gallery = within(collection);
     const search = gallery.getByRole('textbox', { name: 'Search cards' });
     expect(document.activeElement).toBe(search);

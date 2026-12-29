@@ -1,0 +1,144 @@
+{
+  "capturedAt": "2026-12-29T02:02:46.384Z",
+  "bundles": {
+    "initial": {
+      "requestCount": 6,
+      "totalRawKB": 5947.08,
+      "totalGzipKB": 1400.7,
+      "jsRawKB": 5755.66,
+      "jsGzipKB": 1363.75,
+      "cssRawKB": 191.42,
+      "cssGzipKB": 36.95,
+      "mainChunkRawKB": 4142.76,
+      "mainChunkGzipKB": 934.48,
+      "vendorThreeInInitial": true,
+      "vendorFirebaseInInitial": true,
+      "vendorMotionInInitial": true,
+      "files": [
+        {
+          "file": "index-vg0-cJEI.js",
+          "rawKB": 4142.76,
+          "gzipKB": 934.48
+        },
+        {
+          "file": "vendor-react-eiTq-Ew6.js",
+          "rawKB": 144.39,
+          "gzipKB": 46.75
+        },
+        {
+          "file": "vendor-three-CEKnAkB6.js",
+          "rawKB": 996.82,
+          "gzipKB": 269.06
+        },
+        {
+          "file": "vendor-firebase-BzTh6xKs.js",
+          "rawKB": 359.92,
+          "gzipKB": 76.53
+        },
+        {
+          "file": "vendor-motion-BhN4uzIC.js",
+          "rawKB": 111.78,
+          "gzipKB": 36.93
+        },
+        {
+          "file": "index-pfDH78Qc.css",
+          "rawKB": 191.42,
+          "gzipKB": 36.95
+        }
+      ]
+    },
+    "totals": {
+      "allJsRawKB": 9621.43,
+      "allJsGzipKB": 2238.11,
+      "chunkCount": 27
+    },
+    "keyChunks": {
+      "mainJs": {
+        "file": "index-vg0-cJEI.js",
+        "rawBytes": 4242182,
+        "gzipBytes": 956909,
+        "rawKB": 4142.76,
+        "gzipKB": 934.48
+      },
+      "gameBoardJs": {
+        "file": "GameBoard-D9HNYvRT.js",
+        "rawBytes": 618563,
+        "gzipBytes": 181996,
+        "rawKB": 604.07,
+        "gzipKB": 177.73
+      },
+      "vendorThreeJs": {
+        "file": "vendor-three-CEKnAkB6.js",
+        "rawBytes": 1020741,
+        "gzipBytes": 275521,
+        "rawKB": 996.82,
+        "gzipKB": 269.06
+      },
+      "vendorFirebaseJs": {
+        "file": "vendor-firebase-BzTh6xKs.js",
+        "rawBytes": 368558,
+        "gzipBytes": 78367,
+        "rawKB": 359.92,
+        "gzipKB": 76.53
+      },
+      "vendorReactJs": {
+        "file": "vendor-react-eiTq-Ew6.js",
+        "rawBytes": 147855,
+        "gzipBytes": 47867,
+        "rawKB": 144.39,
+        "gzipKB": 46.75
+      },
+      "vendorMotionJs": {
+        "file": "vendor-motion-BhN4uzIC.js",
+        "rawBytes": 114460,
+        "gzipBytes": 37815,
+        "rawKB": 111.78,
+        "gzipKB": 36.93
+      },
+      "vfxCanvasJs": {
+        "file": "VfxCanvas-CNoDMVEe.js",
+        "rawBytes": 90957,
+        "gzipBytes": 31243,
+        "rawKB": 88.83,
+        "gzipKB": 30.51
+      },
+      "pveCampaignJs": {
+        "file": "PveCampaign-DIUVbxrD.js",
+        "rawBytes": 175603,
+        "gzipBytes": 32082,
+        "rawKB": 171.49,
+        "gzipKB": 31.33
+      },
+      "aiWorkerJs": {
+        "file": "aiWorker-9KKdLhre.js",
+        "rawBytes": 2745724,
+        "gzipBytes": 535137,
+        "rawKB": 2681.37,
+        "gzipKB": 522.59
+      }
+    }
+  },
+  "assets": {
+    "statusVfxTexturesKB": 4163.22,
+    "statusVfxFileCount": 9,
+    "painterlyAssetsKB": 3860.79,
+    "painterlyFileCount": 16,
+    "vistaTexturesKB": 579.43,
+    "bgmAudioKB": 27479.25
+  },
+  "runtime": {
+    "createMatch": {
+      "iterations": 50,
+      "totalMs": 16.28,
+      "avgMs": 0.326
+    },
+    "tickClock": {
+      "ticks": 200,
+      "elapsedMs": 23.68,
+      "avgTickMs": 0.1184,
+      "playersRefStablePct": 0,
+      "boardRefStablePct": 0,
+      "displayStateChangedCount": 200
+    }
+  }
+}

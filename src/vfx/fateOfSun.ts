@@ -1,16 +1,21 @@
 import {drawGrokPrimary} from './grokMotion';
 import type {GameEvent} from '@/engine/events';
-import type {PlayerId} from '@/engine/types';
 import type {Point} from './types';
 import type {SpellCue} from './spellShowcase';
 import headsArt from './fate-coin-heads.webp';
 import tailsArt from './fate-coin-tails.webp';
+import {
+  fateFaceLabel,
+  fateGuessResults,
+  type CoinFace,
+  type FateCoinOutcome,
+} from './vfxStateQueries';
+export { fateFaceLabel, fateGuessResults, type CoinFace, type FateCoinOutcome };
 
 export const FATE_SUN_ID='gbr-v2-red-134';
 export const FATE_SUN_MS=2800;
 export const FATE_SUN_LAND_MS=1420;
 export const FATE_SUN_REDUCED_MS=1400;
-export type CoinFace='heads'|'tails';
 export const fateCoinArt:Record<CoinFace,string>={heads:headsArt,tails:tailsArt};
 const coinImages:Partial<Record<CoinFace,HTMLImageElement>>={};
 /** Warm both faces before the toss without delaying either the result or gameplay. */
@@ -23,17 +28,10 @@ export function warmFateCoinArt(){
 }
 
 export type FateSunResult=Extract<GameEvent,{type:'FATE_SUN_RESOLVED'}>;
-export type FateCoinOutcome={result:CoinFace;guesses:Record<PlayerId,CoinFace>};
 const TAU=Math.PI*2;
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
-const other=(side:PlayerId):PlayerId=>side==='player'?'ai':'player';
 const oppositeFace=(face:CoinFace):CoinFace=>face==='heads'?'tails':'heads';
-export const fateFaceLabel=(face:CoinFace,en=false)=>face==='heads'?(en?'Heads':'หัว'):(en?'Tails':'ก้อย');
-export const fateGuessResults=(event:FateCoinOutcome)=>(['player','ai'] as const).map(side=>{
-  const correct=event.guesses[side]===event.result;
-  return {side,guess:event.guesses[side],correct,target:correct?other(side):side};
-});
 const angle=(elapsed:number)=>TAU*3.8*(1-clamp(elapsed/FATE_SUN_LAND_MS))**2.4;
 export const visibleFateFace=(face:CoinFace,elapsed:number)=>Math.cos(angle(elapsed))>=0?face:oppositeFace(face);
 export function planFateSun(event:FateSunResult,own:Point|null,foe:Point|null,width:number):SpellCue{

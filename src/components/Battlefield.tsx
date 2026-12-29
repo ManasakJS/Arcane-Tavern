@@ -32,7 +32,7 @@ import {
 import { resolveCardVfxElement, vfxBus } from '@/vfx';
 import { useGameStore } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
-import { BoardMinionToken } from './CardView';
+import { BoardMinionToken } from './BoardMinionToken';
 import { CardArtSvg } from './CardArtSvg';
 import solarWallSeal from '@/vfx/solar-wall-seal.webp';
 import { PlacementLanding } from './PlacementLanding';
@@ -110,7 +110,33 @@ interface BlockerDragState {
   isDragging: boolean;
 }
 
-export const Battlefield: React.FC<BattlefieldProps> = ({
+function areBattlefieldPropsEqual(prev: BattlefieldProps, next: BattlefieldProps): boolean {
+  if (
+    prev.isDraggingCard !== next.isDraggingCard ||
+    prev.dragInsertIndex !== next.dragInsertIndex ||
+    prev.projectedAnchors !== next.projectedAnchors
+  ) {
+    return false;
+  }
+  const a = prev.gameState;
+  const b = next.gameState;
+  if (a === b) return true;
+  return (
+    a.matchId === b.matchId &&
+    a.phase === b.phase &&
+    a.turnNumber === b.turnNumber &&
+    a.turnStep === b.turnStep &&
+    a.activePlayer === b.activePlayer &&
+    a.timeOfDay === b.timeOfDay &&
+    a.combat === b.combat &&
+    a.players === b.players &&
+    a.gbrRedSolarWallUntil === b.gbrRedSolarWallUntil &&
+    a.pendingBoardKeepChoice === b.pendingBoardKeepChoice &&
+    a.pendingDrawHandChoice === b.pendingDrawHandChoice
+  );
+}
+
+const BattlefieldInner: React.FC<BattlefieldProps> = ({
   gameState,
   isDraggingCard,
   dragInsertIndex = null,
@@ -1095,3 +1121,5 @@ export const Battlefield: React.FC<BattlefieldProps> = ({
     </div>
   );
 };
+
+export const Battlefield = React.memo(BattlefieldInner, areBattlefieldPropsEqual);

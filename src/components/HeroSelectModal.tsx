@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot,
   Clock,
@@ -20,7 +20,10 @@ import { sfx } from '@/audio/sfx';
 import { cardText, useLocale } from '../i18n/Locale';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { ManaCrest } from './ManaCrest';
-import { DeckBuilderModal } from './DeckBuilderModal';
+
+const LazyDeckBuilderModal = lazy(() =>
+  import('./DeckBuilderModal').then((m) => ({ default: m.DeckBuilderModal })),
+);
 
 export interface BotMatchSetupModalProps {
   open: boolean;
@@ -769,13 +772,17 @@ export const BotMatchSetupModal: React.FC<BotMatchSetupModalProps> = ({
         </div>
       </div>
 
-      <DeckBuilderModal
-        open={deckBuilderOpen}
-        onClose={() => setDeckBuilderOpen(false)}
-        onSelectDeck={(deckId) => {
-          setSelectedDeckId(deckId);
-        }}
-      />
+      {deckBuilderOpen && (
+        <Suspense fallback={null}>
+          <LazyDeckBuilderModal
+            open
+            onClose={() => setDeckBuilderOpen(false)}
+            onSelectDeck={(deckId) => {
+              setSelectedDeckId(deckId);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

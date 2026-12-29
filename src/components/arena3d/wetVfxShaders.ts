@@ -12,9 +12,9 @@ export { testCardSurfaceCollision };
 const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
 export const WET_TEXTURE_PATHS = {
-  waterAtlas: `${PUBLIC_BASE}vfx/wet/water-atlas.png`,
-  wetBeadsMap: `${PUBLIC_BASE}vfx/wet/wet-beads-map.png`,
-  wetBeadsNormal: `${PUBLIC_BASE}vfx/wet/wet-beads-normal.png`,
+  waterAtlas: `${PUBLIC_BASE}vfx/wet/water-atlas.webp`,
+  wetBeadsMap: `${PUBLIC_BASE}vfx/wet/wet-beads-map.webp`,
+  wetBeadsNormal: `${PUBLIC_BASE}vfx/wet/wet-beads-normal.webp`,
 } as const;
 
 export interface WetTextureSet {

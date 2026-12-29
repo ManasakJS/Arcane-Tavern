@@ -2,13 +2,14 @@ import {drawGrokPrimary} from './grokMotion';
 import type { GameEvent } from '@/engine/events';
 import type { Point } from './types';
 import type { SpellCue } from './spellShowcase';
+import { sunDiceOutcome, type DieFace } from './vfxStateQueries';
+export { sunDiceOutcome, type DieFace };
 
 export const SUN_DICE_ID = 'gbr-v2-red-135';
 export const SUN_DICE_MS = 2400;
 export const SUN_DICE_LAND_MS = 1390;
 export const SUN_DICE_REDUCED_MS = 900;
 export type SunDiceRoll = Extract<GameEvent,{type:'SUN_DICE_ROLLED'}>;
-export type DieFace = 1|2|3|4|5|6;
 type Vec = [number,number,number];
 type Face = {value:DieFace; normal:Vec; u:Vec; v:Vec};
 const TAU=Math.PI*2;
@@ -31,13 +32,6 @@ const patterns: Record<DieFace, [number,number][]> = {
   6:[[-.5,-.55],[.5,-.55],[-.5,0],[.5,0],[-.5,.55],[.5,.55]],
 };
 export const sunDicePips=(face:DieFace)=>patterns[face];
-export const sunDiceOutcome=(face:DieFace,en=false)=> (en?[
-  'Destroy top card (draw Legendaries first)','Mark 2 hand cards • 2 turns','Lose 3 minutes if possible',
-  'All creatures take 4 damage','All creatures gain permanent +5 ATK','Both heroes take 6 damage',
-]:[
-  'ทำลายใบบนเด็ค (จั่ว Legendary ก่อน)','สุ่มเผาการ์ดบนมือ 2 ใบ • 2 เทิร์น','ลดเวลาแข่ง 3 นาที หากเวลาเพียงพอ',
-  'ครีเชอร์ทุกตัวรับ 4 ดาเมจ','ครีเชอร์ทุกตัว +5 ATK ถาวร','ฮีโร่ทั้งสองฝ่ายรับ 6 ดาเมจ',
-])[face-1];
 
 const rotation = (p:Vec,x:number,y:number,z:number):Vec=>{
   const cx=Math.cos(x),sx=Math.sin(x),cy=Math.cos(y),sy=Math.sin(y),cz=Math.cos(z),sz=Math.sin(z);

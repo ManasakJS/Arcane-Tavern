@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as THREE from 'three';
 import type { CardDefinition, GameState } from '@/engine/types';
+import { getAllDecks } from '@/engine';
+import { getInitialCardCatalog, type CardCatalogPayload } from '@/engine/cardCatalogSource';
+import * as browserCatalogSource from '@/engine/cardCatalogSource.browser';
+import { getCardIllustrationUrl } from '@/components/cardArtRegistry';
+import { CARD_ART_WEBP_SET, FITTED_CARD_ART_SET } from '@/components/cardArtManifest';
+import { useGameStore } from '@/store/useGameStore';
 import { computeBoardShadowSignature } from './Arena3DCanvas';
 import {
   disposeCardTextureCache,
@@ -454,5 +462,111 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     expect(ran).toBe(false);
     expect(hasPrecompiledTempleShaders(true, 'christmas')).toBe(false);
     expect(manager.root.parent).toBeNull();
+  });
+
+  it('preserves displayState.players references on idle tickClock ticks while still propagating active burn countdowns', () => {
+    const decks = getAllDecks();
+    const store = useGameStore.getState();
+    store.updateSettings({ playerDeckId: decks[0].id, aiDeckId: decks[1].id, aiDifficulty: 'normal' });
+    store.startMatch({ instantAnimations: true, seed: 4242 });
+    const st = useGameStore.getState().gameState;
+    expect(st).toBeTruthy();
+
+    const playingState: GameState = {
+      ...st!,
+      phase: 'PLAYING',
+      turnStep: 'MAIN_1',
+      activePlayer: 'player',
+      clock: {
+        ...st!.clock,
+        activeClockPlayer: 'player',
+      },
+    };
+    useGameStore.setState({
+      gameState: playingState,
+      displayState: playingState,
+      isAnimating: false,
+    });
+
+    const beforeIdle = useGameStore.getState().displayState!;
+    useGameStore.getState().tickClock(250);
+    const afterIdle = useGameStore.getState().displayState!;
+    expect(afterIdle.clock.turnRemainingMs).toBeLessThan(beforeIdle.clock.turnRemainingMs);
+    expect(afterIdle.players).toBe(beforeIdle.players);
+    expect(afterIdle.players.player.board).toBe(beforeIdle.players.player.board);
+
+    // When a hero has active Burn, tickClock must propagate the decremented burnRemainingMs
+    const burningState: GameState = {
+      ...afterIdle,
+      players: {
+        ...afterIdle.players,
+        ai: {
+          ...afterIdle.players.ai,
+          hero: {
+            ...afterIdle.players.ai.hero,
+            statuses: {
+              ...afterIdle.players.ai.hero.statuses,
+              burn: 1,
+              burnRemainingMs: 1000,
+              burnStacks: [{ sourcePlayerId: 'player', ticksLeft: 2, ownElapsedMs: 0, opposingElapsedMs: 0 }],
+            },
+          },
+        },
+      },
+    };
+    useGameStore.setState({
+      gameState: burningState,
+      displayState: burningState,
+      isAnimating: false,
+    });
+    useGameStore.getState().tickClock(250);
+    const afterBurn = useGameStore.getState().displayState!;
+    expect(afterBurn.players.player).toBe(burningState.players.player);
+    expect(afterBurn.players.ai.hero.statuses.burnRemainingMs).not.toBe(1000);
+
+    useGameStore.getState().returnToLobby();
+  });
+
+  it('keeps public/data/card-catalog.json in exact parity with synchronous cardCatalogSource and hydrates browser source cleanly', () => {
+    const syncCatalog = getInitialCardCatalog();
+    expect(syncCatalog).not.toBeNull();
+
+    const jsonPath = path.resolve(process.cwd(), 'public/data/card-catalog.json');
+    expect(fs.existsSync(jsonPath)).toBe(true);
+    const externalCatalog = JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as CardCatalogPayload;
+
+    expect(externalCatalog.cards.length).toBe(syncCatalog!.cards.length);
+    expect(externalCatalog.decks.length).toBe(syncCatalog!.decks.length);
+    expect(externalCatalog.cards.map((c) => c.id)).toEqual(syncCatalog!.cards.map((c) => c.id));
+    expect(externalCatalog.decks.map((d) => d.id)).toEqual(syncCatalog!.decks.map((d) => d.id));
+
+    // Verify browser/worker source hydrates listeners both before and after hydrateCardCatalog()
+    expect(browserCatalogSource.NEEDS_CATALOG_HYDRATION).toBe(true);
+    const beforeSpy = vi.fn();
+    browserCatalogSource.registerCatalogHydrator(beforeSpy);
+    browserCatalogSource.hydrateCardCatalog(externalCatalog);
+    expect(beforeSpy).toHaveBeenCalledWith(externalCatalog);
+    expect(browserCatalogSource.getHydratedCardCatalog()).toBe(externalCatalog);
+
+    const afterSpy = vi.fn();
+    browserCatalogSource.registerCatalogHydrator(afterSpy);
+    expect(afterSpy).toHaveBeenCalledWith(externalCatalog);
+  });
+
+  it('resolves card art URLs from static public/card-art manifest without eager Vite globs', () => {
+    expect(CARD_ART_WEBP_SET.size).toBeGreaterThan(1700);
+    expect(FITTED_CARD_ART_SET.size).toBeGreaterThan(0);
+
+    const sampleId = 'million-year-003';
+    expect(CARD_ART_WEBP_SET.has(sampleId)).toBe(true);
+    expect(getCardIllustrationUrl(sampleId)).toMatch(/\/card-art\/million-year-003\.webp$/);
+    const firstFittedId = [...FITTED_CARD_ART_SET][0];
+    expect(getCardIllustrationUrl(firstFittedId, { fitted: true })).toMatch(/\.fitted\.webp$/);
+    expect(getCardIllustrationUrl('non-existent-card-id-xyz')).toBeUndefined();
+  });
+
+  it('lazily loads matchVfxPlayback chunk with queue runner', async () => {
+    const mod = await import('@/store/matchVfxPlayback');
+    expect(typeof mod.runMatchEventQueue).toBe('function');
   });
 });

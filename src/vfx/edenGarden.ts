@@ -10,25 +10,14 @@ import islandUrl from './eden-garden-island.webp';
 import fountainUrl from './eden-garden-fountain.webp';
 import lilyUrl from './eden-garden-lily.webp';
 import waterfallUrl from './eden-garden-waterfall.webp';
+import { gardenBankDelta, updateGardenVisualReserve } from './vfxStateQueries';
+export { gardenBankDelta, updateGardenVisualReserve };
 export const GARDEN_ID='dec13-eden-039';
 export const GARDEN_ENTER_MS=3700,GARDEN_TAP_MS=3650,GARDEN_REDUCED_MS=640,GARDEN_BANK_MS=880;
 export type GardenDiscount={instanceId:string;amount:number};
 export type GardenTapResult={side:PlayerId;before:number;after:number;heal:number;discounts:GardenDiscount[];privateHand:boolean};
 export type GardenMark={mode:'enter'|'tap'|'bank';field:Point;hero:Point|null;from?:Point;before:number;after:number;heal:number;discounts:()=>readonly {at:Point;amount:number}[]};
 type FieldEvent=Extract<GameEvent,{type:'FIELD_PLAYED'|'ABILITY_ACTIVATED'}>;
-export function gardenBankDelta(s:GameState,e:GameEvent):{side:PlayerId;fieldId:string;before:number;after:number;gain:number}|null{
- if(e.type!=='HEALING_DONE'||e.sourceCardId===GARDEN_ID||e.amount<2)return null;
- const side=e.sourcePlayerId,field=s.players[side].field;if(field?.cardId!==GARDEN_ID)return null;
- const before=field.edenGardenStoredHealing??0,after=Math.min(80,before+Math.floor(e.amount/2));return after>before?{side,fieldId:field.instanceId,before,after,gain:after-before}:null;
-}
-/** Presentation follows the same public HEALING_DONE amount as engine. Both
- * source-side banking and own-garden release are mirrored without extra events. */
-export function updateGardenVisualReserve(s:GameState,e:GameEvent){
- if(e.type!=='HEALING_DONE')return;
- const field=s.players[e.sourcePlayerId].field;if(field?.cardId!==GARDEN_ID)return;
- if(e.sourceCardId===GARDEN_ID&&e.target.kind==='HERO'&&e.target.playerId===e.sourcePlayerId){field.edenGardenStoredHealing=Math.max(0,(field.edenGardenStoredHealing??0)-e.amount);return;}
- const bank=gardenBankDelta(s,e);if(bank)field.edenGardenStoredHealing=bank.after;
-}
 export function gardenTapResult(before:GameState,after:GameState,e:FieldEvent,batch:readonly GameEvent[]):GardenTapResult|null{
  if(e.type!=='ABILITY_ACTIVATED'||e.sourceKind!=='FIELD'||e.cardId!==GARDEN_ID)return null;
  const side=e.playerId,field=before.players[side].field;

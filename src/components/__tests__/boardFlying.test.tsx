@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createEmptyStatuses, type Keyword, type MinionInstance } from '@/engine';
 import { BoardFlightAura } from '../BoardFlightAura';
-import { BoardMinionToken, CardView } from '../CardView';
+import { BoardMinionToken } from '../BoardMinionToken';
+import { CardView } from '../CardView';
 
 const minion: MinionInstance = {
   instanceId: 'flying-test', cardId: 'dawn_squire', ownerId: 'player', slotIndex: 0,

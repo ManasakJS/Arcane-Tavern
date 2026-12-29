@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createEmptyStatuses, type MinionInstance } from '@/engine';
-import { BoardMinionToken, CardView } from '../CardView';
+import { BoardMinionToken } from '../BoardMinionToken';
+import { CardView } from '../CardView';
 
 afterEach(cleanup);
 

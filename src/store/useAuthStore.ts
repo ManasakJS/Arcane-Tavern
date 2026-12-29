@@ -14,6 +14,7 @@ import {
 import type { DeckPreset } from '@/engine/types';
 import {
   AccountApiError,
+  authorizedJson,
   deleteCloudDeck,
   fetchCloudDecks,
   fetchMyProfile,
@@ -465,7 +466,6 @@ useAuthStore.subscribe((state, previous) => {
 });
 
 export async function packRequest(uid:string,order?:import('../engine/packs').Order) {
-  const {authorizedJson}=await import('../net/accountApi');
   const view=await authorizedJson<import('../engine/packs').PackView>('/api/packs',await accountToken(uid),
     {signal:AbortSignal.timeout(18000),...(order?{method:'POST',body:JSON.stringify(order)}:{})});
   const progress=useAuthStore.getState().profile?.pveProgress;

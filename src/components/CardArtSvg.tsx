@@ -434,7 +434,7 @@ function renderEmblemPath(emblem: string, accent: string): React.ReactNode {
   }
 }
 
-export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className = '', framed = false }) => {
+const CardArtSvgInner: React.FC<CardArtSvgProps> = ({ art, cardId, className = '', framed = false }) => {
   const originalSrc = cardId ? getCardIllustrationUrl(cardId) : undefined;
   const fittedSrc = framed && cardId ? getCardIllustrationUrl(cardId, { fitted: true }) : undefined;
   const [failedSources, setFailedSources] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -503,3 +503,5 @@ export const CardArtSvg: React.FC<CardArtSvgProps> = ({ art, cardId, className =
     </div>
   );
 };
+
+export const CardArtSvg = React.memo(CardArtSvgInner);

@@ -5,7 +5,7 @@ import { placeMinionInSlot } from '@/engine/effects';
 import { storeWhiteHealing } from '@/engine/whiteTime';
 import type { MinionInstance } from '@/engine';
 import { useGameStore } from '@/store/useGameStore';
-import { BoardMinionToken } from '../CardView';
+import { BoardMinionToken } from '../BoardMinionToken';
 import { BattlefieldCardPreview } from '../BattlefieldCardPreview';
 import { MobileCardSheet } from '../MobileCardSheet';
 

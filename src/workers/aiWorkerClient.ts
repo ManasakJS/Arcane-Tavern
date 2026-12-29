@@ -1,7 +1,8 @@
 import { computeNextAiAction } from '@/engine/ai';
+import { getHydratedCardCatalog, NEEDS_CATALOG_HYDRATION } from '@/engine/cardCatalogSource';
 import type { BotReplayProfile } from '@/engine/botReplayProfile';
 import type { AiDifficulty, GameAction, GameState } from '@/engine/types';
-import type { AiWorkerRequest, AiWorkerResponse } from './aiWorker';
+import type { AiWorkerInitCatalogMessage, AiWorkerRequest, AiWorkerResponse } from './aiWorker';
 
 const IDLE_TERMINATE_MS = 45_000;
 
@@ -83,6 +84,13 @@ function ensureWorker(): Worker | null {
       pending.clear();
     };
     workerInstance = worker;
+    if (NEEDS_CATALOG_HYDRATION) {
+      const catalog = getHydratedCardCatalog();
+      if (catalog) {
+        const initMsg: AiWorkerInitCatalogMessage = { type: 'INIT_CATALOG', catalog };
+        worker.postMessage(initMsg);
+      }
+    }
     return worker;
   } catch {
     workerFailed = true;

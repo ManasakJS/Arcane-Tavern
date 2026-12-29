@@ -516,18 +516,9 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
     });
   }, [camera, fxQuality, gl, reducedMotion, resources]);
 
-  useFrame((state, delta) => {
-    const nowMs = performance.now();
-    const dt = Math.min(delta, 0.05) * vfxClock.getTimeScale(nowMs);
-    const timeSec = state.clock.elapsedTime;
-    clockSecRef.current = timeSec;
-
-    const preset = vfxClock.getPreset();
-    const budget = resolveWetParticleBudget(preset, highFx);
-    const droplets = dropletsRef.current;
-    const points = pointsRef.current;
-
-    const spawnPointSplash = (
+  const budgetRef = useRef(0);
+  const spawnPointSplashRef = useRef(
+    (
       x: number,
       y: number,
       z: number,
@@ -539,10 +530,11 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
       size: number,
       life: number,
     ) => {
+      const budget = budgetRef.current;
       if (budget <= 0) return;
       const pIdx = nextPointRef.current;
       nextPointRef.current = (pIdx + 1) % budget;
-      const pt = points[pIdx];
+      const pt = pointsRef.current[pIdx];
       pt.active = true;
       pt.isSplash = isCrown;
       pt.age = 0;
@@ -557,7 +549,21 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
       pt.size = size;
       pt.rot = Math.random() * Math.PI * 2;
       pt.vRot = (Math.random() - 0.5) * 4.5;
-    };
+    },
+  );
+
+  useFrame((state, delta) => {
+    const nowMs = performance.now();
+    const dt = Math.min(delta, 0.05) * vfxClock.getTimeScale(nowMs);
+    const timeSec = state.clock.elapsedTime;
+    clockSecRef.current = timeSec;
+
+    const preset = vfxClock.getPreset();
+    const budget = resolveWetParticleBudget(preset, highFx);
+    budgetRef.current = budget;
+    const droplets = dropletsRef.current;
+    const points = pointsRef.current;
+    const spawnPointSplash = spawnPointSplashRef.current;
 
     // 1. Step Stage 01-02 Splash Emitters (parabolic 3D droplets + streaking mist sprites)
     if (budget > 0) {

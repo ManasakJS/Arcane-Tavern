@@ -4,6 +4,29 @@
 
 ---
 
+## Web update (2026-12-29): Overall Performance Optimization Pass (Rounds 1–4 + Tier 1.1–1.4 Complete) & Benchmark Harness (`PERFORMANCE.md`)
+
+- **Repeatable Benchmark Harness & Ledger ([PERFORMANCE.md](./PERFORMANCE.md), [scripts/perf-benchmark.mjs](./scripts/perf-benchmark.mjs), [scripts/perf-runtime-bench.ts](./scripts/perf-runtime-bench.ts), [scripts/vitest.perf.config.ts](./scripts/vitest.perf.config.ts), [scripts/perf-baseline.json](./scripts/perf-baseline.json)):**
+  - Added automated before/after comparison tool tracking critical initial `index.html` payloads, external `card-catalog.json`, `aiWorker.js`, media payloads (BGM / VFX / Painterly), and `tickClock` / `createMatch` runtime benchmarks with strict Keep/Revert gating and a prioritized roadmap.
+- **Rounds 1–4 (Bundle Split, Render-Storm Fix & WebP Conversion):**
+  - Fixed `vendor-three` preload leak (`vite/preload-helper` pinned to `vendor-react`), lazy-loaded Firebase Auth (`firebaseClient.ts`), extracted `BoardMinionToken.tsx` from `CardView.tsx`, lazy-loaded Lobby modals/secondary screens & `GameOverModal`, eliminated `tickClock(250)` object cloning (`playersRefStable` & `boardRefStable`: **`0% → 100%`**) + memoized `Arena3DCanvas`/`Battlefield`/`CardView`/`BoardMinionToken`/`CardArtSvg`/`ChessClockBar` + hoisted `WetVfx3D` `useFrame` closure, and converted 23 3D VFX & painterly arena textures to WebP (**`-4.27 MB / -53.2%`**, lossless for normal/data maps).
+- **Tier 1.4 — BGM Fallback `.wav` → `.mp3` ([src/audio/bgm.ts](./src/audio/bgm.ts), [src/audio/bgm.test.ts](./src/audio/bgm.test.ts)):**
+  - Transcoded 3 BGM fallback `.wav` files (`24,741.4 KB`) → 192kbps 48kHz `.mp3` (`4,643.6 KB`, **`-81.2% / -19.63 MB`**); total `public/audio/bgm/` dropped **`27,479.25 KB → 7,381.46 KB` (`-73.1%`)**.
+- **Tier 1.3 — Moved 1,743 Card Art Files to `public/card-art/` + Auto Manifest ([scripts/gen-card-art-manifest.mjs](./scripts/gen-card-art-manifest.mjs), [cardArtManifest.ts](./src/components/cardArtManifest.ts), [cardArtRegistry.ts](./src/components/cardArtRegistry.ts), [millionYearVfx.ts](./src/vfx/millionYearVfx.ts)):**
+  - Removed `import.meta.glob('./card-art/*.webp', { eager: true })`, cutting Vite transformed modules **`5,151 → 3,334` (`-1,817` modules)** while supporting both `/` and `VITE_SPARK=1` (`BASE_URL`) paths.
+- **Tier 1.2 — Split 54 Match VFX Playback Modules Out of `useGameStore.ts` ([matchVfxPlayback.ts](./src/store/matchVfxPlayback.ts), [useGameStore.ts](./src/store/useGameStore.ts), [vfxStateQueries.ts](./src/vfx/vfxStateQueries.ts), [arenaPrewarm.ts](./src/components/arena3d/arenaPrewarm.ts)):**
+  - Extracted match-only event queue playback & 54 VFX imports into lazy `matchVfxPlayback.ts`, preloaded on Lobby Idle Step 1 and `startMatch`.
+- **Tier 1.1 — Externalized 75-File Card Catalog JSON for Browser & `aiWorker` ([cardCatalogSource.ts](./src/engine/cardCatalogSource.ts), [cardCatalogSource.browser.ts](./src/engine/cardCatalogSource.browser.ts), [cardRegistry.ts](./src/engine/cardRegistry.ts), [scripts/gen-card-catalog.mjs](./scripts/gen-card-catalog.mjs), [main.tsx](./src/main.tsx), [aiWorker.ts](./src/workers/aiWorker.ts), [aiWorkerClient.ts](./src/workers/aiWorkerClient.ts), [vite.config.ts](./vite.config.ts)):**
+  - Browser & Web Worker resolve `./cardCatalogSource` to zero-JSON `cardCatalogSource.browser.ts` via Vite plugin; `index.html` preloads `data/card-catalog.json?v=<sha256>` in parallel with `App` & `Locale`; `aiWorkerClient` forwards `INIT_CATALOG` to `aiWorker` while Node `server/` & Vitest remain 100% synchronous.
+- **Cumulative Measured Results (Baseline → Final Kept State):**
+  - **Initial Critical JS+CSS (gzip):** `1,400.70 KB → 444.23 KB` (**`-68.3%`**) | **JS Only (raw):** `5,755.66 KB → 1,472.69 KB` (**`-74.4%`**)
+  - **Total Cold Boot incl. `card-catalog.json` (gzip):** `1,400.70 KB → 694.55 KB` (**`-50.4%`**) | **raw:** `5,947.08 KB → 3,240.94 KB` (**`-45.5%`**)
+  - **`aiWorker.js`:** `2,681.37 KB → 846.65 KB` raw (**`-68.4%`**) | `522.59 KB → 234.92 KB` gzip (**`-55.0%`**)
+  - **Static Media (BGM + 3D VFX + Painterly):** `35,503.26 KB → 11,135.18 KB` (**`-68.6% / -23.8 MB`**)
+  - **Verification:** `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), `npm.cmd run build:all` (0 errors; `dist-server/index.mjs` intact), 23 affected Vitest suites (`208/208` passed; 7 core Tier 1/regression suites `45/45` passed with exit code 0).
+
+---
+
 ## Web bot audit (2026-12-29) — release candidate, not deployed
 
 - Fixed legal deck-split picks, full-board Titan deployment, correct mirrored ownership (Salvage/Solar/Abyssal/MYR and delayed effects), Altar hand valuation, probability-aware Freeze targeting, and conservative legal Dive/Salvage choices. Valkarian avoids discarding the entire hand by default. No card stats, deck rosters, UI assets or reward economy changed.

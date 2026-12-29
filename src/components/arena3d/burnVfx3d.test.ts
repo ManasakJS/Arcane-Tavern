@@ -27,15 +27,15 @@ describe('4-Stage Burn VFX Pipeline (burnVfxShaders)', () => {
     clearCardBurnContacts();
   });
 
-  it('ships all 3 real PNG textures in public/vfx/burn/ and caches cleanly', () => {
+  it('ships all 3 real WebP textures in public/vfx/burn/ and caches cleanly', () => {
     const publicRoot = path.resolve(process.cwd(), 'public');
-    for (const rel of ['vfx/burn/flame-atlas.png', 'vfx/burn/char-cracks-map.png', 'vfx/burn/char-cracks-normal.png']) {
+    for (const rel of ['vfx/burn/flame-atlas.webp', 'vfx/burn/char-cracks-map.webp', 'vfx/burn/char-cracks-normal.webp']) {
       const full = path.join(publicRoot, rel);
       expect(fs.existsSync(full)).toBe(true);
       expect(fs.statSync(full).size).toBeGreaterThan(10_000);
     }
 
-    expect(BURN_TEXTURE_PATHS.flameAtlas).toContain('vfx/burn/flame-atlas.png');
+    expect(BURN_TEXTURE_PATHS.flameAtlas).toContain('vfx/burn/flame-atlas.webp');
     const a = acquireBurnTextures();
     const b = acquireBurnTextures();
     expect(a).toBe(b);

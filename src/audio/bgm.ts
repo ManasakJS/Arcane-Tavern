@@ -148,7 +148,7 @@ function bgmExternalPaths(mood: AudibleMood): string[] {
   const base = import.meta.env.BASE_URL ?? '/';
   const path = `${base}audio/bgm/`;
   const recording = RECORDED_TRACKS[mood];
-  return recording ? [`${path}${recording}.ogg`, `${path}${recording}.wav`] : [`${path}${mood}.mp3`];
+  return recording ? [`${path}${recording}.ogg`, `${path}${recording}.mp3`] : [`${path}${mood}.mp3`];
 }
 
 /**

@@ -1,8 +1,10 @@
-const CARD_ILLUSTRATIONS = import.meta.glob<string>('./card-art/*.{webp,png}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+import {
+  CARD_ART_PNG_SET,
+  CARD_ART_WEBP_SET,
+  FITTED_CARD_ART_SET,
+} from './cardArtManifest';
+
+const PUBLIC_BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
 // Deliberate Gray expansion art carryovers from retired cards with matching subjects.
 // Real illustrations for a new ID override these aliases.
@@ -30,7 +32,7 @@ const GRAY_ART_CARRYOVERS = new Map<string, string>([
 ]);
 
 /**
- * Resolves the bundled illustration URL for a given card ID.
+ * Resolves the illustration URL in `public/card-art/` for a given card ID.
  * When `fitted` is true, prefers `.fitted.webp` if available, falling back to `.webp` then `.png`.
  */
 export function getCardIllustrationUrl(
@@ -38,17 +40,18 @@ export function getCardIllustrationUrl(
   options?: { fitted?: boolean },
 ): string | undefined {
   if (!cardId) return undefined;
-  if(cardId==='core-white-v2-spirit-form')return getCardIllustrationUrl('core-white-v2-134',options);
+  if (cardId === 'core-white-v2-spirit-form') return getCardIllustrationUrl('core-white-v2-134', options);
   if (cardId === 'dec11-blue-069') return getCardIllustrationUrl('dec11-blue-056', options);
   if (cardId.startsWith('glo-echo-')) return getCardIllustrationUrl(cardId.slice('glo-echo-'.length), options);
-  if (options?.fitted) {
-    const fitted = CARD_ILLUSTRATIONS[`./card-art/${cardId}.fitted.webp`];
-    if (fitted) return fitted;
+  if (options?.fitted && FITTED_CARD_ART_SET.has(cardId)) {
+    return `${PUBLIC_BASE}card-art/${cardId}.fitted.webp`;
+  }
+  if (CARD_ART_WEBP_SET.has(cardId)) {
+    return `${PUBLIC_BASE}card-art/${cardId}.webp`;
+  }
+  if (CARD_ART_PNG_SET.has(cardId)) {
+    return `${PUBLIC_BASE}card-art/${cardId}.png`;
   }
   const carryover = GRAY_ART_CARRYOVERS.get(cardId);
-  return (
-    CARD_ILLUSTRATIONS[`./card-art/${cardId}.webp`] ??
-    CARD_ILLUSTRATIONS[`./card-art/${cardId}.png`] ??
-    (carryover ? getCardIllustrationUrl(carryover, options) : undefined)
-  );
+  return carryover ? getCardIllustrationUrl(carryover, options) : undefined;
 }

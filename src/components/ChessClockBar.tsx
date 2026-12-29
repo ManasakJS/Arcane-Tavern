@@ -18,7 +18,7 @@ function formatClockMs(ms: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-export const ChessClockBar: React.FC<ChessClockBarProps> = ({
+const ChessClockBarInner: React.FC<ChessClockBarProps> = ({
   clock,
   paused = false,
   compact = false,
@@ -117,3 +117,5 @@ export const ChessClockBar: React.FC<ChessClockBarProps> = ({
     </div>
   );
 };
+
+export const ChessClockBar = React.memo(ChessClockBarInner);

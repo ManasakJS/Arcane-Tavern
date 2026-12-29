@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMatch, type GameAction, type GameState } from '@/engine';
 import { sfx } from '@/audio/sfx';
 
@@ -20,7 +20,11 @@ vi.mock('@/workers/aiWorkerClient', () => ({
   hasActiveAiWorker: () => false,
 }));
 
-import { useGameStore } from '@/store/useGameStore';
+import { preloadMatchVfxPlayback, useGameStore } from '@/store/useGameStore';
+
+beforeAll(async () => {
+  await preloadMatchVfxPlayback();
+}, 30_000);
 
 function createDeferred<T>() {
   let resolve!: (value: T) => void;

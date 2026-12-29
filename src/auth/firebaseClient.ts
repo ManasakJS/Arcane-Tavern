@@ -1,18 +1,5 @@
-import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  connectAuthEmulator,
-  createUserWithEmailAndPassword,
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type Auth,
-  type User,
-} from 'firebase/auth';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth, User } from 'firebase/auth';
 
 export interface AuthUserSummary {
   uid: string;
@@ -36,41 +23,58 @@ export function isFirebaseConfigured(): boolean {
   );
 }
 
+type FirebaseSdk = {
+  appMod: typeof import('firebase/app');
+  authMod: typeof import('firebase/auth');
+};
+
+let sdkPromise: Promise<FirebaseSdk> | null = null;
 let cachedAuth: Auth | null = null;
 let emulatorConnected = false;
 
-function getFirebaseApp(): FirebaseApp | null {
-  if (!isFirebaseConfigured()) return null;
-  const existing = getApps();
-  if (existing.length > 0) {
-    return existing[0]!;
+function loadFirebaseSdk(): Promise<FirebaseSdk> {
+  if (!sdkPromise) {
+    sdkPromise = Promise.all([import('firebase/app'), import('firebase/auth')]).then(
+      ([appMod, authMod]) => ({ appMod, authMod }),
+    );
   }
-  return initializeApp({
-    apiKey: getEnv('VITE_FIREBASE_API_KEY'),
-    authDomain: getEnv('VITE_FIREBASE_AUTH_DOMAIN'),
-    projectId: getEnv('VITE_FIREBASE_PROJECT_ID'),
-    storageBucket: getEnv('VITE_FIREBASE_STORAGE_BUCKET'),
-    messagingSenderId: getEnv('VITE_FIREBASE_MESSAGING_SENDER_ID'),
-    appId: getEnv('VITE_FIREBASE_APP_ID'),
-  });
+  return sdkPromise;
 }
 
-export function getFirebaseAuth(): Auth | null {
-  if (cachedAuth) return cachedAuth;
-  const app = getFirebaseApp();
-  if (!app) return null;
-  const auth = getAuth(app);
+async function ensureFirebaseAuth(): Promise<{ auth: Auth; authMod: typeof import('firebase/auth') } | null> {
+  if (!isFirebaseConfigured()) return null;
+  const { appMod, authMod } = await loadFirebaseSdk();
+  if (cachedAuth) return { auth: cachedAuth, authMod };
+
+  const existing = appMod.getApps();
+  const app: FirebaseApp =
+    existing.length > 0
+      ? existing[0]!
+      : appMod.initializeApp({
+          apiKey: getEnv('VITE_FIREBASE_API_KEY'),
+          authDomain: getEnv('VITE_FIREBASE_AUTH_DOMAIN'),
+          projectId: getEnv('VITE_FIREBASE_PROJECT_ID'),
+          storageBucket: getEnv('VITE_FIREBASE_STORAGE_BUCKET'),
+          messagingSenderId: getEnv('VITE_FIREBASE_MESSAGING_SENDER_ID'),
+          appId: getEnv('VITE_FIREBASE_APP_ID'),
+        });
+
+  const auth = authMod.getAuth(app);
   const emulatorUrl = getEnv('VITE_FIREBASE_AUTH_EMULATOR_URL');
   if (emulatorUrl && !emulatorConnected) {
     try {
-      connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
+      authMod.connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
       emulatorConnected = true;
     } catch {
       // Ignore if already connected
     }
   }
   cachedAuth = auth;
-  return auth;
+  return { auth, authMod };
+}
+
+export function getFirebaseAuth(): Auth | null {
+  return cachedAuth;
 }
 
 function toUserSummary(user: User | null): AuthUserSummary | null {
@@ -87,18 +91,33 @@ function toUserSummary(user: User | null): AuthUserSummary | null {
 export function subscribeAuthState(
   listener: (user: AuthUserSummary | null) => void,
 ): () => void {
-  const auth = getFirebaseAuth();
-  if (!auth) {
+  if (!isFirebaseConfigured()) {
     return () => {};
   }
-  return onAuthStateChanged(auth, (user) => {
-    listener(toUserSummary(user));
-  });
+  let cancelled = false;
+  let unsubscribe: (() => void) | null = null;
+  void ensureFirebaseAuth()
+    .then((loaded) => {
+      if (cancelled || !loaded) return;
+      unsubscribe = loaded.authMod.onAuthStateChanged(loaded.auth, (user) => {
+        if (!cancelled) listener(toUserSummary(user));
+      });
+    })
+    .catch(() => {
+      if (!cancelled) listener(null);
+    });
+  return () => {
+    cancelled = true;
+    if (unsubscribe) {
+      unsubscribe();
+      unsubscribe = null;
+    }
+  };
 }
 
 export async function getCurrentIdToken(forceRefresh = false): Promise<string | null> {
-  const auth = getFirebaseAuth();
-  const user = auth?.currentUser;
+  const loaded = await ensureFirebaseAuth();
+  const user = loaded?.auth.currentUser;
   if (!user) return null;
   try {
     return await user.getIdToken(forceRefresh);
@@ -108,13 +127,13 @@ export async function getCurrentIdToken(forceRefresh = false): Promise<string | 
 }
 
 export async function signInWithGoogle(): Promise<AuthUserSummary> {
-  const auth = getFirebaseAuth();
-  if (!auth) {
+  const loaded = await ensureFirebaseAuth();
+  if (!loaded) {
     throw new Error('Firebase Auth is not configured');
   }
-  const provider = new GoogleAuthProvider();
+  const provider = new loaded.authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  const cred = await signInWithPopup(auth, provider);
+  const cred = await loaded.authMod.signInWithPopup(loaded.auth, provider);
   return toUserSummary(cred.user)!;
 }
 
@@ -122,11 +141,11 @@ export async function signInWithEmail(
   email: string,
   password: string,
 ): Promise<AuthUserSummary> {
-  const auth = getFirebaseAuth();
-  if (!auth) {
+  const loaded = await ensureFirebaseAuth();
+  if (!loaded) {
     throw new Error('Firebase Auth is not configured');
   }
-  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  const cred = await loaded.authMod.signInWithEmailAndPassword(loaded.auth, email.trim(), password);
   return toUserSummary(cred.user)!;
 }
 
@@ -135,30 +154,34 @@ export async function registerWithEmail(
   password: string,
   displayName?: string,
 ): Promise<AuthUserSummary> {
-  const auth = getFirebaseAuth();
-  if (!auth) {
+  const loaded = await ensureFirebaseAuth();
+  if (!loaded) {
     throw new Error('Firebase Auth is not configured');
   }
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  const cred = await loaded.authMod.createUserWithEmailAndPassword(
+    loaded.auth,
+    email.trim(),
+    password,
+  );
   const cleanedName = displayName?.trim().slice(0, 24);
   if (cleanedName) {
-    await updateProfile(cred.user, { displayName: cleanedName });
+    await loaded.authMod.updateProfile(cred.user, { displayName: cleanedName });
   }
   return toUserSummary(cred.user)!;
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {
-  const auth = getFirebaseAuth();
-  if (!auth) {
+  const loaded = await ensureFirebaseAuth();
+  if (!loaded) {
     throw new Error('Firebase Auth is not configured');
   }
-  await sendPasswordResetEmail(auth, email.trim());
+  await loaded.authMod.sendPasswordResetEmail(loaded.auth, email.trim());
 }
 
 export async function signOutFirebase(): Promise<void> {
-  const auth = getFirebaseAuth();
-  if (!auth) return;
-  await signOut(auth);
+  const loaded = await ensureFirebaseAuth();
+  if (!loaded) return;
+  await loaded.authMod.signOut(loaded.auth);
 }
 
 export function mapFirebaseAuthError(err: unknown, locale: 'th' | 'en'): string {

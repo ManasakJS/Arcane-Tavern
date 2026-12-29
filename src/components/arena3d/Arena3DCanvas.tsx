@@ -598,7 +598,47 @@ function DeferredStatusVfx3D({
   );
 }
 
-export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
+function areArenaGameStatesVisuallyEqual(a?: GameState, b?: GameState): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.matchId === b.matchId &&
+    a.phase === b.phase &&
+    a.turnNumber === b.turnNumber &&
+    a.turnStep === b.turnStep &&
+    a.activePlayer === b.activePlayer &&
+    a.timeOfDay === b.timeOfDay &&
+    a.combat === b.combat &&
+    a.players === b.players
+  );
+}
+
+function areArenaCanvasPropsEqual(prev: Arena3DCanvasProps, next: Arena3DCanvasProps): boolean {
+  return (
+    prev.paused === next.paused &&
+    prev.frameRef === next.frameRef &&
+    prev.stageRef === next.stageRef &&
+    prev.enable3DCards === next.enable3DCards &&
+    prev.projectedCardsReady === next.projectedCardsReady &&
+    prev.isDraggingCard === next.isDraggingCard &&
+    prev.dragInsertIndex === next.dragInsertIndex &&
+    prev.onAnchorsChange === next.onAnchorsChange &&
+    prev.onSceneReady === next.onSceneReady &&
+    prev.timeOfDay === next.timeOfDay &&
+    prev.playerBiome === next.playerBiome &&
+    prev.aiBiome === next.aiBiome &&
+    prev.fieldShift === next.fieldShift &&
+    prev.onFieldShiftComplete === next.onFieldShiftComplete &&
+    prev.fxQuality === next.fxQuality &&
+    prev.vfxPreset === next.vfxPreset &&
+    prev.cameraAngle === next.cameraAngle &&
+    prev.turnsUntilShift === next.turnsUntilShift &&
+    prev.cycleProgress === next.cycleProgress &&
+    areArenaGameStatesVisuallyEqual(prev.gameState, next.gameState)
+  );
+}
+
+const Arena3DCanvasInner: React.FC<Arena3DCanvasProps> = ({
   paused = false,
   frameRef,
   stageRef,
@@ -792,7 +832,9 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
             gl.outputColorSpace = THREE.SRGBColorSpace;
             gl.setClearColor?.(0x000000, 0);
             camera.lookAt(0, -0.25, 0.15);
-            recordWebGLGpuInfo(gl.getContext());
+            if (typeof gl.getContext === 'function') {
+              recordWebGLGpuInfo(gl.getContext());
+            }
           }}
         >
           <ArenaContextGuard onLost={handleContextLost} />
@@ -892,3 +934,5 @@ export const Arena3DCanvas: React.FC<Arena3DCanvasProps> = ({
     </Arena3DErrorBoundary>
   );
 };
+
+export const Arena3DCanvas = React.memo(Arena3DCanvasInner, areArenaCanvasPropsEqual);
