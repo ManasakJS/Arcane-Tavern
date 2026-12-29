@@ -1,3 +1,4 @@
+import { BurnEdge } from './BurnEdge';
 import {TimeTravelerReadout,TimeFlowerResult} from './TimeWaveReadouts';
 import {queenCreatureBonus} from '@/engine/midasQueen';
 import { useLocale } from '../i18n/Locale';
@@ -523,6 +524,8 @@ export const HandFan: React.FC<HandFanProps> = ({
                 }}
               >
                 <button
+                  style={ashStyle(burnSeconds)}
+                  data-ash={burnSeconds !== undefined || undefined}
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -584,6 +587,9 @@ export const HandFan: React.FC<HandFanProps> = ({
                   />
                   {cardInst.timeReturnX!==undefined&&<span className="pointer-events-none absolute left-1 top-7 z-30"><TimeTravelerReadout amount={cardInst.timeReturnX} compact/></span>}
                   {cardInst.timeFlower&&<span className="pointer-events-none absolute left-1 top-7 z-30"><TimeFlowerResult card={cardInst} compact/></span>}
+                  {burnSeconds !== undefined && burnSeconds > 0 && (
+                    <BurnEdge hand strength={1 + 5 * (1 - burnSeconds / 90)} />
+                  )}
                   {burnSeconds !== undefined && (
                     <span className="absolute top-7 right-1 z-30 pointer-events-none rounded bg-rose-950/95 border border-rose-400 px-1.5 py-0.5 text-[10px] font-bold text-rose-100">
                       {t(`สลายใน ${burnSeconds} วิ`, `Expires in ${burnSeconds}s`)}
@@ -668,3 +674,19 @@ export const OpponentHandBar: React.FC<{ count: number; hand?: CardInstance[] }>
     </div>
   );
 };
+
+function ashStyle(seconds: number | undefined) {
+  if (seconds === undefined) return undefined;
+  const p = Math.max(0, Math.min(1, 1 - seconds / 90));
+  const depth = 4 * p + 8 * p ** 3;
+  const left = [0, .3, .1, .84, .35, .6, .08, .43, 1, .48, .67, .15, 0];
+  const right = [0, .15, .64, .28, .4, .12, .91, .62, .28, .58, .23, .44, 0];
+  const edge = (points: number[], side: number) => points.map((value, i) =>
+    (side ? 100 - depth * value : depth * value) + '% ' + (side ? 18 + i * 6 : 90 - i * 6) + '%'
+  ).join(', ');
+  return {
+    '--ash-cut': 'polygon(0 0,100% 0,' + edge(right, 1) + ',100% 100%,0 100%,' +
+      edge([...left].reverse(), 0) + ')',
+    '--ash-depth': depth + '%',
+  } as React.CSSProperties;
+}
