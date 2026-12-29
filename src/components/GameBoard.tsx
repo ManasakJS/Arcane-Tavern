@@ -1,3 +1,4 @@
+import { CardArtSvg } from './CardArtSvg';
 import {isGrayV2AutoTurn} from '@/engine/grayV2Timeline';
 import {BLOOD_CONTRACT} from '@/engine/manorBloodContract';
 import {FreeCargoReturn} from './SalvageControls';
@@ -534,12 +535,16 @@ export const GameBoard: React.FC = () => {
     const a=state.players[side].altars?.[idx],def=a&&findCardDef(a.cardId);
     if(!a||!def)return <><Diamond className="w-2.5 h-2.5 opacity-45"/><span className="text-[8px] opacity-50">{t('แท่นบูชา','Altar')}</span></>;
     return <button type="button" title={t(def.name,def.nameEn)} aria-label={t(def.name,def.nameEn)}
-      className="pointer-events-auto rounded border border-amber-400/70 bg-indigo-950/85 text-amber-100 w-full h-full min-h-6 p-0.5 flex flex-col items-center justify-center overflow-hidden"
+      className="relative isolate pointer-events-auto rounded border border-amber-400/70 bg-indigo-950/85 text-amber-100 w-full h-full min-h-6 p-0.5 flex flex-col items-center justify-center overflow-hidden"
       onClick={()=>setInspectedCard({source:'ALTAR',instanceId:a.instanceId,cardId:a.cardId,ownerId:side})}>
-      <Diamond className="w-3 h-3 text-amber-300"/>
-      <span className="text-[9px] font-bold leading-none line-clamp-2">{t(def.name,def.nameEn)}</span>
-      {a.remaining!==undefined&&<span className="text-[10px] font-bold">{a.remaining}/4</span>}
-      {a.cardId==='million-year-004'&&<span className="text-[10px] font-bold">{state.players[side].myrAmber?.level??15}/15</span>}
+      <span aria-hidden="true" className="absolute inset-0 pointer-events-none">
+        <CardArtSvg art={def.art} cardId={def.id} className="w-full h-full" />
+      </span>
+      <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 px-1 py-0.5 bg-black/75 pointer-events-none">
+        <span className="flex-1 min-w-0 text-[9px] font-bold leading-tight truncate">{t(def.name,def.nameEn)}</span>
+        {a.remaining!==undefined&&<span className="text-[10px] font-bold">{a.remaining}/4</span>}
+        {a.cardId==='million-year-004'&&<span className="text-[10px] font-bold">{state.players[side].myrAmber?.level??15}/15</span>}
+      </span>
     </button>;
   };
   return (

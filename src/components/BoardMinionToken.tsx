@@ -1,3 +1,4 @@
+import { BurnEdge } from './BurnEdge';
 import { EdenStatsLock } from './EdenStatsLock';
 import { CompactNewStatusBadges, getNewCreatureStatuses } from './CardStatusReadout';
 import { creatureSleepStacks } from '@/engine/greenHydraQueen';
@@ -354,6 +355,7 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
                   }`}
                 >
                   <CardArtSvg art={card.art} cardId={card.id} className="w-full h-full" />
+                  {minion.statuses.burn > 0 && <BurnEdge strength={minion.statuses.burn} />}
                   {!isToken && <RaritySeal rarity={boardRarity} />}
 
                   {/* Subtle Flank / Center Badge */}
