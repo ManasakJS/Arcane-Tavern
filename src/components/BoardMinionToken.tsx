@@ -230,6 +230,8 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
   const domeCharges = card.whiteGlassDome ? minion.whiteDomeCharges ?? 0 : undefined;
   const hasNewStatuses = getNewCreatureStatuses(card,minion,gameState).length > 0;
   const sleepStacks=Math.max(creatureSleepStacks(minion),card.sleepsDuringDay&&gameState?.timeOfDay==='DAY'?1:0);
+  const frozen = isFrozen(minion.statuses);
+  const quietFrost = fxQuality === 'low';
   const hasAnyStatus =
     hasNewStatuses||minion.graveClaimedBy!==undefined||minion.natureFinalLife||minion.schoolBladeWater||minion.schoolBladeIce||
     minion.statuses.poison > 0 ||
@@ -237,7 +239,7 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
     minion.statuses.laceration > 0 ||
     minion.statuses.burn > 0 ||
     minion.statuses.wet > 0 ||
-    isFrozen(minion.statuses) ||
+    frozen ||
     sleepStacks > 0 ||
     (minion.statuses.vulnerable > 0 || minion.statuses.innateVulnerable) || minion.statuses.weakened > 0 ||
     hasCombatWear;
@@ -320,9 +322,13 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
                 <span
                   aria-hidden="true"
                   title={t("เหนื่อยล้า", "Tapped")}
-                  className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-slate-950/60 border border-sky-300/60 flex items-center justify-center shadow"
+                  className={`pointer-events-none absolute z-10 rounded-full bg-slate-950/70 border border-sky-300/65 flex items-center justify-center shadow ${
+                    frozen
+                      ? 'bottom-[24%] right-1 w-4 h-4'
+                      : 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6'
+                  }`}
                 >
-                  <RotateCw className="w-3.5 h-3.5 text-sky-200 -rotate-45" />
+                  <RotateCw className={`${frozen ? 'w-2.5 h-2.5' : 'w-3.5 h-3.5'} text-sky-200 -rotate-45`} />
                 </span>
               )}
             </>
@@ -388,7 +394,7 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
                   </div>
 
                   {/* Semi-transparent Curved Tap Arrow Overlay when Tapped */}
-                  {minion.tapped && (
+                  {minion.tapped && !frozen && (
                     <div
                       aria-hidden="true"
                       title={t("เหนื่อยล้า", "Tapped")}
@@ -402,14 +408,45 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
                     </div>
                   )}
 
-                  {/* Freeze / Wet / Sleep subtle visual overlays */}
-                  {isFrozen(minion.statuses) && (
+                  {/* Freeze / Sleep visual overlays (2D Fallback crystal frame + cracks) */}
+                  {frozen && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-10 bg-cyan-400/20 border-2 border-cyan-200/70"
-                    />
+                      data-freeze-frame="2d"
+                      className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] border-2 border-cyan-100/95 shadow-[inset_0_0_14px_rgba(14,165,233,0.75),inset_0_0_4px_rgba(224,247,255,0.95)]"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 45%, rgba(8,47,73,0.14) 24%, rgba(14,116,144,0.34) 72%, rgba(186,230,253,0.52) 100%)',
+                      }}
+                    >
+                      <svg
+                        viewBox="0 0 100 116"
+                        preserveAspectRatio="none"
+                        className="w-full h-full opacity-90"
+                      >
+                        <path
+                          d="M0 0 L28 0 L15 14 L8 26 L0 32 Z M100 0 L72 0 L85 14 L92 26 L100 32 Z M0 116 L28 116 L15 102 L8 90 L0 84 Z M100 116 L72 116 L85 102 L92 90 L100 84 Z"
+                          fill="#bae6fd"
+                          fillOpacity="0.44"
+                        />
+                        <path
+                          d="M2 2 L24 22 M14 2 L19 13 M2 18 L15 21 M98 2 L76 22 M86 2 L81 13 M98 18 L85 21 M2 114 L22 94 M14 114 L19 103 M98 114 L78 94 M86 114 L81 103 M50 1 L46 11 L52 17 M1 56 L11 52 L16 58 M99 56 L89 52 L84 58"
+                          stroke="#e0f7ff"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          fill="none"
+                        />
+                        <path
+                          d="M4 4 L22 20 M96 4 L78 20 M4 112 L20 96 M96 112 L80 96"
+                          stroke="#0c4a6e"
+                          strokeWidth="0.9"
+                          strokeOpacity="0.65"
+                          fill="none"
+                        />
+                      </svg>
+                    </div>
                   )}
-                  {sleepStacks > 0 && !isFrozen(minion.statuses) && (
+                  {sleepStacks > 0 && !frozen && (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 z-10 bg-indigo-950/35"
@@ -421,6 +458,23 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
           )}
 
           {flying && <BoardFlightAura quiet={fxQuality === 'low'} />}
+
+          {/* Center Translucent Frost Crystal Seal (both 3D Overlay & 2D Fallback) */}
+          {frozen && (
+            <span
+              aria-hidden="true"
+              data-freeze-crest="true"
+              className={`freeze-center-crest ${quietFrost ? 'freeze-center-crest--quiet' : ''} ${
+                isCompactLandscape || fitMobileSlot ? 'w-6 h-6' : 'w-7 h-7 sm:w-8 sm:h-8'
+              }`}
+            >
+              <Snowflake
+                className={`${
+                  isCompactLandscape || fitMobileSlot ? 'w-4 h-4' : 'w-[18px] h-[18px] sm:w-5 sm:h-5'
+                } text-white drop-shadow-[0_0_5px_rgba(125,211,252,0.95)]`}
+              />
+            </span>
+          )}
 
           {/* Pulsing Hostile Crosshair Badge */}
           {isHostileTarget && (
@@ -529,13 +583,14 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
                   {minion.statuses.wet}
                 </span>
               )}
-              {isFrozen(minion.statuses) && (
+              {frozen && (
                 <span
+                  data-freeze-badge="true"
                   title={minion.statuses.prisonFreezeThroughTurn!==undefined?t('คุกน้ำแข็ง: แช่แข็งจนหมดผล','Ice Prison: frozen for the effect duration'):t(`Freeze ${minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze} (แช่แข็ง — ห้ามโจมตี/บล็อก/ใช้สกิล)`, `Freeze ${minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze} (cannot attack, block or use tap abilities)`)}
-                  className="px-1 py-0 rounded-full bg-cyan-900/95 border border-cyan-200 text-[8px] font-display font-extrabold text-cyan-100 flex items-center gap-0.5 shadow"
+                  className="freeze-status-pill px-1.5 py-[1px] rounded-full text-[9.5px] leading-none font-display font-black flex items-center gap-0.5 whitespace-nowrap"
                 >
-                  <Snowflake className="w-2.5 h-2.5 text-cyan-200" />
-                  {minion.statuses.prisonFreezeThroughTurn!==undefined?t('คุก','Lock'):minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze}
+                  <Snowflake className="w-3 h-3 text-white flex-shrink-0 drop-shadow-[0_0_3px_rgba(125,211,252,0.95)]" />
+                  <span>{minion.statuses.prisonFreezeThroughTurn!==undefined?t('คุก','Lock'):minion.statuses.innateFreeze ? '∞' : minion.statuses.freeze}</span>
                 </span>
               )}
               {sleepStacks > 0 && (

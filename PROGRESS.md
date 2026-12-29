@@ -4,6 +4,15 @@
 
 ---
 
+## Web update (2026-12-29): High-Contrast Freeze Crystal Frame, Center Frost Seal & Upgraded Icons
+
+- **3D Frost Shader Contrast & Crystal Cracks ([freezeVfxShaders.ts](./src/components/arena3d/freezeVfxShaders.ts), [FreezeVfx3D.tsx](./src/components/arena3d/FreezeVfx3D.tsx)):**
+  - Replaced the flat washed-out cyan curtain in `CARD_FROST_SHELL_FRAGMENT` with a clearer center window (`centerWindowAlpha`) framed by high-contrast dendritic veins from `frost-map.webp`, procedural 4-corner crystal grip (`cornerFactor`), radial fracture cracks (`sharpCracks`), and a deep arctic sapphire inner bevel + bright glacial outer rim — zero extra textures or draw calls.
+- **Unified Freeze Center Crest, 2D Crystal Frame & High-Contrast Badges ([BoardMinionToken.tsx](./src/components/BoardMinionToken.tsx), [HeroPortrait.tsx](./src/components/HeroPortrait.tsx), [ArcaneIcons.tsx](./src/components/ArcaneIcons.tsx), [board-keyword-badges.css](./src/components/board-keyword-badges.css)):**
+  - Added GPU-composited `freeze-center-crest` (auto-disabled under `fxQuality="low"` and `prefers-reduced-motion: reduce`), upgraded 6-pointed `Snowflake` SVG icon, SVG crystalline corner/crack frame for 2D fallback cards, non-overlapping `Tapped` icon placement while frozen, and high-contrast `freeze-status-pill` + `freeze-hero-rim` clearly separated from the `FLANK` badge across both regular Freeze and Ice Prison (`คุก`/`Lock`).
+
+---
+
 ## Web update (2026-12-29): Overall Performance Optimization Pass (Rounds 1–4 + Tier 1.1–1.4 Complete) & Benchmark Harness (`PERFORMANCE.md`)
 
 - **Repeatable Benchmark Harness & Ledger ([PERFORMANCE.md](./PERFORMANCE.md), [scripts/perf-benchmark.mjs](./scripts/perf-benchmark.mjs), [scripts/perf-runtime-bench.ts](./scripts/perf-runtime-bench.ts), [scripts/vitest.perf.config.ts](./scripts/vitest.perf.config.ts), [scripts/perf-baseline.json](./scripts/perf-baseline.json)):**

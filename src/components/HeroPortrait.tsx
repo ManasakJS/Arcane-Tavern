@@ -18,6 +18,7 @@ import type { EmoteBanner, FloatingIndicator } from '@/store/useGameStore';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { HeroAvatarSvg } from './HeroAvatarSvg';
 import { FloatingIndicatorBadge } from './FloatingEffects';
+import './board-keyword-badges.css';
 
 const EMOTE_OPTIONS = [
   'Nice!',
@@ -173,6 +174,9 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
           )}
           <div className="arena-hero-bezel relative rounded-full p-0.5 border-2 shadow-[0_8px_22px_rgba(0,0,0,0.85)]">
             <HeroAvatarSvg color={hero.color} isAi={isAi} size={isCompact ? 'sm' : 'md'} />
+            {hasFreeze && (
+              <span aria-hidden="true" data-hero-freeze-rim="true" className="freeze-hero-rim" />
+            )}
           </div>
 
           {/* Large Bottom-Center Life Gem */}
@@ -264,11 +268,12 @@ export const HeroPortrait: React.FC<HeroPortraitProps> = ({
               )}
               {hasFreeze && (
                 <span
+                  data-hero-freeze-badge="true"
                   title={t(`แช่แข็ง (Freeze) ${hero.statuses.freeze}`, `Freeze: ${hero.statuses.freeze}`)}
-                  className="px-1 py-0 rounded-full bg-cyan-950/95 border border-cyan-300 text-[9px] font-bold text-cyan-100 flex items-center gap-0.5 shadow"
+                  className="freeze-status-pill px-1.5 py-[1px] rounded-full text-[9.5px] leading-none font-display font-black flex items-center gap-0.5 whitespace-nowrap"
                 >
-                  <Snowflake className="w-2.5 h-2.5" />
-                  {hero.statuses.freeze}
+                  <Snowflake className="w-3 h-3 text-white flex-shrink-0 drop-shadow-[0_0_3px_rgba(125,211,252,0.95)]" />
+                  <span>{hero.statuses.freeze}</span>
                 </span>
               )}
             </div>

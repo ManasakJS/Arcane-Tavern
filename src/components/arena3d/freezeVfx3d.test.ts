@@ -168,6 +168,9 @@ describe('4-Stage Three.js Freeze VFX Pipeline (freezeVfxShaders)', () => {
     expect(CARD_FROST_SHELL_FRAGMENT).toContain('uFrostNormalMap');
     expect(CARD_FROST_SHELL_FRAGMENT).toContain('uSeeds[6]');
     expect(CARD_FROST_SHELL_FRAGMENT).toContain('uThaw');
+    expect(CARD_FROST_SHELL_FRAGMENT).toContain('sharpCracks');
+    expect(CARD_FROST_SHELL_FRAGMENT).toContain('cornerFactor');
+    expect(CARD_FROST_SHELL_FRAGMENT).toContain('centerWindowAlpha');
 
     const tex = acquireFreezeTextures();
     expect(tex.snowflakeAtlas).toBeDefined();

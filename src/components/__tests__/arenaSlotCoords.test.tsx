@@ -218,6 +218,59 @@ describe('arenaSlotCoords & 3D projected anchors', () => {
     expect(container.querySelector('.board-card-depth-face')).toBeNull();
   });
 
+  it('renders high-contrast Freeze center crest, 2D crystal frame, and unified badge across Freeze and Ice Prison', () => {
+    const frozenMinion = makeTestMinion();
+    frozenMinion.statuses.freeze = 2;
+
+    const { container, rerender } = render(
+      <BoardMinionToken
+        minion={frozenMinion}
+        isPlayerMinion
+        isAttackable={false}
+        isTargetable={false}
+        isAttacking={false}
+        isTakingDamage={false}
+        isBuffed={false}
+        floatingIndicators={[]}
+        onClick={vi.fn()}
+        isFlank
+        render3DOverlay
+        fxQuality="high"
+      />,
+    );
+
+    const crest = container.querySelector('[data-freeze-crest="true"]');
+    const badge = container.querySelector('[data-freeze-badge="true"]');
+    expect(crest).not.toBeNull();
+    expect(crest?.className).not.toContain('freeze-center-crest--quiet');
+    expect(badge?.textContent).toBe('2');
+    expect(badge?.className).toContain('freeze-status-pill');
+
+    // Ice Prison uses the same unified crystal design with คุก/Lock badge label, and low FX disables animation
+    const prisonMinion = makeTestMinion();
+    prisonMinion.statuses.prisonFreezeThroughTurn = 5;
+    rerender(
+      <BoardMinionToken
+        minion={prisonMinion}
+        isPlayerMinion
+        isAttackable={false}
+        isTargetable={false}
+        isAttacking={false}
+        isTakingDamage={false}
+        isBuffed={false}
+        floatingIndicators={[]}
+        onClick={vi.fn()}
+        isFlank
+        render3DOverlay={false}
+        fxQuality="low"
+      />,
+    );
+
+    expect(container.querySelector('[data-freeze-frame="2d"]')).not.toBeNull();
+    expect(container.querySelector('[data-freeze-crest="true"]')?.className).toContain('freeze-center-crest--quiet');
+    expect(container.querySelector('[data-freeze-badge="true"]')?.textContent).toMatch(/คุก|Lock/);
+  });
+
   it('renders SunMoonDial celestial filigree pendant for DAY and NIGHT and toggles tooltip', () => {
     const { rerender } = render(
       <SunMoonDial

@@ -62,3 +62,80 @@
 @media (max-width: 767px), (max-height: 530px) {
   .board-keyword-rail { --crest-size: 14px; gap: 1px; }
 }
+
+/* ============================================================================
+   High-Contrast Freeze Visual System (GPU-composited only, zero JS timers)
+   ============================================================================ */
+
+@keyframes freeze-crest-breathe {
+  0%, 100% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+.freeze-center-crest {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(6, 30, 66, 0.84) 0%,
+    rgba(9, 49, 94, 0.7) 58%,
+    rgba(56, 189, 248, 0.22) 84%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 0 1.5px rgba(224, 247, 255, 0.88),
+    0 0 0 3px rgba(6, 26, 56, 0.75),
+    0 0 12px rgba(56, 189, 248, 0.85),
+    inset 0 0 8px rgba(186, 230, 253, 0.45);
+  animation: freeze-crest-breathe 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.freeze-center-crest--quiet {
+  animation: none;
+  will-change: auto;
+}
+
+.freeze-status-pill {
+  background: linear-gradient(155deg, #0b4a84 0%, #072852 55%, #0c4d7a 100%);
+  border: 1.5px solid #e0f7ff;
+  color: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(4, 15, 34, 0.94),
+    0 2px 6px rgba(2, 10, 26, 0.85),
+    0 0 10px rgba(56, 189, 248, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  text-shadow: 0 1px 2px rgba(3, 14, 34, 0.95);
+}
+
+.freeze-hero-rim {
+  pointer-events: none;
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid rgba(224, 247, 255, 0.92);
+  box-shadow:
+    0 0 0 1.5px rgba(6, 28, 62, 0.9),
+    0 0 14px rgba(56, 189, 248, 0.88),
+    inset 0 0 10px rgba(125, 211, 252, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .freeze-center-crest {
+    animation: none;
+    will-change: auto;
+  }
+}

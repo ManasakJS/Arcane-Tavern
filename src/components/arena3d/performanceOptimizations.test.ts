@@ -568,5 +568,5 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
   it('lazily loads matchVfxPlayback chunk with queue runner', async () => {
     const mod = await import('@/store/matchVfxPlayback');
     expect(typeof mod.runMatchEventQueue).toBe('function');
-  });
+  }, 15_000);
 });

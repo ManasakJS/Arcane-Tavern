@@ -544,7 +544,26 @@ export const CARD_FROST_SHELL_FRAGMENT = /* glsl */ `
 
     // Compute perimeter edge proximity (all 4 card borders creep inward)
     vec2 borderDist = min(vUv, 1.0 - vUv);
-    float edgeMask = 1.0 - smoothstep(0.0, 0.48, min(borderDist.x, borderDist.y));
+    float minEdge = min(borderDist.x, borderDist.y);
+    float edgeMask = 1.0 - smoothstep(0.0, 0.44, minEdge);
+
+    // Corner crystal grip: triangular frost shards creeping inward from all 4 corners
+    vec2 cornerDist = abs(vUv - 0.5) * 2.0;
+    float cornerFactor = smoothstep(0.42, 0.98, (cornerDist.x + cornerDist.y) * 0.56);
+
+    // Crisp procedural fracture cracks & hexagonal crystal facets (pure ALU, zero extra textures)
+    vec2 centeredUv = vUv - 0.5;
+    float ang = atan(centeredUv.y, centeredUv.x);
+    float radial = length(centeredUv);
+    float crackWaveA = abs(sin(ang * 6.0 + frostHeight * 4.2 + radial * 7.5));
+    float crackWaveB = abs(sin(ang * 10.0 - frostHeight * 3.6 + (vUv.x - vUv.y) * 9.0));
+    float sharpCracks = (1.0 - smoothstep(0.0, 0.085, crackWaveA)) * smoothstep(0.14, 0.48, radial)
+                      + (1.0 - smoothstep(0.0, 0.06, crackWaveB)) * smoothstep(0.24, 0.56, radial) * 0.72;
+    sharpCracks = clamp(sharpCracks, 0.0, 1.0);
+
+    // High-contrast dendritic frost veins extracted from frost-map.webp
+    float crystalVeins = smoothstep(0.26, 0.74, frostHeight);
+    float sharpRidges = smoothstep(0.56, 0.90, frostHeight);
 
     // Compute Stage 03 Sticky Contact Seed proximity (ice blooms from snowflake impact points)
     float seedMask = 0.0;
@@ -555,10 +574,9 @@ export const CARD_FROST_SHELL_FRAGMENT = /* glsl */ `
       }
     }
 
-    // Combined organic growth field: edges + sticky impacts + dendritic frost veins
-    // At uProgress = 1.0, full plate reaches 85-95% thick ice coverage like a sculpted ice block
+    // Combined organic growth field: edges + corner crystals + sticky impacts + dendritic frost veins
     float growthPotential = clamp(
-      max(edgeMask * 0.88, seedMask * 0.95) * 0.62 + frostHeight * 0.58 + 0.14,
+      max(max(edgeMask * 0.90, cornerFactor * 0.92), seedMask * 0.95) * 0.62 + frostHeight * 0.58 + 0.14,
       0.0,
       1.0
     );
@@ -583,35 +601,45 @@ export const CARD_FROST_SHELL_FRAGMENT = /* glsl */ `
     vec3 L = normalize(vec3(0.35, 0.85, 0.42));
     vec3 H = normalize(L + V);
     float ndotl = clamp(dot(perturbedN, L), 0.0, 1.0);
-    float spec = pow(clamp(dot(perturbedN, H), 0.0, 1.0), 32.0);
-    float fresnel = pow(1.0 - clamp(abs(dot(perturbedN, V)), 0.0, 1.0), 2.1);
+    float spec = pow(clamp(dot(perturbedN, H), 0.0, 1.0), 38.0);
+    float fresnel = pow(1.0 - clamp(abs(dot(perturbedN, V)), 0.0, 1.0), 2.2);
 
     // Gentle moving crystalline glint while idle frozen
-    float sweep = 0.5 + 0.5 * sin(vUv.x * 7.0 + vUv.y * 5.0 - uTime * 1.6);
-    float glint = pow(sweep, 6.0) * frostHeight * 0.42;
+    float sweep = 0.5 + 0.5 * sin(vUv.x * 7.5 + vUv.y * 5.5 - uTime * 1.55);
+    float glint = pow(sweep, 7.0) * (sharpRidges * 0.65 + sharpCracks * 0.55) * 0.55;
 
-    // Thick beveled icy rim around the card border
-    float bevelRim = 1.0 - smoothstep(0.0, 0.11, min(borderDist.x, borderDist.y));
+    // Two-tone beveled crystal frame: crisp outer glacial edge + deep arctic inner bevel
+    float outerRim = 1.0 - smoothstep(0.0, 0.055, minEdge);
+    float innerBevel = smoothstep(0.035, 0.075, minEdge) * (1.0 - smoothstep(0.075, 0.145, minEdge));
+    float frameZone = clamp(outerRim + cornerFactor * 0.78 + edgeMask * 0.45, 0.0, 1.0);
 
-    vec3 deepIce = vec3(0.06, 0.34, 0.58);
-    vec3 midIce = vec3(0.38, 0.78, 0.98);
-    vec3 frostCrest = vec3(0.90, 0.98, 1.08);
+    vec3 deepArctic = vec3(0.03, 0.17, 0.40);
+    vec3 midIce = vec3(0.16, 0.62, 0.94);
+    vec3 frostCrest = vec3(0.92, 0.98, 1.06);
 
-    vec3 baseCol = mix(deepIce, midIce, clamp(0.35 + frostHeight * 0.65 + ndotl * 0.32, 0.0, 1.0));
-    baseCol = mix(baseCol, frostCrest, clamp(smoothstep(0.56, 0.94, frostHeight) * 0.82 + bevelRim * 0.45, 0.0, 1.0));
+    // High-contrast glacial shading: deep sapphire bevels & valleys vs razor-bright crystal veins/cracks
+    vec3 baseCol = mix(deepArctic, midIce, clamp(crystalVeins * 0.78 + ndotl * 0.24, 0.0, 1.0));
+    baseCol = mix(baseCol, deepArctic * 0.78, innerBevel * 0.65);
+    baseCol = mix(
+      baseCol,
+      frostCrest,
+      clamp(sharpRidges * 0.76 + sharpCracks * 0.72 + outerRim * 0.85 + cornerFactor * crystalVeins * 0.45, 0.0, 1.0)
+    );
 
-    // Add emissive cold glow, specular crystal sparkle, Fresnel rim, freeze front & shatter flash
-    vec3 emissive = vec3(0.28, 0.78, 1.15) * (0.28 + fresnel * 0.85 + bevelRim * 0.42) +
-                    vec3(0.88, 0.97, 1.25) * (spec * 0.95 + glint + frontBand * 0.85 + shatterFlash * 1.6);
+    // Controlled emissive so crystal lines & edges stay sharp without washing out the card center
+    vec3 emissive = vec3(0.16, 0.64, 1.04) * (fresnel * 0.52 + outerRim * 0.36 + cornerFactor * 0.18) +
+                    vec3(0.86, 0.97, 1.18) * (spec * 0.85 + glint + sharpCracks * 0.38 + frontBand * 0.85 + shatterFlash * 1.55);
 
-    vec3 finalCol = (baseCol + emissive) * mix(0.75, 1.05, uIntensity);
+    vec3 finalCol = (baseCol + emissive) * mix(0.76, 1.02, uIntensity);
 
-    // Full-plate 85-95% frosted encasement alpha: thickest on crystal ridges & border, slightly translucent in valleys
-    float alpha = clamp(
-      finalMask * (0.64 + frostHeight * 0.28 + bevelRim * 0.22 + fresnel * 0.16) + shatterFlash * 0.75,
+    // Clearer center window (art stays legible) with opaque, crisp frost frame, corner shards & fracture veins
+    float centerWindowAlpha = 0.18 + crystalVeins * 0.34 + sharpRidges * 0.24;
+    float structuralAlpha = clamp(
+      centerWindowAlpha + frameZone * 0.42 + sharpCracks * 0.42 + outerRim * 0.44 + fresnel * 0.14,
       0.0,
-      0.94
-    ) * uIntensity;
+      0.95
+    );
+    float alpha = clamp(finalMask * structuralAlpha + shatterFlash * 0.78, 0.0, 0.95) * uIntensity;
 
     if (alpha <= 0.01) discard;
     gl_FragColor = vec4(finalCol, alpha);

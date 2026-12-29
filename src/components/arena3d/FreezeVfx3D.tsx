@@ -1291,11 +1291,11 @@ const CardFrostShellInner: React.FC<{
       },
     });
     const collarMat = new THREE.MeshStandardMaterial({
-      color: '#7dd3fc',
-      emissive: '#38bdf8',
-      emissiveIntensity: 0.55,
-      roughness: 0.14,
-      metalness: 0.1,
+      color: '#bae6fd',
+      emissive: '#0284c7',
+      emissiveIntensity: 0.75,
+      roughness: 0.12,
+      metalness: 0.14,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -1351,7 +1351,7 @@ const CardFrostShellInner: React.FC<{
     uniforms.uIntensity.value = intensity;
 
     if (collarMatRef.current) {
-      const collarAlpha = progressRef.current * (1 - thawRef.current) * 0.34 * intensity;
+      const collarAlpha = progressRef.current * (1 - thawRef.current) * 0.48 * intensity;
       collarMatRef.current.opacity = collarAlpha;
     }
   });
