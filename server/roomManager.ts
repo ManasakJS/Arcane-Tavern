@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { getMidasPvpGold } from './midasPvpGold';
 import { computeAiMulligan } from '../src/engine/ai';
-import { computeAutoSeatAction,buildSafeAiFallback } from '../src/engine/pveActions';
+import { computeAutoSeatAction,dispatchAutomatedDecision } from '../src/engine/pveActions';
 import { isGrayV2AutoTurn } from '../src/engine/grayV2Timeline';
 import { getAllDecks } from '../src/engine/cardRegistry';
 import { createCardPractice } from '../src/engine/cardPractice';
@@ -1818,28 +1818,14 @@ export class RoomManager {
     match.botTimer = null;
     this.syncMatchClock(match);
     const acting=this.automatedActingSeat(match);if(!acting)return;
-    let action = computeAutoSeatAction(match.state,acting, match.aiDifficulty ?? 'hard');
-    if (!action) {
-      const settled = resolveMandatoryChoiceOnTimeout(match.state);
-      if (settled.state !== match.state) {
-        this.applyMatchTransition(match, settled.state, settled.events);
-        return;
-      }
-      action=buildSafeAiFallback(match.state,acting);
-    }
-    try {
-      const res = dispatchAction(match.state, action);
-      this.applyMatchTransition(match, res.state, res.events);
-    } catch {
-      try {
-        const settled=resolveMandatoryChoiceOnTimeout(match.state);
-        const res=settled.state!==match.state?settled:dispatchAction(match.state,buildSafeAiFallback(match.state,acting));
-        this.applyMatchTransition(match,res.state,res.events);
-      } catch {
-        // A concurrent state transition or impossible choice should not allow
-        // the human to regain control mid-turn. Re-evaluate on the next
-        // authoritative turn timeout, or a gameplay-bearing clock transition.
-      }
+    let action:GameAction|null=null;
+    try{action=computeAutoSeatAction(match.state,acting,match.aiDifficulty??'hard');}catch{/* legal recovery below */}
+    try{
+      const res=dispatchAutomatedDecision(match.state,action);
+      this.applyMatchTransition(match,res.state,res.events);
+    }catch{
+      // A truly stale/impossible choice remains authoritative. Clock timeout
+      // can advance it; never fabricate a move or release the auto-turn seat.
     }
   }
 

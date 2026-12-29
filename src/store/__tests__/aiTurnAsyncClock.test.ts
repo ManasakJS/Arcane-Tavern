@@ -196,4 +196,24 @@ describe('Async AI turn resilience against 250ms tickClock updates', () => {
     expect(callCount).toBeGreaterThanOrEqual(2);
     expect(useGameStore.getState().gameState!.players.ai.hero.hp).toBe(mutated.players.ai.hero.hp);
   });
+  it('recovers when a worker rejects and completes the turn without skipping mana',async()=>{
+    const quiet=vi.spyOn(console,'error').mockImplementation(()=>{});
+    mockComputeAiActionAsync.mockRejectedValue(new Error('worker crashed'));
+    useGameStore.getState().updateSettings({
+      aiDifficulty:'nightmare',playerDeckId:'blue_deck',aiDeckId:'white_deck',
+    });
+    useGameStore.getState().startMatch({seed:303,instantAnimations:false});
+    const match=createMatch({playerDeckId:'blue_deck',aiDeckId:'white_deck',
+      playerColor:'BLUE',aiColor:'WHITE',aiDifficulty:'nightmare',seed:303}).state;
+    match.firstPlayer=match.activePlayer='ai';
+    useGameStore.setState({gameState:match,displayState:match,isAnimating:false});
+    useGameStore.getState().confirmMulligan([]);
+    await waitForCondition(()=>useGameStore.getState().gameState?.activePlayer==='player',6000);
+    const final=useGameStore.getState().gameState!;
+    expect(final.turnNumber).toBeGreaterThanOrEqual(2);
+    expect(final.players.ai.maxManaPool.WHITE).toBeGreaterThanOrEqual(1);
+    expect(useGameStore.getState().aiThinking).toBe(false);
+    expect(quiet).toHaveBeenCalled();
+  });
+
 });

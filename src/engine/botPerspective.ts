@@ -1,28 +1,51 @@
-import type {GameAction,GameState,TargetRef,PlayerId,MinionInstance,StatusEffects} from './types';
+import type {GameAction,GameState,TargetRef,PlayerId,MinionInstance,StatusEffects,CardInstance,PendingBoardKeepChoice} from './types';
 
 const flip=(p:PlayerId):PlayerId=>p==='ai'?'player':'ai';
 const flipPair=<T>(x:Record<PlayerId,T>):Record<PlayerId,T>=>({player:x.ai,ai:x.player});
+const card=(c:CardInstance):CardInstance=>({...c,graveyardOriginalOwnerId:c.graveyardOriginalOwnerId&&flip(c.graveyardOriginalOwnerId)});
+const choice=(c:PendingBoardKeepChoice):PendingBoardKeepChoice=>({...c,
+  playerId:flip(c.playerId),casterId:flip(c.casterId),
+  privateCards:c.privateCards?.map(card),midasPaidCard:c.midasPaidCard&&card(c.midasPaidCard),
+  myr:c.myr&&{...c.myr,owner:flip(c.myr.owner)},
+  grayV2ContractSnapshot:c.grayV2ContractSnapshot&&flipPair(c.grayV2ContractSnapshot)});
 const status=(s:StatusEffects):StatusEffects=>({...s,burnStacks:s.burnStacks?.map(b=>({...b,sourcePlayerId:flip(b.sourcePlayerId)}))});
 const minion=(m:MinionInstance):MinionInstance=>({...m,ownerId:flip(m.ownerId),statuses:status(m.statuses),
   darkChainsCasters:m.darkChainsCasters?.map(flip),
+  myrHurt:m.myrHurt&&{player:m.myrHurt.ai,ai:m.myrHurt.player},
+  graveClaimedBy:m.graveClaimedBy&&flip(m.graveClaimedBy),
+  millionYearDevourMarks:m.millionYearDevourMarks?.map(a=>({...a,casterId:flip(a.casterId)})),
+  sporeHeartOwners:m.sporeHeartOwners?.map(flip),sporeBloomOwners:m.sporeBloomOwners?.map(flip),
+  manorGuestWaitUntil:m.manorGuestWaitUntil&&{...m.manorGuestWaitUntil,owner:flip(m.manorGuestWaitUntil.owner)},
   pendingEndTurnArmor:m.pendingEndTurnArmor?.map(a=>({...a,ownerId:flip(a.ownerId)}))});
 export function mirror(s:GameState):GameState {
   const old=s.combat;
   const actor=(id:PlayerId)=>{
     const p=s.players[flip(id)];
     return {...p,id,hero:{...p.hero,playerId:id,statuses:status(p.hero.statuses)},board:p.board.map(m=>m&&minion(m)),
-      field:p.field&&{...p.field,ownerId:id},phasedOut:p.phasedOut.map(x=>({...x,minion:minion(x.minion)})),
+      deck:p.deck.map(card),hand:p.hand.map(card),graveyard:p.graveyard.map(card),exiledCards:p.exiledCards?.map(card),
+      altars:p.altars?.map(a=>a&&{...a,...card(a)}),
+      field:p.field&&{...p.field,ownerId:id},grayV2OutsideFields:p.grayV2OutsideFields?.map(f=>({...f,ownerId:id})),
+      myrJobs:p.myrJobs?.map(j=>({...j,side:j.side&&flip(j.side)})),
+      grayV2Deliveries:p.grayV2Deliveries?.map(j=>({...j,card:card(j.card)})),
+      grayV2Boxes:p.grayV2Boxes?.map(j=>({...j,card:card(j.card)})),
+      grayV2Luggage:p.grayV2Luggage?.map(j=>({...j,card:card(j.card)})),
+      phasedOut:p.phasedOut.map(x=>({...x,minion:minion(x.minion)})),
       whiteZones:p.whiteZones?.map(x=>({...x,caster:flip(x.caster)})),
       scheduledGrayCore:p.scheduledGrayCore?.map(job=>({...job,observedOwner:flip(job.observedOwner)}))};
   };
   return {...s,activePlayer:flip(s.activePlayer),firstPlayer:flip(s.firstPlayer),
+    winner:s.winner==='PLAYER_WIN'?'AI_WIN':s.winner==='AI_WIN'?'PLAYER_WIN':s.winner,
+    gbrRedSolarOwner:s.gbrRedSolarOwner&&flip(s.gbrRedSolarOwner),
+    salvageChests:s.salvageChests?.map(c=>({...c,ownerId:flip(c.ownerId),source:c.source&&card(c.source)})),
+    abyssalStrikes:s.abyssalStrikes?.map(c=>({...c,side:flip(c.side)})),
+    myrQueue:s.myrQueue?.map(c=>({...c,owner:flip(c.owner)})),
+    w7QueuedChoices:s.w7QueuedChoices?.map(choice),
     lastFieldPlayedBy:s.lastFieldPlayedBy?flip(s.lastFieldPlayedBy):null,
     players:{player:actor('player'),ai:actor('ai')},
     combat:old&&{...old,attackingPlayer:flip(old.attackingPlayer),defendingPlayer:flip(old.defendingPlayer),
       priorityPlayer:flip(old.priorityPlayer),tricksPassedBy:old.tricksPassedBy.map(flip)},
     pendingDrawHandChoice:s.pendingDrawHandChoice&&{...s.pendingDrawHandChoice,playerId:flip(s.pendingDrawHandChoice.playerId)},
-    pendingBoardKeepChoice:s.pendingBoardKeepChoice&&{...s.pendingBoardKeepChoice,
-      playerId:flip(s.pendingBoardKeepChoice.playerId),casterId:flip(s.pendingBoardKeepChoice.casterId)},
+    pendingBoardKeepChoice:s.pendingBoardKeepChoice&&choice(s.pendingBoardKeepChoice),
     clock:{...s.clock,activeClockPlayer:s.clock.activeClockPlayer?flip(s.clock.activeClockPlayer):null,
       remainingMs:flipPair(s.clock.remainingMs),ownerTurnElapsedMs:s.clock.ownerTurnElapsedMs&&flipPair(s.clock.ownerTurnElapsedMs)},
     whiteCovenants:s.whiteCovenants?.map(c=>({...c,caster:flip(c.caster)})),

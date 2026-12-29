@@ -1,7 +1,8 @@
 import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice} from './whiteCoreChoices';
 import {isGbrRedHandChoice,gbrRedId} from './redGbr';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,LEECH_SUMMON} from './batchTwentyTwo';
-import {salvageCandidates} from './salvage';
+import {salvageCandidates,canSetDive,divingTargets,chestOptions,hasCargoShip} from './salvage';
+import {creatureFreezeChance} from './status';
 import {manaCapFor} from './mana';
 import {isFifteenRend} from './batchFifteen';
 import {deckOrderCards,isDeckOrder,orderKind,scoutModes} from './refreshChoices';
@@ -573,7 +574,7 @@ function getPlayableCards(state: GameState, playerId: PlayerId): PlayableCardInf
     const def=needed?withInstanceManaCost(base,instance,state,playerId,fuel?.length):gross;
     // The effective printed cost is an unconditional lower bound even for X.
     // Reject impossible casts before scanning targets, zones, and special modes.
-    if ((def.type==='CREATURE'&&!hasCreatureSlot) || !canAffordManaCost(player.manaPool,def.manaCost,0)) continue;
+    if ((def.type==='CREATURE'&&!hasCreatureSlot&&!def.keywords.includes('TITAN')) || !canAffordManaCost(player.manaPool,def.manaCost,0)) continue;
     let xValue = 0;
     if (def.manaCost.hasX) {
       const chosenX = chooseOptimalPlayXValue(state, def);
@@ -749,6 +750,8 @@ function isSpellPointlessInMain(
     }
   }
 
+  if(def.type!=='CREATURE'&&def.effects.length>0&&def.effects.every(e=>e.type==='APPLY_STATUS'&&e.status==='freeze')&&
+     !enemyBoard.some(m=>!isFrozen(m.statuses)&&(!validTargets||isTargetInList(validTargets,{kind:'MINION',instanceId:m.instanceId})))) return true;
   for (const effect of def.effects) {
     if (effect.type === 'EXCALIBUR_CHOICE' && enemyBoard.length === 0) return true;
     if (effect.type === 'AOE_ENEMY_MINIONS' && def.type !== 'CREATURE' && enemyBoard.length === 0) {
@@ -929,17 +932,11 @@ function pickTargetForEffects(
       }
 
       if (statusEff.status === 'freeze') {
-        // Prioritize wet & high-value untapped enemy creatures
-        const bestFreeze = [...legalEnemyBoard].sort((a, b) => {
-          const wetA = a.statuses.wet > 0 ? 8 : 0;
-          const wetB = b.statuses.wet > 0 ? 8 : 0;
-          const tapA = a.tapped ? -4 : 3;
-          const tapB = b.tapped ? -4 : 3;
-          return (
-            wetB + tapB + getCreatureValueScore(state, b) -
-            (wetA + tapA + getCreatureValueScore(state, a))
-          );
-        })[0];
+        // Ordinary Freeze is probabilistic; reapplying an existing Freeze has no effect.
+        const freezeValue=(m:MinionInstance)=>isFrozen(m.statuses)?-1:
+          Math.max(0,getCreatureValueScore(state,m)+(m.statuses.wet>0?4:0)+(m.tapped?-2:3))
+            * creatureFreezeChance(m.statuses)/100;
+        const bestFreeze=[...legalEnemyBoard].sort((a,b)=>freezeValue(b)-freezeValue(a))[0];
         if (bestFreeze) return { kind: 'MINION', instanceId: bestFreeze.instanceId };
       }
 
@@ -2025,6 +2022,9 @@ function scoreMainPhaseCard(
     // Do not stall ordinary creature development just because a possible attack exists.
   }
 
+  if (def.type === 'ALTAR') {
+    return scoreFieldCard(state,def);
+  }
   if (def.type === 'FIELD') {
     const newScore = scoreFieldCard(state, def);
     const currentField = getActiveField(ai);
@@ -2054,6 +2054,10 @@ function scoreMainPhaseCard(
 
     if(def.id==='dec13-purple-018'&&ai.hero.hp<=20)atk+=7;
     let score = atk * 2 + hp * 1.6 + def.cost * 1.5 + (def.baseArmor ?? 0) * 0.8;
+    if(def.keywords.includes('TITAN')&&!getFreeBoardSlots(ai).length){
+      const slot=chooseCreatureSlotIndex(state,def),old=ai.board[slot];
+      if(old)score-=getCreatureValueScore(state,old)*1.5;
+    }
     if (def.keywords.includes('HASTE') || def.keywords.includes('CHARGE')) score += 4;
     if (def.keywords.includes('ETB')) score += 3;
     if (def.keywords.includes('FLYING')) score += 2.5;
@@ -2109,8 +2113,8 @@ function scoreMainPhaseCard(
       }
       case 'APPLY_STATUS': {
         if (eff.status === 'freeze') {
-          const wetTargets = enemyBoard.some((m) => m.statuses.wet > 0);
-          score += enemyBoard.length > 0 ? (wetTargets ? 15 : 10) : -5;
+          const possible=enemyBoard.filter(m=>!isFrozen(m.statuses)&&(!validTargets||isTargetInList(validTargets,{kind:'MINION',instanceId:m.instanceId})));
+          score += possible.length?Math.max(...possible.map(m=>(m.statuses.wet>0?15:10)*creatureFreezeChance(m.statuses)/75)):-10;
         } else if (eff.status === 'wet') {
           score += enemyBoard.length > 0 ? 8 : -5;
         } else if (eff.status === 'burn') {
@@ -2729,7 +2733,8 @@ function rankMainPhaseOptions(state:GameState,effectiveDifficulty:AiDifficulty,l
           state.players.ai.board.some(
             (m) => m !== null && m.instanceId === targetMinionId && presetSacrificeBonus(state, m) > 0,
           );
-        if (isModernCard && chosen.requiresTarget && !targets && !boardSlotPair && !mode && !hasTacticalSacrifice) {
+        const probabilisticFreeze=chosen.def.effects.some(e=>e.type==='APPLY_STATUS'&&e.status==='freeze');
+        if (isModernCard && chosen.requiresTarget && !targets && !boardSlotPair && !mode && !hasTacticalSacrifice&&!probabilisticFreeze) {
           const allValidTargets = mainCardTargets(state, chosen);
           if (allValidTargets.length > 1) {
             const simTarget = pickBestTargetViaFairSim(
@@ -2901,6 +2906,46 @@ function worthwhileOverheat(s:GameState,def:CardDefinition){
   return total(getBoardMinions(s.players.player))>total(getBoardMinions(s.players.ai));
 }
 
+// Optional blue mechanics: only choose legal public actions, preserve a combat
+// board, and never strand a creature underwater or take the diver's 80% death roll deliberately.
+function chooseBlueMechanic(state:GameState):GameAction|null {
+  if(state.activePlayer!=='ai'||!['MAIN_1','MAIN_2'].includes(state.turnStep))return null;
+  const own=state.players.ai, board=getBoardMinions(own), foes=divingTargets(state,'ai');
+  for(const chest of state.salvageChests??[]){
+    const candidates=salvageCandidates(state,'ai',chest).sort((a,b)=>getCreatureValueScore(state,a)-getCreatureValueScore(state,b));
+    const best=candidates[0];
+    if(best&&(chest.remaining<=4||candidates.length>=2)){
+      const picks=candidates.slice(0,2);
+      if(board.filter(m=>!m.diveState&&!m.tapped).length>picks.length||chest.remaining<=2)
+        return {type:'RECOVER_SALVAGE',playerId:'ai',chestId:chest.id,instanceIds:picks.map(m=>m.instanceId)};
+    }
+  }
+  for(const m of board){
+    if(canSetDive(state,'ai',m)&&m.diveState){
+      const target=foes.find(e=>e.instanceId===m.diveState?.target);
+      if(m.cardId!=='ccr-blue-074'||!target)
+        return {type:'SET_DIVE',playerId:'ai',instanceId:m.instanceId};
+    }
+    if(m.cardId==='ccr-blue-074'&&foes.length&&board.filter(x=>!x.diveState&&!x.tapped).length>=2&&canSetDive(state,'ai',m,'DEEP')){
+      const target=[...foes].sort((a,b)=>getCreatureValueScore(state,b)-getCreatureValueScore(state,a))[0];
+      return {type:'SET_DIVE',playerId:'ai',instanceId:m.instanceId,level:'DEEP',targetInstanceId:target.instanceId};
+    }
+    if(m.statuses.burn>=2&&board.filter(x=>!x.diveState&&!x.tapped).length>=2&&canSetDive(state,'ai',m,'DEEP')){
+      return {type:'SET_DIVE',playerId:'ai',instanceId:m.instanceId,level:'DEEP'};
+    }
+  }
+  const returning=own.hand.find(c=>c.cardId==='ccr-blue-126'&&hasCargoShip(state,'ai'));
+  if(returning)return {type:'CAST_SALVAGE',playerId:'ai',instanceId:returning.instanceId,slot:-1,amount:0};
+  // Deploy a chest only where already-present allied creatures can recover it.
+  if((state.salvageChests??[]).some(c=>c.ownerId==='ai')||own.hero.hp<=10)return null;
+  for(const c of own.hand){
+    const def=findCardDef(c.cardId);if(!def?.salvageSpell||!canPlayCard(state,'ai',c.instanceId).valid)continue;
+    const opts=chestOptions(state,'ai',c.cardId).filter(o=>o.amount<=6&&board.filter(m=>!m.diveState&&Math.abs(m.slotIndex-o.slot)===1).length>=2&&!state.players.player.board[o.slot]);
+    if(opts.length){const o=opts.sort((a,b)=>a.amount-b.amount)[0];return {type:'CAST_SALVAGE',playerId:'ai',instanceId:c.instanceId,slot:o.slot,amount:o.amount};}
+  }
+  return null;
+}
+
 function mainPlanCandidates(state:GameState,difficulty:AiDifficulty) {
   const crowded=getBoardMinions(state.players.ai).length+getBoardMinions(state.players.player).length>7;
   const emergency=difficulty==='hard'&&shouldDeepenCounterattack(state);
@@ -2951,21 +2996,28 @@ export function computeNextAiAction(
     const view:GameState={...state,aiDifficulty:'hard'};
     if(state.pendingBoardKeepChoice||state.pendingDrawHandChoice||isGrayAfk(state,'ai'))
       return computeNextAiAction(view,'hard',profile);
+    const baseCfg = requestedDifficulty==='nightmare' ? NIGHTMARE_MASTER_CONFIG : DEFAULT_MASTER_CONFIG;
+    const config:MasterSearchConfig = masterConfig ? {...baseCfg, ...masterConfig} : baseCfg;
+    const started=config.timeBudgetMs!==undefined?performance.now():undefined;
+    if(config.timeBudgetMs!==undefined&&config.timeBudgetMs<=5){
+      // Tiny budget: skip deep root evaluation; use legal fast actions only.
+      if(view.activePlayer==='ai'&&(view.turnStep==='MAIN_1'||view.turnStep==='MAIN_2'))
+        return rankMainPhaseOptions(view,'hard',1,true)[0]?.action??null;
+      if(view.activePlayer==='ai'&&view.turnStep==='DECLARE_ATTACKERS')
+        return {type:'CONFIRM_ATTACKERS',playerId:'ai',attackerInstanceIds:selectAttackers(view,'hard')};
+      if(view.turnStep==='DECLARE_BLOCKERS'&&view.combat?.defendingPlayer==='ai')
+        return {type:'CONFIRM_BLOCKERS',playerId:'ai',assignments:selectBlockers(view,'hard')};
+      return computeNextAiAction(view,'hard',profile);
+    }
     if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
       const finish=inspectHardSpellFinish(view);
       if(finish)return finish;
     }
-    const baseCfg = requestedDifficulty==='nightmare' ? NIGHTMARE_MASTER_CONFIG : DEFAULT_MASTER_CONFIG;
-    const config:MasterSearchConfig = masterConfig ? {...baseCfg, ...masterConfig} : baseCfg;
     let base:GameAction|null;
     let preRanked:GameAction[]|undefined;
     if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
-      // Check salvage chest first (matches Hard)
-      for(const chest of state.salvageChests??[]){
-        const candidates=salvageCandidates(state,'ai',chest);
-        if(candidates.length&&(chest.remaining<=4||candidates.length>=2))
-          return {type:'RECOVER_SALVAGE',playerId:'ai',chestId:chest.id,instanceIds:candidates.map(m=>m.instanceId)};
-      }
+      const blueMove=chooseBlueMechanic(view);
+      if(blueMove)return blueMove;
       const ranked=rankMainPhaseOptions(view,'hard',config.maxCandidates,false,true);
       if(ranked.length<=1)return ranked[0]?.action??null;
       preRanked=ranked.map(x=>x.action);
@@ -2979,13 +3031,15 @@ export function computeNextAiAction(
       base=computeNextAiAction(view,'hard',profile);
     }
     if(!base)return null;
+    const remaining=started===undefined?undefined:config.timeBudgetMs!-Math.max(0,performance.now()-started);
+    if(remaining!==undefined&&remaining<=0)return base;
     return chooseMaster(
       view,
       base,
       masterFastMove,
       s=>s===view&&preRanked?preRanked:rankMainPhaseOptions(s,'hard',config.maxCandidates,true,true).map(x=>x.action),
       selectBlockers,
-      config,
+      remaining===undefined?config:{...config,timeBudgetMs:remaining},
     );
   }
 
@@ -2998,6 +3052,10 @@ export function computeNextAiAction(
     const p=state.pendingBoardKeepChoice;
     if(isBlackV2PrivateChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:blackV2ChoiceDefault(state)};
     if(isWhiteCoreModeChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.eligibleInstanceIds??[]).slice(0,1)};
+    if(p.outcome==='GBR_RED_VALKARIAN_HAND'){
+      const cards=[...(p.privateCards??[])].sort((a,b)=>getCardDef(b.cardId).cost-getCardDef(a.cardId).cost);
+      return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:cards.slice(0,1).map(c=>c.instanceId)};
+    }
     if(isWhiteCorePrivateChoice(p.outcome)||isBatchTwentyTwoHand(p.outcome)||isGbrRedHandChoice(p.outcome))return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if(p.outcome==='LEECH_BREED_MODE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[state.players.ai.hero.hp>16&&getFreeBoardSlots(state.players.ai).length>=2?LEECH_SUMMON:p.eligibleInstanceIds![0]!]};
     if(p.outcome==='PANSA_MODE'){
@@ -3156,11 +3214,10 @@ export function computeNextAiAction(
       ? {type:'END_TURN',playerId:'ai'} : null;
   }
   if(state.activePlayer==='ai'&&(state.turnStep==='MAIN_1'||state.turnStep==='MAIN_2')){
-    for(const chest of state.salvageChests??[]){
-      const candidates=salvageCandidates(state,'ai',chest);
-      if(candidates.length&&(chest.remaining<=4||candidates.length>=2))
-        return {type:'RECOVER_SALVAGE',playerId:'ai',chestId:chest.id,instanceIds:candidates.map(m=>m.instanceId)};
-    }
+    const finish=requestedDifficulty==='hard'?inspectHardSpellFinish(state):undefined;
+    if(finish)return finish;
+    const blueMove=chooseBlueMechanic(state);
+    if(blueMove)return blueMove;
   }
   const effectiveDifficulty = difficulty ?? state.aiDifficulty;
 
@@ -3200,8 +3257,6 @@ export function computeNextAiAction(
   }
 
   if (state.turnStep === 'MAIN_1' || state.turnStep === 'MAIN_2') {
-    const finish=effectiveDifficulty==='hard'?inspectHardSpellFinish(state):undefined;
-    if(finish)return finish;
     const options=mainPlanCandidates(state,effectiveDifficulty);
     if (options.length<=1) return options[0]?.action??null;
     return planVisibleTurn(state,options,effectiveDifficulty,
