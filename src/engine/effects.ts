@@ -2,13 +2,13 @@ import {resolveMyr,myrDamage,myrEndure,takeStrike,copyVictim,tryRevive,beforePha
 import {resolveEffectClash} from './combat';
 import {MILLION_YEAR_AMBER,millionYearAmberLimit,MILLION_YEAR_RAPTOR,MILLION_YEAR_RAPTOR_EGG} from './millionYear';
 import {settleGrayV2HeirClock,initializeGrayV2Heir,resetGrayV2HeirOnReturn} from './grayV2Heir';
-import {advanceGrayV2TimelineOnClock} from './grayV2Timeline';
-import {resolveGrayV2,grayV2OnReturn,advanceGrayV2Jobs,advanceGrayV2Outside,resumeGrayV2OwlDraw,grayV2OnDraw} from './grayV2';
+import {beginGrayV2AutoTurn,advanceGrayV2TimelineOnClock} from './grayV2Timeline';
+import {resolveGrayV2,grayV2OnReturn,advanceGrayV2Jobs,advanceGrayV2Outside,resumeGrayV2OwlDraw,grayV2OnDraw,grayV2AltarFinished} from './grayV2';
 import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice,type WhiteCorePrivateChoice,type WhiteCoreModeChoice} from './whiteCoreChoices';
 import {resolveGreenV2,monoGreenCreaturePool} from './greenV2';
 import {isAnimalCard} from './predator';
 import {resolveGbrBlue, GBR_XINGLING,applyGbrFreezeField} from './gbrBlue';
-import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal,gbrRedDiscard,gbrRedCleanEmptyRay,gbrRedStoreSolarBurn} from './redGbr';
+import {gbrRedEntry,gbrRedExpiry,gbrRedId,isMonoRed,gbrRedCommandLethal,gbrRedDiscard,gbrRedCleanEmptyRay,gbrRedStoreSolarBurn,isGbrRedPatchAltar,gbrRedAltarFinished} from './redGbr';
 import {getAdjacentMinions} from './positioning';
 import { awardNaturalFaith,addW7Faith,loseW7Faith,addW7Sin,judgmentW7,spendW7Faith,ringW7,isW7Card,createW7State,type W7OathKind,type W7Oath } from './w7Mechanics';
 import {recordManorBloodLoss} from './manorBloodContract';
@@ -32,7 +32,7 @@ import {SKELETON_KING_ID,royalTargets} from './skeletonKing';
 import {TIME_DRAGON,timeAct,timeBeforeStart,timeManaSpent,timeTurnStart} from './grayTimeWave';
 import {getAdjacentMoveSlots} from './validation';
 import {resolveFrostEffect} from './frostWave';
-import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms } from './greenHydraQueen';
+import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms, hatchHydraEgg } from './greenHydraQueen';
 import {advanceMidasTurn, resolveMidasEffect, debitMidasTemporaryMana, expireMidasTemporaryMana, midasPlayableMana, spendMidasCrown} from './midas';
 import {isQueenDamageReduced, isQueenYellowCreature, offerExcaliburChoice, queenCreatureBonus} from './midasQueen';
 import {armMidasRaid,hasMidasRaid,markMidasRaidKill,MIDAS_RAID_ID} from './midasRaid';
@@ -134,13 +134,20 @@ export function settleAltars(draft:GameState,events:GameEvent[]):void {
       if(!a||a.cardId==='million-year-004')continue;
       let finish=false;
       if(a.cardId==='ccr-blue-141')finish=(a.remaining??0)<=0;
+      else if(isGbrRedPatchAltar(a.cardId))finish=gbrRedAltarFinished(draft,side,a);
+      else if(a.cardId==='gray-v2-155'||a.cardId==='gray-v2-149'||a.cardId==='gray-v2-142'||a.cardId==='gray-v2-141')finish=grayV2AltarFinished(draft,side,a);
+      else if(a.cardId==='million-year-047'||a.cardId==='million-year-026'||a.cardId==='gbr-v2-blue-153'){
+        const job=p.scheduledBlueEffects?.find(entry=>entry.sourceInstanceId===a.instanceId);
+        finish=!job;
+        if(job)a.remaining=job.dueTurn===undefined?job.turns:Math.max(0,Math.ceil((job.dueTurn-draft.turnNumber)/(job.ownerOnly?2:1)));
+      }
       else if(a.cardId==='gbr-v2-red-131')finish=draft.timeOfDay==='NIGHT';
       else if(a.cardId==='core-white-v2-126')finish=!getBoardMinions(p).some(m=>m.coreWhiteOath?.groupId===a.instanceId&&!m.diveState&&m.health>0);
       else if(a.cardId==='core-white-v2-083')finish=!getBoardMinions(p).some(m=>m.instanceId===a.targetId&&m.coreWhitePriestDueTurn!==undefined&&!m.diveState&&m.health>0);
       else finish=!Object.values(draft.players).some(x=>x.coreWhitePacts?.some(pact=>pact.sourceId===a.instanceId));
       if(finish){
         p.altars![i]=null;
-        const {remaining,targetId,oathBroken,...card}=a;
+        const {remaining,targetId,oathBroken,gbrRedSide,gbrRedSlots,gbrRedGoal,gbrRedDrawIds,gbrRedCommand,...card}=a;
         addCardToGraveyard(draft,side,card,events,!!findCardDef(a.cardId)?.collectible);
       }
     }
@@ -171,7 +178,8 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
-    ...(player.altars&&{altars:player.altars.map(a=>a?{...a}:null)}),
+    ...(player.altars&&{altars:player.altars.map(a=>a?{...a,gbrRedSlots:a.gbrRedSlots&&[...a.gbrRedSlots],gbrRedDrawIds:a.gbrRedDrawIds&&[...a.gbrRedDrawIds],
+      gbrRedCommand:a.gbrRedCommand&&Object.fromEntries(Object.entries(a.gbrRedCommand).map(([side,q])=>[side,{...q,ids:[...q.ids]}]))}:null)}),
     ...(player.coreWhitePacts&&{coreWhitePacts:player.coreWhitePacts.map(p=>({...p,targetIds:p.targetIds&&[...p.targetIds],violatedIds:p.violatedIds&&[...p.violatedIds]}))}),
     ...(player.coreWhiteLastHeroDamage&&{coreWhiteLastHeroDamage:{...player.coreWhiteLastHeroDamage,ids:[...player.coreWhiteLastHeroDamage.ids]}}),
     ...(player.coreWhiteLastAttackers&&{coreWhiteLastAttackers:{...player.coreWhiteLastAttackers,ids:[...player.coreWhiteLastAttackers.ids]}}),
@@ -191,6 +199,7 @@ function clonePlayerState(player: PlayerState): PlayerState {
     ...(player.grayV2ExileJobs&&{grayV2ExileJobs:player.grayV2ExileJobs.map(j=>({...j}))}),
     ...(player.grayV2WheelJobs&&{grayV2WheelJobs:player.grayV2WheelJobs.map(j=>({...j}))}),
     ...(player.grayV2Luggage&&{grayV2Luggage:player.grayV2Luggage.map(j=>({...j,card:{...j.card}}))}),
+    ...(player.grayV2BouquetHeld&&{grayV2BouquetHeld:player.grayV2BouquetHeld.map(j=>({...j,card:{...j.card,...(j.card.myrEgg&&{myrEgg:{...j.card.myrEgg}}),...(j.card.coloredManaDiscount&&{coloredManaDiscount:{...j.card.coloredManaDiscount}})}}))}),
     ...(player.grayV2SlotJobs&&{grayV2SlotJobs:player.grayV2SlotJobs.map(job=>({...job}))}),
     ...(player.grayV2ClockJobs&&{grayV2ClockJobs:player.grayV2ClockJobs.map(job=>({...job}))}),
     ...(player.grayV2DisturbJobs&&{grayV2DisturbJobs:player.grayV2DisturbJobs.map(j=>({...j}))}),
@@ -703,6 +712,8 @@ export function addCardToGraveyard(
     ...(card.myrHatch&&{myrHatch:card.myrHatch}),
     ...(card.cardId===SPIRIT_POT && {potBuriedWithoutCast:card.potBuriedWithoutCast??true}),
     ...(card.soulHarvestRecasts && {soulHarvestRecasts:card.soulHarvestRecasts}),
+    ...(card.gbrXinglingMask!==undefined&&{gbrXinglingMask:card.gbrXinglingMask}),
+    ...(card.gbrXinglingUsedTurn!==undefined&&{gbrXinglingUsedTurn:card.gbrXinglingUsedTurn}),
     ...(graveyardOwnerId !== ownerId && {graveyardOriginalOwnerId:ownerId}),
     ...(card.createdToken && {createdToken:true}),
     ...(card.coloredManaDiscount && {coloredManaDiscount: {...card.coloredManaDiscount}}),
@@ -1246,6 +1257,8 @@ export function settleWhiteCorePrivate(draft:GameState,side:PlayerId,selectedId:
       if(d&&slot!==undefined){
         const spirit=placeMinionInSlot(draft,side,getCardDef('core-white-v2-spirit-form'),card.instanceId,slot,{isToken:card.createdToken??!d.collectible,bonusHealth:Math.max(0,(d.health??1)-1),coloredManaDiscount:card.coloredManaDiscount,coreWhiteGenericCost:card.coreWhiteGenericCost,fixedManaPip:card.fixedManaPip},events);
         spirit.coreWhiteSpiritOriginalId=card.cardId;
+        if(card.gbrXinglingMask!==undefined)spirit.gbrXinglingMask=card.gbrXinglingMask;
+        if(card.gbrXinglingUsedTurn!==undefined)spirit.gbrXinglingUsedTurn=card.gbrXinglingUsedTurn;
       }else source.splice(idx,0,card);
     }else if(mode==='WHITE_GIVE_DRAW')draft.players[getOpponentId(side)].hand.push(card);
     else if(mode==='WHITE_GRAVE_RETURN'||mode==='WHITE_REPLACE')p.deck.push(card);
@@ -1376,7 +1389,7 @@ export function healTarget(
     return;
   }
 
-  let effectiveAmount = amount * (sourceCardId ? whiteRemielMultiplier(draft,sourcePlayerId,'HEAL') : 1);
+  let effectiveAmount = amount;
   const sourceField = draft.players[sourcePlayerId].field;
   if (sourceField) {
     const fieldDef = findCardDef(sourceField.cardId);
@@ -1388,6 +1401,8 @@ export function healTarget(
   if (target.kind === 'HERO') {
     const receiver = draft.players[target.playerId];
     const hero = receiver.hero;
+    // Remiel doubles incoming healing for its own side, including source-less Lifelink.
+    effectiveAmount *= whiteRemielMultiplier(draft,target.playerId,'HEAL');
     const res = applyHealingWithLaceration(hero,heroHealingForTurn(draft,target.playerId,effectiveAmount));
     storeWhiteHealing(draft,res.healedAmount);
     if(target.playerId===sourcePlayerId&&res.healedAmount>0){const p=draft.players[sourcePlayerId];p.coreWhiteFriendlyHeal=(p.coreWhiteFriendlyHeal??0)+res.healedAmount;}
@@ -1412,6 +1427,7 @@ export function healTarget(
   if (!found||found.minion.diveState?.level==='ABYSSAL') {
     return;
   }
+  effectiveAmount *= whiteRemielMultiplier(draft,found.ownerId,'HEAL');
   const prevention = found.minion.nextHealPrevention;
   if (prevention) {
     if (prevention.throughTurn >= draft.turnNumber) effectiveAmount = Math.max(0, effectiveAmount - prevention.amount);
@@ -1686,6 +1702,7 @@ export function applyStatus(
   permanentBurn?: true,
   exactBleeding?: { damagePerStack: number; forestReclaim?: true },
   gbrRedCommandBurn?:true,
+  freezeChanceFloor?:number,
 ): void {
   if (amount <= 0) {
     return;
@@ -1764,7 +1781,7 @@ export function applyStatus(
       if(isMinion){
         const roll=nextInt(draft.rngState,100);
         draft.rngState=roll.nextState;
-        if(roll.value>=creatureFreezeChance(statuses))return;
+        if(roll.value>=Math.max(creatureFreezeChance(statuses),freezeChanceFloor??0))return;
       }
       if (!statuses.freeze) statuses.freezeHasTriggered = false;
       statuses.freeze += amount;
@@ -1901,7 +1918,9 @@ export function bounceCreature(
     ...(minion.grayV2LuckFailures!==undefined&&{grayV2LuckFailures:minion.grayV2LuckFailures}),
     ...(minion.grayV2CatScent&&{grayV2CatScent:true}),
     ...(minion.grayV2AfkUses!==undefined&&{grayV2AfkUses:minion.grayV2AfkUses}),
+    ...(minion.grayV2BrideMask!==undefined&&{grayV2BrideMask:minion.grayV2BrideMask}),
     ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),
+    ...(minion.gbrXinglingUsedTurn!==undefined&&{gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn}),
     ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),
     ...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),
     ...(minion.fixedManaPip && {fixedManaPip:minion.fixedManaPip}),
@@ -1926,7 +1945,7 @@ export function bounceCreature(
 
 export function recordExiledBoardCard(draft:GameState,minion:MinionInstance):void {
   recordPermanentExile(draft,minion.ownerId,{cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),instanceId:minion.instanceId,
-    coloredManaDiscount:minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent});
+    coloredManaDiscount:minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent,gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn});
 }
 
 export function exileCreature(draft: GameState, instanceId: string, events: GameEvent[]): void {
@@ -1948,7 +1967,7 @@ export function moveCreatureToOwnGraveyard(draft:GameState,minion:MinionInstance
   const {ownerId,instanceId,cardId,coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount}=minion;
   draft.players[ownerId].board[minion.slotIndex]=null;
   removeCreatureFromCombatTracking(draft,instanceId);
-  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??cardId),coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount},events,false);
+  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??cardId),coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount,gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn},events,false);
   events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId,cardId,destination:'GRAVEYARD'});
 }
 
@@ -2043,6 +2062,7 @@ export function buffCreature(
     minion.millionYearRaptorEggTurns=Math.max(0,minion.millionYearRaptorEggTurns-1);
     if(minion.millionYearRaptorEggTurns===0)resolveEffects(draft,minion.ownerId,getCardDef(minion.cardId),minion.instanceId,undefined,events,0,[{type:'EVOLVE_CREATURE',intoCardId:MILLION_YEAR_RAPTOR,recipient:'SELF'}]);
   }
+  hatchHydraEgg(draft,minion);
 }
 
 /**
@@ -2119,6 +2139,7 @@ export function placeMinionInSlot(
     cardDef = getCardDef(draft.timeOfDay==='NIGHT' ? HYDRA_QUEEN_NIGHT : HYDRA_QUEEN_DAY);
   }
   const player = draft.players[ownerId];
+  gbrRedCleanEmptyRay(draft);
   if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))throw new Error('Only one Elder Manor Vampire Trainer per side');
   if(isW7Card(cardDef.id)&&!player.w7)player.w7=createW7State();
   const allowedBonus = (value = 0) => cardDef.cannotGainStats ? Math.min(0, value) : value;
@@ -2216,6 +2237,7 @@ export function placeMinionInSlot(
   applySearingCenter(draft, minion, events ?? []);
   grantFirstFlankEntry(draft,minion,events ?? []);
   gbrRedEntry(draft,minion,events ?? []);
+  hatchHydraEgg(draft,minion);
   return minion;
 }
 
@@ -4344,7 +4366,7 @@ export function resolveEffects(
       }
       case 'GENERATE_RANDOM_NAMED_CARD': {
         const pool = getRandomCollectibleCards().filter(c =>
-          !effect.excludedCardIds?.includes(c.id) && c.name.includes(effect.nameIncludes));
+          !c.startOfGameContract && !effect.excludedCardIds?.includes(c.id) && c.name.includes(effect.nameIncludes));
         if (!pool.length) break;
         const roll = nextInt(draft.rngState, pool.length);
         draft.rngState = roll.nextState;
@@ -5443,7 +5465,7 @@ export function resolveEffects(
         removeCreatureFromCombatTracking(draft, minion.instanceId);
         const bottomed = findCardDef(minion.cardId)?.collectible === true;
         if (bottomed) {
-          owner.deck.push({instanceId: minion.instanceId, cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId), ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),...(minion.fixedManaPip&&{fixedManaPip:minion.fixedManaPip})});
+          owner.deck.push({instanceId: minion.instanceId, cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId), ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),...(minion.gbrXinglingUsedTurn!==undefined&&{gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn}), ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),...(minion.fixedManaPip&&{fixedManaPip:minion.fixedManaPip})});
           owner.hiddenZoneEpoch = (owner.hiddenZoneEpoch ?? 0) + 1;
         }
         events.push({id: allocEventId(draft), type: 'CREATURE_LEFT_BOARD', ownerId,
@@ -5671,7 +5693,9 @@ export function resolveEffects(
         const armorTarget: TargetRef | undefined =
           effect.target === 'SELF_HERO'
             ? { kind: 'HERO', playerId: sourcePlayerId }
-            : target;
+            : effect.target === 'OPPONENT_HERO'
+              ? { kind: 'HERO', playerId: opponentId }
+              : target;
         if (armorTarget && !(cardDef.type==='CREATURE'&&armorTarget.kind==='MINION')) {
           const blockers = draft.combat?.defendingPlayer === sourcePlayerId
             ? new Set(Object.values(draft.combat.blockers).flat()).size : 0;
@@ -6141,8 +6165,21 @@ export function resolveEffects(
             const roll=nextInt(draft.rngState,bucket.length);draft.rngState=roll.nextState;
             const id=allocInstanceId(draft);placeMinionInSlot(draft,sourcePlayerId,bucket[roll.value]!,id,slot,{isToken:true},events);
             if(events.some(e=>e.type==='MINION_SUMMONED'&&e.instanceId===id&&e.playerId===sourcePlayerId))summons.push(slot);
+            else missed++;
           }
-          if(missed)for(const friend of getBoardMinions(player)){const start=events.length;buffCreature(draft,friend,missed,missed,false,undefined,events);const e=events.slice(start).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===friend.instanceId);if(e?.type==='MINION_BUFFED'&&(e.attackDelta||e.healthDelta))buffs.push({slot:friend.slotIndex,attack:e.attackDelta,health:e.healthDelta});}
+          // Each unplaced summon rolls separately for every allied creature.
+          // Preserve the actual aggregate per slot in the cinematic result.
+          for(let n=0;n<missed;n++)for(const friend of getBoardMinions(player)){
+            const roll=nextInt(draft.rngState,2);draft.rngState=roll.nextState;
+            const start=events.length;
+            buffCreature(draft,friend,roll.value===0?1:0,roll.value===1?1:0,false,undefined,events);
+            const e=events.slice(start).find(e=>e.type==='MINION_BUFFED'&&e.targetInstanceId===friend.instanceId);
+            if(e?.type==='MINION_BUFFED'&&(e.attackDelta||e.healthDelta)){
+              const prior=buffs.find(b=>b.slot===friend.slotIndex);
+              if(prior){prior.attack+=e.attackDelta;prior.health+=e.healthDelta;}
+              else buffs.push({slot:friend.slotIndex,attack:e.attackDelta,health:e.healthDelta});
+            }
+          }
           events.push({id:allocEventId(draft),type:'ROYAL_MOBILIZATION_RESOLVED',playerId:sourcePlayerId,cardId:cardDef.id,instanceId:sourceInstanceId,summons,missed,buffs});
         }else if(effect.mode==='DECREE'){
           const drawn=drawCards(draft,sourcePlayerId,3,events);
@@ -6394,6 +6431,7 @@ export function resolveDeaths(
       const player = draft.players[ownerId];
       const opponentId = getOpponentId(ownerId);
       player.board[slotIndex] = null;
+      gbrRedCleanEmptyRay(draft);
       deaths[ownerId] += 1;
       player.lastCreatureDeathTurn = draft.turnNumber;
       if(player.field?.cardId===HEROIC_MONUMENT){player.field.heroicPoints=(player.field.heroicPoints??0)+1;events.push({id:allocEventId(draft),type:'MONUMENT_VFX',playerId:ownerId,instanceId:player.field.instanceId,mode:'point',points:player.field.heroicPoints,sourceSlot:slotIndex});}
@@ -6446,7 +6484,7 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: graveCardId, myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
+          { instanceId: minion.instanceId, cardId: graveCardId, gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn,myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
           ((minion.coreWhiteSpiritOriginalId?findCardDef(graveCardId)?.collectible:def.collectible) || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           minion.graveClaimedBy ?? (draft.players[opponentId].graveyardFogActive ? opponentId : ownerId),
@@ -7077,6 +7115,8 @@ export function startTurn(
       .map((m) => m.instanceId),
   );
 
+  // AFK Bride's Altar delegates every remaining owner turn to actual AI.
+  if((draft.players[playerId].grayV2BrideAfkTurnsRemaining??0)>0)beginGrayV2AutoTurn(draft,playerId);
   // AFK still starts a normal turn but offers no discretionary mana selection.
   draft.turnStep = isGrayAfk(draft, playerId) ? 'MAIN_1' : 'MANA_PICK';
   draft.combat = null;
@@ -7346,6 +7386,7 @@ export function startTurn(
     if((draft.players[playerId].grayV2OwlPending??0)>0){draft.players[playerId].grayV2NormalDrawPending=true;resumeGrayV2OwlDraw(draft,events);}
     else regularTurnDraw(draft,playerId,events);
   }
+  settleAltars(draft,events);
 }
 
 export function regularTurnDraw(draft:GameState,playerId:PlayerId,events:GameEvent[]):void{

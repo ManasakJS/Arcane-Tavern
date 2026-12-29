@@ -23,7 +23,9 @@ export function mirror(s:GameState):GameState {
     const p=s.players[flip(id)];
     return {...p,id,hero:{...p.hero,playerId:id,statuses:status(p.hero.statuses)},board:p.board.map(m=>m&&minion(m)),
       deck:p.deck.map(card),hand:p.hand.map(card),graveyard:p.graveyard.map(card),exiledCards:p.exiledCards?.map(card),
-      altars:p.altars?.map(a=>a&&{...a,...card(a)}),
+      altars:p.altars?.map(a=>a&&{...a,...card(a),gbrRedSide:a.gbrRedSide&&flip(a.gbrRedSide),
+        gbrRedSlots:a.gbrRedSlots&&[...a.gbrRedSlots],gbrRedDrawIds:a.gbrRedDrawIds&&[...a.gbrRedDrawIds],
+        gbrRedCommand:a.gbrRedCommand&&Object.fromEntries(Object.entries(a.gbrRedCommand).map(([side,q])=>[flip(side as PlayerId),{...q,ids:[...q.ids]}]))}),
       field:p.field&&{...p.field,ownerId:id},grayV2OutsideFields:p.grayV2OutsideFields?.map(f=>({...f,ownerId:id})),
       myrJobs:p.myrJobs?.map(j=>({...j,side:j.side&&flip(j.side)})),
       grayV2Deliveries:p.grayV2Deliveries?.map(j=>({...j,card:card(j.card)})),

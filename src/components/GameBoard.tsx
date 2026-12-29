@@ -1,5 +1,6 @@
 import { CardArtSvg } from './CardArtSvg';
 import {isGrayV2AutoTurn} from '@/engine/grayV2Timeline';
+import {grayV2OutsideCountForSource} from '@/engine/grayV2';
 import {BLOOD_CONTRACT} from '@/engine/manorBloodContract';
 import {FreeCargoReturn} from './SalvageControls';
 import {ConditionTracker} from './ConditionTracker';
@@ -310,7 +311,7 @@ export const GameBoard: React.FC = () => {
       ? state.combat.priorityPlayer
       : state.activePlayer;
 
-  const afkTurns = Math.max(state.players.player.grayAfkOwnerTurnsRemaining??0,state.players.player.grayV2BrideAfkTurnsRemaining??0);
+  const afkTurns = state.players.player.grayAfkOwnerTurnsRemaining??0;
   const aiTakeover=isGrayV2AutoTurn(state,'player');
   const isHumanPriority = !aiTakeover && !afkTurns && isPlaying && priorityPlayer === 'player' && !gameState?.pendingDrawHandChoice && !gameState?.pendingBoardKeepChoice;
   const canPickMana = !aiTakeover && !afkTurns && isPlayerTurn && !isAnimating && state.turnStep === 'MANA_PICK'
@@ -542,7 +543,10 @@ export const GameBoard: React.FC = () => {
       </span>
       <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 px-1 py-0.5 bg-black/75 pointer-events-none">
         <span className="flex-1 min-w-0 text-[9px] font-bold leading-tight truncate">{t(def.name,def.nameEn)}</span>
-        {a.remaining!==undefined&&<span className="text-[10px] font-bold">{a.remaining}/4</span>}
+        {a.remaining!==undefined&&<span className="text-[10px] font-bold">{a.remaining}{a.cardId==='ccr-blue-141'?'/4':a.gbrRedGoal!==undefined?'/'+a.gbrRedGoal:''}</span>}
+        {a.gbrRedCommand&&<span title={t('ทำภารกิจเผาการ์ด','Burn quest')} className="text-[9px] font-bold">{a.gbrRedCommand.player?.played??0}/3 · {a.gbrRedCommand.ai?.played??0}/3</span>}
+        {a.cardId==='gray-v2-149'&&<span className="text-[10px] font-bold">{grayV2OutsideCountForSource(state,a.instanceId)}</span>}
+        {a.cardId==='gray-v2-155'&&state.players[side].grayV2Timeline&&<span className="text-[10px] font-bold">{4-state.players[side].grayV2Timeline!.fired}/4</span>}
         {a.cardId==='million-year-004'&&<span className="text-[10px] font-bold">{state.players[side].myrAmber?.level??15}/15</span>}
       </span>
     </button>;

@@ -7,10 +7,10 @@ export const ANIMAL_GRAVE = 'ccr-green-149';
 export const FOREST_WRATH = 'ccr-green-152';
 export const WILD_WRATH = 'ccr-green-153';
 export const MONUMENT_OPTIONS = [
-  {id:'monument-double',cost:2,th:'2 แต้ม: เกราะครั้งถัดไป ×2',en:'2 points: double your next armor gain'},
-  {id:'monument-discount',cost:4,th:'4 แต้ม: ลดมานาเหลือง 2 ให้การ์ด 2 ใบในมือ (ต่ำสุด 1)',en:'4 points: reduce Yellow cost of 2 cards in hand by 2 (minimum total cost 1)'},
-  {id:'monument-buff',cost:6,th:'6 แต้ม: ครีเชอร์ฝ่ายเรา +2/+2 จนจบเทิร์น',en:'6 points: give allied creatures +2/+2 this turn'},
-  {id:'monument-reward',cost:8,th:'8 แต้ม: เกราะฮีโร่ 12 และรับการ์ดเหลืองสุ่ม 1 ใบ',en:'8 points: gain 12 hero armor and a random Yellow card'},
+  {id:'monument-double',cost:2,th:'2 แต้ม: ฮีโร่เราได้รับเกราะครั้งถัดไป 2 เท่า',en:'2 points: double your hero’s next armor gain'},
+  {id:'monument-discount',cost:4,th:'4 แต้ม: เลือกการ์ดในมือ 2 ใบ ลดค่าร่ายเหลืองใบละ 2 (ค่าร่ายรวมต่ำสุด 1)',en:'4 points: reduce Yellow cost of 2 cards in hand by 2 (minimum total cost 1)'},
+  {id:'monument-buff',cost:6,th:'6 แต้ม: ครีเชอร์ฝ่ายเราทุกตัว +2/+2 จนจบเทิร์น',en:'6 points: give allied creatures +2/+2 this turn'},
+  {id:'monument-reward',cost:8,th:'8 แต้ม: ฮีโร่เราได้รับเกราะ 12 และรับการ์ดเหลืองสุ่ม 1 ใบ',en:'8 points: gain 12 hero armor and a random Yellow card'},
 ] as const;
 
 export function isMonoYellow(def:CardDefinition) {

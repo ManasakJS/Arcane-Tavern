@@ -1,4 +1,5 @@
 import {Shield} from 'lucide-react';
+import {xinglingModesUsed,XINGLING_MODE_COUNT} from '@/engine/gbrBlueIds';
 import {creatureFreezeChance} from '@/engine/status';
 import {findCardDef} from '@/engine/cardRegistry';
 import type { CardDefinition, CardInstance, CombatWear, FieldInstance, GameState, MinionInstance, StatusEffects, TimeOfDay } from '@/engine/types';
@@ -30,12 +31,15 @@ const item = (id: string, label: string, tone: Tone, help?: [string, string]): S
 /** New, per-creature counters; never use player-level Faith/Ring as creature stacks. */
 export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance, gameState?: GameState): StatusItem[] {
   const result: StatusItem[] = [];
+  if(gameState&&m.gbrRedWillBreakTurn===gameState.turnNumber&&(m.gbrRedWillBreakAmount??0)>0)result.push(item('red-will-break',`Break Their Will −${m.gbrRedWillBreakAmount} ATK`,'rose',['ลด ATK ตามสัดส่วน HP ที่เสียไป จนจบเทิร์น','ATK reduced proportionally to missing HP until end of turn']));
+  if(card.id==='gbr-v2-red-124')result.push(item('valkarian-discard',`Discard ${m.gbrRedValkarianDiscarded??0}/4`,'rose',['ทิ้งสะสมได้ 4 ใบตลอดการอยู่บนสนาม','Lifetime discard cap while on board']));
   if(m.myrEgg)result.push(item('myr-egg',`Hatch ${m.myrEgg.remainingTurns}/${m.myrEgg.initialTurns}`,'emerald',['นับทุกจบเทิร์น','Counts every turn end']));
   if(m.millionYearRaptorEggTurns!==undefined)result.push(item('myr-raptor-egg',`Hatch ${m.millionYearRaptorEggTurns}/2`,'emerald',['นับต้นเทิร์นของเจ้าของ','Counts owner turn starts']));
   if(m.myrSeal)result.push(item('myr-seal',`Prison ${m.myrSeal.hp} · ${m.myrSeal.attempts}T`,'amber',['ผนึกจองจำ: ปิดความสามารถและรอทุบ','Amber Prison: abilities suppressed until broken']));
   if(m.myrRest||m.myrStrike)result.push(item('myr-rest',m.myrStrike?'Rest · Ready':'Resting','slate'));
   if(m.millionYearDevourMarks?.length)result.push(item('myr-devour',`Hunt ×${m.millionYearDevourMarks.length}`,'rose'));
   if(m.grayV2Alarm)result.push(item("gray-v2-alarm",`Sleep · ${m.grayV2Alarm.turns}T`,"slate",["ตื่นแล้ว +2/+2","Gain +2/+2 on waking"]));
+  if(card.id==='dec12-gray-058'){const used=[0,1,2,3,4,5,6].filter(i=>((m.grayV2BrideMask??0)&(1<<i))!==0).length;result.push(item('gray-bride-cycle',`AFK ${used}/7`,'slate',['ผล AFK ที่ออกแล้วในรอบนี้','AFK results already used in this cycle']));}
   const afk=card.grayV2AfkReward;
   if(afk)result.push(item('gray-v2-afk',`AFK ${m.grayV2AfkUses??0}${afk.maxUses!==undefined?'/'+afk.maxUses:''}`,'slate',['จบเทิร์นโดยไม่เล่นการ์ด ใช้สกิล จ่ายทรัพยากร หรือประกาศโจมตี','End a turn without playing, activating, paying a resource or attacking']));
   if(card.id==='gray-v2-015')result.push(item('dice-cat',`D6 ${(m.grayV2LuckWins??0)>0?'Spent':'Ready'}`,'slate'));
@@ -92,7 +96,7 @@ export function getNewCreatureStatuses(card: CardDefinition, m: MinionInstance, 
     ['จำนวนครั้งที่ใช้งานแล้ว', 'Triggers used']));
   if (m.predatorFrenzy) result.push(item('frenzy', `Frenzy ${m.predatorFrenzy === 'READY' ? 'Ready' : 'Spent'}`, 'emerald'));
   if(card.id==='dec11-blue-035')result.push(item('arcane-bank',`Mana Bank ${m.gbrBlueBank??0}/100`,'sky'));
-  if(card.id==='gbr-v2-blue-151')result.push(item('xingling-modes',`Modes ${(m.gbrXinglingMask??0).toString(2).replace(/0/g,'').length}/4`,'sky'));
+  if(card.id==='gbr-v2-blue-151')result.push(item('xingling-modes',`Modes ${xinglingModesUsed(m.gbrXinglingMask)}/${XINGLING_MODE_COUNT}`,'sky'));
   if(card.id==='gbr-v2-blue-017')result.push(item('buoy-uses',`Buoy ${m.activatedUseCount??0}/3`,'sky'));
   if (m.diveState) result.push(item('dive', m.diveState.level === 'ABYSSAL' ? 'Abyssal' : 'Deep Dive', 'sky'));
   if(card.id.startsWith('gbr-v2-red-')){
@@ -150,6 +154,7 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
     }
   }
   if (combatWear && (combatWear.attackDelta || combatWear.healthDelta)) result.push(item('wear', `Combat Wear ${combatWear.attackDelta}/${combatWear.healthDelta}`, 'amber'));
+  if(hand&&card.id==='dec12-gray-058'){const used=[0,1,2,3,4,5,6].filter(i=>((hand.grayV2BrideMask??0)&(1<<i))!==0).length;result.push(item('gray-bride-cycle',`AFK ${used}/7`,'slate',['ผล AFK ที่ออกแล้วในรอบนี้','AFK results already used in this cycle']));}
   if(hand?.myrEgg)result.push(item('myr-egg',`Hatch ${hand.myrEgg.remainingTurns}/${hand.myrEgg.initialTurns}`,'emerald',['นับทุกจบเทิร์นแม้อยู่ในมือ','Counts every turn end even in hand']));
   if (hand && card.infectionThreshold) result.push(item('infection', `Infection ${hand.infection ?? 0}/${card.infectionThreshold}`, 'emerald'));
   if (hand && card.soulHarvestThreshold && hand.soulHarvestSouls !== undefined) result.push(item('soul-harvest', `Soul Harvest ${hand.soulHarvestSouls}/${card.soulHarvestThreshold}`, 'violet'));
@@ -160,7 +165,7 @@ export function getCardStatusItems({card, minion: m, hand, field, statuses, armo
     if(field.cardId==="gray-v2-125")result.push(item("gray-mall",`Points ${field.grayV2MallPoints??0}/30`,"amber"));
     if(field.cardId==="gray-v2-127")result.push(item("gray-bank",`Bank ${field.grayV2BankSeconds??0}/60s`,"slate"));
     if(field.cardId==='gbr-v2-blue-087')result.push(item('tower-reserve',`Reserve ${field.gbrBlueReserve??0}/10`,'sky'));
-    if(field.cardId==='gbr-v2-blue-162')result.push(item('school-cost',`Mana ${Math.min(30,2+3*(field.activatedUseCount??0))} · Hand 20`,'sky'));
+    if(field.cardId==='gbr-v2-blue-162')result.push(item('school-cost',`Mana ${Math.min(24,2+3*(field.activatedUseCount??0))} · Hand 24`,'sky'));
     if(field.cardId==='gbr-v2-red-136')result.push(item('solar-stored-burn',`Stored Burn ${field.gbrRedStoredBurn??0}/10`,'amber'));
     if (field.cardId==='black-v2-125') result.push(item('necropolis-cost', `Corpses ${blackNecropolisCost(field.activatedUseCount)}`, 'violet', ['ค่าทรัพยากรของการใช้ความสามารถครั้งถัดไป','Next activation resource cost']));
     if (field.tapped) result.push(item('field-tapped','Tapped','slate'));

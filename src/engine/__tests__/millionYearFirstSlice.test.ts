@@ -226,21 +226,22 @@ describe('Million Year first gameplay slice',()=>{
     }
    }
  });
- it('Diverge or Adapt resolves the chosen single immediate Max Mana color or both after six owner turns',()=>{
+ it('Diverge or Adapt resolves the chosen single immediate Max Mana color or both after four owner turns',()=>{
   for(const mode of ['million-gray','million-green','million-both']){
    const fixture=prep(id(26));const before=fixture.players.player.maxManaPool;
    const s=dispatchAction(fixture,{type:'PLAY_CARD',playerId:'player',instanceId:'cast',castMode:mode}).state;
    expect(s.players.player.maxManaPool.GRAY-before.GRAY).toBe(mode==='million-gray'?2:0);
    expect(s.players.player.maxManaPool.GREEN-before.GREEN).toBe(mode==='million-green'?2:0);
-   if(mode!=='million-both')continue;
-   expect(s.players.player.scheduledBlueEffects).toContainEqual(expect.objectContaining({cardId:id(26),dueTurn:s.turnNumber+12,ownerOnly:true}));
+   if(mode!=='million-both'){expect(s.players.player.altars?.some(a=>a?.cardId===id(26))).toBe(false);continue;}
+   expect(s.players.player.altars?.some(a=>a?.cardId===id(26))).toBe(true);
+   expect(s.players.player.scheduledBlueEffects).toContainEqual(expect.objectContaining({cardId:id(26),dueTurn:s.turnNumber+8,ownerOnly:true}));
    const initial=s.turnNumber;
    for(const side of ['player','ai'] as const)s.players[side].deck=Array.from({length:14},(_,i)=>({cardId:id(19),instanceId:side+'-draw-'+i}));
-   for(let i=1;i<=12;i++){
+   for(let i=1;i<=8;i++){
     s.turnNumber=initial+i;s.activePlayer=i%2?'ai':'player';
     startTurn(s,s.activePlayer,[]);
-    expect(s.players.player.maxManaPool.GRAY-before.GRAY).toBe(i===12?2:0);
-    expect(s.players.player.maxManaPool.GREEN-before.GREEN).toBe(i===12?2:0);
+    expect(s.players.player.maxManaPool.GRAY-before.GRAY).toBe(i===8?2:0);
+    expect(s.players.player.maxManaPool.GREEN-before.GREEN).toBe(i===8?2:0);
    }
   }
  });
@@ -256,15 +257,15 @@ describe('Million Year first gameplay slice',()=>{
    applyOnDamageStatuses(s,'player',m,{kind:'MINION',instanceId:victim.instanceId},3,[]);
    expect(victim.statuses.bleeding).toBe(1);
  });
- it('Ancient Resin schedules six fresh Amber only on the sixth owner turn and never grants a free grave resource',()=>{
+ it('Ancient Resin schedules six fresh Amber only on the second owner turn and never grants a free grave resource',()=>{
    const s=play(prep(id(47))).state,p=s.players.player;
    const initial=s.turnNumber;const amber=()=>s.players.player.graveyard.filter(c=>c.cardId===id(41));
    for(const side of ['player','ai'] as const)s.players[side].deck=Array.from({length:14},(_,i)=>({cardId:id(19),instanceId:side+'-draw-'+i}));
-   expect(p.scheduledBlueEffects).toContainEqual(expect.objectContaining({cardId:id(47),dueTurn:initial+12,ownerOnly:true}));
-   for(let i=1;i<=12;i++){
+   expect(p.scheduledBlueEffects).toContainEqual(expect.objectContaining({cardId:id(47),dueTurn:initial+4,ownerOnly:true}));
+   for(let i=1;i<=4;i++){
     s.turnNumber=initial+i;s.activePlayer=i%2?'ai':'player';
     const events:Parameters<typeof startTurn>[2]=[];startTurn(s,s.activePlayer,events);
-    expect(amber()).toHaveLength(i===12?6:0);
+    expect(amber()).toHaveLength(i===4?6:0);
     expect(events.filter(e=>e.type==='RESOURCE_GAINED'&&e.sourceCardId===id(41))).toHaveLength(0);
    }
    expect(new Set(amber().map(c=>c.instanceId)).size).toBe(6);

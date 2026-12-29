@@ -51,13 +51,30 @@ describe('White retribution and Asrael',()=>{
   s.turnNumber+=2;resolveWhiteEndTurn(s,[]);
   for(const p of Object.values(s.players)){expect(p.hero.hp).toBe(32);expect(p.hand).toHaveLength(3);expect(p.hand.slice(1).every(c=>!c.coloredManaDiscount)).toBe(true);}
  });
- it('W152 reduces each blocker by its own rarity, does not touch allies or base stats',()=>{
-  const s=fixture(),a=placeMinionInSlot(s,'player',getCardDef(id(152)),'asrael',3);
-  const ids=['dec11-white-025','dec11-white-019','dec11-white-035','dec11-white-051'];const blockers=ids.map((d,i)=>placeMinionInSlot(s,'ai',getCardDef(d),'b'+i,i));
-  for(const b of blockers)b.attack=8;
-  s.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[a.instanceId],blockers:{asrael:blockers.map(b=>b.instanceId)},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+ it.each(['player','ai'] as const)('W152 is a live enemy-wide rarity aura on %s, including outside combat',side=>{
+  const s=fixture(),enemy=side==='player'?'ai':'player';
+  const a=placeMinionInSlot(s,side,getCardDef(id(152)),'asrael',3);
+  expect(a).toMatchObject({attack:10,health:10,maxHealth:10});
+  const ids=['dec11-white-025','dec11-white-019','dec11-white-035','dec11-white-051'];
+  const foes=ids.map((d,i)=>placeMinionInSlot(s,enemy,getCardDef(d),'b'+i,i));
+  const ally=placeMinionInSlot(s,side,getCardDef(ids[0]),'ally',0);ally.attack=8;
+  for(const b of foes)b.attack=8;
   const reduction={COMMON:1,RARE:2,EPIC:3,LEGENDARY:4};
-  expect(blockers.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual(blockers.map(b=>8-reduction[getCardDef(b.cardId).rarity??'COMMON']));
-  s.combat=null;expect(blockers.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual([8,8,8,8]);
+  const reduced=foes.map(b=>8-reduction[getCardDef(b.cardId).rarity??'COMMON']);
+  expect(foes.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual(reduced);
+  expect(getEffectiveCreatureStats(s,ally).attack).toBe(8);
+  expect(foes.map(b=>b.attack)).toEqual([8,8,8,8]);
+  s.combat={attackingPlayer:side,defendingPlayer:enemy,attackers:[a.instanceId],blockers:{asrael:foes.map(b=>b.instanceId)},blockedSnapshot:{},priorityPlayer:side,tricksPassedBy:[]};
+  expect(foes.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual(reduced);
+  s.combat=null;
+  a.myrSeal={hp:1,attempts:1};
+  expect(foes.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual([8,8,8,8]);
+  delete a.myrSeal;
+  expect(foes.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual(reduced);
+  a.health=0;
+  expect(foes.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual([8,8,8,8]);
+  a.health=10;s.players[side].board[3]=null;s.players[enemy].board[6]=a;a.ownerId=enemy;a.slotIndex=6;
+  expect(foes.map(b=>getEffectiveCreatureStats(s,b).attack)).toEqual([8,8,8,8]);
+  expect(getEffectiveCreatureStats(s,ally).attack).toBe(8-reduction[getCardDef(ally.cardId).rarity??'COMMON']);
  });
 });

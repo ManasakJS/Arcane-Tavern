@@ -1,4 +1,4 @@
-import {initAmber,announceAmberStart,playedMyr,noteAmber,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
+import {initAmber,announceAmberStart,noteAmber,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {offerGrayV2TimelineSetup,settleGrayV2TimelineSetup,clearGrayV2AutoTurn} from './grayV2Timeline';
 import {noteGrayV2Activity,finishGrayV2Afk,settleGrayV2Choice,resumeGrayV2OwlDraw,grayV2OnPlay} from './grayV2';
@@ -27,7 +27,7 @@ import {timeAct,timeCastModeOkay,timeId,timeNoteAction,timeTick,timeTurnEnd} fro
 import {EMBER_ECLIPSE,EMBER_EMPEROR,emberAbilityFlame,emberDaybreak,emberFieldLeaves,emberFirstCast,emberId,emberLoseHP,emberOverheatEffects} from './redEmber';
 import {recordPermanentExile} from './grayTimeline';
 import {combineFrostHand,enterFrostAcademy,leaveFrostAcademy,settleFrostStoneTurn,FROST_QINGLING,FROST_AVATAR_RITUAL,FROST_COMBO_PARTS,getFrostAbilityCost} from './frostWave';
-import { ONE_HEADED_HYDRA, syncHydraQueenForms,hasHydraQueenAura,hydraAuraCandidates } from './greenHydraQueen';
+import { ONE_HEADED_HYDRA, syncHydraQueenForms,hasHydraQueenAura,hydraAuraCandidates,settleHydraEggs } from './greenHydraQueen';
 import {edenBlocksCard,edenHandBounds,edenHandCandidates,isEdenHandChoice,settleEdenHandChoice,validEdenHandChoice} from './whiteEden';
 import {MANA_COLOR_ORDER,instanceManaCost} from './mana';
 import {triggerMidasTurnEnd, tradeMidasCard, isMidasHandChoice, validMidasHandChoice, autoMidasHandChoice, settleMidasHandChoice, midasCommandCandidates, resolveMidasCommand, midasPlayableMana, pruneMidasCrown} from './midas';
@@ -189,7 +189,8 @@ function createInitialPlayerState(
   initialHandSize: number,
 ): PlayerState {
   const contract=deck.some(c=>c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract);
-  const drawDeck=deck.filter(c=>!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
+  const timeline=deck.find(c=>c.cardId==='gray-v2-155');
+  const drawDeck=deck.filter(c=>c.cardId!=='gray-v2-155'&&!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
   const hand = drawDeck.slice(0, initialHandSize);
   const remainingDeck = drawDeck.slice(initialHandSize);
 
@@ -211,12 +212,12 @@ function createInitialPlayerState(
     manaPickedThisTurn: false,
     ...(deck.some(card => isW7Card(card.cardId)) ? { w7: createW7State() } : {}),
     ...(contract?{manorBloodContract:true as const}:{}),
-    ...(deck.some(card=>card.cardId==='gray-v2-155')?{grayV2Timeline:{powers:[],fired:0}}:{}),
+    ...(timeline?{grayV2Timeline:{powers:[],fired:0}}:{}),
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
     field: null,
-    altars:[null,null,null],
+    altars:[timeline??null,null,null],
     graveyard: [],
     resources: createEmptyManaPool(),
     resourceUsesThisTurn: createEmptyManaPool(),
@@ -922,7 +923,6 @@ function handlePlayCard(
     playedCard.instanceId,
   );
 
-  playedMyr(draft,action.playerId,playedCard,cardDef,events);
   if(player.imperialDiscounts?.length)player.imperialDiscounts=player.imperialDiscounts.slice(1);
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
     spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events,true);
@@ -971,7 +971,9 @@ function handlePlayCard(
     if(playedCard.grayV2LuckFailures!==undefined)minion.grayV2LuckFailures=playedCard.grayV2LuckFailures;
     if(playedCard.grayV2CatScent)minion.grayV2CatScent=true;
     if(playedCard.grayV2AfkUses!==undefined)minion.grayV2AfkUses=playedCard.grayV2AfkUses;
+    if(playedCard.grayV2BrideMask!==undefined)minion.grayV2BrideMask=playedCard.grayV2BrideMask;
     if(playedCard.gbrXinglingMask!==undefined)minion.gbrXinglingMask=playedCard.gbrXinglingMask;
+    if(playedCard.gbrXinglingUsedTurn!==undefined)minion.gbrXinglingUsedTurn=playedCard.gbrXinglingUsedTurn;
 
     const hasEtbEffects = (cardDef.keywords.includes('ETB') || harvestEffects !== undefined) &&
       (cardDef.effects.length > 0 || cardDef.multiCreatureTargets !== undefined || (cardDef.w7OathCast!==undefined&&action.castMode==="w7-oath"));
@@ -1940,6 +1942,7 @@ function handleResolveBoardKeepChoice(
     const p=draft.players[action.playerId];
     const removed=fifteenGraveCandidates(draft,action.playerId,pending.outcome,pending.sourceInstanceId)
       .filter(c=>choices.includes(c.instanceId));
+    if(pending.outcome==='REND_TWIN'&&removed.length!==14)throw new Error('Choose exactly fourteen Water or Frost Knives from your graveyard');
     delete draft.pendingBoardKeepChoice;
     if(removed.length){
       const recast=pending.outcome==='CORPSE_RECAST';
@@ -2687,6 +2690,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   syncValerianSunlightBurn(draft,out.events);
   const eresaChanged=syncEresaForms(draft);
   const hydraQueenChanged=syncHydraQueenForms(draft);
-  if(syncEvangelineForms(draft)||eresaChanged||hydraQueenChanged){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
+  const hydraEggChanged=out.state!==state&&settleHydraEggs(draft);
+  if(syncEvangelineForms(draft)||eresaChanged||hydraQueenChanged||hydraEggChanged){resolveDeaths(draft,out.events);checkHeroDeath(draft,out.events);}
   return advancePveObjective(state,out);
 }

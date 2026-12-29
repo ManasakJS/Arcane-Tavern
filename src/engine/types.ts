@@ -19,7 +19,11 @@ export type CardColor = ManaColor | 'COLORLESS' | 'MULTI';
 export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'FIELD' | 'ALTAR';
 
 /** Public back-row card; the enclosing PlayerState determines ownership. */
-export interface AltarInstance extends CardInstance { remaining?: number; targetId?: string; oathBroken?: boolean; }
+export interface AltarInstance extends CardInstance { remaining?: number; targetId?: string; oathBroken?: boolean;
+  gbrRedSide?: PlayerId; gbrRedSlots?: number[]; gbrRedGoal?:number;
+  gbrRedCommand?: Partial<Record<PlayerId,{remaining:number;played:number;ids:string[]}>>;
+  gbrRedDrawIds?: string[];
+}
 
 export type TimeOfDay = 'DAY' | 'NIGHT';
 
@@ -531,7 +535,7 @@ export type CardEffect =
   | { type: 'BOTH_CHOOSE_SURVIVORS'; limit: number; outcome: 'DESTROY' | 'BOUNCE' | 'PHASE' | 'BOUNCE_HIGHEST' | 'BOUNCE_NONLEGENDARY' | 'DAMAGE_UNSELECTED' | 'WHITE_REDUCE_UNSELECTED' | 'BOTTOM_SELECTED' | 'BOTTOM_ORDER'; opponentMustMaximize?: true; casterMustMaximize?: true; damage?: number }
   | { type: 'MOVE_CREATURE_ADJACENT'; armor: number; edgeOnly?: true; anyEmptySlot?: true; frostSwap?: true }
   | { type: 'DESTROY_MINION'; maxRarity?: CardRarity; maxCost?: number }
-  | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
+  | { type: 'GAIN_ARMOR'; target: 'SELF_HERO' | 'OPPONENT_HERO' | 'TARGET' | 'BOTH_HEROES'; amount: number; ifTargetKeyword?: Keyword; bonusIfFriendlyDeath?: number; onlyWithEmptyFriendlyBoard?: true; bonusPerDeclaredFriendlyBlocker?: number }
   | { type: 'REMOVE_CREATURE_ARMOR'; amount: number }
   | { type: 'GAIN_GRAVEYARD_RESOURCE'; color: ManaColor; amount: number }
   | { type:'MILLION_YEAR_AMBER_CONSUME'; count:number }
@@ -900,6 +904,7 @@ export interface CardInstance {
   fixedManaPip?: ManaColor | 'GENERIC';
   storedBlueMana?: true;
   gbrXinglingMask?:number;
+  gbrXinglingUsedTurn?:number;
   temporaryBlueManaDiscount?: number;
   activatedUseCount?: number;
   grayV2CostShift?:number;
@@ -907,6 +912,7 @@ export interface CardInstance {
   grayV2LuckFailures?:number;
   grayV2CatScent?:true;
   grayV2AfkUses?:number;
+  grayV2BrideMask?:number;
   instanceId: string;
   cardId: string;
   /** Owner-only hand metadata; global turn number includes both players. */
@@ -977,7 +983,8 @@ export interface MinionInstance {
   myrHurt?:Partial<Record<PlayerId,number>>;myrChase?:{turn:number;count:number};myrReturnTraits?:Keyword[];myrEraBuff?:{throughTurn:number;attack:number;health:number};
 
   myrEgg?:import('./millionYearEggRules').DinosaurEgg;myrHatch?:string;
-  gbrRedThresholdBuff?:boolean; gbrRedPositionBuff?:boolean; gbrRedNoFieldTurns?:number; gbrRedAfterburnDone?:boolean; gbrRedInfernoDone?:boolean;
+  gbrRedWillBreakTurn?:number; gbrRedWillBreakAmount?:number;
+  gbrRedValkarianDiscarded?:number; gbrRedThresholdBuff?:boolean; gbrRedPositionBuff?:boolean; gbrRedNoFieldTurns?:number; gbrRedAfterburnDone?:boolean; gbrRedInfernoDone?:boolean;
   w7ChimePermanent3?: boolean;
   w7ChimePermanent7?: boolean;
   w7LastChime3Cycle?: number;
@@ -1064,6 +1071,7 @@ export interface MinionInstance {
   skipUntapOwnerTurns?: number;
   enteredBoardAtTurn?:number;
   grayV2AfkUses?:number;
+  grayV2BrideMask?:number;
   grayV2LuckWins?:number;
   grayV2LuckFailures?:number;
   grayV2CatScent?:true;
@@ -1130,6 +1138,7 @@ export interface MinionInstance {
   activatedUsedThisTurn: boolean;
   gbrBlueBank?: number;
   gbrXinglingMask?: number;
+  gbrXinglingUsedTurn?: number;
   frostAbilityTurn?: number;
   frostAbilityUses?: number;
   frostDualEdgeTurn?: number;
@@ -1146,6 +1155,7 @@ export interface MinionInstance {
 }
 
 export interface FieldInstance {
+  grayV2OutsideSource?:string;
   forgottenDeaths?: number;
   grayV2RestAfks?:number;
   grayV2MallPoints?:number;
@@ -1170,6 +1180,7 @@ export interface FieldInstance {
 
 export interface PhasedOutMinion {
   grayV2Outside?:true;
+  grayV2OutsideSource?:string;
   grayDragonReturnTurn?:number;
   grayPugAway?: true;
   grayTempoDueTurn?:number;
@@ -1281,6 +1292,8 @@ export interface PlayerState {
   grayV2ExileJobs?:{targetId:string;attackTurn:number;dueTurn:number}[];
   grayV2WheelJobs?:{targetId:string;dueTurn:number}[];
   grayV2Luggage?:{card:CardInstance;dueTurn:number}[];
+  /** Temporarily displaced hand cards; authoritative state only, not permanent exile. */
+  grayV2BouquetHeld?:{card:CardInstance;sourceId:string;remainingOwnerStarts:number;lastCountedTurn:number}[];
   grayV2BrideAfkTurnsRemaining?:number;
   grayV2OwlPending?:number;
   grayV2NormalDrawPending?:true;

@@ -4,6 +4,7 @@ import {useLocale} from '@/i18n/Locale';
 import {FROSTWATER_ID,frostwaterRemaining} from '@/vfx/vfxStateQueries';
 import {HEDGEHOG_HAVEN} from '@/engine/greenV2';
 import {grayV2TimelineLabels} from '@/engine/grayV2Timeline';
+import {grayV2OutsideCountForSource} from '@/engine/grayV2';
 import {grayV2TimelinePowerPresentation} from './grayV2TimelinePresentation';
 import './ConditionTracker.css';
 
@@ -54,7 +55,7 @@ function pactTracker(state:GameState,side:PlayerId,p:CoreWhitePact,index:number)
 export function getConditionTrackers(state:GameState):Tracker[]{
  if(state.phase!=='PLAYING')return [];
  const rows:Tracker[]=[];
- for(const r of frostwaterRemaining(state))rows.push({key:'frostwater-'+r.side+'-'+r.source,cardId:FROSTWATER_ID,side:'both',condition:['พายุดาบ 14 ครั้งต่อระลอก','14 swords per wave'],remaining:r.remaining,clock:'both',goal:7,progress:7-r.remaining,unit:'wave'});
+ for(const r of frostwaterRemaining(state))rows.push({key:'frostwater-'+r.side+'-'+r.source,cardId:FROSTWATER_ID,side:'both',condition:['พายุดาบ 14 ครั้งต่อระลอก','14 swords per wave'],remaining:r.remaining,clock:'both',goal:4,progress:4-r.remaining,unit:'wave'});
  for(const [index,p] of (state.whiteCovenants??[]).entries()){
   const remaining=remainingTurns(state,p.throughTurn,'both');
   if(remaining>0)rows.push({key:'covenant-'+p.caster+'-'+index,cardId:p.cardId,side:'both',condition:['Sin · ห้ามทำดาเมจอีกฝ่าย','Sin · Neither side may damage the other'],remaining,clock:'both',goal:3,progress:Math.max(0,3-remaining),unit:'turn'});
@@ -71,8 +72,8 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   if(player.myrAmber){
     const time=Math.floor(player.myrAmber.time/1000),green=player.myrAmber.green;
     rows.push({key:"myr-amber-level-"+side,cardId:"million-year-004",side,clock:side,condition:["อำพัน · ขั้นคงเหลือ","Amber · Level remaining"],remaining:player.myrAmber.level,progress:15-player.myrAmber.level,goal:15,unit:"resource"});
-    rows.push({key:'myr-amber-time-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · เวลาที่เสียไป','Amber · Time spent'],remaining:60-time,progress:time,goal:60,unit:'second'});
-    rows.push({key:'myr-amber-green-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · ทรัพยากรเขียวที่ใช้','Amber · Green resources spent'],remaining:10-green,progress:green,goal:10,unit:'resource'});
+    rows.push({key:'myr-amber-time-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · เวลาที่เสียไป','Amber · Time spent'],remaining:80-time,progress:time,goal:80,unit:'second'});
+    rows.push({key:'myr-amber-green-'+side,cardId:'million-year-004',side,clock:side,condition:['อำพัน · ทรัพยากรเขียวที่ใช้','Amber · Green resources spent'],remaining:15-green,progress:green,goal:15,unit:'resource'});
   }
   const jobDisplay={
     dig:[16,10,'คุ้ยไข่','Excavation'],eggs:[18,2,'เตรียมไข่ 2 ใบ','Prepare 2 eggs'],pack:[31,3,'หัวหน้าฝูงมาช่องกลาง','Raptor leader to center'],tracks:[48,2,'รับอำพันและสัญญาณ','Receive Amber and Signal'],jaw:[10,6,'กรามฉีกกระชาก +12/+0','Jaw +12/+0'],power:[39,1,'พละกำลัง +1/+1','Power +1/+1'],hunt:[40,1,'แรปเตอร์ล่าเป็นฝูง','Raptor pack hunt'],tail:[38,1,'ฟาดหาง 3 ดาเมจ','Tail 3 damage'],slam:[32,2,'สะบัดหางตามช่องที่เลือก','Slam selected slots']
@@ -95,10 +96,18 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   if(player.field?.cardId==='gray-v2-090'){const n=player.field.grayV2RestAfks??0;rows.push({key:'gray-rest-'+side,cardId:'gray-v2-090',side,clock:side,condition:['AFK ครบ 2 ครั้งรับ Epic','Every 2 AFKs: receive Epic'],remaining:2-n,goal:2,progress:n,unit:'turn'});}
   for(const [i,job] of (player.grayV2DisturbJobs??[]).entries())rows.push({key:'gray-disturb-'+side+'-'+i,cardId:'gray-v2-123',side,clock:other(side),condition:job.dueTurn===state.turnNumber||job.dueTurn===state.turnNumber+1?['เตรียมเพิ่มค่าร่ายการ์ดใบแรก +2','Next enemy play costs +2']:['รอเทิร์น AFK ของเรา',"Waiting for owner's AFK"],remaining:job.remaining,goal:3,progress:3-job.remaining,unit:'turn'});
   for(const m of [...player.board.filter(x=>x!==null),...player.phasedOut.map(x=>x.minion)])if(m?.cardId==='dec13-time-011'&&m.timeHeirAt!==undefined){const seconds=Math.floor(m.timeHeirAt/1000),at=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');rows.push({key:'gray-heir-'+m.instanceId,cardId:m.cardId,side,clock:side,condition:[`บันทึกเวลา ${at} · ${m.timeHeirArmed?'รอถึงเวลา':'รอเวลาเพิ่ม'}`,`Recorded ${at} · ${m.timeHeirArmed?'crossing armed':'waiting for time gain'}`],remaining:0,targetId:m.instanceId});}
-  const outside=player.phasedOut.filter(e=>e.grayV2Outside).length+(player.grayV2OutsideFields?.length??0);
+  const outside=player.phasedOut.filter(e=>e.grayV2Outside&&!e.grayV2OutsideSource).length+(player.grayV2OutsideFields??[]).filter(f=>!f.grayV2OutsideSource).length;
   if(outside)rows.push({key:'gray-outside-'+side,cardId:'gray-v2-149',side,clock:'both',condition:[`พักอีก ${outside} ใบ; คืนใบค่าร่ายต่ำสุด`,`${outside} suspended; cheapest returns first`],remaining:outside});
+  for(const altar of player.altars??[])if(altar?.cardId==='gray-v2-149'){
+    const count=grayV2OutsideCountForSource(state,altar.instanceId);
+    if(count)rows.push({key:'gray-outside-'+altar.instanceId,cardId:altar.cardId,side,clock:'both',condition:[`พักอีก ${count} ใบ; คืนใบค่าร่ายต่ำสุด`,`${count} suspended; cheapest returns first`],remaining:count});
+  }
+  for(const altar of player.altars??[])if(altar?.cardId==='gray-v2-141'&&(altar.remaining??0)>0)
+    rows.push({key:'gray-bouquet-'+altar.instanceId,cardId:altar.cardId,side,clock:'both',condition:['การ์ดจากมือกลับภายใน 3 เทิร์นเจ้าของ','Held hand cards return within 3 owner turns'],remaining:altar.remaining??0});
   for(const [i,job] of (player.grayV2BankDamageJobs??[]).entries())rows.push({key:'gray-bank-damage-'+side+'-'+i,cardId:'gray-v2-127',side,clock:side,condition:['ต้นเทิร์นถัดไป: 2 ดาเมจ','Next owner start: 2 damage'],remaining:1,targetId:job.targetId});
-  if(player.grayV2BrideAfkTurnsRemaining)rows.push({key:'gray-forced-bride-'+side,cardId:'gray-v2-142',side,clock:side,condition:['บังคับ AFK · รับ 3 ครีเชอร์เมื่อครบ','Forced AFK · receive 3 creatures on completion'],remaining:player.grayV2BrideAfkTurnsRemaining});
+  const brideJobs=(player.altars??[]).filter(a=>a?.cardId==='gray-v2-142'&&(a.remaining??0)>0);
+  for(const altar of brideJobs)if(altar)rows.push({key:'gray-bride-'+altar.instanceId,cardId:altar.cardId,side,clock:side,condition:['AI เล่นแทน · รับ 6 ครีเชอร์เมื่อครบ','AI takes over · receive 6 creatures on completion'],remaining:altar.remaining??0});
+  if(!brideJobs.length&&player.grayV2BrideAfkTurnsRemaining)rows.push({key:'gray-forced-bride-'+side,cardId:'gray-v2-142',side,clock:side,condition:['AI เล่นแทน · รับ 6 ครีเชอร์เมื่อครบ','AI takes over · receive 6 creatures on completion'],remaining:player.grayV2BrideAfkTurnsRemaining});
   for(const [i,job] of (player.grayV2Deliveries??[]).entries()){
    const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
    rows.push({key:'gray-delivery-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:['รอรับการ์ดจากอนาคต','Future card delivery'],remaining});
@@ -132,9 +141,9 @@ export function getConditionTrackers(state:GameState):Tracker[]{
   for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(job.cardId==='gray-v2-118'){
    rows.push({key:'gray-blast-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:['ต้นเทิร์นถัดไป: 8 ดาเมจ','Next owner start: 8 damage'],remaining:1,goal:3,progress:3,unit:'turn'});
   }
-  for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(['million-year-047','million-year-026'].includes(job.cardId)&&job.dueTurn!==undefined){
+  for(const job of (player.scheduledBlueEffects??[]))if(['million-year-047','million-year-026'].includes(job.cardId)&&job.dueTurn!==undefined){
    const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));
-   rows.push({key:'million-year-resin-'+side+'-'+i,cardId:job.cardId,side,clock:side,condition:job.cardId==='million-year-047'?['เพิ่มอำพัน 6 ใบในสุสาน','Add 6 Amber to graveyard']:['Max Mana เขียวและเทา +2','+2 Green and Gray Max Mana'],remaining,goal:6,progress:Math.max(0,6-remaining),unit:'turn'});
+   rows.push({key:'million-year-resin-'+job.sourceInstanceId,cardId:job.cardId,side,clock:side,condition:job.cardId==='million-year-047'?['เพิ่มอำพัน 6 ใบในสุสาน','Add 6 Amber to graveyard']:['Max Mana เขียวและเทา +2','+2 Green and Gray Max Mana'],remaining,goal:job.cardId==='million-year-047'?2:4,progress:Math.max(0,(job.cardId==='million-year-047'?2:4)-remaining),unit:'turn'});
   }
   for(const [i,job] of (player.scheduledBlueEffects??[]).entries())if(job.cardId==='million-year-024'&&job.dueTurn!==undefined){
    const remaining=Math.max(0,Math.ceil((job.dueTurn-state.turnNumber)/2));

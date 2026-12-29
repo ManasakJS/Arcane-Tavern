@@ -1,5 +1,6 @@
+import {resolveGrayV2Bouquet,advanceGrayV2Bouquet} from './grayV2Bouquet';
 import {buyGrayV2Hope,installGrayV2Disturb,startGrayV2Gacha,armGrayV2Disturb,consumeGrayV2Disturb} from './grayV2Future';
-import {beginGrayV2AutoTurn,addGrayV2TimelineTime,isGrayV2AutoTurn,rewardRestPlatformAfk} from './grayV2Timeline';
+import {beginGrayV2AutoTurn,isGrayV2AutoTurn,rewardRestPlatformAfk} from './grayV2Timeline';
 import {spendGrayCardTime,grayV2BankAdjust} from './grayCore';
 import {findCardDef,getRandomCollectibleCards} from './cardRegistry';
 import {addCardToGraveyard,allocEventId,allocInstanceId,applyDamage,applyStatus,buffCreature,chooseFreeBoardSlot,exileCreature,recordExiledBoardCard,drawCards,resolveDeaths,checkHeroDeath,emitClockUpdated,findMinionOnBoard,gainArmor,regularTurnDraw,healTarget,phaseCreature,placeMinionInSlot,putPhasedCreatureBack,setCreatureTapped} from './effects';
@@ -90,7 +91,7 @@ export function resolveGrayV2(s:GameState,owner:PlayerId,def:CardDefinition,sour
   case 'DISTURB_SIGN':installGrayV2Disturb(s,owner,source);return;
   case 'GACHA':startGrayV2Gacha(s,owner,source);return;
   case 'REST_PLATFORM':beginGrayV2AutoTurn(s,owner);return;
-  case 'SACRED_TIMELINE':addGrayV2TimelineTime(s,owner,events);return;
+  case 'SACRED_TIMELINE':return; // Start-of-game Altar, not a castable card.
   case 'DREAM_GIFT':{
    const p=s.players[owner],d=sample(s,getRandomCollectibleCards().filter(c=>c.colors.includes('GRAY')&&c.rarity==='COMMON'&&(c.type==='INSTANT'||c.type==='SORCERY')&&!edenBlocksCard(s,owner,c.id)));
    if(d)giveGrayV2Card(s,owner,{cardId:d.id,instanceId:allocInstanceId(s),...(p.grayV2LastOwnTurnWasAfk&&{coloredManaDiscount:{GRAY:1}})},events);return;
@@ -104,10 +105,10 @@ export function resolveGrayV2(s:GameState,owner:PlayerId,def:CardDefinition,sour
    for(const side of ['player','ai'] as const){
      const p=s.players[side];
      for(const m of [...getBoardMinions(p)]){
-       phaseCreature(s,m.instanceId,events,{turns:1,retryIfBoardFull:true});
-       const entry=p.phasedOut.find(c=>c.minion.instanceId===m.instanceId);if(entry){entry.grayV2Outside=true;entry.turnsRemaining=0;}
+       phaseCreature(s,m.instanceId,events,{turns:1,retryIfBoardFull:true,sourceSpellId:def.id});
+       const entry=p.phasedOut.find(c=>c.minion.instanceId===m.instanceId);if(entry){entry.grayV2Outside=true;entry.grayV2OutsideSource=source;entry.turnsRemaining=0;}
      }
-     if(p.field){events.push({id:allocEventId(s),type:'GRAY_V2_OUTSIDE_FIELD_PHASED',playerId:side,instanceId:p.field.instanceId,cardId:p.field.cardId});(p.grayV2OutsideFields??=[]).push(p.field);p.field=null;}
+     if(p.field){events.push({id:allocEventId(s),type:'GRAY_V2_OUTSIDE_FIELD_PHASED',playerId:side,instanceId:p.field.instanceId,cardId:p.field.cardId});(p.grayV2OutsideFields??=[]).push({...p.field,grayV2OutsideSource:source});p.field=null;}
    }return;
   }
   case 'BANK_WITHDRAW':{
@@ -127,9 +128,14 @@ export function resolveGrayV2(s:GameState,owner:PlayerId,def:CardDefinition,sour
    const modes=[6,12,18,24,30].filter(n=>(f.grayV2MallPoints??0)>=n).map(n=>'gray-mall-'+n);
    if(modes.length)s.pendingBoardKeepChoice={outcome:'GRAY_MODE_CHOICE',playerId:owner,casterId:owner,sourceInstanceId:source,casterCardId:def.id,limit:1,casterMustMaximize:true,eligibleInstanceIds:modes};return;
   }
-  case 'BOUQUET':resolveGrayV2Bouquet(s,owner,events);return;
+  case 'BOUQUET':resolveGrayV2Bouquet(s,owner,source,events);return;
   case 'BRIDE_WORK':{
-   const p=s.players[owner];p.grayV2BrideAfkTurnsRemaining=Math.max(p.grayV2BrideAfkTurnsRemaining??0,getBoardMinions(p).some(m=>m.cardId==='dec12-gray-058')?2:3);events.push({id:allocEventId(s),type:'GRAY_V2_BRIDE_WORK_PROGRESS',playerId:owner,remaining:p.grayV2BrideAfkTurnsRemaining,received:0,initial:true});return;
+   const p=s.players[owner],remaining=getBoardMinions(p).some(m=>m.cardId==='dec12-gray-058')?2:3;
+   const altar=p.altars?.find(a=>a?.instanceId===source&&a.cardId==='gray-v2-142');
+   if(altar)altar.remaining=remaining;
+   p.grayV2BrideAfkTurnsRemaining=Math.max(p.grayV2BrideAfkTurnsRemaining??0,remaining);
+   beginGrayV2AutoTurn(s,owner);
+   events.push({id:allocEventId(s),type:'GRAY_V2_BRIDE_WORK_PROGRESS',playerId:owner,remaining,received:0,initial:true});return;
   }
   case 'JACKPOT':resolveGrayV2Jackpot(s,owner,events);return;
   case 'FATE_WHEEL':{
@@ -295,7 +301,7 @@ export function settleGrayV2PhaseChoice(s:GameState,id:string,source:string,mode
 }
 
 function generateGrayV2(s:GameState,owner:PlayerId,filter:(d:CardDefinition)=>boolean,events:GameEvent[]):void{
- const d=sample(s,getRandomCollectibleCards().filter(d=>filter(d)&&!edenBlocksCard(s,owner,d.id)));if(!d)return;
+ const d=sample(s,getRandomCollectibleCards().filter(d=>filter(d)&&!d.startOfGameContract&&!edenBlocksCard(s,owner,d.id)));if(!d)return;
  const p=s.players[owner],instanceId=allocInstanceId(s);p.hand.push({instanceId,cardId:d.id});
  events.push({type:'CARD_DRAWN',id:allocEventId(s),playerId:owner,instanceId,cardId:d.id,handCount:p.hand.length,deckRemaining:p.deck.length});
 }
@@ -339,6 +345,7 @@ export function settleGrayV2Choice(s:GameState,owner:PlayerId,ids:string[],event
  }
 }
 export function advanceGrayV2Jobs(s:GameState,owner:PlayerId,events:GameEvent[]):void{
+ advanceGrayV2Bouquet(s,owner,events);
  const p=s.players[owner];
  for(const job of p.grayV2BankDamageJobs??[])if(job.dueTurn<=s.turnNumber){
    const target=findMinionOnBoard(s,job.targetId)?.minion;if(target?.ownerId!==owner&&target)applyDamage(s,owner,undefined,'gray-v2-127',{kind:'MINION',instanceId:target.instanceId},2,events);
@@ -494,26 +501,15 @@ function resolveGrayV2Jackpot(s:GameState,owner:PlayerId,events:GameEvent[]):voi
  }
 }
 
-function resolveGrayV2Bouquet(s:GameState,owner:PlayerId,events:GameEvent[]):void{
- const sides=['player','ai'] as const;
- for(let round=0;;round++){
-   const candidates=sides.map(side=>{
-     const p=s.players[side],board=getBoardMinions(p).filter(m=>findCardDef(m.cardId)?.rarity!=='LEGENDARY'&&m.diveState?.level!=='ABYSSAL'&&m.health>0);
-     return {side,board,grave:p.graveyard.filter(c=>findCardDef(c.cardId)?.rarity!=='LEGENDARY')};
-   });
-   if(candidates.some(c=>!c.board.length&&!c.grave.length))break;
-   if(round>=3){const roll=nextInt(s.rngState,1_000_000);s.rngState=roll.nextState;if(roll.value>=1_000_000*Math.pow(.5,round-2))break;}
-   let removed=0;
-   for(const {side,board,grave} of candidates){
-     if(board.length){const m=sample(s,board)!;exileCreature(s,m.instanceId,events);s.clock.remainingMs[side]+=30000;emitClockUpdated(s,events);removed++;}
-     else{
-       const cards:CardInstance[]=[];for(let i=0;i<5&&grave.length;i++)cards.push(sample(s,grave)!);
-       const p=s.players[side];p.graveyard=p.graveyard.filter(c=>!cards.some(x=>x.instanceId===c.instanceId));
-       for(const c of cards)recordPermanentExile(s,side,c);removed+=cards.length;events.push({id:allocEventId(s),type:'GRAVEYARD_UPDATED',playerId:side,count:p.graveyard.length,removedCardIds:cards.map(c=>c.cardId)});
-     }
-   }
-   for(const m of getBoardMinions(s.players[owner]))if(m.cardId==='dec12-gray-058')buffCreature(s,m,removed,removed,false,undefined,events);
- }
+export function grayV2OutsideCountForSource(s:GameState,source:string):number{
+ return Object.values(s.players).reduce((n,p)=>n+p.phasedOut.filter(e=>e.grayV2Outside&&e.grayV2OutsideSource===source).length+
+   (p.grayV2OutsideFields??[]).filter(f=>f.grayV2OutsideSource===source).length,0);
+}
+export function grayV2AltarFinished(s:GameState,owner:PlayerId,altar:import('./types').AltarInstance):boolean{
+ if(altar.cardId==='gray-v2-155')return (s.players[owner].grayV2Timeline?.fired??0)>=4;
+ if(altar.cardId==='gray-v2-149')return grayV2OutsideCountForSource(s,altar.instanceId)===0;
+ if(altar.cardId==='gray-v2-142'||altar.cardId==='gray-v2-141')return (altar.remaining??0)<=0;
+ return false;
 }
 
 export function advanceGrayV2Outside(s:GameState,events:GameEvent[]):void{
@@ -530,12 +526,12 @@ export function advanceGrayV2Outside(s:GameState,events:GameEvent[]):void{
  if(chosen.field){
    if(p.field)return;
    p.grayV2OutsideFields=p.grayV2OutsideFields?.filter(f=>f!==chosen.field);
-   p.field=chosen.field;if(s.activePlayer===chosen.side){p.field.tapped=false;p.field.activatedUsedThisTurn=false;}
+   p.field=chosen.field;delete p.field.grayV2OutsideSource;if(s.activePlayer===chosen.side){p.field.tapped=false;p.field.activatedUsedThisTurn=false;}
    events.push({id:allocEventId(s),type:'GRAY_V2_OUTSIDE_RETURNED',playerId:chosen.side,cardId:chosen.cardId,instanceId:p.field.instanceId});return;
  }
  const entry=chosen.minion;if(!entry)return;
  const slot=chooseFreeBoardSlot(p,entry.minion.slotIndex);if(slot===undefined)return;
- p.phasedOut=p.phasedOut.filter(e=>e!==entry);delete entry.grayV2Outside;putPhasedCreatureBack(s,chosen.side,entry,slot,events);
+ p.phasedOut=p.phasedOut.filter(e=>e!==entry);delete entry.grayV2Outside;delete entry.grayV2OutsideSource;putPhasedCreatureBack(s,chosen.side,entry,slot,events);
  applyGrayV2OutsideStatuses(s,chosen.side,entry.minion,events);
 }
 
@@ -558,12 +554,12 @@ function returnGrayV2Rail(s:GameState,owner:PlayerId,events:GameEvent[]):void{
  for(const entry of [...p.phasedOut]){
    const slot=chooseFreeBoardSlot(p,entry.minion.slotIndex);if(slot===undefined)continue;
    const m=entry.minion,outside=entry.grayV2Outside,pug=entry.grayPugAway;
-   p.phasedOut=p.phasedOut.filter(e=>e!==entry);delete m.timePhase;delete m.timePhaseWait;delete entry.grayV2Outside;
+   p.phasedOut=p.phasedOut.filter(e=>e!==entry);delete m.timePhase;delete m.timePhaseWait;delete entry.grayV2Outside;delete entry.grayV2OutsideSource;
    putPhasedCreatureBack(s,owner,entry,slot,events);
    if(pug)grayPugReturnReward(s,owner,m,events);
    if(outside)applyGrayV2OutsideStatuses(s,owner,m,events);
  }
- if(!p.field&&p.grayV2OutsideFields?.length)p.field=p.grayV2OutsideFields.shift()!;
+ if(!p.field&&p.grayV2OutsideFields?.length){p.field=p.grayV2OutsideFields.shift()!;delete p.field.grayV2OutsideSource;}
  for(const job of p.grayV2Luggage??[])giveGrayV2Card(s,owner,job.card,events);p.grayV2Luggage=[];
  for(const job of p.grayV2Boxes??[])giveGrayV2Card(s,owner,job.card,events);p.grayV2Boxes=[];
  p.grayV2Deliveries=p.grayV2Deliveries?.filter(job=>{if(job.cardId!=='gray-v2-045')return true;giveGrayV2Card(s,owner,job.card,events);return false;});

@@ -372,22 +372,13 @@
       "accentColor": "#55b477",
       "bgGradient": "linear-gradient(145deg, #55b477, #201521)"
     },
-    "keywords": [
-      "FINAL_TRIGGER"
-    ],
+    "keywords": [],
     "effects": [],
-    "description": "Final Trigger: เพิ่มไฮดร้าหนึ่งหัว 1/1 ในสุสานเรา 1 ตัว",
-    "descriptionEn": "Final Trigger: Add one 1/1 One-Headed Hydra to your graveyard.",
+    "description": "เมื่อ ATK ของไข่นี้เพิ่มถึง 1 ขึ้นไป เปลี่ยนร่างเป็นไฮดร้าหนึ่งหัว 1/1",
+    "descriptionEn": "When this egg’s ATK reaches 1 or more, transform into a 1/1 One-Headed Hydra.",
     "attack": 0,
     "health": 2,
     "baseArmor": 0,
-    "finalTrigger": [
-      {
-        "type": "ADD_GENERATED_CARD_TO_GRAVEYARD",
-        "cardId": "dec11-grn-hydra-one-head",
-        "count": 1
-      }
-    ],
     "cost": 1,
     "manaCost": {
       "colored": {

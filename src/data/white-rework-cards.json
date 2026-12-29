@@ -2001,7 +2001,7 @@
       "WHITE"
     ],
     "rarity": "LEGENDARY",
-    "description": "Flying / Healing / Lifelink / Untiring \nช่องกลาง : ผลการรักษาของการ์ดฝั่งเรามีผลแรงขึ้น 2 เท่า\nช่องริมซ้าย/ขวา : ผลความเสียหายของการ์ดฝั่งเรามีผลแรงขึ้น 2 เท่า\nETB เมื่อลงช่วงกลางคืน : ให้สลับกลับไปเป็นกลางวันทันที",
+    "description": "Flying • Healing • Lifelink • Untiring\nช่องกลาง • การรักษาฝ่ายเราจากทุกแหล่งแรงขึ้น 2 เท่า\nช่องริมซ้ายหรือขวา • การ์ดฝ่ายเราทำดาเมจ 2 เท่า\nเมื่อลงสนามตอนกลางคืน • เปลี่ยนเป็นกลางวันทันที",
     "keywords": [
       "FLYING",
       "HEALING",
@@ -2027,7 +2027,8 @@
     "whiteRemiel": true,
     "attack": 12,
     "health": 12,
-    "baseArmor": 0
+    "baseArmor": 0,
+    "descriptionEn": "Flying • Healing • Lifelink • Untiring. Center: all healing received by your side from any source is doubled. Either flank: your cards deal double damage. When summoned at night, immediately change to day."
   },
   {
     "id": "dec11-white-054",

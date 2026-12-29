@@ -1,11 +1,12 @@
 import {getCardDef,findCardDef} from './cardRegistry';
-import {applyDamage,applyStatus,allocInstanceId,addCardToGraveyard,chooseFreeBoardSlot,placeMinionInSlot,resolveDeaths,findMinionOnBoard,exileCreature,allocEventId} from './effects';
+import {applyDamage,applyStatus,allocInstanceId,chooseFreeBoardSlot,placeMinionInSlot,resolveDeaths,findMinionOnBoard,exileCreature,allocEventId} from './effects';
 import {getBoardMinions,getEffectiveCreatureStats} from './positioning';
 import {nextInt} from './rng';
 import {getOpponentId} from './validation';
 import {isFrozen,type GameState,type PlayerId,type CardDefinition,type TargetRef,type MinionInstance} from './types';
 import type {GameEvent} from './events';
-import {GBR_TOWER,GBR_XINGLING,GBR_SWORD,GBR_SCHOOL} from './gbrBlueIds';
+import {castFrostKnives,FROST_WATER_KNIFE,FROST_ICE_KNIFE} from './frostWave';
+import {GBR_TOWER,GBR_XINGLING,GBR_SWORD,GBR_SCHOOL,xinglingModeBit,xinglingModesUsed,XINGLING_MODE_COUNT,XINGLING_COMBO_IDS,XINGLING_DISCIPLE_IDS,XINGLING_MANUAL_ID,XINGLING_CATACLYSM_ID} from './gbrBlueIds';
 export {GBR_TOWER,GBR_XINGLING,GBR_SWORD,GBR_SCHOOL} from './gbrBlueIds';
 export type GbrBlueMode='FREEZE_WET'|'TOWER_STORE'|'GROUND_ENEMY'|'ICE_VOLLEY'|'WATER_VOLLEY'|'MIX_VOLLEY'|'FREEZE_FIELD'|'CATACLYSM'|'SCHOOL';
 const roll=(s:GameState,n:number)=>{const r=nextInt(s.rngState,n);s.rngState=r.nextState;return r.value;};
@@ -40,23 +41,29 @@ export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,sou
   return;
  }
  if(mode==='CATACLYSM'){
-  const status=roll(s,2)===0?'wet':'freeze';
   for(let i=0;i<14;i++){
-   const targets:TargetRef[]=[{kind:'HERO',playerId:side},{kind:'HERO',playerId:getOpponentId(side)},...[...getBoardMinions(p),...getBoardMinions(enemy)].filter(m=>m.diveState?.level!=='ABYSSAL'&&getEffectiveCreatureStats(s,m).health>0).map(ref)];
+   const status=roll(s,2)===0?'wet':'freeze';
+   const targets:TargetRef[]=[{kind:'HERO',playerId:side},{kind:'HERO',playerId:getOpponentId(side)}];
+   // Integer weights avoid floating-point and remain deterministic across clients:
+   // heroes/ordinary minions weight 2; minions with printed Blue mana weight 1.
+   targets.push(...targets.slice());
+   for(const m of [...getBoardMinions(p),...getBoardMinions(enemy)].filter(m=>m.diveState?.level!=='ABYSSAL'&&getEffectiveCreatureStats(s,m).health>0)){
+    targets.push(ref(m));if(!(findCardDef(m.cardId)?.manaCost.colored.BLUE??0))targets.push(ref(m));
+   }
    const target=targets[roll(s,targets.length)]!;
    // Record the actual selected target before applying the existing rule. Immune targets
    // still receive a sword animation, but no fabricated STATUS_APPLIED event.
    const marker:Extract<GameEvent,{type:'FROSTWATER_SWORD_STRUCK'}>={id:allocEventId(s),type:'FROSTWATER_SWORD_STRUCK',playerId:side,cardId:card.id,instanceId:source,index:i,target,status};
    events.push(marker);
    const first=events.length;
-   applyStatus(s,side,target,status,status==='wet'?2:1,events);
+   applyStatus(s,side,target,status,status==='wet'?2:1,events,undefined,undefined,undefined,undefined,50);
    const applied=events.slice(first).find(e=>e.type==='STATUS_APPLIED'&&e.status===status);
    if(applied)marker.statusEventId=applied.id;
   }return;
  }
  if(mode==='SCHOOL'){
   const field=p.field;if(field?.cardId!==GBR_SCHOOL||field.instanceId!==source)return;
-  const n=field.activatedUseCount??0;grant(s,side,'dec11-blue-046',Math.min(12,4+n));grant(s,side,'dec13-frost-021',Math.min(6,2+n));field.activatedUseCount=n+1;return;
+  const n=field.activatedUseCount??0;grant(s,side,'dec11-blue-046',Math.min(15,4+n));grant(s,side,'dec13-frost-021',Math.min(8,2+n));field.activatedUseCount=n+1;return;
  }
  for(let i=0;i<(mode==='MIX_VOLLEY'?12:6);i++){
   const choices=livingEnemies(s,side);if(!choices.length)break;
@@ -66,34 +73,42 @@ export function resolveGbrBlue(s:GameState,side:PlayerId,card:CardDefinition,sou
    applyDamage(s,side,source,card.id,ref(m),1,events);resolveDeaths(s,events);
   }else applyStatus(s,side,ref(m),status,1,events);
  }
+ if(mode==='MIX_VOLLEY'&&card.id==='gbr-v2-blue-102'){
+  const water=p.hand.filter(c=>c.cardId===FROST_WATER_KNIFE);
+  const ice=p.hand.filter(c=>c.cardId===FROST_ICE_KNIFE);
+  if(water.length&&ice.length)castFrostKnives(s,side,[...water.slice(0,3),...ice.slice(0,3)],events,2);
+ }
 }
-export function availableXinglingModes(m:MinionInstance|undefined,options:readonly {id:string}[]){
- return options.filter((_,i)=>!((m?.gbrXinglingMask??0)&(1<<i)));
+export function availableXinglingModes<T extends {id:string}>(m:MinionInstance|undefined,options:readonly T[]):T[]{
+ return !m?[]:options.filter(o=>xinglingModeBit(o.id)>0&&!((m.gbrXinglingMask??0)&xinglingModeBit(o.id)));
 }
-const xChoices=['gbr-xingling-combo','gbr-xingling-summon','gbr-xingling-discard','gbr-xingling-cataclysm'] as const;
-const comboOutputs=['ccr-blue-103','gbr-v2-blue-102','ccr-blue-139','ccr-blue-140'];
 export function resolveXingling(s:GameState,side:PlayerId,mode:string,source:string,events:GameEvent[]){
- const m=findMinionOnBoard(s,source)?.minion, p=s.players[side];
- const index=xChoices.findIndex(id=>id===mode);
- if(!m||m.cardId!==GBR_XINGLING||m.ownerId!==side||index<0||((m.gbrXinglingMask??0)&(1<<index)))throw Error('Invalid Xingling option');
- m.gbrXinglingMask=(m.gbrXinglingMask??0)|(1<<index);
- if(index===0){
+ const m=findMinionOnBoard(s,source)?.minion,p=s.players[side];
+ const bit=xinglingModeBit(mode);
+ if(!m||m.cardId!==GBR_XINGLING||m.ownerId!==side||!bit||m.gbrXinglingUsedTurn===s.turnNumber||((m.gbrXinglingMask??0)&bit))throw Error('Invalid Xingling option');
+ m.gbrXinglingMask=(m.gbrXinglingMask??0)|bit;
+ m.gbrXinglingUsedTurn=s.turnNumber;
+ if(mode==='gbr-xingling-combo'){
   for(const rarity of ['RARE','EPIC'] as const){
-   const ids=comboOutputs.filter(id=>findCardDef(id)?.rarity===rarity);
+   const ids=XINGLING_COMBO_IDS.filter(id=>findCardDef(id)?.rarity===rarity);
    for(let i=0;i<2&&ids.length;i++)grant(s,side,ids[roll(s,ids.length)]!,1);
   }
- }else if(index===1){
+ }else if(mode==='gbr-xingling-summon'){
   for(let i=0;i<10;i++){
    const slot=chooseFreeBoardSlot(p);
    if(slot===undefined||slot===-1)grant(s,side,GBR_SWORD,1);
    else placeMinionInSlot(s,side,getCardDef(GBR_SWORD),allocInstanceId(s),slot,{isToken:true},events);
   }
- }else if(index===2){
-  const cards=p.hand;p.hand=[];
-  for(const c of cards)addCardToGraveyard(s,side,c,events,false);
-  grant(s,side,GBR_SWORD,cards.length*2);
- }else grant(s,side,'gbr-v2-blue-153',1);
- if(m.gbrXinglingMask===15)exileCreature(s,m.instanceId,events);
+ }else if(mode==='gbr-xingling-manual')grant(s,side,XINGLING_MANUAL_ID,2);
+ else if(mode==='gbr-xingling-disciples'){
+  for(const id of XINGLING_DISCIPLE_IDS){
+   const slot=chooseFreeBoardSlot(p);
+   if(slot===undefined||slot===-1)break;
+   // These existing disciples have no ETB. Summon only into legal free slots.
+   placeMinionInSlot(s,side,getCardDef(id),allocInstanceId(s),slot,{isToken:true},events);
+  }
+ }else if(mode==='gbr-xingling-cataclysm')grant(s,side,XINGLING_CATACLYSM_ID,1);
+ if(xinglingModesUsed(m.gbrXinglingMask)===XINGLING_MODE_COUNT)exileCreature(s,m.instanceId,events);
 }
 export function blueReserve(s:GameState,side:PlayerId,card:CardDefinition){
  const field=s.players[side].field;

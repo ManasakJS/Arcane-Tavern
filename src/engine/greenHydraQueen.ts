@@ -22,3 +22,30 @@ export function syncHydraQueenForms(state:GameState):boolean {
 /** Resource upgrade is a live aura of the day form, not a permanent match flag. */
 export const hasHydraQueenAura=(state:GameState,side:PlayerId)=>state.players[side].board.some(m=>m?.cardId===HYDRA_QUEEN_DAY&&!m.myrSeal&&!m.diveState&&getEffectiveCreatureStats(state,m).health>0);
 export const hydraAuraCandidates=(state:GameState,side:PlayerId)=>state.players[side].board.filter((m):m is MinionInstance=>{if(!m||m.diveState||getEffectiveCreatureStats(state,m).health<=0)return false;const d=findCardDef(m.cardId);return !!d&&hasHydraName(d.name,d.nameEn);});
+
+
+export const HYDRA_EGG='dec11-grn-hydra-egg';
+/** The egg consumes its incubation ATK and becomes the printed 1/1 form in the same slot.
+ * Preserve instance identity, statuses and action timing; this is neither a death nor a summon.
+ */
+export function hatchHydraEgg(state:GameState,m:MinionInstance):boolean {
+  if(m.cardId!==HYDRA_EGG||m.myrSeal||m.diveState||m.edenStatsLocked||state.players[m.ownerId].board[m.slotIndex]!==m)return false;
+  const stats=getEffectiveCreatureStats(state,m);
+  if(stats.attack<1||stats.health<=0)return false;
+  const next=findCardDef(ONE_HEADED_HYDRA);
+  if(!next)return false;
+  m.cardId=next.id;
+  m.baseAttack=m.attack=next.attack??1;
+  m.baseHealth=m.maxHealth=m.health=next.health??1;
+  m.tempAttackBonus=0;
+  m.tempHealthBonus=0;
+  m.createdToken=true;
+  m.keywords=m.keywords.filter(k=>k!=='FINAL_TRIGGER');
+  return true;
+}
+export function settleHydraEggs(state:GameState):boolean {
+  let changed=false;
+  for(const side of Object.values(state.players))for(const m of side.board)
+    if(m?.cardId===HYDRA_EGG)changed=hatchHydraEgg(state,m)||changed;
+  return changed;
+}

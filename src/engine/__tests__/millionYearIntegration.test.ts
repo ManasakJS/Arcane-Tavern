@@ -54,18 +54,20 @@ describe('Million Year merged runtime edge cases',()=>{
     myrStart(r,'player',[]);
     expect(r.players.player.deck.filter(c=>c.cardId===eggId)).toHaveLength(before+2);
   });
-  it('Diplodocus secondary Tap pays Gray resources and damages the creature in the marked slot next owner turn',()=>{
+  it('Diplodocus secondary Tap pays Gray resources and damages the selected creature next owner turn',()=>{
     const s=createCardPractice('million-year-038',17)!;
     let r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:s.players.player.hand[0].instanceId,slotIndex:3}).state;
     const m=r.players.player.board[3]!;m.summoningSickness=false;
     const before=r.players.player.resources.GRAY;
-    r=dispatchAction(r,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:m.instanceId,abilityId:'myr-DELAY'}).state;
+    const victim=placeMinionInSlot(r,'ai',getCardDef('million-year-009'),'marked-target',2);victim.armor=0;
+    r=dispatchAction(r,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:m.instanceId,abilityId:'myr-DELAY',target:{kind:'MINION',instanceId:victim.instanceId}}).state;
     expect(r.players.player.resources.GRAY).toBe(before-2);
-    r=dispatchAction(r,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['foe/2']}).state;
-    const victim=placeMinionInSlot(r,'ai',getCardDef('million-year-009'),'later-occupant',2);victim.armor=0;
-    expect(victim.health).toBe(10);
-    myrStart(r,'ai',[]);expect(victim.health).toBe(10);
-    myrStart(r,'player',[]);expect(victim.health).toBe(7);
+    expect(r.pendingBoardKeepChoice).toBeUndefined();
+    const tracked=r.players.ai.board[2]!;
+    r.players.ai.board[2]=null;r.players.ai.board[3]=tracked;tracked.slotIndex=3;
+    expect(tracked.health).toBe(10);
+    myrStart(r,'ai',[]);expect(tracked.health).toBe(10);
+    myrStart(r,'player',[]);expect(tracked.health).toBe(7);
   });
   it('sweep moves a Titan into its own former reservation without self-lock and emits actual movement',()=>{
     const s=createCardPractice('million-year-012',44)!;s.players.player.board.fill(null);s.players.ai.board.fill(null);

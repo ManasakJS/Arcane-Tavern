@@ -2,6 +2,9 @@ import {describe, expect, it} from 'vitest';
 import {createMatch, dispatchAction, getCardDef, getCollectibleCards, getAllDecks} from '..';
 import {applyDamage, applyStatus, placeMinionInSlot, resolveEffects, healTarget, resolveDeaths, resolveWhiteEndTurn, settleCoreWhitePacts, startTurn} from '../effects';
 import {getEffectiveCreatureStats} from '../positioning';
+import {resolveCombatDamage} from '../combat';
+import {awardForestReclaimLethal} from '../status';
+import type {GameEvent} from '../events';
 
 const id=(n:number)=>'dec11-white-'+String(n).padStart(3,'0');
 function setup() {
@@ -152,6 +155,41 @@ describe('confirmed white card rules',()=>{
   applyDamage(s,'player','attacker',id(2),t,3,[],{combatAttack:true});
   applyDamage(s,'player',undefined,undefined,t,2,[]);
   expect(m.health).toBe(3);
+ });
+ it.each(['player','ai'] as const)('Remiel doubles all incoming healing on its own side (%s), without doubling twice',side=>{
+  const s=setup(),enemy=side==='player'?'ai':'player';
+  const remiel=placeMinionInSlot(s,side,getCardDef(id(53)),'remiel',3);
+  const own={kind:'HERO',playerId:side} as const,foe={kind:'HERO',playerId:enemy} as const;
+  const p=s.players[side],q=s.players[enemy];
+  p.field=null;q.field=null;p.hero.hp=q.hero.hp=10;
+  healTarget(s,side,undefined,own,3,[]);
+  expect(p.hero.hp).toBe(16);
+  healTarget(s,enemy,id(7),own,2,[]);
+  expect(p.hero.hp).toBe(20);
+  healTarget(s,side,id(7),foe,3,[]);
+  expect(q.hero.hp).toBe(13);
+  remiel.health=3;
+  healTarget(s,side,undefined,{kind:'MINION',instanceId:remiel.instanceId},3,[]);
+  expect(remiel.health).toBe(9);
+  p.field={cardId:'celestial_sanctuary_field',instanceId:'sanctuary',ownerId:side,biome:getCardDef('celestial_sanctuary_field').fieldBiome??'STONE',tapped:false,activatedUsedThisTurn:false};
+  awardForestReclaimLethal(s,side,[]);
+  expect(p.hero.hp).toBe(24);
+  p.field=null;
+  s.players[side].board[3]=null;s.players[side].board[0]=remiel;remiel.slotIndex=0;
+  healTarget(s,side,undefined,own,3,[]);
+  expect(p.hero.hp).toBe(27);
+ });
+ it('center Remiel doubles actual Lifelink after combat damage without doubling the damage',()=>{
+  const s=setup(),p=s.players.player,q=s.players.ai;
+  p.field=null;q.field=null;p.hero.hp=12;q.hero.hp=30;q.hero.armor=0;
+  const r=placeMinionInSlot(s,'player',getCardDef(id(53)),'remiel',3),events:GameEvent[]=[];
+  r.attack=4;r.health=4;r.summoningSickness=false;
+  s.combat={attackingPlayer:'player',defendingPlayer:'ai',attackers:[r.instanceId],blockers:{},blockedSnapshot:{},priorityPlayer:'player',tricksPassedBy:[]};
+  resolveCombatDamage(s,events);
+  expect(q.hero.hp).toBe(26);
+  expect(p.hero.hp).toBe(20);
+  expect(r.health).toBe(8);
+  expect(events.filter(e=>e.type==='HEALING_DONE').map(e=>e.amount)).toEqual([8,4]);
  });
  it('Covenant reacts to actual spell damage absorbed by armor and ignores self-damage',()=>{
   const s=setup();s.players.ai.hero.armor=9;

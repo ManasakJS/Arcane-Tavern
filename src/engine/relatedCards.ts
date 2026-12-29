@@ -1,5 +1,6 @@
 import { findCardDef, getAllCards, getCollectibleCards } from './cardRegistry';
 import { hiddenLegacyCardIds } from './deckVisibility';
+import {XINGLING_COMBO_IDS,XINGLING_DISCIPLE_IDS,XINGLING_MANUAL_ID,XINGLING_CATACLYSM_ID,GBR_SWORD} from './gbrBlueIds';
 import { ERESA_DAY, ERESA_NIGHT, LEVIATHAN_ID, LEVIATHAN_PIECES } from './glojoConfirmed';
 import { EVANGELINE, EVANGELINE_DAY, VALERIAN_DAY } from './purpleEvangeline';
 import type { CardDefinition, CardEffect } from './types';
@@ -59,13 +60,6 @@ const VAMPIRE_PET_IDS = [
   'black-v2-132',
   'black-v2-133',
 ] as const;
-const XINGLING_COMBO_IDS = [
-  'ccr-blue-103',
-  'gbr-v2-blue-102',
-  'ccr-blue-139',
-  'ccr-blue-140',
-] as const;
-
 const DAY_NIGHT_PAIRS: ReadonlyArray<{
   nightId: string;
   dayId: string;
@@ -491,6 +485,10 @@ function addSpecialCardRelated(
 
   // Xingling (Water/Frost Grandmaster)
   if (card.id === 'gbr-v2-blue-151') {
+    for(const id of XINGLING_DISCIPLE_IDS){const c=resolveCard(id);if(c)pushUniqueDirect(direct,{card:c,role:'SUMMON',count:1});}
+    const manual=resolveCard(XINGLING_MANUAL_ID);if(manual)pushUniqueDirect(direct,{card:manual,role:'HAND',count:2});
+    const cataclysm=resolveCard(XINGLING_CATACLYSM_ID);if(cataclysm)pushUniqueDirect(direct,{card:cataclysm,role:'HAND',count:1});
+    const sword=resolveCard(GBR_SWORD);if(sword)pushUniqueDirect(direct,{card:sword,role:'SUMMON',count:10,noteTh:'ที่ลงไม่ได้ขึ้นมือ',noteEn:'Overflow to hand'});
     const comboCards = sortCardsByCost(
       XINGLING_COMBO_IDS.map(resolveCard).filter((c): c is CardDefinition => Boolean(c)),
     );

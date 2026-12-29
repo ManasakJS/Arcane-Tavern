@@ -29,11 +29,14 @@ describe('Web batch 20: Citadel monuments and ancient woodland',()=>{
   const old=[0,1,2,3,4].map(slot=>creature(s,'player',slot));
   const q=play(s),p=q.players.player;
   expect(p.board.filter(Boolean)).toHaveLength(7);
-  for(const [slot,m] of old.entries())expect(p.board[slot]!.maxHealth).toBe(m.maxHealth+5);
+  for(const [slot,m] of old.entries()){
+   const after=p.board[slot]!;
+   expect(after.maxHealth-m.maxHealth+after.attack-m.attack).toBe(5);
+  }
   for(const m of p.board.slice(5)){
    const def=getCardDef(m!.cardId);
    expect(isMonoYellow(def)).toBe(true);expect(def.rarity).not.toBe('LEGENDARY');
-   expect(m!.attack).toBe(def.attack!+5);
+   expect(m!.attack-def.attack!+m!.maxHealth-def.health!).toBe(5);
   }
  });
  it('maps royal and monument rolls to exact rarity brackets',()=>{

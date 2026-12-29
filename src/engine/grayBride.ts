@@ -1,6 +1,6 @@
 import { getCardDef } from './cardRegistry';
 import { allocEventId, allocInstanceId, bounceCreature, buffCreature, emitClockUpdated,
-  findMinionOnBoard, gainArmor, healTarget, phaseCreature, resolveDeaths,
+  findMinionOnBoard, gainArmor, healTarget, phaseCreature, placeAltar, resolveDeaths,
   checkHeroDeath, setCreatureTapped, syncActiveClockPlayer } from './effects';
 import { handleEnterCombat, handleConfirmAttackers, handleConfirmBlockers, resolveCombatDamage } from './combat';
 import type { GameEvent } from './events';
@@ -98,10 +98,19 @@ export function resolveGrayBrideEndTurn(draft: GameState, ownerId: PlayerId, eve
     if(draft.phase!=='PLAYING' || !findMinionOnBoard(draft,original.instanceId))continue;
     draft.clock.remainingMs[ownerId]+=30_000;
     emitClockUpdated(draft,events);
-    const pool=[1,2,3,4,5,6,7];
     const count=2+pick(draft,4);
-    const selected=Array.from({length:count},()=>take(draft,pool)!);
-    // Preselect distinct outcomes, unaffected by target/amount RNG in each mode.
+    const selected:number[]=[];
+    let mask=original.grayV2BrideMask??0;
+    for(let i=0;i<count;i++){
+      if(mask===127)mask=0;
+      const pool=[1,2,3,4,5,6,7].filter(n=>(mask&(1<<(n-1)))===0&&!selected.includes(n));
+      const mode=take(draft,pool);
+      if(mode===undefined)break;
+      selected.push(mode);
+      mask|=1<<(mode-1);
+    }
+    // Persist the preselected results through a bounce or phase mid-resolution.
+    original.grayV2BrideMask=mask===127?0:mask;
     for(const mode of selected){
       if(draft.phase!=='PLAYING')break;
       switch(mode){
@@ -130,10 +139,10 @@ export function resolveGrayBrideEndTurn(draft: GameState, ownerId: PlayerId, eve
             if(m.tapped)continue;
             setCreatureTapped(draft,ownerId,m,true,events);
             if(!m.tapped)continue; // Untappable etc. do not give rewards.
-            const heal=pick(draft,2)===0, amount=1+pick(draft,2);
+            const amount=3+pick(draft,2);
             const hero={kind:'HERO',playerId:ownerId} as const;
-            if(heal)healTarget(draft,ownerId,GRAY_BRIDE_ID,hero,amount,events);
-            else gainArmor(draft,ownerId,hero,amount,events);
+            healTarget(draft,ownerId,GRAY_BRIDE_ID,hero,amount,events);
+            gainArmor(draft,ownerId,hero,amount,events);
           }
           resolveDeaths(draft,events);checkHeroDeath(draft,events);
           break;
@@ -149,7 +158,10 @@ export function resolveGrayBrideEndTurn(draft: GameState, ownerId: PlayerId, eve
         }
         case 6:{
           // Bouquet is its own generated-only spell; the original Great Time Chaos is untouched.
+          const p=draft.players[ownerId];
+          if(p.altars?.every(a=>a!==null))break;
           const instanceId=allocInstanceId(draft);
+          if(!placeAltar(p,{instanceId,cardId:BOUQUET,createdToken:true}))break;
           events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:ownerId,instanceId,cardId:BOUQUET});
           resolveGrayV2(draft,ownerId,getCardDef(BOUQUET),instanceId,undefined,'BOUQUET',events);
           break;

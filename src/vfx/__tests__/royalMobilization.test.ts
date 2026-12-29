@@ -18,7 +18,8 @@ describe('Royal mobilization shows actual slots and overflow buffs',()=>{
  if(n===7)s.players.player.board[2]!.edenStatsLocked=true;
  const r=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'army'});const e=r.events.find((e):e is Extract<GameEvent,{type:'ROYAL_MOBILIZATION_RESOLVED'}>=>e.type==='ROYAL_MOBILIZATION_RESOLVED')!;
  expect(e.summons).toEqual(Array.from({length:7-n},(_,i)=>n+i));expect(e.missed).toBe(n);
- expect(e.buffs).toHaveLength(n===0?0:n===7?6:7);expect(e.buffs.every(b=>b.attack===n&&b.health===n)).toBe(true);
+ expect(e.buffs).toHaveLength(n===0?0:n===7?6:7);expect(e.buffs.every(b=>b.attack+b.health===n)).toBe(true);
+ if(n===7)expect(new Set(e.buffs.map(b=>b.attack)).size).toBeGreaterThan(1);
  const mirror=projectEventsForSeat(r.events,'ai').find((x):x is Extract<GameEvent,{type:'ROYAL_MOBILIZATION_RESOLVED'}>=>x.type==='ROYAL_MOBILIZATION_RESOLVED')!;expect(mirror).toEqual({...e,playerId:'ai'});
  const cast=r.events.find(e=>e.type==='SPELL_CAST'&&e.cardId===ROYAL_MOBILIZATION_ID);if(cast?.type!=='SPELL_CAST')throw Error('no cast');
  const [cue]=planSpellShowcase(getCardDef(ROYAL_MOBILIZATION_ID),cast,a,r.events);expect(cue.mobilizeMark).toEqual(planMobilize(e,a)?.mobilizeMark);expect(spellMotionLifetime(cue,false)).toBe(MOBILIZE_MS);expect(spellMotionLifetime(cue,true)).toBe(MOBILIZE_REDUCED_MS);

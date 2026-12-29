@@ -8947,14 +8947,16 @@
     },
     "keywords": [],
     "effects": [],
-    "description": "โทเคนไฮดร้า 1/1",
-    "descriptionEn": "A 1/1 Hydra token.",
+    "description": "ไม่มีความสามารถ",
+    "descriptionEn": "No ability.",
     "attack": 1,
     "health": 1,
     "baseArmor": 0,
-    "cost": 0,
+    "cost": 1,
     "manaCost": {
-      "colored": {},
+      "colored": {
+        "GREEN": 1
+      },
       "generic": 0
     }
   },

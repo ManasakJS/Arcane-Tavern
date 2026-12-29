@@ -158,9 +158,9 @@
       "gbr-v2-red-124",
       "gbr-v2-red-125",
       "dec12-yellow-035",
-      "ex-multi-025"
+      "ex-neutral-025"
     ],
-    "roster": "3f1bea7d"
+    "roster": "37ceb72f"
   },
   "pair_yellow_green": {
     "styles": [
@@ -384,7 +384,7 @@
       "dec13-green-001",
       "gbr-v2-red-102"
     ],
-    "roster": "d9827929"
+    "roster": "05d6a3de"
   },
   "pair_red_gray": {
     "styles": [
@@ -471,9 +471,9 @@
       "gbr-v2-red-124",
       "gbr-v2-red-102",
       "gbr-v2-red-092",
-      "ex-neutral-035"
+      "gbr-v2-red-134"
     ],
-    "roster": "836c9333"
+    "roster": "30c7e10c"
   },
   "variant_white_black_lifedrain": {
     "styles": [
@@ -514,9 +514,9 @@
       "dec11-blue-038",
       "ccr-blue-112",
       "ccr-blue-136",
-      "ex-neutral-035"
+      "ex-neutral-034"
     ],
-    "roster": "109fef02"
+    "roster": "05377326"
   },
   "variant_blue_waterblades": {
     "styles": [
@@ -618,7 +618,7 @@
       "dec13-eden-039",
       "dec11-white-062"
     ],
-    "roster": "5d4f7d92"
+    "roster": "fcf2176e"
   },
   "variant_black_pestilence": {
     "styles": [
@@ -721,7 +721,7 @@
       "core-white-v2-117",
       "dec11-white-060"
     ],
-    "roster": "169a71ec"
+    "roster": "79725b0b"
   },
   "variant_white_glass_dome": {
     "styles": [
@@ -750,7 +750,7 @@
       "dec11-white-048",
       "dec11-white-045"
     ],
-    "roster": "e0d781c5"
+    "roster": "758fdff6"
   },
   "variant_white_light_vault": {
     "styles": [
@@ -779,7 +779,7 @@
       "ccr-blue-112",
       "dec11-white-028"
     ],
-    "roster": "75326f56"
+    "roster": "e4401e91"
   },
   "variant_white_forge_afterlight": {
     "styles": [
@@ -822,7 +822,7 @@
       "black-v2-157",
       "dec12-black-031"
     ],
-    "roster": "ff216f40"
+    "roster": "eeb3e45f"
   },
   "variant_black_green_bloodtrail": {
     "styles": [
@@ -881,7 +881,7 @@
       "gray-v2-152",
       "gray-v2-115"
     ],
-    "roster": "2aafdfeb"
+    "roster": "4f22e974"
   },
   "variant_gray_train": {
     "styles": [
@@ -980,7 +980,7 @@
       "gbr-v2-red-095",
       "gbr-v2-red-102"
     ],
-    "roster": "4278b51c"
+    "roster": "2afb8e30"
   },
   "variant_green_pack": {
     "styles": [
@@ -1082,9 +1082,9 @@
       "ccr-yellow-126",
       "glo-yel-023",
       "dec13-midas-048",
-      "ex-multi-025"
+      "gbr-v2-red-092"
     ],
-    "roster": "2fde08ff"
+    "roster": "12973144"
   },
   "variant_blue_green_stings": {
     "styles": [

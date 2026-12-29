@@ -390,12 +390,12 @@ it('mall rolls up to 3 times, points on success, exact Thanks token on 1',()=>{
  for(let seed=1;seed<1000;seed++)if(nextInt(seed,6).value===0){r.rngState=seed;break;}
  const z=dispatchAction(r,action).state;expect(z.players.player.field).toBeNull();expect(z.players.player.hand.some(c=>c.cardId==='gray-v2-thanks')).toBe(true);
 });
-it('Bride work cannot earn voluntary AFK, gives 3 distinct rarity rewards after correct owner turns',()=>{
+it('Bride work delegates AI, earns AFK, gives 6 generic-cost rewards after correct owner turns',()=>{
  const s=setup(),p=s.players.player;spawn(s,'player','dec12-gray-058',0);cast(s,id(142));
- expect(p.grayV2BrideAfkTurnsRemaining).toBe(2);expect(isGrayAfk(s,'player')).toBe(true);
- finishGrayV2Afk(s,'player',true,[]);expect(p.grayV2LastOwnTurnWasAfk).toBe(false);
+ expect(p.grayV2BrideAfkTurnsRemaining).toBe(2);expect(isGrayAfk(s,'player')).toBe(false);expect(p.grayV2AutoTurn).toBe(s.turnNumber);
+ finishGrayV2Afk(s,'player',true,[]);expect(p.grayV2LastOwnTurnWasAfk).toBe(true);
  finishGrayAfkOwnerTurn(s,'player');expect(p.hand).toHaveLength(0);finishGrayAfkOwnerTurn(s,'player');
- expect(isGrayAfk(s,'player')).toBe(false);expect(p.hand.map(c=>getCardDef(c.cardId).rarity)).toEqual(['COMMON','RARE','EPIC']);expect(p.hand.every(c=>c.fixedManaPip)).toBe(true);
+ expect(isGrayAfk(s,'player')).toBe(false);expect(p.hand.map(c=>getCardDef(c.cardId).rarity)).toEqual(['COMMON','COMMON','RARE','RARE','EPIC','EPIC']);expect(p.hand.every(c=>c.coreWhiteGenericCost===2)).toBe(true);
 });
 it('bouquet requires both sides have a target and grants clock/+1+1 only per actual exit',()=>{
  const s=setup(),p=s.players.player,m=spawn(s,'player','dec12-gray-058',0);spawn(s,'player',id(21),1);spawn(s,'ai',id(21),0);

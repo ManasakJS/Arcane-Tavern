@@ -4,7 +4,7 @@ import {getTotalAvailableMana, withInstanceManaCost} from './mana';
 import { END_TURN_HAND_LIMIT, type GameState, type PlayerId } from './types';
 
 export function getEndTurnHandLimit(state: GameState, owner: PlayerId): number {
-  if(state.players[owner].field?.cardId==='gbr-v2-blue-162')return 20;
+  if(state.players[owner].field?.cardId==='gbr-v2-blue-162')return 24;
   return state.players[owner].field?.cardId === "dec13-frost-002" ? 14 : END_TURN_HAND_LIMIT;
 }
 

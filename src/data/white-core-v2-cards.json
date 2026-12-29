@@ -1937,8 +1937,8 @@
     ],
     "rarity": "LEGENDARY",
     "cardSet": "STANDARD",
-    "description": "Flying • Lifelink\nระหว่างบล็อกอัสราเอล ผู้บล็อกแต่ละตัวเสีย ATK ตามระดับของตัวเอง\nCommon −1 • Rare −2 • Epic −3 • Legendary −4",
-    "descriptionEn": "Flying • Lifelink. Creatures blocking Asrael lose ATK according to their rarity during combat: Common −1; Rare −2; Epic −3; Legendary −4.",
+    "description": "Flying • Lifelink\nAura • ลด ATK ครีเชอร์ศัตรูตามระดับความหายากของแต่ละตัว\nCommon −1 • Rare −2 • Epic −3 • Legendary −4",
+    "descriptionEn": "Flying • Lifelink. Aura: enemy creatures have reduced ATK based on their rarity: Common −1; Rare −2; Epic −3; Legendary −4.",
     "keywords": [
       "FLYING",
       "LIFELINK"
@@ -1953,7 +1953,7 @@
     "effects": [],
     "targetRequirement": "NONE",
     "attack": 10,
-    "health": 8
+    "health": 10
   },
   {
     "id": "core-white-v2-157",

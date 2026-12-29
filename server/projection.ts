@@ -130,6 +130,22 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   });
   if(projected.pendingDrawHandChoice?.playerId!==seat&&projected.pendingDrawHandChoice)delete projected.pendingDrawHandChoice.eligibleInstanceIds;
   delete projected.myrQueue;
+  // Ritual hand instance IDs are private even though progress and the altar are public.
+  for(const [owner,p] of Object.entries(projected.players) as [PlayerId,PlayerState][]){
+    for(const a of p.altars??[]){
+      if(!a)continue;
+      if(owner!==seat)delete a.gbrRedDrawIds;
+      if(a.gbrRedSide!==undefined && seat==='ai')a.gbrRedSide=flipPlayerId(a.gbrRedSide);
+      if(a.gbrRedCommand){
+        const visible:typeof a.gbrRedCommand={};
+        for(const side of ['player','ai'] as const){
+          const entry=a.gbrRedCommand[side];
+          if(entry)visible[seat==='ai'?flipPlayerId(side):side]={...entry,ids:side===seat?[...entry.ids]:[]};
+        }
+        a.gbrRedCommand=visible;
+      }
+    }
+  }
   const pendingBoard = projected.pendingBoardKeepChoice;
   if(pendingBoard?.myr){
     if(pendingBoard.playerId!==seat){
@@ -205,6 +221,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
     delete player.exiledCards;
+    delete player.grayV2BouquetHeld;
     for(const card of [...player.hand,...player.deck]){delete card.hiddenDeckBloodMarks;delete card.myrHatch;}
     for(const m of [...player.board,...player.phasedOut.map(entry=>entry.minion)])if(m)delete m.myrHatch;
     if(seat==='ai')for(const m of [...player.board,...player.phasedOut.map(entry=>entry.minion)])
@@ -373,6 +390,7 @@ function projectSingleEvent(event: GameEvent, seat: PlayerId, opponentHiddenEpoc
     case 'ARMORY_RETURN_RESOLVED':
       return {...event,playerId:mapPid(event.playerId),ownerId:mapPid(event.ownerId)};
     case 'GRAY_V2_OUTSIDE_FIELD_PHASED':
+    case 'GRAY_V2_BOUQUET_RESOLVED':
     case 'GRAY_V2_BRIDE_WORK_PROGRESS':
     case 'GRAY_V2_OUTSIDE_RETURNED':
     case 'GRAY_V2_MALL_ROLLED':

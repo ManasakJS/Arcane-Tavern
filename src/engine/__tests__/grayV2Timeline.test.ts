@@ -56,12 +56,13 @@ describe('Gray V2 platform rest and Sacred Timeline',()=>{
     expect(result.state.players.player.grayV2ActedAtTurn).not.toBe(result.state.turnNumber);
     expect(dispatchAction(result.state,{type:'END_TURN',playerId:'player'}).state.players.player.grayV2AutoTurn).toBeUndefined();
   });
-  it('both initial-deck contracts produce ordered unique private assignments and retain casting card in deck/hand',()=>{
+  it('both initial-deck contracts produce ordered unique private assignments and use an Altar instead of deck/hand',()=>{
     const ids=Array(39).fill('gray-v2-012').concat(GRAY_V2_SACRED_TIMELINE);
     let s=createMatch({playerDeckId:'gray-timeline',aiDeckId:'gray-timeline',aiDifficulty:'hard',playerColor:'GRAY',aiColor:'GRAY',playerDeckCardIds:ids,aiDeckCardIds:ids,seed:26}).state;
     for(const seat of ['player','ai'] as const){
       expect(s.players[seat].grayV2Timeline).toEqual({powers:[],fired:0});
-      expect([...s.players[seat].deck,...s.players[seat].hand].filter(c=>c.cardId===GRAY_V2_SACRED_TIMELINE)).toHaveLength(1);
+      expect([...s.players[seat].deck,...s.players[seat].hand].filter(c=>c.cardId===GRAY_V2_SACRED_TIMELINE)).toHaveLength(0);
+      expect(s.players[seat].altars?.filter(a=>a?.cardId===GRAY_V2_SACRED_TIMELINE)).toHaveLength(1);
       s=dispatchAction(s,{type:'CONFIRM_MULLIGAN',playerId:seat,replaceInstanceIds:[]}).state;
     }
     for(let i=0;i<8;i++){
@@ -78,7 +79,7 @@ describe('Gray V2 platform rest and Sacred Timeline',()=>{
     expect(s.pendingBoardKeepChoice).toBeUndefined();
     for(const p of Object.values(s.players))expect(p.grayV2Timeline?.powers).toEqual(grayV2TimelineOptions.map(x=>x.id));
   });
-  it('clock threshold crossings fire in order once, even if clock later increases; cast adds exactly 120s',()=>{
+  it('clock threshold crossings fire in order once, even if clock later increases; cannot cast from hand',()=>{
     const s=setup(),p=s.players.player;
     p.grayV2Timeline={powers:['ROAR','IDLE','JESTER','GIANTS'],fired:0};
     const m=placeMinionInSlot(s,'player',getCardDef('gray-v2-012'),'victim',0);
@@ -94,9 +95,8 @@ describe('Gray V2 platform rest and Sacred Timeline',()=>{
     expect(p.grayV2Timeline.fired).toBe(2);
     p.hand.push({cardId:GRAY_V2_SACRED_TIMELINE,instanceId:'sacred'});
     p.manaPool.GRAY=40;p.maxManaPool.GRAY=40;
-    const cast=dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'sacred'});
-    expect(cast.state.clock.remainingMs.player).toBe(520000);
-    expect(cast.state.players.player.grayV2Timeline?.fired).toBe(2);
+    expect(()=>dispatchAction(s,{type:'PLAY_CARD',playerId:'player',instanceId:'sacred'})).toThrow();
+    expect(s.clock.remainingMs.player).toBe(400000);expect(p.grayV2Timeline?.fired).toBe(2);
   });
   it('last-stage giants only replace creatures actually phased; duplicates allowed, armor 6..8, no giant expiry',()=>{
     const s=setup(),p=s.players.player,events:GameEvent[]=[];

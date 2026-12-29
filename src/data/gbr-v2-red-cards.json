@@ -1909,8 +1909,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ทำ 5 ดาเมจแก่ครีเชอร์ที่ Center ทั้งสองฝ่าย",
-    "descriptionEn": "Deal 5 damage to center creatures on both sides."
+    "description": "ทำ 8 ดาเมจแก่ครีเชอร์ที่ Center ทั้งสองฝ่าย",
+    "descriptionEn": "Deal 8 damage to center creatures on both sides."
   },
   {
     "id": "gbr-v2-red-071",
@@ -2576,10 +2576,10 @@
     "id": "gbr-v2-red-092",
     "name": "จอมเวทเพลิงโลหิต",
     "nameEn": "Bloodfire Magus",
-    "cost": 4,
+    "cost": 5,
     "manaCost": {
       "colored": {
-        "RED": 4
+        "RED": 5
       },
       "generic": 0
     },
@@ -2610,7 +2610,7 @@
     "description": "ETB • ตลอดเกมนี้ เราใช้ทรัพยากรแดงทำดาเมจได้เพิ่ม 1 ครั้งต่อเทิร์น แต่ยังเล็งฮีโร่ศัตรูได้เพียง 1 ครั้งต่อเทิร์น\nAura • ทรัพยากรแดงทำดาเมจแก่ครีเชอร์ศัตรูเพิ่ม 1",
     "descriptionEn": "ETB: Permanently gain one extra Red resource damage activation each turn (enemy hero still once per turn). Aura: your Red resource damage to enemy creatures increases by 1.",
     "attack": 4,
-    "health": 3
+    "health": 1
   },
   {
     "id": "gbr-v2-red-093",
@@ -2877,14 +2877,14 @@
     "id": "gbr-v2-red-103",
     "name": "ลำแสงลบล้าง",
     "nameEn": "Annihilation Ray",
-    "cost": 8,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "RED": 8
+        "RED": 6
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -2920,7 +2920,7 @@
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -2937,8 +2937,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ต้องมี Field บนสนามฝั่งใดก็ได้ เลือก:\n• ทำ 6 ดาเมจแก่ครีเชอร์ 1 ตัว\n• ทำลาย Field ฝ่ายเรา แล้วทำ 12 ดาเมจแทน",
-    "descriptionEn": "Requires a Field on either side. Deal 6 damage to a creature, or destroy your own Field and deal 12 instead.",
+    "description": "ร่ายได้เมื่อฝ่ายเรามี Field เท่านั้น เลือกครีเชอร์ 1 ตัว แล้วเลือก:\n• ทำ 6 ดาเมจ\n• ทำลาย Field ฝ่ายเรา แล้วทำ 12 ดาเมจแทน",
+    "descriptionEn": "Requires your own Field. Choose one creature: deal 6 damage, or destroy your Field and deal 12 damage instead.",
     "w7CastModes": [
       {
         "id": "red-basic",
@@ -3019,7 +3019,7 @@
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3055,7 +3055,7 @@
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3084,14 +3084,14 @@
     "id": "gbr-v2-red-108",
     "name": "เส้นขอบฟ้าที่ถูกเผาผลาญ",
     "nameEn": "Incinerated Horizon",
-    "cost": 12,
+    "cost": 7,
     "manaCost": {
       "colored": {
-        "RED": 12
+        "RED": 7
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3156,14 +3156,14 @@
     "id": "gbr-v2-red-110",
     "name": "คลังบันทึกต้องห้ามแห่งเตาหลอม",
     "nameEn": "Forbidden Furnace Archives",
-    "cost": 7,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "RED": 7
+        "RED": 6
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3185,8 +3185,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ต้องมี Field บนสนามฝั่งใดก็ได้ จั่ว 6 ใบ ภายใน 3 เทิร์นเรา ใบที่ยังไม่เล่นถูกทำลาย ฮีโร่เรารับ 3 ดาเมจต่อใบ",
-    "descriptionEn": "Requires a Field on either side. Draw 6 cards. After 3 of your turns, discard all unplayed cards from that draw and take 3 hero damage for each."
+    "description": "ร่ายได้เมื่อฝ่ายเรามี Field เท่านั้น จั่ว 6 ใบ เมื่อครบ 3 เทิร์นเรา ทำลายใบที่จั่วด้วยวิธีนี้แล้วยังไม่ได้เล่น ฮีโร่เรารับ 3 ดาเมจต่อใบที่ถูกทำลาย",
+    "descriptionEn": "Requires your own Field. Draw 6 cards. After 3 of your owner turns, destroy the unplayed cards from this draw; take 3 hero damage per card destroyed."
   },
   {
     "id": "gbr-v2-red-111",
@@ -3309,7 +3309,7 @@
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3331,21 +3331,21 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "เริ่มเทิร์นของแต่ละฝ่าย 4 ครั้งถัดไป ล็อกช่องตามลำดับและทำดาเมจแก่ตัวที่อยู่ในช่อง:\n1: ช่อง 1,7 รับ 3 ดาเมจ\n2: ช่อง 2,6 รับ 3 ดาเมจ\n3: ช่อง 3,5 รับ 3 ดาเมจ\n4: ช่อง 4 รับ 6 ดาเมจ",
-    "descriptionEn": "For each side’s next 4 turn starts, lock slots 1&7, 2&6, 3&5, then 4; deal 3/3/3/6 damage to occupants respectively."
+    "description": "ทุกต้นเทิร์นของทั้งสองฝ่าย รวม 4 ครั้งถัดไป ล็อกช่องทั้งสองฝั่งตามลำดับและทำดาเมจแก่ตัวที่อยู่ในช่อง:\n1: ช่อง 1,7 รับ 3 ดาเมจ\n2: ช่อง 2,6 รับ 3 ดาเมจ\n3: ช่อง 3,5 รับ 3 ดาเมจ\n4: ช่อง 4 รับ 6 ดาเมจ",
+    "descriptionEn": "On the next 4 turn starts in total, lock the corresponding slots on both sides: 1&7, 2&6, 3&5, then 4; deal 3/3/3/6 damage to occupants respectively."
   },
   {
     "id": "gbr-v2-red-115",
     "name": "ทำลายเจตจำนงของพวกมัน",
     "nameEn": "Break Their Will",
-    "cost": 6,
+    "cost": 4,
     "manaCost": {
       "colored": {
-        "RED": 6
+        "RED": 4
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "INSTANT",
     "color": "RED",
     "colors": [
       "RED"
@@ -3367,21 +3367,21 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "ครีเชอร์ที่ติด Burn ทั้งสองฝ่ายได้ -2/-0 ต่อ Stack จนจบเทิร์น",
-    "descriptionEn": "All burning creatures lose 2 attack per Burn this turn."
+    "description": "จนจบเทิร์น ครีเชอร์ศัตรูแต่ละตัวที่ HP ไม่เต็มเสีย ATK ตามสัดส่วน HP ที่เสียไป: ATK ปัจจุบัน × (HP ที่เสีย / HP สูงสุด) ปัดเศษลง",
+    "descriptionEn": "Until the end of this turn, each wounded enemy creature loses ATK equal to its current ATK × (missing HP / max HP), rounded down."
   },
   {
     "id": "gbr-v2-red-116",
     "name": "การกดข่มแห่งเพลิงนรก",
     "nameEn": "Oppression of Hellfire",
-    "cost": 8,
+    "cost": 6,
     "manaCost": {
       "colored": {
-        "RED": 8
+        "RED": 6
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3403,8 +3403,8 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "สุ่มทำเครื่องหมายช่องว่างศัตรูสูงสุด 2 ช่อง นาน 3 เทิร์นศัตรู ครีเชอร์ทุกตัวที่ลงช่องนั้นจะติด Burn (ถ้าไม่มีช่องว่าง ผลเป็นโมฆะ)",
-    "descriptionEn": "Mark up to 2 random empty enemy slots for 3 enemy turns. Every new occupant receives Burn."
+    "description": "สุ่มทำเครื่องหมายช่องว่างศัตรูสูงสุด 2 ช่อง นาน 3 เทิร์นศัตรู ครีเชอร์ทุกตัวที่ลงช่องนั้นติด Burn 1 หากไม่มีช่องว่าง การ์ดไม่มีผล",
+    "descriptionEn": "Mark up to 2 random empty enemy slots for 3 enemy turns. Every new occupant receives Burn 1. No effect if there are no empty slots."
   },
   {
     "id": "gbr-v2-red-117",
@@ -3417,7 +3417,7 @@
       },
       "generic": 0
     },
-    "type": "SORCERY",
+    "type": "ALTAR",
     "color": "RED",
     "colors": [
       "RED"
@@ -3575,14 +3575,14 @@
       "accentColor": "#ef5c37",
       "bgGradient": "linear-gradient(135deg,#240b12,#7a2521 60%,#ea7023)"
     },
-    "description": "Reach / Wall / Titan\nทิ้งการ์ดบนมือฝ่ายเรา 1–4 ใบ: ได้ +0/+X ถาวร ตามค่าร่ายเดิมรวม (1 ครั้ง/เทิร์น ฟรี ไม่ Tap)\nไม่รับดาเมจจากการ์ดแดงล้วนของคู่แข่ง เมื่อฮีโร่เราเสีย HP จริง ได้เกราะเท่ากับ HP ที่เสีย เมื่อรับดาเมจ ทำ 1 ดาเมจแก่ครีเชอร์ทั้งสองฝ่าย ครีเชอร์แดงล้วนได้รับ Molten Armor 1 แทน",
-    "descriptionEn": "Reach. Wall. Titan. Once per turn, discard 1–4 cards from your hand (no mana or Tap cost): permanently gain +0/+X equal to their total printed cost. Immune to opposing mono-Red cards. When your hero loses actual HP, grant them equal Armor. When damaged, deal 1 to all creatures; mono-Red creatures gain Molten Armor 1 instead.",
+    "description": "Reach / Wall / Titan\nทิ้งการ์ดบนมือฝ่ายเรา 1–4 ใบ: ได้ +0/+X ถาวร ตามค่าร่ายเดิมรวม (1 ครั้ง/เทิร์น ฟรี ไม่ Tap; ทิ้งรวมสูงสุด 4 ใบตลอดการอยู่ในสนาม)\nไม่รับดาเมจจากการ์ดแดงล้วนของคู่แข่ง เมื่อฮีโร่เราเสีย HP จริง ได้เกราะเท่ากับ HP ที่เสีย เมื่อรับดาเมจ ทำ 1 ดาเมจแก่ครีเชอร์ทั้งสองฝ่าย ครีเชอร์แดงล้วนได้รับ Molten Armor 1 แทน",
+    "descriptionEn": "Reach. Wall. Titan. Once per turn, discard 1–4 cards from your hand (no mana or Tap cost; total lifetime limit of 4 while on board): permanently gain +0/+X equal to their total printed cost. Immune to opposing mono-Red cards. When your hero loses actual HP, grant them equal Armor. When damaged, deal 1 to all creatures; mono-Red creatures gain Molten Armor 1 instead.",
     "attack": 0,
     "health": 12,
     "activatedAbility": {
       "id": "gbr-v2-red-124-ability",
       "name": "Eternal Furnace",
-      "description": "ทิ้งการ์ดบนมือฝ่ายเรา 1–4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร",
+      "description": "ทิ้งการ์ดบนมือฝ่ายเรา 1–4 ใบ ได้ HP ตามค่าร่ายเดิมรวมถาวร (ทิ้งรวมสูงสุด 4 ใบตลอดการอยู่ในสนาม)",
       "cost": {
         "colored": {},
         "generic": 0
