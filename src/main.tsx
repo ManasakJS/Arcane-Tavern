@@ -17,7 +17,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 async function loadExternalCardCatalog(): Promise<void> {
   if (!NEEDS_CATALOG_HYDRATION) return;
-  const catalogUrl = `${import.meta.env.BASE_URL}data/card-catalog.json?v=${CARD_CATALOG_VERSION}`;
+  const relativePath = `${import.meta.env.BASE_URL}data/card-catalog.json?v=${CARD_CATALOG_VERSION}`;
+  const catalogUrl =
+    typeof window !== 'undefined' && window.location?.href
+      ? new URL(relativePath, window.location.href).href
+      : relativePath;
   const response = await fetch(catalogUrl, { credentials: 'same-origin' });
   if (!response.ok) {
     throw new Error(`Failed to load card catalog (${response.status})`);

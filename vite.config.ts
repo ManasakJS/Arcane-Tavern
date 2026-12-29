@@ -54,10 +54,14 @@ export default defineConfig(({ command, mode }) => {
   }
   const base = spark ? '/Arcane-Tavern-Web/' : '/';
   const catalogVersion = readCardCatalogVersion();
+  let resolvedBase = base;
   return {
   base,
   plugins: [browserCardCatalogPlugin(), react(), {
     name: 'arcane-build-label',
+    configResolved(config) {
+      resolvedBase = config.base;
+    },
     transformIndexHtml: {
       order: 'post' as const,
       handler(html, ctx) {
@@ -72,7 +76,7 @@ export default defineConfig(({ command, mode }) => {
             injectTo: 'head',
             attrs: {
               rel: 'preload',
-              href: `${base}data/card-catalog.json?v=${catalogVersion}`,
+              href: `${resolvedBase}data/card-catalog.json?v=${catalogVersion}`,
               as: 'fetch',
               crossorigin: 'anonymous',
             },
@@ -92,7 +96,7 @@ export default defineConfig(({ command, mode }) => {
             }
           }
           for (const fileName of preloadFiles) {
-            const href = `${base}${fileName}`;
+            const href = `${resolvedBase}${fileName}`;
             if (!html.includes(`href="${href}"`) && !html.includes(`src="${href}"`)) {
               tags.push({
                 tag: 'link',
