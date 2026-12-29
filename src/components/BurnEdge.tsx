@@ -1,4 +1,3 @@
-import React from 'react';
 import './burn-edge.css';
 
 export function BurnEdge({ strength, hand = false }: { strength: number; hand?: boolean }) {
