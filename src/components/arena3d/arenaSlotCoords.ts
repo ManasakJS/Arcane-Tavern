@@ -67,6 +67,7 @@ export function getHeroWorldPos(side: PlayerId): [number, number, number] {
 }
 
 export interface ScreenRect {
+  planeTransform?: string;
   left: number;
   top: number;
   width: number;
@@ -132,6 +133,7 @@ export function projectFootprintToStage(
   cz: number,
   width: number,
   depth: number,
+  alignPlane = false,
 ): ScreenRect {
   const hw = width / 2;
   const hd = depth / 2;
@@ -147,8 +149,10 @@ export function projectFootprintToStage(
   let minY = Infinity;
   let maxY = -Infinity;
 
+  const projected = alignPlane ? new Array<{ x: number; y: number }>() : undefined;
   for (const [px, pz] of corners) {
     const pt = projectWorldPoint(camera, viewport, stageOffset, px, y, pz);
+    projected?.push(pt);
     if (pt.x < minX) minX = pt.x;
     if (pt.x > maxX) maxX = pt.x;
     if (pt.y < minY) minY = pt.y;
@@ -157,7 +161,7 @@ export function projectFootprintToStage(
 
   const center = projectWorldPoint(camera, viewport, stageOffset, cx, y, cz);
 
-  return {
+  const rect: ScreenRect = {
     left: minX,
     top: minY,
     width: Math.max(0, maxX - minX),
@@ -165,6 +169,26 @@ export function projectFootprintToStage(
     cx: center.x,
     cy: center.y,
   };
+  if (projected && rect.width > 0 && rect.height > 0) {
+    // Fit the CSS box to the projected board plane, relative to its top-left origin.
+    const [a, b, c, d] = projected.map(pt => ({ x: pt.x - minX, y: pt.y - minY }));
+    if (a && b && c && d) {
+      const dx = a.x - b.x + c.x - d.x;
+      const dy = a.y - b.y + c.y - d.y;
+      const det = (b.x - c.x) * (d.y - c.y) - (d.x - c.x) * (b.y - c.y);
+      if (Math.abs(det) > 1e-6) {
+        const g = (dx * (d.y - c.y) - dy * (d.x - c.x)) / det;
+        const h = (dy * (b.x - c.x) - dx * (b.y - c.y)) / det;
+        const { width: w, height: t } = rect;
+        rect.planeTransform = 'matrix3d(' + [
+          (b.x * (1 + g) - a.x) / w, (b.y * (1 + g) - a.y) / w, 0, g / w,
+          (d.x * (1 + h) - a.x) / t, (d.y * (1 + h) - a.y) / t, 0, h / t,
+          0, 0, 1, 0, a.x, a.y, 0, 1,
+        ].join(',') + ')';
+      }
+    }
+  }
+  return rect;
 }
 
 function unionRects(rects: readonly ScreenRect[], padding = 0): ScreenRect {
@@ -232,6 +256,7 @@ export function projectArenaAnchors(
         abz,
         ALTAR_SLOT_SIZE.width,
         ALTAR_SLOT_SIZE.depth,
+        true,
       ),
     );
     const [pbx, pby, pbz] = getAltarSlotWorldPos('player', i);
@@ -245,6 +270,7 @@ export function projectArenaAnchors(
         pbz,
         ALTAR_SLOT_SIZE.width,
         ALTAR_SLOT_SIZE.depth,
+        true,
       ),
     );
   }

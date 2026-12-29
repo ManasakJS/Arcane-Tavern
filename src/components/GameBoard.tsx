@@ -535,7 +535,7 @@ export const GameBoard: React.FC = () => {
     const a=state.players[side].altars?.[idx],def=a&&findCardDef(a.cardId);
     if(!a||!def)return <><Diamond className="w-2.5 h-2.5 opacity-45"/><span className="text-[8px] opacity-50">{t('แท่นบูชา','Altar')}</span></>;
     return <button type="button" title={t(def.name,def.nameEn)} aria-label={t(def.name,def.nameEn)}
-      className="relative isolate pointer-events-auto rounded border border-amber-400/70 bg-indigo-950/85 text-amber-100 w-full h-full min-h-6 p-0.5 flex flex-col items-center justify-center overflow-hidden"
+      className="relative isolate pointer-events-auto rounded border border-amber-400/70 bg-indigo-950/85 text-amber-100 w-full h-full min-h-0 p-0 flex flex-col items-center justify-center overflow-hidden"
       onClick={()=>setInspectedCard({source:'ALTAR',instanceId:a.instanceId,cardId:a.cardId,ownerId:side})}>
       <span aria-hidden="true" className="absolute inset-0 pointer-events-none">
         <CardArtSvg art={def.art} cardId={def.id} className="w-full h-full" />
@@ -1322,6 +1322,8 @@ export const GameBoard: React.FC = () => {
                       top: rect.top,
                       width: rect.width,
                       height: rect.height,
+                      transformOrigin: '0 0',
+                      transform: rect.planeTransform,
                     }}
                     className="pointer-events-auto absolute z-10 rounded-lg flex flex-col items-center justify-center text-stone-300/45 gap-0.5"
                   >
