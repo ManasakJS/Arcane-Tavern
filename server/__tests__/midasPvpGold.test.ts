@@ -4,7 +4,7 @@ import type {Firestore} from 'firebase-admin/firestore';
 import {createMatch} from '../../src/engine/reducer';
 import {RoomManager} from '../roomManager';
 import type {ServerMessage} from '../protocol';
-import {getMidasPvpGold,rollMidasTreasure} from '../midasPvpGold';
+import {midasPvpRewards} from '../midasPvpGold';
 import {FirestorePlayerRepository} from '../repositories/firestoreRepository';
 import {InMemoryPlayerRepository} from '../repositories/inMemoryRepository';
 
@@ -21,39 +21,21 @@ function finished() {
 }
 
 describe('Midas PvP reward',()=>{
-  it('implements the exact weighted gold table',()=>{
-    const counts:Record<number,number>={};
-    for(let r=0;r<100;r++){
-      const v=rollMidasTreasure(r);
-      counts[v]=(counts[v]??0)+1;
-    }
-    expect(counts).toEqual({0:45,2:25,5:18,10:10,25:2});
-  });
-  it('uses only distinct unspent treasures in the authoritative winner hand and caps at 40',()=>{
+  it('counts each held treasure and crate, never graveyard or opponent cards',()=>{
     const s=finished();
     s.players.player.hand=['032','032','033','034','035','031'].map((step,i)=>({cardId:'dec13-midas-'+step,instanceId:'i'+i}));
+    s.players.player.hand.push({cardId:'midas-campaign-aux-72',instanceId:'crate'});
     s.players.ai.hand=[{cardId:'dec13-midas-032',instanceId:'loser'}];
-    const roll=vi.fn(()=>99);
-    expect(getMidasPvpGold(s,{player:a,ai:b},roll)).toEqual({winnerUid:'a',amount:40});
-    expect(roll).toHaveBeenCalledTimes(4);
-    s.players.player.hand=[];
     s.players.player.graveyard=[{cardId:'dec13-midas-035',instanceId:'spent'}];
-    expect(getMidasPvpGold(s,{player:a,ai:b},roll)).toBeUndefined();
-    expect(roll).toHaveBeenCalledTimes(4);
+    expect(midasPvpRewards(s,{player:a,ai:b})).toEqual([{treasures:5,crates:1,castleDestroyed:false},{treasures:0,crates:0,castleDestroyed:false}]);
   });
-  it('excludes unauthenticated or same-account matches, non-PvP, draws, concessions, clocks, and games with no meaningful play',()=>{
-    const s=finished();
-    s.players.player.hand=[{cardId:'dec13-midas-032',instanceId:'treasure'}];
-    const roll=vi.fn(()=>99);
-    expect(getMidasPvpGold(s,{player:a,ai:a},roll)).toBeUndefined();
-    expect(getMidasPvpGold(s,{player:a,ai:{...b,authenticated:false}},roll)).toBeUndefined();
-    expect(getMidasPvpGold({...s,phase:'PLAYING'},{player:a,ai:b},roll)).toBeUndefined();
-    expect(getMidasPvpGold({...s,winner:'DRAW'},{player:a,ai:b},roll)).toBeUndefined();
-    expect(getMidasPvpGold({...s,endReason:'CONCEDE'},{player:a,ai:b},roll)).toBeUndefined();
-    expect(getMidasPvpGold({...s,endReason:'CLOCK_EXPIRED'},{player:a,ai:b},roll)).toBeUndefined();
-    expect(getMidasPvpGold({...s,stats:{...s.stats,turnsPlayed:3}},{player:a,ai:b},roll)).toBeUndefined();
-    expect(getMidasPvpGold({...s,stats:{...s.stats,cardsPlayed:{player:2,ai:0}}},{player:a,ai:b},roll)).toBeUndefined();
-    expect(roll).not.toHaveBeenCalled();
+  it('excludes unauthenticated, same-account, unfinished, unqualified and non-HP-zero bonus matches',()=>{
+    const s=finished();s.players.player.hand=[{cardId:'dec13-midas-032',instanceId:'treasure'}];
+    const none=(state:typeof s,seats={player:a,ai:b})=>expect(midasPvpRewards(state,seats).every(r=>r.treasures===0&&r.crates===0)).toBe(true);
+    none(s,{player:a,ai:a});none(s,{player:a,ai:{...b,authenticated:false}});
+    none({...s,phase:'PLAYING'});none({...s,winner:'DRAW'});none({...s,endReason:'CONCEDE'});
+    none({...s,endReason:'CLOCK_EXPIRED'});none({...s,stats:{...s.stats,turnsPlayed:3}});
+    none({...s,stats:{...s.stats,cardsPlayed:{player:2,ai:0}}});
   });
   it('preserves progress and rejects duplicate settlement across player IDs in memory',async()=>{
     const repo=new InMemoryPlayerRepository();
@@ -98,12 +80,11 @@ describe('Midas PvP reward',()=>{
     expect(docs.get('pvpMidasRewards/'+reward.settlementId)).toMatchObject({winnerUid:'a',matchId:'match_seed',amount:25});
     expect(committed.map(w=>w.size)).toEqual([2,0,0]);
   });
-  it.each([[false,99,25],[true,99,25],[true,2,0]] as const)(
-    'settles only after normal online game-over (private=%s, percentile=%s) and tells only the winner',
-    async (privateRoom,percentile,amount)=>{
+  it.each([[false,false],[true,false],[true,true]] as const)(
+    'settles once after online game-over (private=%s, destroyed=%s)',
+    async (privateRoom,destroyed)=>{
       const playerRepo=new InMemoryPlayerRepository();
-      const roll=vi.fn(()=>percentile);
-      const manager=new RoomManager({playerRepo,midasGoldRollFn:roll,seedFn:()=>1,
+      const manager=new RoomManager({playerRepo,seedFn:()=>1,
         authVerifier:{verifyIdToken:async uid=>({uid})}});
       try {
         const winnerLog:ServerMessage[]=[], loserLog:ServerMessage[]=[];
@@ -127,18 +108,19 @@ describe('Midas PvP reward',()=>{
         const session=manager['matches'].get(started.matchId)!;
         const end=finished();
         end.players.player.hand=[{cardId:'dec13-midas-032',instanceId:'gold'}];
+        if(destroyed){end.players.player.midasCastleDestroyed=true;end.players.ai.midasCastleDestroyed=true;}
         manager['applyMatchTransition'](session,end,[]);
         expect(winnerLog.at(-1)?.type).not.toBe('MIDAS_PVP_GOLD');
         expect(winnerLog.some(message=>message.type==='STATE_UPDATE'&&message.state.phase==='GAME_OVER')).toBe(true);
-        await vi.waitFor(()=>expect(winnerLog.filter(message=>message.type==='MIDAS_PVP_GOLD'))
-          .toEqual([{type:'MIDAS_PVP_GOLD',matchId:started.matchId,amount}]));
-        expect(loserLog.some(message=>message.type==='MIDAS_PVP_GOLD')).toBe(false);
-        expect((await playerRepo.getProfile('a'))?.pveProgress?.gold).toBe(55+amount);
-        expect((await playerRepo.getProfile('b'))?.pveProgress?.gold).toBe(52);
-        expect(winnerLog).toContainEqual(expect.objectContaining({type:'PVP_REWARD',amount:5,streak:1}));
-        expect(loserLog).toContainEqual(expect.objectContaining({type:'PVP_REWARD',amount:2,streak:0}));
+        const winGold=destroyed?15:20,loseGold=destroyed?1:2;
+        await vi.waitFor(()=>expect(winnerLog).toContainEqual(expect.objectContaining({type:'PVP_REWARD',amount:winGold,streak:1})));
+        expect(loserLog).toContainEqual(expect.objectContaining({type:'PVP_REWARD',amount:loseGold,streak:0}));
+        expect((await playerRepo.getProfile('a'))?.pveProgress?.gold).toBe(50+winGold);
+        expect((await playerRepo.getProfile('b'))?.pveProgress?.gold).toBe(50+loseGold);
         manager['recordMatchCompletion'](session);
-        expect(roll).toHaveBeenCalledTimes(1);
+        await Promise.resolve();
+        expect((await playerRepo.getProfile('a'))?.pveProgress?.gold).toBe(50+winGold);
+        expect(winnerLog.filter(message=>message.type==='PVP_REWARD')).toHaveLength(1);
       } finally {
         manager.dispose();
       }

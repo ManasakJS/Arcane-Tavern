@@ -88,7 +88,7 @@ describe('server/deckValidator & server/roomManager', () => {
       ).toThrow(/not collectible/i);
       expect(() =>
         validateDeckSubmission({deckId:'retired_coin',cardIds:['the_coin',...presetCards.slice(1)]}),
-      ).toThrow(/Unknown card ID/i);
+      ).toThrow(/card slot has been retired/i);
 
       // Act & Assert: >1 legendary
       const withTwoLegendaries = ['dec11-white-051', 'dec11-white-051', ...presetCards.slice(2)];

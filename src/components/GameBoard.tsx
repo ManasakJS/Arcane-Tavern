@@ -547,6 +547,7 @@ export const GameBoard: React.FC = () => {
         {a.gbrRedCommand&&<span title={t('ทำภารกิจเผาการ์ด','Burn quest')} className="text-[9px] font-bold">{a.gbrRedCommand.player?.played??0}/3 · {a.gbrRedCommand.ai?.played??0}/3</span>}
         {a.cardId==='gray-v2-149'&&<span className="text-[10px] font-bold">{grayV2OutsideCountForSource(state,a.instanceId)}</span>}
         {a.cardId==='gray-v2-155'&&state.players[side].grayV2Timeline&&<span className="text-[10px] font-bold">{4-state.players[side].grayV2Timeline!.fired}/4</span>}
+        {a.cardId==='midas-campaign-004'&&<span title={t('ระดับกบฏ','Rebel level')} className="text-[10px] font-bold">{state.players[side].midasRebel??0}/30</span>}
         {a.cardId==='million-year-004'&&<span className="text-[10px] font-bold">{state.players[side].myrAmber?.level??15}/15</span>}
       </span>
     </button>;

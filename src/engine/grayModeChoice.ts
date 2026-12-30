@@ -1,3 +1,4 @@
+import { midasModeOptions, resolveMidasCampaignMode } from './midasCampaign';
 import {GRAY_V2_HOURGLASS, pickGrayV2HourglassMode, resolveGrayV2Hourglass, resolveGrayV2Treaty, snapshotGrayV2Hourglass} from './grayV2Contracts';
 import {settleGrayV2PhaseChoice,settleGrayV2Mode} from './grayV2';
 import {TIME_GACHA,GACHA_STOP,GACHA_PAY,settleGrayV2Gacha} from './grayV2Future';
@@ -113,7 +114,7 @@ const modes:Record<string,readonly Option[]>={
     {id:'gray-treaty-refuse',th:'ปฏิเสธทั้งคู่ ผู้ร่ายรับโครนอสขึ้นมือ',en:'Reject both; the caster receives Chronos in hand'},
   ],
 };
-export function grayModeOptions(id?:string):readonly Option[]{return id?.startsWith('gbr-v2-red-')?getGbrRedModeOptions(id):id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??[];}
+export function grayModeOptions(id?:string):readonly Option[]{return id?.startsWith('gbr-v2-red-')?getGbrRedModeOptions(id):id===HEROIC_MONUMENT ? MONUMENT_OPTIONS : modes[id??'']??midasModeOptions(id);}
 export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,source:string,events:GameEvent[]){
   const options=id===HEROIC_MONUMENT?allowedMonumentOptions(draft,caster):id===GBR_XINGLING?availableXinglingModes(findMinionOnBoard(draft,source)?.minion,grayModeOptions(id)):grayModeOptions(id);
   if(!options.length || draft.pendingBoardKeepChoice || draft.pendingDrawHandChoice) return;
@@ -130,6 +131,7 @@ export function offerGrayModeChoice(draft:GameState,caster:PlayerId,id:string,so
 }
 export function applyGrayModeChoice(draft:GameState,caster:PlayerId,id:string|undefined, mode:string,events:GameEvent[],source?:string,pending?:PendingBoardKeepChoice){
   if(!id||!grayModeOptions(id).some(o=>o.id===mode))return;
+  if(pending&&midasModeOptions(id).some(o=>o.id===mode)){resolveMidasCampaignMode(draft,caster,id,mode,pending,events);return;}
   if(id===GRAY_V2_HOURGLASS){if(!pending)throw new Error('Cosmic Hourglass choice missing');resolveGrayV2Hourglass(draft,pending,mode,events);return;}
   if(id===GRAY_TREATY){resolveGrayV2Treaty(draft,caster,mode,events);return;}
   if(id===TIME_GACHA){settleGrayV2Gacha(draft,caster,mode,pending,events);return;}
@@ -245,6 +247,7 @@ export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId
   if(id==='gray-v2-087')return 'gray-order-'+(state.players[caster].deckColors[0]??'GRAY');
   if(id?.startsWith('gbr-v2-red-'))return state.pendingBoardKeepChoice?.eligibleInstanceIds?.[0]??getGbrRedModeOptions(id)[0]?.id;
   if(id===HEROIC_MONUMENT)return allowedMonumentOptions(state,caster).slice(-1)[0]?.id;
+  if(midasModeOptions(id).length){const choices=state.pendingBoardKeepChoice?.eligibleInstanceIds??[];return choices.find(x=>x==='midas-large'||x==='midas-hero-heal')??choices.filter(x=>x.startsWith('midas-x-')).slice(-1)[0]??choices[0];}
   const options=grayModeOptions(id).filter(o=>id!==GBR_XINGLING||state.pendingBoardKeepChoice?.eligibleInstanceIds?.includes(o.id));
   if(id==='ccr-blue-038')return state.players[caster].maxManaPool.BLUE>=MAX_MANA_PER_COLOR?'ocean-risk':'ocean-sure';
   const c=state.players[caster], p=state.players[chooser];

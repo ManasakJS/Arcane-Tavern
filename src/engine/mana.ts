@@ -1,3 +1,4 @@
+import { midasPaidYellowDiscount, MIDAS_KING_ID, MIDAS_QUEEN_ID, MIDAS_MINE_ID, midasRebelEffects, isMidasWorker } from './midasCampaignRules';
 import { cloneManaPool, createEmptyManaPool, MANA_COLOR_ORDER } from './manaBasics';
 import {priceGrayV2Disturb} from './grayV2FutureCost';
 import {emberPrice} from './redEmber';
@@ -49,7 +50,7 @@ export function withInstanceManaCost(
 }
 export function instanceManaCost(
   def: CardDefinition,
-  instance?: Pick<CardInstance, 'grayV2CostShift' | 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'coreWhiteGenericCost' | 'midasGauntletBonus' | 'midasTradeChance' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'> & {instanceId?:string},
+  instance?: Pick<CardInstance, 'grayV2CostShift' | 'coloredManaDiscount' | 'temporaryBlueManaDiscount' | 'storedBlueMana' | 'fixedManaPip' | 'coreWhiteGenericCost' | 'midasGauntletBonus' | 'midasTradeChance' | 'midasCoatingCost' | 'frostFreeCastTurn' | 'timeReturnX' | 'reservedWaterHeal' | 'monumentYellowDiscount'> & {instanceId?:string},
   state?: GameState,
   ownerId?: PlayerId,
 ): CardDefinition {
@@ -115,8 +116,12 @@ export function instanceManaCost(
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
       ? state?.creatureFreezeApplications ?? 0 : 0;
   const exileDiscount = (def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0)+(def.id==='gray-v2-153'&&state&&ownerId?7*Math.floor(state.stats.cardsPlayed[ownerId]/7):0);
-  const midasDiscount = def.id==='dec13-midas-001' && state && ownerId
-    ? Math.min(12,state.players[ownerId].midasLettersAdded??0)+(state.players[ownerId].midasScrapDiscount??0) : 0;
+  const midasDiscount = own && (def.id===MIDAS_KING_ID||def.id===MIDAS_QUEEN_ID)
+    ? midasPaidYellowDiscount(def.id,own.midasYellowManaPaid??0) : 0;
+  const isWorker = isMidasWorker(def.id);
+  const workerDiscount = own&&isWorker&&own.altars?.some(a=>a?.cardId===MIDAS_MINE_ID)
+    ? midasRebelEffects(own.midasRebel??0).workerCostDiscount : 0;
+  const coatingCost = instance.midasCoatingCost??0;
   const hedgehogDiscount=own&&def.id==='gbr-v2-green-150'&&own.board.some(m=>m?.cardId==='dec11-grn-king-hedgehog'&&!m.myrSeal&&!m.diveState&&m.health>0)?4:0;
   const named = def.namedCreatureManaDiscount;
   const zones = own;
@@ -127,21 +132,22 @@ export function instanceManaCost(
         const match = findCardDef(cardId);
         return match?.type === 'CREATURE' && match.name.includes(named.nameIncludes);
       }).length : 0;
-  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !bloodQueenDiscount && !nightBlackDiscount && !hedgehogDiscount) return def;
+  if (!instance.coloredManaDiscount && !instance.temporaryBlueManaDiscount && !historyDiscount && !namedDiscount && !exileDiscount && !midasDiscount && !workerDiscount && !coatingCost && !bloodQueenDiscount && !nightBlackDiscount && !hedgehogDiscount) return def;
   const colored = { ...def.manaCost.colored };
+  if(coatingCost)colored.YELLOW=(colored.YELLOW??0)+coatingCost;
   const savedGeneric = Math.min(def.manaCost.generic, instance.coloredManaDiscount?.GENERIC ?? 0);
   let saved = savedGeneric;
   for (const color of MANA_COLOR_ORDER) {
     const required = colored[color] ?? 0;
     const discount = Math.min(required, (instance.coloredManaDiscount?.[color] ?? 0) +
       (color === 'BLUE' ? (instance.temporaryBlueManaDiscount ?? 0) + historyDiscount : 0) +
-      (color === named?.color ? namedDiscount : 0) + (color==='GREEN'?hedgehogDiscount:0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount : 0) + (color==='BLACK'?bloodQueenDiscount+nightBlackDiscount:0));
+      (color === named?.color ? namedDiscount : 0) + (color==='GREEN'?hedgehogDiscount:0) + (color === 'GRAY' ? exileDiscount : 0) + (color === 'YELLOW' ? midasDiscount+workerDiscount : 0) + (color==='BLACK'?bloodQueenDiscount+nightBlackDiscount:0));
     if (discount === 0) continue;
     saved += discount;
     if (required === discount) delete colored[color];
     else colored[color] = required - discount;
   }
-  return { ...def, cost: Math.max(0, def.cost - saved), manaCost: { ...def.manaCost, colored, generic: def.manaCost.generic - savedGeneric } };
+  return { ...def, cost: Math.max(0, def.cost + coatingCost - saved), manaCost: { ...def.manaCost, colored, generic: def.manaCost.generic - savedGeneric } };
 }
 
 /**

@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {computeNextAiAction} from '../ai';
 import {resolveCombatDamage} from '../combat';
 import {getCardDef} from '../cardRegistry';
-import {applyDamage,placeMinionInSlot,resolveDeaths,startTurn} from '../effects';
+import {applyDamage,placeMinionInSlot} from '../effects';
 import {midasCombatDamageBonus,midasRedeployDestinations} from '../midasSupport';
 import {createMatch,dispatchAction,getBoardKeepChoiceCandidates} from '../reducer';
 import {resolveCombatWear} from '../status';
@@ -157,25 +157,8 @@ describe('Midas support effects',()=>{
     expect(shots.every(e=>e.amount===4&&e.target.kind==='MINION'&&e.target.instanceId!==grounded.instanceId)).toBe(true);
     expect(state.players.player.board[0]?.tapped).toBe(true);
   });
-  it('raises only maximum Yellow and schedules the King’s additional temporary Yellow on the owner’s next turn',()=>{
-    let s=fixture();
-    s.players.player.manaPool.YELLOW=12;s.players.player.maxManaPool.YELLOW=16;
-    s.players.player.manaPool.RED=9;s.players.player.maxManaPool.RED=9;
-    s=cast(s,47).state;
-    expect(s.players.player.manaPool.YELLOW).toBe(6);
-    expect(s.players.player.maxManaPool.YELLOW).toBe(18);
-    s.players.player.manaPool.YELLOW=12;
-    s=cast(s,48).state;
-    expect(s.players.player.manaPool.YELLOW).toBe(4);
-    expect(s.players.player.maxManaPool.YELLOW).toBe(22);
-    s.turnNumber=5;s.activePlayer='ai';startTurn(s,'ai',[]);
-    expect(s.players.player.manaPool.YELLOW).toBe(4);
-    s.turnNumber=6;s.activePlayer='player';startTurn(s,'player',[]);
-    expect(s.players.player.manaPool.YELLOW).toBe(26);
-    expect(s.players.player.maxManaPool.YELLOW).toBe(22);
-    expect(s.players.player.manaPool.RED).toBe(9);
-    s.turnNumber=8;startTurn(s,'player',[]);
-    expect(s.players.player.manaPool.YELLOW).toBe(22);
+  it('does not retain the retired royal mana support card',()=>{
+    expect(()=>getCardDef(id(47))).toThrow();
   });
   it.each(['player','ai'] as const)('Village keeps targets on the caster’s battlefield (%s)',owner=>{
     let s=fixture();
@@ -206,20 +189,7 @@ describe('Midas support effects',()=>{
   it('registers Auxiliary Archer, Villager, and Farmer as collectible Common creatures',()=>{
     for(const row of [41,50,51])expect(getCardDef(id(row))).toMatchObject({collectible:true,rarity:'COMMON'});
   });
-  it('Civilian summoning checks only our combined grave count and does not assign unprinted wear',()=>{
-    const s=fixture();
-    s.players.player.graveyard=[{instanceId:'grave1',cardId:id(50)},{instanceId:'grave2',cardId:id(51)}];
-    s.players.ai.graveyard=[{instanceId:'grave3',cardId:id(50)},{instanceId:'grave4',cardId:id(51)},{instanceId:'grave5',cardId:id(51)}];
-    const active=cast(s,53).state;
-    const citizens=active.players.player.board.filter(Boolean);
-    expect(citizens).toHaveLength(4);
-    for (const minion of citizens) expect(minion).toMatchObject({attack:0,health:2,keywords:[]});
-    expect(citizens.every(m=>m?.combatWear===undefined)).toBe(true);
-    const dead=citizens[0]!;
-    resolveDeaths(active,[],new Set([dead.instanceId]));
-    expect(active.players.player.graveyard).toContainEqual(expect.objectContaining({instanceId:dead.instanceId,cardId:dead.cardId}));
-    s.players.player.graveyard.push({instanceId:'grave6',cardId:id(50)});
-    const fizzled=cast(s,53).state;
-    expect(fizzled.players.player.board.filter(Boolean)).toHaveLength(0);
+  it('does not retain the retired Civilian summoning card',()=>{
+    expect(()=>getCardDef(id(53))).toThrow();
   });
 });

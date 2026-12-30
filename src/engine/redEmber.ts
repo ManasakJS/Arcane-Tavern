@@ -1,3 +1,4 @@
+import {MIDAS_CASTLE_ID} from './midasCampaignRules';
 import {resolveGbrRed,isGbrRedAction,type GbrRedAction,gbrRedId,gbrRedOverheat,gbrRedStartTurn,gbrRedAfterDamage,gbrRedNight} from './redGbr';
 import {recordManorBloodLoss} from './manorBloodContract';
 import {findCardDef,getCardDef} from './cardRegistry';
@@ -263,7 +264,7 @@ export function resolveEmber(s:GameState,owner:PlayerId,c:CardDefinition,source:
       for(const side of [owner,opponent]){
         const f=s.players[side].field;if(!f)continue;
         leaveFrostAcademy(s,side,f,events);
-        const d=getCardDef(f.cardId);s.players[side].field=null;
+        const d=getCardDef(f.cardId);s.players[side].field=null;if(f.cardId===MIDAS_CASTLE_ID)s.players[side].midasCastleDestroyed=true;
         emberFieldLeaves(s,side,f,events);
         addCardToGraveyard(s,side,{cardId:f.cardId,instanceId:f.instanceId},events,d.collectible);
       }

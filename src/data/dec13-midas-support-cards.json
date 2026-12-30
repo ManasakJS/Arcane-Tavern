@@ -372,42 +372,6 @@
     }
   },
   {
-    "id": "dec13-midas-047",
-    "name": "ราชามอบทองเสริมกำลัง",
-    "nameEn": "Royal Reinforcement Grant",
-    "cost": 6,
-    "manaCost": {
-      "colored": {
-        "YELLOW": 6
-      },
-      "generic": 0
-    },
-    "color": "YELLOW",
-    "colors": [
-      "YELLOW"
-    ],
-    "type": "SORCERY",
-    "rarity": "EPIC",
-    "description": "เพิ่ม Max Mana สีเหลือง 2 หน่วย",
-    "descriptionEn": "Increase your maximum yellow mana by 2.",
-    "collectible": true,
-    "art": {
-      "theme": "gold",
-      "emblem": "⚜",
-      "accentColor": "#e6bd67",
-      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
-    },
-    "keywords": [],
-    "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "MODIFY_COLOR_MAX_MANA",
-        "color": "YELLOW",
-        "amount": 2
-      }
-    ]
-  },
-  {
     "id": "dec13-midas-048",
     "name": "ราชาไร้เสื้อผ้า",
     "nameEn": "The Unclothed King",
@@ -599,39 +563,5 @@
       ],
       "description": "นำครีเชอร์ค่าร่าย 0 บนสนามฝ่ายเราออกจากเกม 2 ตัว แล้วเพิ่ม Max Mana 1"
     }
-  },
-  {
-    "id": "dec13-midas-053",
-    "name": "เจรจากับพลเรือน",
-    "nameEn": "Negotiate with Civilians",
-    "cost": 3,
-    "manaCost": {
-      "colored": {
-        "YELLOW": 3
-      },
-      "generic": 0
-    },
-    "color": "YELLOW",
-    "colors": [
-      "YELLOW"
-    ],
-    "type": "SORCERY",
-    "rarity": "COMMON",
-    "description": "สุ่มเรียกชาวบ้านหรือชาวนา 4 ตัว ถ้ามีชาวบ้านและชาวนาในสุสานเรารวมกันเกิน 2 ใบ การ์ดนี้ไม่ทำงาน",
-    "descriptionEn": "Randomly summon four Villagers or Farmers. Has no effect if your graveyard contains more than two of those cards combined.",
-    "collectible": true,
-    "art": {
-      "theme": "gold",
-      "emblem": "⚜",
-      "accentColor": "#e6bd67",
-      "bgGradient": "linear-gradient(150deg,#38291b,#131318)"
-    },
-    "keywords": [],
-    "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "MIDAS_CIVILIANS"
-      }
-    ]
   }
 ]

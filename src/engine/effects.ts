@@ -1,3 +1,5 @@
+import { isMidasWorker } from './midasCampaignRules';
+import { advanceMidasCampaignTurn, resolveMidasCampaignEffect, changeMidasRebel, resolveMidasNewWorkerDraw, resolveMidasStatueDeath } from './midasCampaign';
 import {resolveMyr,myrDamage,myrEndure,takeStrike,copyVictim,tryRevive,beforePhase,advanceEggs,myrStart,noteAmber,eggId,rollNewMyrEgg} from './millionYearCampaign';
 import {resolveEffectClash} from './combat';
 import {MILLION_YEAR_AMBER,millionYearAmberLimit,MILLION_YEAR_RAPTOR,MILLION_YEAR_RAPTOR_EGG} from './millionYear';
@@ -34,7 +36,7 @@ import {getAdjacentMoveSlots} from './validation';
 import {resolveFrostEffect} from './frostWave';
 import { HYDRA_QUEEN_DAY, HYDRA_QUEEN_NIGHT, HYDRA_ROYAL_GUARD, isHydraQueenForm, syncHydraQueenForms, hatchHydraEgg } from './greenHydraQueen';
 import {advanceMidasTurn, resolveMidasEffect, debitMidasTemporaryMana, expireMidasTemporaryMana, midasPlayableMana, spendMidasCrown} from './midas';
-import {isQueenDamageReduced, isQueenYellowCreature, offerExcaliburChoice, queenCreatureBonus} from './midasQueen';
+import {isQueenDamageReduced, isQueenYellowCreature, offerExcaliburChoice} from './midasQueen';
 import {armMidasRaid,hasMidasRaid,markMidasRaidKill,MIDAS_RAID_ID} from './midasRaid';
 import { hasMidasRedeploySpace, midasVillageCandidates, MIDAS_SUPPORT_IDS } from './midasSupport';
 import {advanceGrayDragon,phaseGrayDragonBreath,scheduleGrayDragonClaw} from './grayDragon';
@@ -135,6 +137,8 @@ export function settleAltars(draft:GameState,events:GameEvent[]):void {
       let finish=false;
       if(a.cardId==='ccr-blue-141')finish=(a.remaining??0)<=0;
       else if(isGbrRedPatchAltar(a.cardId))finish=gbrRedAltarFinished(draft,side,a);
+      else if(a.cardId==='midas-campaign-033')finish=(p.midasNoAttackThrough??-1)<draft.turnNumber;
+      else if(a.cardId==='midas-campaign-004'||a.cardId==='midas-campaign-011'||a.cardId==='midas-campaign-016'||a.cardId==='dec13-midas-034'||a.cardId==='dec13-midas-037')finish=false;
       else if(a.cardId==='gray-v2-155'||a.cardId==='gray-v2-149'||a.cardId==='gray-v2-142'||a.cardId==='gray-v2-141')finish=grayV2AltarFinished(draft,side,a);
       else if(a.cardId==='million-year-047'||a.cardId==='million-year-026'||a.cardId==='gbr-v2-blue-153'){
         const job=p.scheduledBlueEffects?.find(entry=>entry.sourceInstanceId===a.instanceId);
@@ -710,6 +714,7 @@ export function addCardToGraveyard(
     cardId: card.cardId,
     ...(card.myrEgg&&{myrEgg:{...card.myrEgg}}),
     ...(card.myrHatch&&{myrHatch:card.myrHatch}),
+    ...(card.midasStatueCost!==undefined&&{midasStatueCost:card.midasStatueCost}),
     ...(card.cardId===SPIRIT_POT && {potBuriedWithoutCast:card.potBuriedWithoutCast??true}),
     ...(card.soulHarvestRecasts && {soulHarvestRecasts:card.soulHarvestRecasts}),
     ...(card.gbrXinglingMask!==undefined&&{gbrXinglingMask:card.gbrXinglingMask}),
@@ -730,7 +735,7 @@ export function addCardToGraveyard(
 
   if (!grantResource||card.cardId===eggId) return;
   const resourceColor = resolveResourceColorForCard(draft, ownerId, card.cardId);
-  const amount = getGraveResourceAmount(findCardDef(card.cardId)?.cost ?? 0);
+  const amount = getGraveResourceAmount(card.midasStatueCost??findCardDef(card.cardId)?.cost??0);
   gainResource(draft,ownerId,resourceColor,amount,card.cardId,events);
 }
 
@@ -774,6 +779,7 @@ export function drawCards(
     nextIndex = 0;
     if(edenBlocksCard(draft,playerId,drawn.cardId)){recordPermanentExile(draft,playerId,drawn);continue;}
     const definition = findCardDef(drawn.cardId);
+    if(definition?.id==='midas-campaign-aux-31'){resolveMidasNewWorkerDraw(draft,playerId,events);i--;continue;}
     if (definition?.id==='ccr-blue-141') {
       if(!placeAltar(player,drawn,{remaining:4})){
         resolveEffects(draft,playerId,definition,drawn.instanceId,undefined,events,0,
@@ -1594,7 +1600,7 @@ export function applyDamage(
   const canTrackRaid = sourceCardId && hasMidasRaid(draft,sourcePlayerId) &&
     found.ownerId !== sourcePlayerId && getEffectiveCreatureStats(draft,found.minion).health>0;
   const hpBefore=getEffectiveCreatureStats(draft,found.minion).health;
-  const res = applyDamageWithArmorAndLaceration(found.minion, amount, {...opts, halve: isQueenDamageReduced(found.minion)});
+  const res = applyDamageWithArmorAndLaceration(found.minion, amount, {...opts, third: isQueenDamageReduced(found.minion)&&!opts?.combatAttack&&!opts?.nonCard});
   const prevented=res.hpDamage>0?emberPactPrevents(draft,found.minion):0;
   if(prevented){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=getEffectiveCreatureStats(draft,found.minion).health;}
   if (canTrackRaid && res.hpDamage>0 && getEffectiveCreatureStats(draft,found.minion).health<=0) {
@@ -2143,7 +2149,7 @@ export function placeMinionInSlot(
   if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))throw new Error('Only one Elder Manor Vampire Trainer per side');
   if(isW7Card(cardDef.id)&&!player.w7)player.w7=createW7State();
   const allowedBonus = (value = 0) => cardDef.cannotGainStats ? Math.min(0, value) : value;
-  const blessing = queenCreatureBonus(player, cardDef)+(isEvangeline(cardDef.id)?player.manorEvangelineStatBonus??0:0);
+  const blessing = isEvangeline(cardDef.id)?player.manorEvangelineStatBonus??0:0;
   const atk = Math.max(0, (cardDef.attack ?? 0) + (cardDef.cannotGainAttack?Math.min(0,(opts?.bonusAttack??0)+blessing):allowedBonus(opts?.bonusAttack) + blessing));
   const hp = Math.max(1, (cardDef.health ?? 1) + allowedBonus(opts?.bonusHealth) + blessing);
   const dayArmor =
@@ -2843,6 +2849,9 @@ export function resolveEffects(
         }
         break;
       }
+      case 'MIDAS_CAMPAIGN':
+        resolveMidasCampaignEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,effect.card,effect.stage,target,events,(effect.card===9||effect.card===14)?-1:xValue,departedAttack);
+        break;
       case 'MIDAS':
         resolveMidasEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,effect.action,target,events,departedMidasRefund);
         break;
@@ -6484,12 +6493,14 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: graveCardId, gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn,myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
+          { instanceId: minion.instanceId, cardId: graveCardId, gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn,myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, midasStatueCost:minion.midasStatueCost, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
           ((minion.coreWhiteSpiritOriginalId?findCardDef(graveCardId)?.collectible:def.collectible) || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           minion.graveClaimedBy ?? (draft.players[opponentId].graveyardFogActive ? opponentId : ownerId),
         );
         graveDeaths[ownerId] += 1;
+        if(isMidasWorker(graveCardId))changeMidasRebel(player,1);
+        if(!suppressFinalTriggers?.has(minion.instanceId)&&!minion.myrSeal)resolveMidasStatueDeath(draft,ownerId,minion,events);
         if(minion.statuses.spore>0)sporeDeaths.push(minion);
       }
     }
@@ -7240,6 +7251,7 @@ export function startTurn(
     updatedPlayer.waterRations=pending;
   }
   advanceMidasTurn(draft,playerId,events);
+  advanceMidasCampaignTurn(draft,playerId,events);
   ageEvangelineCosts(updatedPlayer);
   settleDiveOwnersTurn(draft,playerId,events);
 

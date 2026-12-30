@@ -64,8 +64,8 @@ function buildRichAuditState(card: CardDefinition): GameState {
   // Add hand cards for cards that require discarding/training/gold/combos
   if (!p.hand.some(c => c.cardId === card.id)) p.hand.unshift(addInst(card.id, s));
   if (!p.hand.some(c => c.cardId === 'dawn_squire')) p.hand.push(addInst('dawn_squire', s));
-  if (!p.hand.some(c => c.cardId === 'dec13-midas-009')) p.hand.push(addInst('dec13-midas-009', s));
-  if (!p.hand.some(c => c.cardId === 'dec13-midas-010')) p.hand.push(addInst('dec13-midas-010', s));
+  if (!p.hand.some(c => c.cardId === 'midas-campaign-aux-70')) p.hand.push(addInst('midas-campaign-aux-70', s));
+  if (!p.hand.some(c => c.cardId === 'midas-campaign-aux-71')) p.hand.push(addInst('midas-campaign-aux-71', s));
   if (!p.hand.some(c => c.cardId === 'dec11-white-057')) p.hand.push(addInst('dec11-white-057', s));
 
   if(card.id==='ccr-green-124')placeMinionInSlot(s,'player',getCardDef('glo-grn-007'),'audit-breeding',0);
@@ -315,7 +315,9 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
           errors.push(`${c.id} (${c.name}): CREATURE has finalTrigger without FINAL_TRIGGER keyword`);
         }
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
-        if (c.id === 'gray-v2-thanks') {
+        if (['midas-campaign-aux-70','midas-campaign-aux-72'].includes(c.id)) {
+          expect(c.collectible).toBe(false);expect(c.effects).toEqual([]); // Hand-only gold holding/combo payoffs.
+        } else if (c.id === 'gray-v2-thanks') {
           expect(c.collectible).toBe(false); expect(c.cost).toBe(40); expect(c.effects).toEqual([]);
         } else if (!c.graveyardOnly && !c.startOfGameContract && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
           errors.push(`${c.id} (${c.name}): spell has no effects/multiCreatureTargets/boardSlotPair/cleanseModes`);
@@ -451,6 +453,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
       if (card.type === 'FIELD') {
         sourceKind = 'FIELD';
         sourceId = `audit_field_${s.nextInstanceNum++}`;
+        if(card.id==='midas-campaign-028')p.midasInnerMinePoints=50;
         p.field = {
           instanceId: sourceId,
           cardId: card.id,

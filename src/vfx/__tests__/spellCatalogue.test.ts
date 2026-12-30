@@ -147,6 +147,16 @@ function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = 
   if([104,109,110].includes(redRow))redPlayer.field={cardId:'gbr-v2-red-085',instanceId:'red-fixture-field',ownerId:'player',biome:'VOLCANO',tapped:false,activatedUsedThisTurn:false};
   if(card.id==='core-white-v2-127')state.players.ai.coreWhiteLastHeroDamage={turn:state.turnNumber-1,ids:state.players.ai.board.filter(m=>m!==null).map(m=>m.instanceId)};
   if(card.id==='core-white-v2-128')state.players.ai.coreWhiteLastAttackers={turn:state.turnNumber-1,ids:state.players.ai.board.filter(m=>m!==null).map(m=>m.instanceId)};
+  if(card.id.startsWith('midas-campaign-')){
+    const p=state.players.player;p.midasCampaignDeck=true;p.midasRebel=8;p.resources.YELLOW=20;
+    p.altars=[{cardId:'midas-campaign-004',instanceId:'midas-test-mine'},null,null];
+    for(const m of state.players.ai.board)if(m)m.cardId='dawn_squire';
+    p.field={cardId:'dec13-midas-013',instanceId:'midas-test-field',ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false};
+    if(p.board[0])p.board[0].cardId='midas-campaign-035';
+    if(p.board[1])p.board[1].cardId='midas-campaign-036';
+    p.deck.unshift({cardId:'midas-campaign-017',instanceId:'midas-test-recruit'},{cardId:'midas-campaign-036',instanceId:'midas-test-recruit2'});
+    p.graveyard.push({cardId:'midas-campaign-035',instanceId:'midas-test-grave'});
+  }
   prepareManorV2Practice(state,card);
   return state;
 }
@@ -176,6 +186,13 @@ function play(card: CardDefinition, state: GameState) {
     ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair, state)[0]} : {}),
   };
   const begun=dispatchAction(state,action);
+  if(card.id.startsWith('midas-campaign-')){
+    let result=begun;
+    for(let i=0;i<8&&(result.state.pendingBoardKeepChoice||result.state.pendingDrawHandChoice);i++){
+      const step=resolveMandatoryChoiceOnTimeout(result.state);result={state:step.state,events:[...result.events,...step.events]};
+    }
+    return result;
+  }
   const pending=begun.state.pendingBoardKeepChoice;
   if(pending?.outcome==='APE_BLOW_HAND'||pending?.outcome==='LEECH_BREED_HAND'){
     const paid=resolveMandatoryChoiceOnTimeout(begun.state);

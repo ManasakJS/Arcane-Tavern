@@ -19,7 +19,7 @@ export type CardColor = ManaColor | 'COLORLESS' | 'MULTI';
 export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'FIELD' | 'ALTAR';
 
 /** Public back-row card; the enclosing PlayerState determines ownership. */
-export interface AltarInstance extends CardInstance { remaining?: number; targetId?: string; oathBroken?: boolean;
+export interface AltarInstance extends CardInstance { midasTurn?:number; midasUses?:number; remaining?: number; targetId?: string; oathBroken?: boolean;
   gbrRedSide?: PlayerId; gbrRedSlots?: number[]; gbrRedGoal?:number;
   gbrRedCommand?: Partial<Record<PlayerId,{remaining:number;played:number;ids:string[]}>>;
   gbrRedDrawIds?: string[];
@@ -275,6 +275,7 @@ export type CardEffect =
   | { type: "FROST_WAVE"; action: import("./frostWave").FrostAction; mode?: import("./frostWave").FrostMode; count?: number; repeat?: boolean; damage?: number; wet?: number; discount?: boolean }
   | { type: 'PURPLE_SIDE'; action: 'FIRE_SKELETONS' | 'DARKNESS' | 'PAIN_SPELL' | 'RISK_HEALING' | 'BLOODY_GRIN' }
   | {type:'MIDAS'; action:import('./midas').MidasEffect}
+  | {type:'MIDAS_CAMPAIGN';card:number;stage:'CAST'|'START'|'ACTIVATE'|'FINAL'}
   | { type: 'QUEEN_YELLOW_BLESSING' }
   | { type: 'EXCALIBUR_CHOICE' }
   | { type: 'MIDAS_REDEPLOY' | 'MIDAS_REACH_VOLLEY' | 'MIDAS_SKY_SHOTS' | 'MIDAS_VILLAGE_EXILE' | 'MIDAS_CIVILIANS' }
@@ -757,6 +758,8 @@ export interface CardDefinition {
   whiteAurelia?: true;
   whiteGroundedAtNight?: true;
   whiteGuardianAura?: 'LEFT' | 'RIGHT' | 'CENTER';
+  midasSupplementalXMax?:number;
+  midasRequirement?:string;
   midasWallReachCombatBonus?: true;
   midasHalfFlyingDamage?: true;
   noDefaultTokenCombatWear?: true;
@@ -897,6 +900,8 @@ export interface CardInstance {
   edenDoubleThroughTurn?: number;
   frostFreeCastTurn?: number;
   midasGauntletBonus?: number;
+  midasStatueCost?:number;
+  midasCoatingCost?:number;
   midasTradeChance?: number;
   /** Original owner when Fog redirected this publicly known card to another graveyard. */
   graveyardOriginalOwnerId?: PlayerId;
@@ -948,6 +953,10 @@ export interface PendingBoardKeepChoice {
   graveCost?: number;
   corpsecraftAbilityId?: string;
   privateCards?: CardInstance[];
+  midasPick?:import('./midasCampaign').MidasPick;
+  midasPaidCost?:number;
+  midasStep?:number;
+  midasTargetId?:string;
   midasMoveIds?: [string, string];
   midasSecondMove?: true;
   opponentMustMaximize?: true;
@@ -1152,6 +1161,10 @@ export interface MinionInstance {
   lastDeathReaction?: Readonly<{ turnNumber: number; count: number }>;
   combatWear?: CombatWear;
   midasBonusRefund?: number;
+  midasStrikeSources?: string[];
+  midasStatueCost?:number;
+  midasWeakenedPermanent?:true;
+  midasSuppressStatueReward?:true;
 }
 
 export interface FieldInstance {
@@ -1266,6 +1279,17 @@ export interface PlayerState {
   /** DOOM activations shared by all instances owned by this player for the match. */
   doomActivations?: number;
   midasCrownGrants?: readonly MidasCrownGrant[];
+  /** Campaign counters are authoritative, publicly observable game state. */
+  midasCampaignDeck?:true;
+  midasYellowManaPaid?:number;
+  midasRebel?:number;
+  midasMoltenGold?:number;
+  midasCastleBurn?:number;
+  midasCastleDestroyed?:true;
+  midasInnerMinePoints?:number;
+  midasResourceArmorBonus?:number;
+  midasResourceExtraUses?:number;
+  midasNoAttackThrough?:number;
   midasLettersAdded?: number;
   midasScrapDiscount?: number;
   midasRewardsSeen?: readonly string[];

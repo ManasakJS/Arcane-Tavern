@@ -1,3 +1,4 @@
+import { isMidasDeckSizeLegal, isMidasPackageCard, isMidasDeck } from '../engine/midasCampaignRules';
 import { hiddenLegacyCardIds } from '../engine/deckVisibility';
 import { maxCopiesPerCard } from '../engine/deckRules';
 import { findCardDef } from '../engine/cardRegistry';
@@ -45,7 +46,7 @@ function sanitizeCardIds(
   for (const id of cardIds) {
     if (typeof id !== 'string') continue;
     const def = lookupCard(id);
-    if (def && (def.collectible || def.retired || hiddenLegacyCardIds.has(id))) {
+    if (id.length>0&&id.length<=120&&(!def || def.collectible || def.retired || hiddenLegacyCardIds.has(id))) {
       sanitized.push(id);
     }
   }
@@ -101,12 +102,15 @@ export function validateCustomDeck(
   const colorSet = new Set<ManaColor>();
   let unavailableSlots = 0;
 
-  if (cardIds.length !== REQUIRED_CUSTOM_DECK_SIZE) {
-    errors.push(
-      language === 'en'
+  if (!isMidasDeckSizeLegal(cardIds)) {
+    const midas = cardIds.some(isMidasPackageCard);
+    errors.push(midas
+      ? !isMidasDeck(cardIds)
+        ? language === 'en' ? 'Midas requires King, Castle and Gold Mine exactly once.' : 'เด็คไมดาสต้องมีราชา ปราสาท และเหมืองครบอย่างละ 1 ใบ'
+        : language === 'en' ? 'Midas deck must contain 40–50 cards.' : 'เด็คไมดาสต้องมี 40–50 ใบ'
+      : language === 'en'
         ? `Deck must contain exactly ${REQUIRED_CUSTOM_DECK_SIZE} cards (currently ${cardIds.length}).`
-        : `เด็คต้องมีการ์ดครบ ${REQUIRED_CUSTOM_DECK_SIZE} ใบ (ปัจจุบันมี ${cardIds.length} ใบ)`,
-    );
+        : `เด็คต้องมีการ์ดครบ ${REQUIRED_CUSTOM_DECK_SIZE} ใบ (ปัจจุบันมี ${cardIds.length} ใบ)`);
   }
 
   for (const cardId of cardIds) {
@@ -118,7 +122,7 @@ export function validateCustomDeck(
     }
 
     if (!def) {
-      errors.push(language === 'en' ? `Unknown card ID "${cardId}".` : `ไม่พบข้อมูลการ์ดรหัส "${cardId}"`);
+      unavailableSlots++;
       continue;
     }
 
@@ -222,7 +226,7 @@ function normalizeStoredDecks(
 
 /**
  * Loads all user-created custom decks from localStorage (v3 key),
- * safely migrating legacy v2 decks while filtering out unknown or removed card IDs.
+ * safely migrating legacy v2 decks, retaining unavailable references for the repair notice.
  */
 export function loadCustomDecks(
   lookupCard: (cardId: string) => CardDefinition | undefined = findCardDef,

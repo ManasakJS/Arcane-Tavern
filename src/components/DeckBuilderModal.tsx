@@ -1,3 +1,5 @@
+import { findCardDef } from '@/engine/cardRegistry';
+import { addMidasDeckCard, removeMidasDeckCard, midasDeckLimit, isMidasDeckSizeLegal } from '@/engine/midasCampaignRules';
 import { isDeckCardAvailable, isCollectionCardVisible } from '@/engine/deckVisibility';
 import { MAX_COPIES_BY_RARITY, maxCopiesPerCard } from '@/engine/deckRules';
 import { cardText, useLocale } from '../i18n/Locale';
@@ -298,7 +300,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
 
     let unavailableSlots = 0;
     for (const id of draftCardIds) {
-      const def = getCardDef(id);
+      const def = findCardDef(id);
       if (!isDeckCardAvailable(def)) { unavailableSlots++; continue; }
       buckets[Math.min(7, def.cost)] += 1;
       for (const c of MANA_COLOR_ORDER) {
@@ -307,8 +309,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     }
 
     const entries = Array.from(cardCounts.entries())
-      .map(([id, count]) => ({ card: getCardDef(id), count }))
-      .filter(({ card }) => isDeckCardAvailable(card))
+      .flatMap(([id,count])=>{const card=findCardDef(id);return isDeckCardAvailable(card)?[{card,count}]:[];})
       .sort((a, b) => a.card.cost - b.card.cost || a.card.name.localeCompare(b.card.name));
 
     return {
@@ -330,17 +331,19 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     [draftCardIds],
   );
 
+  const deckLimit = midasDeckLimit(draftCardIds);
   if (!open) return null;
 
   const addCard = (card: CardDefinition) => {
     const maxCopies = maxCopiesPerCard(card.rarity);
     setDraftCardIds((prev) => {
-      if (prev.length >= DECK_SIZE || prev.filter((id) => id === card.id).length >= maxCopies) {
+      const next = addMidasDeckCard(prev,card.id);
+      if (!next || prev.filter((id) => id === card.id).length >= maxCopies) {
         sfx.play('invalid');
         return prev;
       }
       sfx.play('click');
-      return [...prev, card.id];
+      return next;
     });
     setStatusMessage(null);
   };
@@ -350,9 +353,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
       const idx = prev.lastIndexOf(cardId);
       if (idx < 0) return prev;
       sfx.play('click');
-      const next = [...prev];
-      next.splice(idx, 1);
-      return next;
+      return removeMidasDeckCard(prev,cardId);
     });
     setStatusMessage(null);
   };
@@ -463,7 +464,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
     setStatusMessage(t("ลบเด็คเรียบร้อยแล้ว"));
   };
 
-  const progressPct = Math.min(100, Math.round((draftCardIds.length / DECK_SIZE) * 100));
+  const progressPct = Math.min(100, Math.round((draftCardIds.length / deckLimit) * 100));
 
   return (
     <div
@@ -532,7 +533,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                   <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                     {customDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/{DECK_SIZE})
+                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/{midasDeckLimit(d.cardIds)})
                       </option>
                     ))}
                   </optgroup>
@@ -589,7 +590,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 ? 'bg-gradient-to-r from-cyan-600 to-sky-600 text-white border-cyan-300 shadow'
                 : 'bg-tavern-wood/70 text-tavern-parchment/80 border-tavern-gold/30'
             }`}
-          >{t("เด็คของฉัน (")}{draftCardIds.length}/{DECK_SIZE})
+          >{t("เด็คของฉัน (")}{draftCardIds.length}/{deckLimit})
           </button>
         </div>}
 
@@ -751,7 +752,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                     const count = cardCounts.get(card.id) ?? 0;
                     const maxCopies = maxCopiesPerCard(card.rarity);
                     const canAdd =
-                      count < maxCopies && draftCardIds.length < DECK_SIZE;
+                      count < maxCopies && addMidasDeckCard(draftCardIds,card.id) !== null;
 
                     return (
                       <div
@@ -842,12 +843,12 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 >{t("ชื่อเด็ค (Deck Name)")}</label>
                 <span
                   className={`font-display font-extrabold text-sm tabular-nums ${
-                    draftCardIds.length === DECK_SIZE
+                    isMidasDeckSizeLegal(draftCardIds)
                       ? 'text-emerald-300'
                       : 'text-amber-300'
                   }`}
                 >
-                  {draftCardIds.length}/{DECK_SIZE}{" " + t("ใบ")}</span>
+                  {draftCardIds.length}/{deckLimit}{" " + t("ใบ")}</span>
               </div>
 
               <input
@@ -862,7 +863,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
               <div className="w-full h-2 rounded-full bg-black/50 border border-tavern-gold/30 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    draftCardIds.length === DECK_SIZE
+                    isMidasDeckSizeLegal(draftCardIds)
                       ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'
                       : 'bg-gradient-to-r from-amber-600 to-amber-300'
                   }`}
@@ -981,7 +982,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 <p>{t('นำช่องเหล่านี้ออกจากเด็คร่างแล้วเพิ่มการ์ดใบใหม่ เด็คที่บันทึกไว้จะยังไม่เปลี่ยนจนกว่าจะกดบันทึก', 'Remove these slots from the draft and add replacements. The saved deck will not change until you save.')}</p>
                 <button type="button" className="mt-2 px-3 py-2 rounded border border-amber-300"
                   onClick={() => {
-                    setDraftCardIds(prev => prev.filter(id => isDeckCardAvailable(getCardDef(id))));
+                    setDraftCardIds(prev => prev.filter(id => isDeckCardAvailable(findCardDef(id))));
                     setHoverPreviewCardId(null);
                     setStatusMessage(null);
                   }}>
@@ -1033,7 +1034,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                         <button
                           type="button"
                           onClick={() => addCard(card)}
-                          disabled={count >= maxCopies || draftCardIds.length >= DECK_SIZE}
+                          disabled={count >= maxCopies || addMidasDeckCard(draftCardIds,card.id) === null}
                           aria-label={t(`เพิ่ม ${cardText(locale, card).name} 1 ใบ`, `Add one copy of ${cardText(locale, card).name}`)}
                           className="w-5 h-5 rounded bg-black/40 border border-tavern-gold/30 flex items-center justify-center disabled:opacity-30 hover:border-emerald-400"
                         >
@@ -1055,7 +1056,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             ) : (
               <div className="rounded-xl bg-emerald-950/45 border border-emerald-400/50 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300 flex-shrink-0" />
-                <span>{t("เด็คพร้อมใช้งาน (")}{DECK_SIZE}/{DECK_SIZE}{" " + t("ใบ)!")}</span>
+                <span>{t("เด็คพร้อมใช้งาน (")}{draftCardIds.length}/{deckLimit}{" " + t("ใบ)!")}</span>
               </div>
             )}
 
@@ -1126,14 +1127,14 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
             copies: cardCounts.get(target.id) ?? 0,
             copyLimit: maxCopiesPerCard(target.rarity),
             total: draftCardIds.length,
-            deckLimit: DECK_SIZE,
+            deckLimit,
           }) : undefined}
           deckAction={collection ? undefined : {
           onAdd: () => addCard(detailCard),
           copies: cardCounts.get(detailCard.id) ?? 0,
           copyLimit: maxCopiesPerCard(detailCard.rarity),
           total: draftCardIds.length,
-          deckLimit: DECK_SIZE,
+          deckLimit,
         }} />
       )}
     </div>

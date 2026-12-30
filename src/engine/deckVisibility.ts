@@ -8,7 +8,7 @@ export const hiddenLegacyCardIds = new Set([
   'ember_spark_token', 'smoldering_spark_token', 'red-rework-phoenix-egg',
   'red-rework-foundry-spirit',
 ]);
-export const isDeckCardAvailable = (card: Pick<CardDefinition, 'id' | 'collectible' | 'retired'>) =>
-  card.collectible && !card.retired && !hiddenLegacyCardIds.has(card.id);
+export const isDeckCardAvailable = <T extends Pick<CardDefinition, 'id' | 'collectible' | 'retired'>>(card: T | undefined | null): card is T =>
+  !!card && card.collectible && !card.retired && !hiddenLegacyCardIds.has(card.id);
 export const isCollectionCardVisible = (card: Pick<CardDefinition, 'id' | 'retired'>) =>
   !card.retired && !hiddenLegacyCardIds.has(card.id);

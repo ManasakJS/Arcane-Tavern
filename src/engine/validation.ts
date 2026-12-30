@@ -1,3 +1,4 @@
+import { hasMidasMine, MIDAS_CASTLE_ID, MIDAS_MINE_ID } from './midasCampaignRules';
 import {myrRequirement,myrTarget} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {blueReserve, GBR_TOWER} from './gbrBlue';
@@ -35,7 +36,7 @@ import { isFrozen } from './types';
 import { getResourceMeta } from '../data/colors';
 import { findCardDefView as findCardDef, getCardDefView as getCardDef } from './cardRegistry';
 import { canChooseForgeDrill } from './handBurn';
-import { canAffordManaCost, getMinimumX, withInstanceManaCost } from './mana';
+import { canAffordManaCost, getMinimumX, withInstanceManaCost, instanceManaCost } from './mana';
 import {
   getBoardMinions,
   getEffectiveCreatureStats,
@@ -306,6 +307,10 @@ export function getTargetRejectionReason(
   const cardDef: CardDefinition | undefined =
     typeof reqOrCardDef === 'string' ? undefined : reqOrCardDef;
 
+  if(cardDef?.id==='midas-campaign-027'&&target.kind==='MINION'){
+    const minion=findMinionByInstanceId(state,target.instanceId);
+    if(minion&&(minion.midasStatueCost??getCardDef(minion.cardId).cost)>cardDef.cost)return 'ค่าร่ายของเป้าหมายสูงกว่าการ์ดนี้';
+  }
   if(cardDef?.id==='manor-v2-010'){
     const marks=target.kind==='HERO'?state.players[target.playerId].hero.statuses.bloodMark:findMinionByInstanceId(state,target.instanceId)?.statuses.bloodMark;
     if(!marks)return 'เลือกเป้าหมายที่มี Blood Mark';
@@ -447,7 +452,8 @@ export function getValidTargetsForCard(
   if (!card) {
     return [];
   }
-  const cardDef = getCardDef(card.cardId);
+  const printed = getCardDef(card.cardId);
+  const cardDef=printed.id==='midas-campaign-027'?instanceManaCost(printed,card,state,playerId):printed;
   const maxFriendly = cardDef.multiCreatureTargets?.maxFriendlyBoardSize;
   if (maxFriendly !== undefined && getBoardMinions(player).length > maxFriendly) return [];
   const minimumAttackers=cardDef.multiCreatureTargets?.minEnemyAttackersForSelection;
@@ -682,9 +688,15 @@ export function canPlayCard(
   if(cardDef.id==='manor-v2-050'&&!getBoardMinions(player).some(m=>m.cardId==='dec12-black-044')&&!player.hand.some(c=>c.cardId==='dec12-black-044'))return {valid:false,reason:'ต้องมีคนรับใช้สาวฝั่งเรา',requiresTarget:false};
   if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))return {valid:false,reason:'มีแวมไพร์อาวุโสแล้ว',requiresTarget:false};
   if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
-  if(cardDef.type==='ALTAR'&&player.altars?.every(a=>a!==null)) return {valid:false,reason:'Altar is full',requiresTarget:false};
+  if(cardDef.id==='dec13-midas-034'&&!hasMidasMine(player))return {valid:false,reason:'Midas Crown requires Gold Mine',requiresTarget:false};
+  if(cardDef.midasRequirement?.includes('ปราสาท')&&player.field?.cardId!==MIDAS_CASTLE_ID)return {valid:false,reason:'ต้องมีปราสาทไมดาส',requiresTarget:false};
+  if(cardDef.midasRequirement?.includes('เหมืองแร่ทองคำ')&&!hasMidasMine(player))return {valid:false,reason:'ต้องมีเหมืองแร่ทองคำ',requiresTarget:false};
+  if(cardDef.midasRequirement?.includes('เด็คตั้งต้น')&&!player.midasCampaignDeck)return {valid:false,reason:'ต้องมีไมดาสในเด็คตั้งต้น',requiresTarget:false};
+  if(cardDef.id==='midas-campaign-014'&&(!getFreeBoardSlots(player).length||player.resources.YELLOW<1))return {valid:false,reason:'ต้องมีช่องว่างและทรัพยากรเหลืองอย่างน้อย 1',requiresTarget:false};
+  if(cardDef.id==='midas-campaign-033'&&(player.midasRebel??0)<4)return {valid:false,reason:'ต้องมี Rebel อย่างน้อย 4',requiresTarget:false};
+  if(cardDef.type==='ALTAR'&&cardDef.id!=='dec13-midas-034'&&player.altars?.every(a=>a!==null)) return {valid:false,reason:'Altar is full',requiresTarget:false};
   if(cardDef.id==='million-year-token-amber-prison'||cardDef.id==='million-year-004'||cardDef.id==='ccr-blue-141')return {valid:false,reason:'การ์ดนี้ทำงานอัตโนมัติ',requiresTarget:false};
-  if((cardDef.id===BLOOD_CONTRACT||cardDef.id==='gray-v2-155')&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
+  if((cardDef.id===BLOOD_CONTRACT||cardDef.id==='gray-v2-155'||cardDef.id===MIDAS_MINE_ID)&&cardDef.startOfGameContract)return {valid:false,reason:'สัญญาเปิดเผยตอนเริ่มเกมเท่านั้น',requiresTarget:false};
   const hpCost=cardDef.effects.reduce((sum,e)=>sum+(e.type==='PAY_HP'&&e.strictCost?e.amount:0),0);
   if(hpCost>0&&player.hero.hp<=hpCost)
     return {valid:false,reason:'ต้องเหลือ HP อย่างน้อย 1 หลังจ่าย',requiresTarget:false};
@@ -1043,6 +1055,11 @@ export function canActivateAbility(
       return {valid:false,reason:'ต้องมีมีดน้ำบิน มีดน้ำแข็งบิน หรือดาบน้ำบินในมือ',requiresTarget:false};
     if(xValue!==0)return {valid:false,reason:'ความสามารถนี้ทิ้งคมดาบที่เข้าเงื่อนไขทั้งหมด โดยไม่ต้องเลือกจำนวน',requiresTarget:false};
   }
+  if(ability.id==='midas-campaign-3-activate'&&!player.hand.some(c=>{const d=findCardDef(c.cardId);const cost=d?instanceManaCost(d,c,state,playerId).cost:0;return c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'||(d?.colors.length===1&&d.colors[0]==='YELLOW'&&cost>0&&cost<=(player.midasMoltenGold??0));}))return {valid:false,reason:'ไม่มีทองหรือการ์ดที่เคลือบได้',requiresTarget:false};
+  if(ability.id==='midas-campaign-6-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'))return {valid:false,reason:'ต้องมีทองคำเล็ก 1 ใบ',requiresTarget:false};
+  if(ability.id==='midas-campaign-8-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'))return {valid:false,reason:'ต้องมีทองคำเล็กหรือใหญ่',requiresTarget:false};
+  if(ability.id==='midas-campaign-21-activate'&&player.hand.filter(c=>c.cardId==='midas-campaign-aux-70').length<2)return {valid:false,reason:'ต้องมีทองคำเล็ก 2 ใบ',requiresTarget:false};
+  if(ability.id==='midas-campaign-28-activate'&&((player.resources.YELLOW??0)<2||(player.midasInnerMinePoints??0)<2))return {valid:false,reason:'ทรัพยากรหรือแต้มทองไม่พอ',requiresTarget:false};
   if(ability.id==='midas-castle-miners' &&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))
     return {valid:false,reason:'ต้องมีก้อนทองในมือเพื่อจ่าย',requiresTarget:false};
   if (cardDef.id === MIDAS_SUPPORT_IDS.village && midasVillageCandidates(state, playerId).length < 2) {
@@ -1199,6 +1216,7 @@ export function getResourceUpgradeModifiers(
   let costDiscount = 0;
   let bonusAmount = color==='WHITE' ? player.whiteResourceHealBonus??0 : 0;
   let maxUsesBonus = 0;
+  if(color==='YELLOW'){bonusAmount+=player.midasResourceArmorBonus??0;costDiscount-=Math.floor((player.midasResourceArmorBonus??0)/2);maxUsesBonus+=player.midasResourceExtraUses??0;}
 
   for (const m of getBoardMinions(player)) {
     const def = findCardDef(m.cardId);
@@ -1396,6 +1414,7 @@ export function canAttackCreature(
   if (!minion||minion.diveState) {
     return { valid: false, reason: 'Creature not found on board' };
   }
+  if((state.players[playerId].midasNoAttackThrough??-1)>=state.turnNumber)return {valid:false,reason:'หยุดงานประท้วง: โจมตีไม่ได้'};
   if (getWhiteZone(state,minion,'BOUNDARY')) return {valid:false,reason:'เขตแดนแห่งแสง: โจมตีไม่ได้'};
   if ((minion.cannotFightThroughTurn ?? -1) >= state.turnNumber) return {valid:false,reason:'คำสั่งห้าม: โจมตีหรือบล็อกไม่ได้'};
   if(minion.myrSeal)return {valid:false,reason:'ถูกผนึกหรือตรึงไว้'};

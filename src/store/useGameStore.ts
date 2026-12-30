@@ -1,3 +1,4 @@
+import { isMidasDeckSizeLegal } from '@/engine/midasCampaignRules';
 import { fateFaceLabel, fateGuessResults, sunDiceOutcome, updateGardenVisualReserve } from '@/vfx/vfxStateQueries';
 import { grayV2ActingSeat, isAiPriority, isGrayV2AutoTurn } from '@/engine/seatPriority';
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
@@ -23,7 +24,7 @@ import {
 import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } from '@/engine/pveProgress';
 import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
 import { appendRecap, type RecapEntry } from './matchRecap';
-import { BURN_DURATION_MS, DECK_SIZE } from '@/engine/types';
+import { BURN_DURATION_MS } from '@/engine/types';
 import { computeAiActionAsync, prewarmAiWorker, terminateAiWorker } from '@/workers/aiWorkerClient';
 import { markMatchBootStart, releaseIdleVfxMemory } from '@/components/arena3d/arenaBootPerf';
 import { readViewportMode } from '@/hooks/useViewportMode';
@@ -3850,7 +3851,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const { settings, getDeckList } = get();
       const allDecks = getDeckList();
-      const canPlayDeck = (deck: DeckPreset) => deck.cardIds.length === DECK_SIZE && deck.cardIds.every(id => isDeckCardAvailable(getCardDef(id)));
+      const canPlayDeck = (deck: DeckPreset) => isMidasDeckSizeLegal(deck.cardIds) && deck.cardIds.every(id => isDeckCardAvailable(findCardDef(id)));
       if (allDecks.some(deck => [settings.playerDeckId, settings.aiDeckId].includes(deck.id) && !canPlayDeck(deck))) return;
       const decks = allDecks.filter(canPlayDeck);
       if (!decks.length) return;

@@ -54,9 +54,10 @@ describe('Deck Builder card detail', () => {
 
   it('resolves a different bundled 3:2 illustration for every expansion card', () => {
     const urls = expansionCards.map(card => getCardIllustrationUrl(card.id, { fitted: true }));
-    expect(urls).toHaveLength(216);
+    expect(urls).toHaveLength(215);
+    expect(expansionCards.some(card=>card.id==='ex-multi-017')).toBe(false);
     expect(urls.every(url => typeof url === 'string')).toBe(true);
-    expect(new Set(urls).size).toBe(216);
+    expect(new Set(urls).size).toBe(215);
   });
 
   it('adds from the expanded card without closing, updates totals, and respects rarity caps on a phone', () => {
