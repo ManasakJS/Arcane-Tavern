@@ -1,4 +1,4 @@
-import { hasMidasMine, MIDAS_CASTLE_ID, MIDAS_MINE_ID } from './midasCampaignRules';
+import { hasMidasMine, MIDAS_CASTLE_ID, MIDAS_MINE_ID, midasCurrentCost } from './midasCampaignRules';
 import {myrRequirement,myrTarget} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {blueReserve, GBR_TOWER} from './gbrBlue';
@@ -185,7 +185,7 @@ function checkDestroyCaps(
 
   const targetDef = findCardDef(minion.cardId);
   const targetRarity: CardRarity = targetDef?.rarity ?? 'COMMON';
-  const targetCost = targetDef?.cost ?? 0;
+  const targetCost = midasCurrentCost(targetDef?.cost??0,minion);
 
   for (const eff of effects) {
     if(eff.type==='GRAY_V2'&&(eff.action==='VOID_TICKET'||eff.action==='FUTURE_EXILE')&&targetRarity==='LEGENDARY')return 'ไม่สามารถเลือกครีเชอร์ Legendary ได้';
@@ -309,7 +309,7 @@ export function getTargetRejectionReason(
 
   if(cardDef?.id==='midas-campaign-027'&&target.kind==='MINION'){
     const minion=findMinionByInstanceId(state,target.instanceId);
-    if(minion&&(minion.midasStatueCost??getCardDef(minion.cardId).cost)>cardDef.cost)return 'ค่าร่ายของเป้าหมายสูงกว่าการ์ดนี้';
+    if(minion&&(midasCurrentCost(getCardDef(minion.cardId).cost,minion))>cardDef.cost)return 'ค่าร่ายของเป้าหมายสูงกว่าการ์ดนี้';
   }
   if(cardDef?.id==='manor-v2-010'){
     const marks=target.kind==='HERO'?state.players[target.playerId].hero.statuses.bloodMark:findMinionByInstanceId(state,target.instanceId)?.statuses.bloodMark;
@@ -1055,9 +1055,9 @@ export function canActivateAbility(
       return {valid:false,reason:'ต้องมีมีดน้ำบิน มีดน้ำแข็งบิน หรือดาบน้ำบินในมือ',requiresTarget:false};
     if(xValue!==0)return {valid:false,reason:'ความสามารถนี้ทิ้งคมดาบที่เข้าเงื่อนไขทั้งหมด โดยไม่ต้องเลือกจำนวน',requiresTarget:false};
   }
-  if(ability.id==='midas-campaign-3-activate'&&!player.hand.some(c=>{const d=findCardDef(c.cardId);const cost=d?instanceManaCost(d,c,state,playerId).cost:0;return c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'||(d?.colors.length===1&&d.colors[0]==='YELLOW'&&cost>0&&cost<=(player.midasMoltenGold??0));}))return {valid:false,reason:'ไม่มีทองหรือการ์ดที่เคลือบได้',requiresTarget:false};
+  if(ability.id==='midas-campaign-3-activate'&&!player.hand.some(c=>{const d=findCardDef(c.cardId);const cost=d?withInstanceManaCost(d,c,state,playerId).cost:0;return c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'||c.cardId==='midas-campaign-aux-72'||(d?.colors.length===1&&d.colors[0]==='YELLOW'&&cost>0&&cost<=(player.midasMoltenGold??0));}))return {valid:false,reason:'ไม่มีทองหรือการ์ดที่เคลือบได้',requiresTarget:false};
   if(ability.id==='midas-campaign-6-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'))return {valid:false,reason:'ต้องมีทองคำเล็ก 1 ใบ',requiresTarget:false};
-  if(ability.id==='midas-campaign-8-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'))return {valid:false,reason:'ต้องมีทองคำเล็กหรือใหญ่',requiresTarget:false};
+  if(ability.id==='midas-campaign-8-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'||c.cardId==='midas-campaign-aux-72'))return {valid:false,reason:'ต้องมีทองคำเล็ก ทองคำใหญ่ หรือลังทองคำ',requiresTarget:false};
   if(ability.id==='midas-campaign-21-activate'&&player.hand.filter(c=>c.cardId==='midas-campaign-aux-70').length<2)return {valid:false,reason:'ต้องมีทองคำเล็ก 2 ใบ',requiresTarget:false};
   if(ability.id==='midas-campaign-28-activate'&&((player.resources.YELLOW??0)<2||(player.midasInnerMinePoints??0)<2))return {valid:false,reason:'ทรัพยากรหรือแต้มทองไม่พอ',requiresTarget:false};
   if(ability.id==='midas-castle-miners' &&!player.hand.some(c=>c.cardId==='dec13-midas-009'||c.cardId==='dec13-midas-010'))

@@ -1,3 +1,4 @@
+import {midasCurrentCost} from '@/engine/midasCampaignRules';
 import { BurnEdge } from './BurnEdge';
 import { EdenStatsLock } from './EdenStatsLock';
 import { CompactNewStatusBadges, getNewCreatureStatuses } from './CardStatusReadout';
@@ -301,6 +302,7 @@ const BoardMinionTokenInner: React.FC<BoardMinionTokenProps> = ({
               : 'cursor-default'
           }`}
         >
+          {!!minion.midasCoatingCost&&<span data-midas-coating-cost={midasCurrentCost(card.cost,minion)} title={t('ค่าร่ายหลังเคลือบทอง','Gold-coated cost')} className="pointer-events-none absolute top-4 left-0.5 z-30 rounded bg-amber-950/95 border border-amber-400 px-1 text-[8px] font-bold text-amber-100">✦ {midasCurrentCost(card.cost,minion)}</span>}
           {render3DOverlay ? (
             <>
               {(isFlank || isCenter) && (

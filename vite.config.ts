@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
-const version = '0.10003'; // Public web patch label, independent of package SemVer.
+const version = '0.10004'; // Public web patch label, independent of package SemVer.
 
 const spark = process.env.VITE_SPARK === '1';
 const revision = process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || '';

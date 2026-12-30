@@ -231,6 +231,7 @@ export interface ActivatedAbility {
   targetRequirement: TargetRequirement;
   effects: CardEffect[];
   description: string;
+  descriptionEn?: string;
 }
 
 export interface FieldAura {
@@ -987,6 +988,8 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  /** Permanent instance-only Yellow cost increase from gold coating. */
+  midasCoatingCost?:number;
   myrRevivalHp?:true;
   myrSeal?:{hp:number;attempts:number};myrRest?:boolean;myrStrike?:boolean;myrEndureUses?:number;
   myrHurt?:Partial<Record<PlayerId,number>>;myrChase?:{turn:number;count:number};myrReturnTraits?:Keyword[];myrEraBuff?:{throughTurn:number;attack:number;health:number};
@@ -1282,6 +1285,8 @@ export interface PlayerState {
   /** Campaign counters are authoritative, publicly observable game state. */
   midasCampaignDeck?:true;
   midasYellowManaPaid?:number;
+  /** Distinct Gold Crate instances actually cast, for authoritative PvP settlement. */
+  midasCastCrateIds?:readonly string[];
   midasRebel?:number;
   midasMoltenGold?:number;
   midasCastleBurn?:number;

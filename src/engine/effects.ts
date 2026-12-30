@@ -1,4 +1,4 @@
-import { isMidasWorker } from './midasCampaignRules';
+import { isMidasWorker, midasCurrentCost } from './midasCampaignRules';
 import { advanceMidasCampaignTurn, resolveMidasCampaignEffect, changeMidasRebel, resolveMidasNewWorkerDraw, resolveMidasStatueDeath } from './midasCampaign';
 import {resolveMyr,myrDamage,myrEndure,takeStrike,copyVictim,tryRevive,beforePhase,advanceEggs,myrStart,noteAmber,eggId,rollNewMyrEgg} from './millionYearCampaign';
 import {resolveEffectClash} from './combat';
@@ -715,6 +715,7 @@ export function addCardToGraveyard(
     ...(card.myrEgg&&{myrEgg:{...card.myrEgg}}),
     ...(card.myrHatch&&{myrHatch:card.myrHatch}),
     ...(card.midasStatueCost!==undefined&&{midasStatueCost:card.midasStatueCost}),
+    ...(card.midasCoatingCost!==undefined&&{midasCoatingCost:card.midasCoatingCost}),
     ...(card.cardId===SPIRIT_POT && {potBuriedWithoutCast:card.potBuriedWithoutCast??true}),
     ...(card.soulHarvestRecasts && {soulHarvestRecasts:card.soulHarvestRecasts}),
     ...(card.gbrXinglingMask!==undefined&&{gbrXinglingMask:card.gbrXinglingMask}),
@@ -735,7 +736,7 @@ export function addCardToGraveyard(
 
   if (!grantResource||card.cardId===eggId) return;
   const resourceColor = resolveResourceColorForCard(draft, ownerId, card.cardId);
-  const amount = getGraveResourceAmount(card.midasStatueCost??findCardDef(card.cardId)?.cost??0);
+  const amount = getGraveResourceAmount(midasCurrentCost(findCardDef(card.cardId)?.cost??0,card));
   gainResource(draft,ownerId,resourceColor,amount,card.cardId,events);
 }
 
@@ -1911,11 +1912,13 @@ export function bounceCreature(
   const { ownerId, minion, index } = found;
   const owner = draft.players[ownerId];
   owner.board[index] = null;
+  if(isMidasWorker(minion.cardId))changeMidasRebel(owner,1);
   removeCreatureFromCombatTracking(draft, minion.instanceId);
 
   owner.hand.push({
     instanceId: minion.instanceId,
     cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),
+    ...(minion.midasCoatingCost!==undefined&&{midasCoatingCost:minion.midasCoatingCost}),
     ...(minion.myrEgg&&{myrEgg:{...minion.myrEgg}}),
     ...(minion.myrHatch&&{myrHatch:minion.myrHatch}),
     ...(minion.createdToken && {createdToken:true}),
@@ -1951,7 +1954,7 @@ export function bounceCreature(
 
 export function recordExiledBoardCard(draft:GameState,minion:MinionInstance):void {
   recordPermanentExile(draft,minion.ownerId,{cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),instanceId:minion.instanceId,
-    coloredManaDiscount:minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent,gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn});
+    midasCoatingCost:minion.midasCoatingCost,coloredManaDiscount:minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,activatedUseCount:minion.activatedUseCount,soulHarvestSpent:minion.soulHarvestSpent,gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn});
 }
 
 export function exileCreature(draft: GameState, instanceId: string, events: GameEvent[]): void {
@@ -1959,6 +1962,7 @@ export function exileCreature(draft: GameState, instanceId: string, events: Game
   if (!found||found.minion.diveState?.level==='ABYSSAL') return;
   const {ownerId, index, minion} = found;
   draft.players[ownerId].board[index] = null;
+  if(isMidasWorker(minion.cardId))changeMidasRebel(draft.players[ownerId],1);
   removeCreatureFromCombatTracking(draft, instanceId);
   recordExiledBoardCard(draft,minion);
   events.push({id:allocEventId(draft), type:'CREATURE_LEFT_BOARD',
@@ -1972,8 +1976,9 @@ export function moveCreatureToOwnGraveyard(draft:GameState,minion:MinionInstance
   }
   const {ownerId,instanceId,cardId,coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount}=minion;
   draft.players[ownerId].board[minion.slotIndex]=null;
+  if(isMidasWorker(minion.cardId))changeMidasRebel(draft.players[ownerId],1);
   removeCreatureFromCombatTracking(draft,instanceId);
-  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??cardId),coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount,gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn},events,false);
+  addCardToGraveyard(draft,ownerId,{instanceId,cardId:boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??cardId),midasCoatingCost:minion.midasCoatingCost,coloredManaDiscount,coreWhiteGenericCost,fixedManaPip,activatedUseCount,gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn},events,false);
   events.push({id:allocEventId(draft),type:'CREATURE_LEFT_BOARD',ownerId,instanceId,cardId,destination:'GRAVEYARD'});
 }
 
@@ -1993,6 +1998,7 @@ export function phaseCreature(
   const {ownerId, minion, index} = found;
   const owner = draft.players[ownerId];
   owner.board[index] = null;
+  if(isMidasWorker(minion.cardId))changeMidasRebel(owner,1);
   removeCreatureFromCombatTracking(draft, minion.instanceId);
   minion.tapped = false;
   delete minion.millionYearDevourMarks;
@@ -2127,6 +2133,7 @@ export function placeMinionInSlot(
     bonusAttack?: number;
     bonusHealth?: number;
     startingHealthPenalty?: number;
+    midasCoatingCost?:number;
     coloredManaDiscount?: CardInstance['coloredManaDiscount'];
     fixedManaPip?: CardInstance['fixedManaPip'];
     coreWhiteGenericCost?:number;
@@ -2172,6 +2179,7 @@ export function placeMinionInSlot(
     ...(opts?.soulHarvestSpent && {soulHarvestSpent:true}),
     ...(isToken&&{createdToken:true}),
     cardId: cardDef.id,
+    ...(opts?.midasCoatingCost!==undefined&&{midasCoatingCost:opts.midasCoatingCost}),
     ...(opts?.coloredManaDiscount && {coloredManaDiscount: {...opts.coloredManaDiscount}}),
     ...(opts?.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:opts.coreWhiteGenericCost}),
     ...(opts?.fixedManaPip && {fixedManaPip:opts.fixedManaPip}),
@@ -2651,7 +2659,7 @@ export function resolveEffects(
             removed.push(c.cardId);
             const before=events.length;
             restored.push(placeMinionInSlot(draft,sourcePlayerId,d,c.instanceId,slot,{
-              bonusAttack:c.handAttackBonus,bonusHealth:c.handHealthBonus,coloredManaDiscount:c.coloredManaDiscount,
+              bonusAttack:c.handAttackBonus,bonusHealth:c.handHealthBonus,midasCoatingCost:c.midasCoatingCost,coloredManaDiscount:c.coloredManaDiscount,
               fixedManaPip:c.fixedManaPip,
             },events));
             const actual=events.slice(before).find(e=>e.type==='MINION_SUMMONED'&&e.instanceId===c.instanceId);
@@ -2797,7 +2805,7 @@ export function resolveEffects(
           events.push({id:allocEventId(draft),type:'GRAVEYARD_UPDATED',playerId:sourcePlayerId,
             count:player.graveyard.length,removedCardIds:[card.cardId]});
           const raised=placeMinionInSlot(draft,sourcePlayerId,getCardDef(card.cardId),card.instanceId,slot,
-            {isToken:card.createdToken||!getCardDef(card.cardId).collectible,
+            {isToken:card.createdToken||!getCardDef(card.cardId).collectible,midasCoatingCost:card.midasCoatingCost,
              royalRite:effect.command?'command':'army',royalSource:king.instanceId},events);
           raised.royalExile=true;
         }
@@ -4207,7 +4215,7 @@ export function resolveEffects(
       case 'DESTROY_BOARD_BY_COST': {
         for (const minion of [...getBoardMinions(player), ...getBoardMinions(enemy)]) {
           const def = findCardDef(minion.cardId);
-          if (def && def.cost <= effect.maxCost) markDestroyedByCard(minion.instanceId);
+          if (def && midasCurrentCost(def.cost,minion) <= effect.maxCost) markDestroyedByCard(minion.instanceId);
         }
         break;
       }
@@ -4241,7 +4249,7 @@ export function resolveEffects(
       case 'EXILE_BOARD_BY_COST': {
         for (const minion of [...getBoardMinions(player), ...getBoardMinions(enemy)]) {
           const def = findCardDef(minion.cardId);
-          if (def && def.cost <= effect.maxCost) exileCreature(draft, minion.instanceId, events);
+          if (def && midasCurrentCost(def.cost,minion) <= effect.maxCost) exileCreature(draft, minion.instanceId, events);
         }
         break;
       }
@@ -4386,7 +4394,7 @@ export function resolveEffects(
       case 'GRAVE_OFFERING': {
         const found=target?.kind==='MINION'?findMinionOnBoard(draft,target.instanceId):undefined;
         if(found?.ownerId!==sourcePlayerId) break;
-        const budget=findCardDef(found.minion.cardId)?.cost??0;
+        const budget=midasCurrentCost(findCardDef(found.minion.cardId)?.cost??0,found.minion);
         markDestroyedByCard(found.minion.instanceId);
         const privateCards=player.deck.filter(c=>(findCardDef(c.cardId)?.cost??Infinity)<budget
           && !findCardDef(c.cardId)?.autoCastOnDraw)
@@ -4410,7 +4418,7 @@ export function resolveEffects(
       case 'BONE_DIGESTION': {
         const found = target?.kind === 'MINION' ? findMinionOnBoard(draft, target.instanceId) : undefined;
         if (!found || found.ownerId !== sourcePlayerId || isUndeadOrDarkness(found.minion.cardId)) break;
-        const count = findCardDef(found.minion.cardId)?.cost ?? 0;
+        const count = midasCurrentCost(findCardDef(found.minion.cardId)?.cost??0,found.minion);
         const victimId=found.minion.instanceId;
         const before=events.length;
         markDestroyedByCard(victimId);
@@ -5471,10 +5479,11 @@ export function resolveEffects(
         const {ownerId, minion, index} = found;
         const owner = draft.players[ownerId];
         owner.board[index] = null;
+        if(isMidasWorker(minion.cardId))changeMidasRebel(owner,1);
         removeCreatureFromCombatTracking(draft, minion.instanceId);
         const bottomed = findCardDef(minion.cardId)?.collectible === true;
         if (bottomed) {
-          owner.deck.push({instanceId: minion.instanceId, cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId), ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),...(minion.gbrXinglingUsedTurn!==undefined&&{gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn}), ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),...(minion.fixedManaPip&&{fixedManaPip:minion.fixedManaPip})});
+          owner.deck.push({instanceId: minion.instanceId, cardId: boardCardIdInOtherZone(minion.coreWhiteSpiritOriginalId??minion.cardId),...(minion.midasCoatingCost!==undefined&&{midasCoatingCost:minion.midasCoatingCost}), ...(minion.gbrXinglingMask!==undefined&&{gbrXinglingMask:minion.gbrXinglingMask}),...(minion.gbrXinglingUsedTurn!==undefined&&{gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn}), ...(minion.coloredManaDiscount && {coloredManaDiscount: {...minion.coloredManaDiscount}}),...(minion.coreWhiteGenericCost!==undefined&&{coreWhiteGenericCost:minion.coreWhiteGenericCost}),...(minion.fixedManaPip&&{fixedManaPip:minion.fixedManaPip})});
           owner.hiddenZoneEpoch = (owner.hiddenZoneEpoch ?? 0) + 1;
         }
         events.push({id: allocEventId(draft), type: 'CREATURE_LEFT_BOARD', ownerId,
@@ -5623,7 +5632,7 @@ export function resolveEffects(
             const choices=[...getBoardMinions(player),...getBoardMinions(enemy)].filter(m=>m.instanceId!==source.instanceId&&!m.diveState&&getEffectiveCreatureStats(draft,m).health>0);
             if(!choices.length)break;
             const roll=nextInt(draft.rngState,choices.length);draft.rngState=roll.nextState;
-            const victim=choices[roll.value],cost=findCardDef(victim.cardId)?.cost??0;
+            const victim=choices[roll.value],cost=midasCurrentCost(findCardDef(victim.cardId)?.cost??0,victim);
             const {defenderKilled}=resolveEffectClash(draft,source,victim,events);
             if(defenderKilled&&cost>0)healTarget(draft,sourcePlayerId,cardDef.id,{kind:'HERO',playerId:sourcePlayerId},cost,events);
             if(draft.winner)break;
@@ -6440,6 +6449,7 @@ export function resolveDeaths(
       const player = draft.players[ownerId];
       const opponentId = getOpponentId(ownerId);
       player.board[slotIndex] = null;
+      if(isMidasWorker(minion.cardId))changeMidasRebel(player,1);
       gbrRedCleanEmptyRay(draft);
       deaths[ownerId] += 1;
       player.lastCreatureDeathTurn = draft.turnNumber;
@@ -6493,13 +6503,12 @@ export function resolveDeaths(
         addCardToGraveyard(
           draft,
           ownerId,
-          { instanceId: minion.instanceId, cardId: graveCardId, gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn,myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, midasStatueCost:minion.midasStatueCost, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
+          { instanceId: minion.instanceId, cardId: graveCardId, gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn,myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, midasStatueCost:minion.midasStatueCost,midasCoatingCost:minion.midasCoatingCost, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
           ((minion.coreWhiteSpiritOriginalId?findCardDef(graveCardId)?.collectible:def.collectible) || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           minion.graveClaimedBy ?? (draft.players[opponentId].graveyardFogActive ? opponentId : ownerId),
         );
         graveDeaths[ownerId] += 1;
-        if(isMidasWorker(graveCardId))changeMidasRebel(player,1);
         if(!suppressFinalTriggers?.has(minion.instanceId)&&!minion.myrSeal)resolveMidasStatueDeath(draft,ownerId,minion,events);
         if(minion.statuses.spore>0)sporeDeaths.push(minion);
       }

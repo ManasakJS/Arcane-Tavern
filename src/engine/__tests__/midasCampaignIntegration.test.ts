@@ -44,23 +44,23 @@ describe('Midas real engine entry points',()=>{
   expect(s.players.player.hero.maxHp).toBe(40);expect(s.players.player.altars?.every(a=>a===null)).toBe(true);
  });
  it('tracks actual Yellow casting and Queen floor independently of other discount',()=>{
-  const s=game();let p=s.players.player;p.midasYellowManaPaid=100;
+  const s=game();let p=s.players.player;p.midasYellowManaPaid=140;
   expect(instanceManaCost(getCardDef(MIDAS_KING_ID),{instanceId:'king'},s,'player').cost).toBe(20);
   expect(instanceManaCost(getCardDef(MIDAS_QUEEN_ID),{instanceId:'queen'},s,'player').cost).toBe(40);
   expect(instanceManaCost(getCardDef(MIDAS_QUEEN_ID),{instanceId:'queen',coloredManaDiscount:{YELLOW:12}},s,'player').cost).toBe(28);
   const next=play(s,'player','midas-campaign-035',0).state;
-  expect(next.players.player.midasYellowManaPaid).toBe(100); // Rebel zero -> free
+  expect(next.players.player.midasYellowManaPaid).toBe(140); // Rebel zero -> free
   expect(next.players.player.midasRebel).toBe(1);
  });
  it('gives Midas +2/+2 per spent resource and no resource remains',()=>{
-  const s=game();s.players.player.midasYellowManaPaid=120;s.players.player.resources.YELLOW=5;
+  const s=game();s.players.player.midasYellowManaPaid=160;s.players.player.resources.YELLOW=5;
   const next=play(s,'player',MIDAS_KING_ID,3).state;
   expect(next.players.player.resources.YELLOW).toBe(0);
   expect(next.players.player.board[3]).toMatchObject({attack:22,health:22});
  });
  it('does not retain the queen bonus after both queen and Excalibur leave',()=>{
   const s=game();const c=getCardDef('glo-yel-007');const ally=placeMinionInSlot(s,'player',c,'ally',0);
-  s.players.player.midasYellowManaPaid=120;
+  s.players.player.midasYellowManaPaid=160;
   const q=play(s,'player',MIDAS_QUEEN_ID,3).state;
   expect(getEffectiveCreatureStats(q,q.players.player.board[0]!).attack).toBe(ally.attack+5);
   const queen=q.players.player.board[3]!;

@@ -6,6 +6,9 @@ export const MIDAS_QUEEN_ID = 'dec13-midas-036';
 export const MIDAS_SMALL_GOLD_ID = 'midas-campaign-aux-70';
 export const MIDAS_LARGE_GOLD_ID = 'midas-campaign-aux-71';
 export const MIDAS_GOLD_CRATE_ID = 'midas-campaign-aux-72';
+export const MIDAS_GOLD_MELT_VALUES: Readonly<Record<string,number>> = {
+  [MIDAS_SMALL_GOLD_ID]:2, [MIDAS_LARGE_GOLD_ID]:6, [MIDAS_GOLD_CRATE_ID]:18,
+};
 export const MIDAS_DECK_MIN = 40;
 export const MIDAS_DECK_MAX = 50;
 export const MIDAS_PACKAGE = [MIDAS_KING_ID, MIDAS_CASTLE_ID, MIDAS_MINE_ID] as const;
@@ -73,11 +76,16 @@ export function midasGoldCombinations(small: number, large: number, crates: numb
   return {small: small % 3, large: large % 3, crates: crates + Math.floor(large / 3)};
 }
 export function midasPaidYellowDiscount(id: string, spent: number): number {
-  return Math.max(0, Math.min(id === MIDAS_KING_ID ? 120 : id === MIDAS_QUEEN_ID ? 80 : 0, Math.floor(spent)));
+  return Math.max(0, Math.min(id === MIDAS_KING_ID ? 160 : id === MIDAS_QUEEN_ID ? 120 : 0, Math.floor(spent)));
 }
+/** Board/graveyard current cost: only the permanent coating survives zone changes. */
+export function midasCurrentCost(printed:number, instance:{midasCoatingCost?:number;midasStatueCost?:number}):number {
+  return instance.midasStatueCost??(printed+(instance.midasCoatingCost??0));
+}
+
 /** Caller supplies server-validated base reward and held treasure counts, only for eligible PvP. */
-export function calculateMidasGoldAward(base: number, treasures: number, crates: number, castleDestroyed: boolean): number {
-  const total = base + 15 * treasures + 9 * crates;
+export function calculateMidasGoldAward(base: number, treasures: number, crates: number, castleDestroyed: boolean, castCrates = 0): number {
+  const total = base + 15 * treasures + 9 * crates + castCrates;
   return castleDestroyed ? Math.floor(total * 0.75) : total;
 }
 

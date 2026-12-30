@@ -7,6 +7,8 @@ import { MidasComboTag } from './MidasComboTag';
 import { ComboRecipePanel } from './ComboRecipePanel';
 import { RelatedCardsPanel } from './RelatedCardsPanel';
 import { hasActiveComboBadge } from '@/engine/comboRecipes';
+import {withMidasCoatingCost} from '@/engine/mana';
+import {MIDAS_CASTLE_ID} from '@/engine/midasCampaignRules';
 import {getActiveCombatWear,queenCreatureBonus} from '@/engine/midasQueen';
 import { cardText, useLocale } from '../i18n/Locale';
 import React, { useEffect, useState } from 'react';
@@ -97,7 +99,10 @@ export const MobileCardSheet: React.FC = () => {
     ? state?.players[inspectedCard.ownerId].hand.find(c=>c.instanceId===inspectedCard.instanceId)
     : undefined;
   const queenBonus = state && handInstance && inspectedCard ? queenCreatureBonus(state.players[inspectedCard.ownerId],printed) : 0;
-  const cardDef = printed ? withInstanceManaCost(printed, handInstance, state ?? undefined, inspectedCard?.ownerId) : undefined;
+  const zoneInstance=inspectedCard&&state?(inspectedCard.source==='BOARD'
+    ?state.players[inspectedCard.ownerId].board.find(m=>m?.instanceId===inspectedCard.instanceId)
+    :inspectedCard.source==='GRAVEYARD'?state.players[inspectedCard.ownerId].graveyard.find(c=>c.instanceId===inspectedCard.instanceId):undefined):undefined;
+  const cardDef = printed ? (handInstance?withInstanceManaCost(printed, handInstance, state ?? undefined, inspectedCard?.ownerId):withMidasCoatingCost(printed,zoneInstance??undefined)) : undefined;
 
   if (!inspectedCard || !state || !cardDef) {
     return null;
@@ -297,7 +302,8 @@ export const MobileCardSheet: React.FC = () => {
                   </span>
                 </span>
               )}
-              {boardField?.cardId==='ccr-yellow-129' && <span className="rounded bg-amber-950 px-2 py-0.5 text-xs text-amber-200">{t('แต้มวีรชน','Heroism')} {boardField.heroicPoints??0}</span>}
+              {boardField?.cardId===MIDAS_CASTLE_ID&&<><span className="rounded bg-amber-950 px-2 py-0.5 text-xs text-amber-200">{t('ทองหลอมเหลว','Molten gold')} {state.players[ownerId].midasMoltenGold??0}/100</span><span className="rounded bg-red-950 px-2 py-0.5 text-xs text-orange-100">Burn {state.players[ownerId].midasCastleBurn??0}/12</span></>}
+              {boardField?.cardId==='ccr-yellow-129'  && <span className="rounded bg-amber-950 px-2 py-0.5 text-xs text-amber-200">{t('แต้มวีรชน','Heroism')} {boardField.heroicPoints??0}</span>}
               {boardField?.cardId==='emerald_canopy_field' && <span className="rounded bg-emerald-950 px-2 py-0.5 text-xs text-lime-200">Infection {boardField.canopyInfection??0}/30</span>}
               {boardField && (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-teal-400/50 text-teal-200">
@@ -433,7 +439,7 @@ export const MobileCardSheet: React.FC = () => {
               {abilityDef && (
                 <div className="rounded-xl bg-sky-950/40 border border-sky-400/40 p-2.5 text-sky-100">
                   <span className="font-bold text-sky-300">Activated Ability: </span>
-                  {t(abilityDef.description)}
+                  {locale==='en'?abilityDef.descriptionEn??t(abilityDef.description):abilityDef.description}
                 </div>
               )}
 

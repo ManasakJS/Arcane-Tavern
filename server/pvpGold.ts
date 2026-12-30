@@ -9,7 +9,7 @@ export interface PvpMatch {
   winner: 0 | 1 | null;
   durationMs: number;
   earlyExit: boolean;
-  midas?: readonly [{treasures:number;crates:number;castleDestroyed:boolean},{treasures:number;crates:number;castleDestroyed:boolean}];
+  midas?: readonly [{treasures:number;crates:number;castCrates?:number;castleDestroyed:boolean},{treasures:number;crates:number;castCrates?:number;castleDestroyed:boolean}];
 }
 export interface PvpAward { amount: number; streak: number; timeBonus: number }
 export type PvpAwards = [PvpAward,PvpAward];
@@ -24,7 +24,7 @@ export function pvpAward(match: PvpMatch, seat: 0 | 1, previous = 0): PvpAward {
   const streak = won ? previous + 1 : 0;
   const amount = Math.round(((won ? 5 : 2) + timeBonus) * (streak >= 5 ? 1.5 : 1));
   const midas=match.midas?.[seat];
-  return {amount:midas?calculateMidasGoldAward(amount,midas.treasures,midas.crates,midas.castleDestroyed):amount, streak, timeBonus};
+  return {amount:midas?calculateMidasGoldAward(amount,midas.treasures,midas.crates,midas.castleDestroyed,midas.castCrates):amount, streak, timeBonus};
 }
 
 export function settleProfiles(match: PvpMatch, players: [PlayerProfile,PlayerProfile]) {

@@ -49,8 +49,8 @@ describe('Midas gold and price calculations',()=>{
     expect([MIDAS_SMALL_GOLD_ID,MIDAS_LARGE_GOLD_ID,MIDAS_GOLD_CRATE_ID].length).toBe(3);
   });
   it('applies only the printed history discount with individual floors',()=>{
-    expect(midasPaidYellowDiscount(MIDAS_KING_ID,130)).toBe(120);
-    expect(midasPaidYellowDiscount(MIDAS_QUEEN_ID,130)).toBe(80);
+    expect(midasPaidYellowDiscount(MIDAS_KING_ID,170)).toBe(160);
+    expect(midasPaidYellowDiscount(MIDAS_QUEEN_ID,130)).toBe(120);
     expect(midasPaidYellowDiscount(MIDAS_QUEEN_ID,50)).toBe(50);
   });
   it('adds every held reward then floors castle reduction once',()=>{

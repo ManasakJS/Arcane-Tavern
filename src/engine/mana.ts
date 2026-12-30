@@ -22,6 +22,12 @@ export function getMinimumX(cost: ManaCost): number {
   return cost.minX ?? (cost.xColor ? 1 : 0);
 }
 
+/** Cost of a coated physical card when displayed outside the hand; never include hand discounts. */
+export function withMidasCoatingCost(def:CardDefinition,instance?:{midasCoatingCost?:number}):CardDefinition {
+  const amount=instance?.midasCoatingCost??0;
+  return amount?{...def,cost:def.cost+amount,manaCost:{...def.manaCost,colored:{...def.manaCost.colored,YELLOW:(def.manaCost.colored.YELLOW??0)+amount}}}:def;
+}
+
 /** Effective printed pips for a particular card instance; never changes the catalog. */
 export function withInstanceManaCost(
   def: CardDefinition,

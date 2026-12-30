@@ -24,7 +24,7 @@ describe('Midas Golden Castle Field',()=>{
    const tap=dispatchAction(cast,{type:'ACTIVATE_ABILITY',sourceKind:'FIELD',playerId:'player',instanceId,abilityId:getCardDef(MIDAS_CASTLE_ID).activatedAbility!.id});
    const mode=dispatchAction(tap.state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['midas-melt']});
    const result=dispatchAction(mode.state,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['small','large']});
-   expect(result.state.players.player.midasMoltenGold).toBe(40);
+   expect(result.state.players.player.midasMoltenGold).toBe(28);
    expect(result.state.players.player.midasCastleDestroyed).toBe(true);
    expect(result.state.players.player.field).toBeNull();
    expect(result.events.some(e=>e.type==='MIDAS_CASTLE_RESOLVED'||e.type==='MINION_SUMMONED')).toBe(false);

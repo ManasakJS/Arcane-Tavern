@@ -3,14 +3,14 @@
     "id": "dec13-midas-001",
     "name": "กษัตริย์ทองคำไมดาส",
     "nameEn": "Midas, the Golden King",
-    "cost": 120,
+    "cost": 160,
     "color": "YELLOW",
     "colors": [
       "YELLOW"
     ],
     "manaCost": {
       "colored": {
-        "YELLOW": 120
+        "YELLOW": 160
       },
       "generic": 0
     },
@@ -45,20 +45,21 @@
         "card": 1,
         "stage": "FINAL"
       }
-    ]
+    ],
+    "descriptionEn": "Deck • Include Midas, Castle and Mine together. Adding one adds missing package cards automatically. Deck up to 50; hero starts with 50 HP.\nYellow cost reduced by Yellow mana spent casting cards this game.\nETB • Spend all remaining Yellow resources for +2/+2 per unit.\nFinal Trigger • Send Midas Letters from hand to graveyard with this creature. Receive distinct random Treasures according to letter count; all four grant Armor, Treasure, Crown and the succession."
   },
   {
     "id": "dec13-midas-036",
     "name": "ราชินีอาเธอเรีย เพนทากอน",
     "nameEn": "Queen Aetheria Pentagon",
-    "cost": 120,
+    "cost": 160,
     "color": "YELLOW",
     "colors": [
       "YELLOW"
     ],
     "manaCost": {
       "colored": {
-        "YELLOW": 120
+        "YELLOW": 160
       },
       "generic": 0
     },
@@ -78,7 +79,7 @@
     ],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "Reach • First Strike • Vigilance ทุกช่อง • Untiring • Healing • Armor Pierce • Trample\nลดค่าร่ายตามมานาเหลืองที่ใช้ร่ายการ์ดในเกมนี้ ลดด้วยความสามารถนี้ได้ถึง 40 แต่มานาลดจากแหล่งอื่นใช้แยกได้\nรับดาเมจจากการ์ดและสถานะเพียง ⅓ ปัดลง ต่ำสุด 1 ต่อครั้งที่ได้รับดาเมจ\nAura • ครีเชอร์เหลืองล้วนของเราทุกโซนได้ +5/+5 และครีเชอร์เราทุกตัวในสนามไม่เกิดสึกหรอขณะราชินีอยู่\nFinal Trigger • วาง Excalibur สุ่มในช่องแท่นบูชาว่างของเรา หากเต็ม สุ่มทำลายแท่นเรา 1 ใบแล้ววางแทน",
+    "description": "Reach • First Strike • Vigilance ทุกช่อง • Untiring • Healing • Armor Pierce • Trample\nลดค่าร่ายตามมานาเหลืองที่ใช้ร่ายการ์ดในเกมนี้ ลดด้วยความสามารถนี้จนเหลือขั้นต่ำ 40 แต่มานาลดจากแหล่งอื่นใช้แยกได้\nรับดาเมจจากการ์ดและสถานะเพียง ⅓ ปัดลง ต่ำสุด 1 ต่อครั้งที่ได้รับดาเมจ\nAura • ครีเชอร์เหลืองล้วนของเราทุกโซนได้ +5/+5 และครีเชอร์เราทุกตัวในสนามไม่เกิดสึกหรอขณะราชินีอยู่\nFinal Trigger • วาง Excalibur สุ่มในช่องแท่นบูชาว่างของเรา หากเต็ม สุ่มทำลายแท่นเรา 1 ใบแล้ววางแทน",
     "art": {
       "theme": "gold",
       "emblem": "crown",
@@ -93,7 +94,8 @@
         "card": 2,
         "stage": "FINAL"
       }
-    ]
+    ],
+    "descriptionEn": "Reach • First Strike • Vigilance in all slots • Untiring • Healing • Armor Pierce • Trample.\nReduce Yellow cost by Yellow mana spent casting cards this game, down to 40 through this ability; other reductions apply separately.\nTake only one third of card/status damage, rounded down, minimum 1 per hit.\nAura • Allied mono-Yellow creatures in all zones gain +5/+5; allied battlefield creatures do not suffer combat wear while the Queen remains.\nFinal Trigger • Place Excalibur in a random free allied Altar, or destroy a random allied Altar to replace it if full."
   },
   {
     "id": "dec13-midas-013",
@@ -123,7 +125,7 @@
         "stage": "CAST"
       }
     ],
-    "description": "เก็บทองหลอมเหลวได้ 100 • เมื่อลงสนามรับ 20\nต้นเทิร์นเรา ลด Burn ของปราสาท 1 เมื่อ Burn ถึง 12 ทำลายปราสาท\nเทิร์นละครั้ง • เพิ่ม Burn 3 แล้วเลือก 1 ข้อ\n• หลอมทอง ทิ้งทองคำเล็กหรือใหญ่กี่ใบก็ได้ รับทองหลอมเหลว 5 หรือ 15 ต่อใบตามขนาด\n• เคลือบทอง เลือกการ์ดเหลืองล้วนบนมือที่ค่าร่ายมากกว่า 0 เพิ่มค่าร่ายเป็น 2 เท่า จ่ายทองหลอมเหลวเท่ากับส่วนที่เพิ่ม\nFinal Trigger • เมื่อจบเกมนี้ รับ Gold ลดลง 25% ทั้งชนะและแพ้",
+    "description": "เก็บทองหลอมเหลวได้ 100 • เมื่อลงสนามรับ 20\nต้นเทิร์นเรา ลด Burn ของปราสาท 1 เมื่อ Burn ถึง 12 ทำลายปราสาท\nเทิร์นละครั้ง • เพิ่ม Burn 3 แล้วเลือก 1 ข้อ\n• หลอมทอง ทิ้งทองคำเล็ก ทองคำใหญ่ หรือลังทองคำกี่ใบก็ได้ รับทองหลอมเหลว 2/6/18 ต่อใบตามลำดับ\n• เคลือบทอง เลือกการ์ดเหลืองล้วนบนมือที่ค่าร่ายมากกว่า 0 เพิ่มค่าร่ายเป็น 2 เท่า จ่ายทองหลอมเหลวเท่ากับส่วนที่เพิ่ม ครีเชอร์คงส่วนเพิ่มนี้ในสนามและสุสาน\nFinal Trigger • เมื่อจบเกมนี้ รับ Gold ลดลง 25% ทั้งชนะและแพ้",
     "art": {
       "theme": "gold",
       "emblem": "gold",
@@ -153,9 +155,11 @@
           "stage": "ACTIVATE"
         }
       ],
-      "description": "เก็บทองหลอมเหลวได้ 100 • เมื่อลงสนามรับ 20\nต้นเทิร์นเรา ลด Burn ของปราสาท 1 เมื่อ Burn ถึง 12 ทำลายปราสาท\nเทิร์นละครั้ง • เพิ่ม Burn 3 แล้วเลือก 1 ข้อ\n• หลอมทอง ทิ้งทองคำเล็กหรือใหญ่กี่ใบก็ได้ รับทองหลอมเหลว 5 หรือ 15 ต่อใบตามขนาด\n• เคลือบทอง เลือกการ์ดเหลืองล้วนบนมือที่ค่าร่ายมากกว่า 0 เพิ่มค่าร่ายเป็น 2 เท่า จ่ายทองหลอมเหลวเท่ากับส่วนที่เพิ่ม\nFinal Trigger • เมื่อจบเกมนี้ รับ Gold ลดลง 25% ทั้งชนะและแพ้"
+      "description": "เก็บทองหลอมเหลวได้ 100 • เมื่อลงสนามรับ 20\nต้นเทิร์นเรา ลด Burn ของปราสาท 1 เมื่อ Burn ถึง 12 ทำลายปราสาท\nเทิร์นละครั้ง • เพิ่ม Burn 3 แล้วเลือก 1 ข้อ\n• หลอมทอง ทิ้งทองคำเล็ก ทองคำใหญ่ หรือลังทองคำกี่ใบก็ได้ รับทองหลอมเหลว 2/6/18 ต่อใบตามลำดับ\n• เคลือบทอง เลือกการ์ดเหลืองล้วนบนมือที่ค่าร่ายมากกว่า 0 เพิ่มค่าร่ายเป็น 2 เท่า จ่ายทองหลอมเหลวเท่ากับส่วนที่เพิ่ม ครีเชอร์คงส่วนเพิ่มนี้ในสนามและสุสาน\nFinal Trigger • เมื่อจบเกมนี้ รับ Gold ลดลง 25% ทั้งชนะและแพ้",
+      "descriptionEn": "Store up to 100 Molten Gold; gain 20 on entry.\nAt your turn start reduce Castle Burn by 1. At Burn 12 destroy the Castle.\nOnce per turn choose: Melt any number of small gold, large gold or crates for 2/6/18 Molten Gold each; or coat a mono-Yellow hand card with positive cost, doubling its current cost and spending that increase in Molten Gold. A creature retains its coating in the battlefield and graveyard. A successful use adds 3 Burn.\nFinal Trigger • Reduce your end-game Gold award by 25% whether you win or lose."
     },
-    "fieldBiome": "CITADEL"
+    "fieldBiome": "CITADEL",
+    "descriptionEn": "Store up to 100 Molten Gold; gain 20 on entry.\nAt your turn start reduce Castle Burn by 1. At Burn 12 destroy the Castle.\nOnce per turn choose: Melt any number of small gold, large gold or crates for 2/6/18 Molten Gold each; or coat a mono-Yellow hand card with positive cost, doubling its current cost and spending that increase in Molten Gold. A creature retains its coating in the battlefield and graveyard. A successful use adds 3 Burn.\nFinal Trigger • Reduce your end-game Gold award by 25% whether you win or lose."
   },
   {
     "id": "midas-campaign-004",
@@ -179,14 +183,15 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "เริ่มเกม • วางในช่องแท่นบูชาเราโดยไม่ต้องร่าย เก็บ Rebel ได้ 0–30\nต้นเทิร์นของทั้งสองฝ่าย • Rebel −2\nเมื่อคนงานเราตายจากสนามลงสุสาน • Rebel +1 ต่อตัว\nสะสมเอฟเฟกต์คนละประเภท; เอฟเฟกต์ประเภทเดียวกันใช้เฉพาะขั้นสูงสุด ทอยรางวัลและการหนีต้นเทิร์นเรา\n0 • คนงานใช้มานาเหลืองลดลง 1\n4 • ทองเล็ก 25% / ใหญ่ 5% / ไม่ได้ 70%\n8 • ทองเล็ก 25% / ใหญ่ 25% / ไม่ได้ 50% และคนงาน −1/−0\n12 • ทองเล็ก 25% / ใหญ่ 45% / ไม่ได้ 30% และคนงาน −2/−0\n16 • รับทองใหญ่ 1 ใบ เพิ่มค่าร่ายการ์ดเหลืองล้วนบนมือ 1\n20 • รับทองใหญ่ 3 ใบ คนงานแต่ละตัวมีโอกาสหนีออกจากเกม 25%\n24 • รับจดหมายจากไมดาส 1 ฉบับ โอกาสหนี 50% ต่อตัว\n28–30 • รับจดหมายจากไมดาส 2 ฉบับ โอกาสหนี 75% ต่อตัว",
+    "description": "เริ่มเกม • วางในช่องแท่นบูชาเราโดยไม่ต้องร่าย เก็บ Rebel ได้ 0–30\nต้นเทิร์นเรา • ลด Rebel 2 แล้วเพิ่ม 1 ต่อคนงานเราในสนาม\nเมื่อคนงานเราออกจากสนามไม่ว่าด้วยวิธีใด • Rebel +1 ต่อตัว\nสะสมเอฟเฟกต์คนละประเภท; เอฟเฟกต์ประเภทเดียวกันใช้เฉพาะขั้นสูงสุด ทอยรางวัลและการหนีต้นเทิร์นเรา\n0 • คนงานใช้มานาเหลืองลดลง 1\n4 • ทองเล็ก 25% / ใหญ่ 5% / ไม่ได้ 70%\n8 • ทองเล็ก 25% / ใหญ่ 25% / ไม่ได้ 50% และคนงาน −1/−0\n12 • ทองเล็ก 25% / ใหญ่ 45% / ไม่ได้ 30% และคนงาน −2/−0\n16 • รับทองใหญ่ 1 ใบ เพิ่มค่าร่ายการ์ดเหลืองล้วนบนมือ 1\n20 • รับทองใหญ่ 3 ใบ คนงานแต่ละตัวมีโอกาสหนีออกจากเกม 25%\n24 • รับจดหมายจากไมดาส 1 ฉบับ โอกาสหนี 50% ต่อตัว\n28–30 • รับจดหมายจากไมดาส 2 ฉบับ โอกาสหนี 75% ต่อตัว",
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
       "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
     },
-    "startOfGameContract": true
+    "startOfGameContract": true,
+    "descriptionEn": "Start of game • Place in your Altar without casting. Rebel 0–30.\nAt the start of your turn, reduce Rebel by 2, then add 1 per allied worker on the board. Each allied worker leaving the battlefield adds 1 Rebel.\nDifferent effect types stack; only the highest tier of the same type applies. Roll rewards and escape at your turn start.\n0 • Workers cost 1 less Yellow mana.\n4 • 25% small gold / 5% large / 70% none.\n8 • 25% small / 25% large / 50% none; workers −1/−0.\n12 • 25% small / 45% large / 30% none; workers −2/−0.\n16 • Gain 1 large gold; mono-Yellow hand cards cost +1.\n20 • Gain 3 large gold; each worker has a 25% escape chance.\n24 • Gain 1 Midas Letter; escape chance 50%.\n28–30 • Gain 2 Letters; escape chance 75%."
   },
   {
     "id": "midas-campaign-005",
@@ -385,7 +390,7 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nเทิร์นละครั้ง รวมสูงสุด 5 ครั้ง • ทิ้งทองคำเล็ก 1 ใบเพื่อรับ +1/+1 ถาวร หรือทองคำใหญ่ 1 ใบเพื่อรับ +2/+2 ถาวร",
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nเทิร์นละครั้ง รวมสูงสุด 5 ครั้ง • ทิ้ง 1 ใบ รับพลังถาวร: ทองคำเล็ก +0/+1, ทองคำใหญ่ +1/+2, ลังทองคำ +2/+2",
     "art": {
       "theme": "gold",
       "emblem": "gold",
@@ -410,10 +415,12 @@
           "stage": "ACTIVATE"
         }
       ],
-      "description": "ต้องมีปราสาทราชาทองคำไมดาส\nเทิร์นละครั้ง รวมสูงสุด 5 ครั้ง • ทิ้งทองคำเล็ก 1 ใบเพื่อรับ +1/+1 ถาวร หรือทองคำใหญ่ 1 ใบเพื่อรับ +2/+2 ถาวร",
-      "usesPerInstance": 5
+      "description": "ต้องมีปราสาทราชาทองคำไมดาส\nเทิร์นละครั้ง รวมสูงสุด 5 ครั้ง • ทิ้ง 1 ใบ รับพลังถาวร: ทองคำเล็ก +0/+1, ทองคำใหญ่ +1/+2, ลังทองคำ +2/+2",
+      "usesPerInstance": 5,
+      "descriptionEn": "Requires Castle of King Midas. Once per turn, up to 5 times per instance: discard a small gold for permanent +0/+1, large gold for +1/+2, or gold crate for +2/+2."
     },
-    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส",
+    "descriptionEn": "Requires Castle of King Midas. Once per turn, up to 5 times per instance: discard a small gold for permanent +0/+1, large gold for +1/+2, or gold crate for +2/+2."
   },
   {
     "id": "midas-campaign-009",
@@ -692,14 +699,15 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น\nAura • ทุกครั้งที่ร่าย Sorcery หรือ Instant เหลืองล้วน รับการ์ดอาหารสุ่ม 1 ใบขึ้นมือ\nค่าร่ายเหลืองของงานเลี้ยงอย่างน้อย 16 • รับ 2 ใบแทน",
+    "description": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น\nAura • ทุกครั้งที่ร่าย Sorcery หรือ Instant เหลืองล้วนที่ค่าร่ายอย่างน้อย 10 รับการ์ดอาหารสุ่ม 1 ใบขึ้นมือ\nค่าร่ายเหลืองของงานเลี้ยงอย่างน้อย 16 • รับ 2 ใบแทน",
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
       "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
     },
-    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น"
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น",
+    "descriptionEn": "Requires Castle of King Midas and Midas in the starting deck. Aura • Whenever you cast a mono-Yellow Sorcery or Instant costing at least 10, gain 1 random Food. If King's Feast costs at least 16 Yellow, gain 2 instead."
   },
   {
     "id": "midas-campaign-017",
@@ -2373,14 +2381,15 @@
         "stage": "CAST"
       }
     ],
-    "description": "เลือก 1 ข้อ\n• ฟื้น HP ให้คนงานเรา 1 ตัว 2 หน่วย\n• ฟื้น HP ให้ฮีโร่เรา 3 หน่วย และ Rebel +1",
+    "description": "เลือก 1 ข้อ\n• ฟื้น HP ให้คนงานเรา 1 ตัว 2 หน่วย\n• ฟื้น HP ให้ฮีโร่เรา 1 หน่วย และ Rebel +1",
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
       "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
     },
-    "food": true
+    "food": true,
+    "descriptionEn": "Choose one: Heal an allied worker for 2 HP; or heal your hero for 1 HP and add 1 Rebel."
   },
   {
     "id": "midas-campaign-aux-70",
@@ -2474,12 +2483,13 @@
     "keywords": [],
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "หากชนะขณะถือลังนี้บนมือ รับ Gold เพิ่ม 9 • เฉพาะ PvP กับผู้เล่นจริง",
+    "description": "เฉพาะ PvP กับผู้เล่นจริง • ชนะขณะถือลังนี้บนมือ รับ Gold เพิ่ม 9\nหากร่ายลังนี้เองสำเร็จ รับ 1 Gold แทนเมื่อจบเกมทั้งชนะและแพ้ ไม่นับการหลอมหรือทิ้งเพื่อใช้ความสามารถอื่น",
     "art": {
       "theme": "gold",
       "emblem": "gold",
       "accentColor": "#e5b658",
       "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
-    }
+    },
+    "descriptionEn": "Human PvP only • Win while holding this crate to gain +9 Gold. Successfully cast it to gain +1 Gold upon a completed match, win or loss, instead. Melting or discarding it for other abilities does not qualify."
   }
 ]

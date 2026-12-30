@@ -1,3 +1,4 @@
+import {MIDAS_CASTLE_ID} from '@/engine/midasCampaignRules';
 import {TimeDragonWakeReadout,TimeTravelerReadout,TimeFlowerResult,TimeTaxReadout} from './TimeWaveReadouts';
 import type {CardInstance,MinionInstance,FieldInstance,TimeOfDay,GameState} from '@/engine/types';
 import type {W7State} from '@/engine/w7Mechanics';
@@ -26,6 +27,7 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
         className="arcane-card-hover-preview__face" {...stats} statusesOverride={undefined} />
       <section className="arcane-card-effect-note" aria-label={t('เอฟเฟกต์การ์ด', 'Card effects')}>
         <h3>{t('เอฟเฟกต์การ์ด', 'Card effects')}</h3>
+        {card.id===MIDAS_CASTLE_ID&&field&&gameState&&<p><strong>{t('ทองหลอมเหลว','Molten gold')}</strong> {gameState.players[field.ownerId].midasMoltenGold??0}/100 · <strong>Burn</strong> {gameState.players[field.ownerId].midasCastleBurn??0}/12</p>}
         {card.id===EDEN_GARDEN_ID && edenGardenCharges!==undefined && <GardenHealingCharge charges={edenGardenCharges}/>}
         {card.whiteGlassDome && whiteDomeCharges !== undefined && <GlassDomeCharge charges={whiteDomeCharges} />}
         {edenStatsLocked && <EdenStatsLock />}
@@ -40,7 +42,7 @@ export function BattlefieldCardPreview({ card, combatWear, whiteDomeCharges, ede
           </p>
         )}
         {card.activatedAbility && (
-          <p><strong>{t('ความสามารถกดใช้', 'Activated ability')}: </strong>{t(card.activatedAbility.description)}</p>
+          <p><strong>{t('ความสามารถกดใช้', 'Activated ability')}: </strong>{locale==='en'?card.activatedAbility.descriptionEn??t(card.activatedAbility.description):card.activatedAbility.description}</p>
         )}
         {card.secondaryActivatedAbility && (
           <p><strong>{t('ความสามารถกดใช้ 2', 'Activated ability 2')}: </strong>{t(card.secondaryActivatedAbility.description)}</p>

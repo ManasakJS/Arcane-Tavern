@@ -30,7 +30,7 @@ describe('Midas wave through the practice reducer',()=>{
     expect(paths.every(Boolean)).toBe(true);
     expect(new Set(paths).size).toBe(4);
   });
-  it('melts two large nuggets into 30 molten gold without summoning workers',()=>{
+  it('melts two large nuggets into 12 molten gold without summoning workers',()=>{
     const state=createCardPractice(midasId(13),56)!;
     const palace=state.players.player.hand[0];
     const cast=dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:palace.instanceId}).state;
@@ -40,7 +40,7 @@ describe('Midas wave through the practice reducer',()=>{
       instanceId:field.instanceId,abilityId:getCardDef(midasId(13)).activatedAbility!.id}).state;
     const mode=dispatchAction(activated,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['midas-melt']}).state;
     const result=dispatchAction(mode,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['large1','large2']}).state;
-    expect(result.players.player.midasMoltenGold).toBe(50);
+    expect(result.players.player.midasMoltenGold).toBe(32);
     expect(result.players.player.midasCastleBurn).toBe(3);
     expect(result.players.player.hand).toHaveLength(0);
   });

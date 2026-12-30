@@ -121,7 +121,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(cardId==='dec13-ember-011')for(let i=0;i<5;i++)player.graveyard.push(practiceCard('dec13-ember-001'));
   if(cardId==='dec13-ember-022')player.hero.hp=8;
   if(cardId.startsWith('midas-campaign-')||[MIDAS_KING_ID,MIDAS_QUEEN_ID,MIDAS_CASTLE_ID,'dec13-midas-034'].includes(cardId)){
-    player.midasCampaignDeck=true;player.midasYellowManaPaid=120;player.midasRebel=8;player.resources.YELLOW=20;
+    player.midasCampaignDeck=true;player.midasYellowManaPaid=160;player.midasRebel=8;player.resources.YELLOW=20;
     player.altars=[{cardId:MIDAS_MINE_ID,instanceId:`c${state.nextInstanceNum++}`},null,null];
     if(cardId===MIDAS_MINE_ID){player.hand=player.hand.filter(c=>c.cardId!==MIDAS_MINE_ID);player.midasRebel=0;}
     if(cardId!==MIDAS_CASTLE_ID&&card.midasRequirement?.includes('ปราสาท')){player.field={cardId:MIDAS_CASTLE_ID,instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false};player.midasMoltenGold=20;}
