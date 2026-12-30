@@ -1,3 +1,4 @@
+import {withMidasCoatingCost} from '@/engine/mana';
 import { CardArtSvg } from './CardArtSvg';
 import {isGrayV2AutoTurn} from '@/engine/grayV2Timeline';
 import {grayV2OutsideCountForSource} from '@/engine/grayV2';
@@ -295,7 +296,7 @@ export const GameBoard: React.FC = () => {
   const hoveredPrinted = hoveredStillPresent && hoveredCard ? findCardDef(hoveredCard.cardId) : undefined;
   const hoveredHandInstance = hoveredCard?.instanceId
     ? state.players.player.hand.find(c=>c.instanceId===hoveredCard.instanceId) : undefined;
-  const hoveredCardDef = hoveredPrinted ? withInstanceManaCost(hoveredPrinted, hoveredHandInstance, state, 'player') : undefined;
+  const hoveredCardDef = hoveredPrinted ? (hoveredHandInstance ? withInstanceManaCost(hoveredPrinted, hoveredHandInstance, state, 'player') : withMidasCoatingCost(hoveredPrinted,hoveredBoardMinion??undefined)) : undefined;
 
   const hoveredEffective = hoveredBoardMinion
     ? getEffectiveCreatureStats(state, hoveredBoardMinion)

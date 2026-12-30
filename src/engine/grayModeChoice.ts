@@ -247,7 +247,7 @@ export function pickGrayMode(state:GameState,id:string|undefined,caster:PlayerId
   if(id==='gray-v2-087')return 'gray-order-'+(state.players[caster].deckColors[0]??'GRAY');
   if(id?.startsWith('gbr-v2-red-'))return state.pendingBoardKeepChoice?.eligibleInstanceIds?.[0]??getGbrRedModeOptions(id)[0]?.id;
   if(id===HEROIC_MONUMENT)return allowedMonumentOptions(state,caster).slice(-1)[0]?.id;
-  if(midasModeOptions(id).length){const choices=state.pendingBoardKeepChoice?.eligibleInstanceIds??[];return choices.find(x=>x==='midas-large'||x==='midas-hero-heal')??choices.filter(x=>x.startsWith('midas-x-')).slice(-1)[0]??choices[0];}
+  if(midasModeOptions(id).length){const choices=state.pendingBoardKeepChoice?.eligibleInstanceIds??[];return choices.find(x=>x==='midas-crate')??choices.find(x=>x==='midas-large'||x==='midas-hero-heal')??choices.filter(x=>x.startsWith('midas-x-')).slice(-1)[0]??choices[0];}
   const options=grayModeOptions(id).filter(o=>id!==GBR_XINGLING||state.pendingBoardKeepChoice?.eligibleInstanceIds?.includes(o.id));
   if(id==='ccr-blue-038')return state.players[caster].maxManaPool.BLUE>=MAX_MANA_PER_COLOR?'ocean-risk':'ocean-sure';
   const c=state.players[caster], p=state.players[chooser];

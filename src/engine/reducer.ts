@@ -965,7 +965,7 @@ function handlePlayCard(
         : cardDef.id===EVANGELINE && draft.timeOfDay==='DAY' ? getCardDef(EVANGELINE_DAY) : cardDef,
       playedCard.instanceId,
       slotIndex,
-      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip,coreWhiteGenericCost:playedCard.coreWhiteGenericCost, soulHarvestSpent:playedCard.soulHarvestSpent,myrEgg:playedCard.myrEgg,myrHatch:playedCard.myrHatch },
+      { bonusAttack: playedCard.handAttackBonus, bonusHealth:playedCard.handHealthBonus, isToken:!cardDef.collectible||playedCard.createdToken===true, startingHealthPenalty: playedCard.handHealthPenalty, midasCoatingCost:playedCard.midasCoatingCost, coloredManaDiscount: playedCard.coloredManaDiscount, fixedManaPip:playedCard.fixedManaPip,coreWhiteGenericCost:playedCard.coreWhiteGenericCost, soulHarvestSpent:playedCard.soulHarvestSpent,myrEgg:playedCard.myrEgg,myrHatch:playedCard.myrHatch },
       events,
     );
 
@@ -1095,7 +1095,7 @@ function handlePlayCard(
     }
   }
 
-  midasCampaignSpellCast(draft,action.playerId,cardDef,events);
+  midasCampaignSpellCast(draft,action.playerId,cardDef,events,playedCard.instanceId);
   if(action.overheat)emberOverheatEffects(draft,action.playerId,cardDef,playedCard.instanceId,events,effectiveTarget);
   resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);

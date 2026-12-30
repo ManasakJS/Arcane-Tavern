@@ -8,15 +8,19 @@ export const MAX_MIDAS_PVP_GOLD = 40;
 type Seat = {playerId:string; authenticated:boolean};
 
 /** Authoritative end-of-match calculation. Only eligible authenticated human play grants bonus. */
-export function midasPvpRewards(state:GameState,seats:Readonly<Record<PlayerId,Seat>>):[{treasures:number;crates:number;castleDestroyed:boolean},{treasures:number;crates:number;castleDestroyed:boolean}] {
+export function midasPvpRewards(state:GameState,seats:Readonly<Record<PlayerId,Seat>>):[{treasures:number;crates:number;castCrates?:number;castleDestroyed:boolean},{treasures:number;crates:number;castCrates?:number;castleDestroyed:boolean}] {
   const eligible = state.phase==='GAME_OVER' && state.endReason==='HP_ZERO' && !state.pveObjective &&
     seats.player.authenticated&&seats.ai.authenticated&&seats.player.playerId!==seats.ai.playerId &&
     state.stats.turnsPlayed>=MIN_COMPLETED_TURNS && !!state.stats.cardsPlayed.player&&!!state.stats.cardsPlayed.ai;
   const winner=state.winner==='PLAYER_WIN'?'player':state.winner==='AI_WIN'?'ai':undefined;
-  const info=(side:PlayerId)=>({
+  const allCastIds=new Set(Object.values(state.players).flatMap(p=>p.midasCastCrateIds??[]));
+  const info=(side:PlayerId)=>{
+    const castIds=new Set(state.players[side].midasCastCrateIds??[]);
+    return ({
     treasures:eligible&&side===winner?state.players[side].hand.filter(c=>TREASURES.has(c.cardId)).length:0,
-    crates:eligible&&side===winner?state.players[side].hand.filter(c=>c.cardId===MIDAS_GOLD_CRATE_ID).length:0,
+    crates:eligible&&side===winner?state.players[side].hand.filter(c=>c.cardId===MIDAS_GOLD_CRATE_ID&&!allCastIds.has(c.instanceId)).length:0,
+    ...(eligible&&castIds.size?{castCrates:castIds.size}:{}),
     castleDestroyed:state.players[side].midasCastleDestroyed===true
-  });
+  });};
   return [info('player'),info('ai')];
 }

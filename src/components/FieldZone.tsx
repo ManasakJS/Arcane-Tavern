@@ -1,3 +1,4 @@
+import { MIDAS_CASTLE_ID } from '@/engine/midasCampaignRules';
 import {TimeTaxReadout} from './TimeWaveReadouts';
 import {TIME_BANK} from './grayTimeIds';
 import {GardenHealingCharge} from './GardenHealingCharge';
@@ -263,6 +264,7 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
     else onActivateField?.(field,origin);
   };
   const isUsed = field.tapped || field.activatedUsedThisTurn;
+  const castleCounters=field.cardId===MIDAS_CASTLE_ID?gameState.players[playerId]:undefined;
   const blueReserve=field.cardId==='gbr-v2-blue-087'?field.gbrBlueReserve??0:undefined;
   const solarBurn=field.cardId==='gbr-v2-red-136'?field.gbrRedStoredBurn??0:undefined;
   const grayMeter=field.cardId==='gray-v2-125'?`${field.grayV2MallPoints??0}/30`:field.cardId==='gray-v2-127'?`${field.grayV2BankSeconds??0}/60s`:undefined;
@@ -364,6 +366,10 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             {timeTax!==undefined&&<span className="absolute bottom-0.5 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-0.5 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
             {blueReserve!==undefined && <span title={t('มานาสำรอง','Blue mana reserve')} className="absolute bottom-1 left-0.5 rounded bg-sky-950 px-1 text-[9px] font-bold text-sky-200">{blueReserve}/10</span>}
+            {castleCounters&&<span className="pointer-events-none absolute bottom-0.5 left-0.5 z-20 flex flex-col gap-px text-[8px] font-black leading-tight">
+              <span data-midas-molten={castleCounters.midasMoltenGold??0} title={t('ทองหลอมเหลว','Molten gold')} className="rounded bg-amber-950/95 px-1 text-amber-200">✦ {castleCounters.midasMoltenGold??0}/100</span>
+              <span data-midas-burn={castleCounters.midasCastleBurn??0} title={t('Burn ปราสาท','Castle Burn')} className="rounded bg-red-950/95 px-1 text-orange-100">🔥 {castleCounters.midasCastleBurn??0}/12</span>
+            </span>}
             {solarBurn!==undefined && <span data-solar-burn={solarBurn} title={t("Burn ที่เก็บไว้","Stored Burn")} className="absolute bottom-0.5 left-0.5 rounded bg-red-950 px-1 text-[9px] font-bold text-orange-100">Burn {solarBurn}/10</span>}
             {grayMeter!==undefined&&<span className="absolute bottom-0.5 left-0.5 rounded bg-slate-950 text-slate-100 px-1 font-bold text-[9px]">{grayMeter}</span>}{heroism!==undefined && <span data-heroism-points={heroism} title={t("แต้มวีรชน", "Heroism points")} className="absolute bottom-0.5 left-0.5 rounded bg-amber-950 px-1 text-[9px] font-bold text-amber-200">{heroism}</span>}
             {isUsed && (
@@ -533,6 +539,10 @@ export const FieldZone: React.FC<FieldZoneProps> = ({
             {timeTax!==undefined&&<span className="absolute bottom-4 left-0.5"><TimeTaxReadout seconds={timeTax} compact/></span>}
             {gardenCharge!==undefined && <span className="absolute bottom-4 left-0.5"><GardenHealingCharge charges={gardenCharge} compact /></span>}
             {blueReserve!==undefined && <span title={t('มานาสำรอง','Blue mana reserve')} className="absolute bottom-1 left-0.5 rounded bg-sky-950 px-1 text-[9px] font-bold text-sky-200">{blueReserve}/10</span>}
+            {castleCounters&&<span className="pointer-events-none absolute bottom-0.5 left-0.5 z-20 flex flex-col gap-px text-[8px] font-black leading-tight">
+              <span data-midas-molten={castleCounters.midasMoltenGold??0} title={t('ทองหลอมเหลว','Molten gold')} className="rounded bg-amber-950/95 px-1 text-amber-200">✦ {castleCounters.midasMoltenGold??0}/100</span>
+              <span data-midas-burn={castleCounters.midasCastleBurn??0} title={t('Burn ปราสาท','Castle Burn')} className="rounded bg-red-950/95 px-1 text-orange-100">🔥 {castleCounters.midasCastleBurn??0}/12</span>
+            </span>}
             {solarBurn!==undefined && <span data-solar-burn={solarBurn} title={t("Burn ที่เก็บไว้","Stored Burn")} className="absolute bottom-4 left-0.5 rounded bg-red-950 px-1 text-[9px] font-bold text-orange-100">Burn {solarBurn}/10</span>}
             {grayMeter!==undefined&&<span className="absolute bottom-0.5 left-0.5 rounded bg-slate-950 text-slate-100 px-1 font-bold text-[9px]">{grayMeter}</span>}{heroism!==undefined && <span data-heroism-points={heroism} title={t("แต้มวีรชน", "Heroism points")} className="absolute bottom-4 left-0.5 rounded bg-amber-950 px-1 text-[9px] font-bold text-amber-200">{heroism}</span>}
             {/* Tapped / Used-this-turn indicator */}

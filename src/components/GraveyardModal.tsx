@@ -1,3 +1,4 @@
+import {withMidasCoatingCost} from '@/engine/mana';
 import {GIANT_PANSA,PANSA_SEED,PANSA_GROWTH} from '@/engine/pansaGrove';
 import {harvestCastLimit} from '@/engine/batchNineteen';
 import { canCastSoulHarvest } from '@/engine/validation';
@@ -105,7 +106,7 @@ export const GraveyardModal: React.FC<GraveyardModalProps> = ({
                   return (
                   <div key={cardInst.instanceId} className="relative flex flex-col items-center gap-1">
                     <button type="button" aria-label={t('อ่านรายละเอียด '+getCardDef(cardInst.cardId).name,'Inspect '+getCardDef(cardInst.cardId).nameEn)} onClick={()=>setInspectedCard({source:'GRAVEYARD',instanceId:cardInst.instanceId,cardId:cardInst.cardId,ownerId:playerId})} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-tavern-gold cursor-pointer">
-                      <CardView cardId={cardInst.cardId} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0||cardInst.cardId===PANSA_SEED||cardInst.cardId===GIANT_PANSA} />
+                      <CardView card={withMidasCoatingCost(getCardDef(cardInst.cardId),cardInst)} size="md" paintedFrame={!!findCardDef(cardInst.cardId)?.soulHarvestThreshold||corpsecraft>0||cardInst.cardId===PANSA_SEED||cardInst.cardId===GIANT_PANSA} />
                     </button>
                     <span className="text-[10px] font-bold text-purple-200/80">
                       #{ordered.length - idx}
