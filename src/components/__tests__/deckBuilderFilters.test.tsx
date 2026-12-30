@@ -185,6 +185,41 @@ describe('DeckBuilderModal rarity and card set filters', () => {
     fireEvent.click(within(setGroup).getByRole('button', { name: 'แคมเปญ' }));
     expect(screen.getByRole('button', { name: 'ล้างตัวกรอง' })).toBeTruthy();
   });
+
+  it('paginates card gallery in deck builder mode and resets page on filter change', () => {
+    localStorage.setItem(localeKey, 'en');
+    galleryForTest = Array.from({ length: 52 }, (_, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      return makeCard({
+        id: `deck-page-${num}`,
+        name: `การ์ด ${num}`,
+        nameEn: `Deck Card ${num}`,
+        rarity: 'COMMON',
+        cardSet: 'STANDARD',
+      });
+    });
+
+    render(
+      <LocaleProvider>
+        <DeckBuilderModal open mode="deck" onClose={() => {}} />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByText('1 / 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'View details for Deck Card 01' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'View details for Deck Card 49' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('2 / 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'View details for Deck Card 49' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'View details for Deck Card 01' })).toBeNull();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search cards' }), {
+      target: { value: 'Deck Card 01' },
+    });
+    expect(screen.queryByText('2 / 2')).toBeNull();
+    expect(screen.getByRole('button', { name: 'View details for Deck Card 01' })).toBeTruthy();
+  });
 });
 
 describe('DeckCardDetail cardSet badge', () => {

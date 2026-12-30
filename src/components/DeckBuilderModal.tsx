@@ -274,16 +274,21 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
   };
   const pageCount = Math.max(1, Math.ceil(filteredGallery.length / COLLECTION_PAGE_SIZE));
   const activePage = Math.min(galleryPage, pageCount - 1);
-  const visibleGallery = collection
-    ? filteredGallery.slice(activePage * COLLECTION_PAGE_SIZE, (activePage + 1) * COLLECTION_PAGE_SIZE)
-    : filteredGallery;
+  const visibleGallery = useMemo(
+    () =>
+      filteredGallery.slice(
+        activePage * COLLECTION_PAGE_SIZE,
+        (activePage + 1) * COLLECTION_PAGE_SIZE,
+      ),
+    [filteredGallery, activePage],
+  );
   const previousGallery = useRef<{ page: number; cards: CardDefinition[] }>();
   useLayoutEffect(() => {
-    if (!open || !collection || !galleryScroll.current) return;
+    if (!open || !galleryScroll.current) return;
     const previous = previousGallery.current;
     // Avoid resetting the restored scroll on StrictMode's repeated mount effect.
     if (previous?.page === activePage && previous.cards === filteredGallery) return;
-    galleryScroll.current.scrollTop = previous ? 0 : (practiceView?.scrollTop ?? 0);
+    galleryScroll.current.scrollTop = previous ? 0 : (collection ? (practiceView?.scrollTop ?? 0) : 0);
     previousGallery.current = { page: activePage, cards: filteredGallery };
   }, [open, collection, activePage, filteredGallery, practiceView]);
 
@@ -811,8 +816,8 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                 </div>
               )}
             </div>
-            {collection && pageCount > 1 && (
-              <nav aria-label={t('หน้าคลังการ์ด', 'Collection pages')} className="flex justify-center items-center gap-3 p-2 bg-black/35 border-t border-tavern-gold/25 text-xs text-tavern-parchment">
+            {pageCount > 1 && (
+              <nav aria-label={collection ? t('หน้าคลังการ์ด', 'Collection pages') : t('หน้ารายการการ์ด', 'Card gallery pages')} className="flex justify-center items-center gap-3 p-2 bg-black/35 border-t border-tavern-gold/25 text-xs text-tavern-parchment">
                 <button type="button" disabled={!activePage} onClick={() => setGalleryPage(activePage - 1)}
                   className="min-h-10 px-3 rounded-lg border border-tavern-gold/40 bg-tavern-wood-light disabled:opacity-40 hover:border-tavern-gold-bright">{t('ก่อนหน้า', 'Previous')}</button>
                 <span aria-live="polite">{activePage + 1} / {pageCount}</span>

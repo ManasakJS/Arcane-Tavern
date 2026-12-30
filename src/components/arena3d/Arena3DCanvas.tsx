@@ -881,6 +881,7 @@ const Arena3DCanvasInner: React.FC<Arena3DCanvasProps> = ({
             <ArenaCards3D
               gameState={gameState}
               compactCreatureCards={isMobile}
+              compactGpu={compactGpu}
               isDraggingCard={isDraggingCard}
               dragInsertIndex={dragInsertIndex}
               fxQuality={sceneQuality}

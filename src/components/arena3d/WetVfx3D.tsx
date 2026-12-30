@@ -194,6 +194,8 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
   const gameStateRef = useRef<GameState | null>(gameState);
   gameStateRef.current = gameState;
   const clockSecRef = useRef(0);
+  const simActiveRef = useRef(false);
+  const hadDropsRef = useRef(false);
 
   const dropletsRef = useRef<Droplet3D[]>(
     Array.from({ length: MAX_3D_DROPLETS }, () => ({
@@ -503,14 +505,17 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
       pointsRef.current.forEach((p) => { p.active = false; });
       delugeRef.current.active = false;
       clearCardWetRipples();
+      simActiveRef.current = true;
     };
 
     return vfxBus.subscribe((cmd: VfxCommand) => {
       if (cmd.type === 'CLEAR_ALL') {
         clearAll();
       } else if (cmd.type === 'STATUS_PROC' && cmd.status === 'wet') {
+        simActiveRef.current = true;
         spawnWetSplash(cmd.at, cmd.sourceAt, cmd.targetId);
       } else if (cmd.type === 'DELUGE_WET') {
+        simActiveRef.current = true;
         spawnDeluge(cmd.side, cmd.targetIds);
       }
     });
@@ -553,10 +558,13 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
   );
 
   useFrame((state, delta) => {
-    const nowMs = performance.now();
-    const dt = Math.min(delta, 0.05) * vfxClock.getTimeScale(nowMs);
     const timeSec = state.clock.elapsedTime;
     clockSecRef.current = timeSec;
+    if (!simActiveRef.current) {
+      return;
+    }
+    const nowMs = performance.now();
+    const dt = Math.min(delta, 0.05) * vfxClock.getTimeScale(nowMs);
 
     const preset = vfxClock.getPreset();
     const budget = resolveWetParticleBudget(preset, highFx);
@@ -564,6 +572,7 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
     const droplets = dropletsRef.current;
     const points = pointsRef.current;
     const spawnPointSplash = spawnPointSplashRef.current;
+    let anyEmitterActive = false;
 
     // 1. Step Stage 01-02 Splash Emitters (parabolic 3D droplets + streaking mist sprites)
     if (budget > 0) {
@@ -572,6 +581,7 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
       for (let e = 0; e < MAX_SPLASH_EMITTERS; e += 1) {
         const em = emitters[e];
         if (!em.active) continue;
+        anyEmitterActive = true;
         em.age += dt;
         if (em.age >= em.duration) {
           em.active = false;
@@ -785,15 +795,17 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
 
     // 2. Step Stage 02-03 3D Glossy Droplets (`InstancedMesh`) + Surface Collision & Ripple Trigger
     const dropInst = dropletInstRef.current;
+    let anyDrop = false;
     if (dropInst) {
-      let anyDrop = false;
       for (let i = 0; i < MAX_3D_DROPLETS; i += 1) {
         const d = droplets[i];
         if (!d.active) {
-          TMP_DUMMY.position.set(0, -30, 0);
-          TMP_DUMMY.scale.setScalar(0.0001);
-          TMP_DUMMY.updateMatrix();
-          dropInst.setMatrixAt(i, TMP_DUMMY.matrix);
+          if (hadDropsRef.current) {
+            TMP_DUMMY.position.set(0, -30, 0);
+            TMP_DUMMY.scale.setScalar(0.0001);
+            TMP_DUMMY.updateMatrix();
+            dropInst.setMatrixAt(i, TMP_DUMMY.matrix);
+          }
           continue;
         }
         d.age += dt;
@@ -901,11 +913,11 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
         TMP_DUMMY.updateMatrix();
         dropInst.setMatrixAt(i, TMP_DUMMY.matrix);
       }
-      if (anyDrop) {
-        dropInst.instanceMatrix.needsUpdate = true;
-      } else {
+      dropInst.visible = anyDrop;
+      if (anyDrop || hadDropsRef.current) {
         dropInst.instanceMatrix.needsUpdate = true;
       }
+      hadDropsRef.current = anyDrop;
     }
 
     // 3. Step `THREE.Points` Splash Crowns & Aquatic Mist
@@ -970,6 +982,10 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
       resources.splashAttr.needsUpdate = true;
     }
     resources.pointsMat.uniforms.uIntensity.value = vfxClock.isReduceFlashes() ? 0.72 : 1.0;
+
+    if (!anyEmitterActive && !delugeRef.current.active && !anyDrop && !anyPointChanged) {
+      simActiveRef.current = false;
+    }
   });
 
   if (fxQuality === 'low' || reducedMotion) {
@@ -1009,6 +1025,7 @@ export const WetVfx3D: React.FC<WetVfx3DProps> = ({ fxQuality, gameState }) => {
       <instancedMesh
         ref={dropletInstRef}
         args={[resources.dropGeo, resources.dropMat, MAX_3D_DROPLETS]}
+        visible={false}
         frustumCulled={false}
         renderOrder={18}
       />

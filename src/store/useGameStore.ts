@@ -8,61 +8,62 @@ import {getEmberSpiritFuel} from '@/engine/redEmber';
 import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
 import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
 import {validMidasHandChoice} from '@/engine/midas';
-import { isAiPriority, chooseAutoPrimaryManaColor, dispatchAutomatedDecision,computeAutoSeatAction, type PveMove, type PveTicket } from '@/engine/pveActions';
+import { isAiPriority, chooseAutoPrimaryManaColor, dispatchAutomatedDecision, type PveMove, type PveTicket } from '@/engine/pveActionHelpers';
 import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
 import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
 import { localBotReplay } from '../storage/localBotReplay';
 import type { BotReplayProfile } from '../engine/botReplayProfile';
-import { createCardPractice } from '@/engine/cardPractice';
-import { createPveNpcMatch, PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
+import {
+  getAiRuntimeSync,
+  loadAiRuntime,
+  preloadAiRuntime,
+  getPveNpcSync,
+  loadPveNpc,
+  getCardPracticeSync,
+  loadCardPractice,
+} from './lobbyLazyModules';
 import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } from '@/engine/pveProgress';
 import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
 import { appendRecap, type RecapEntry } from './matchRecap';
-import { DECK_SIZE } from '@/engine/types';
+import { BURN_DURATION_MS, DECK_SIZE } from '@/engine/types';
 import { computeAiActionAsync, prewarmAiWorker, terminateAiWorker } from '@/workers/aiWorkerClient';
 import { markMatchBootStart, releaseIdleVfxMemory } from '@/components/arena3d/arenaBootPerf';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
+import { createEmptyStatuses } from '@/engine/status';
+import { cloneManaPool, createEmptyManaPool, getMaxAffordableX, withInstanceManaCost } from '@/engine/mana';
+import { findCardDef, getAllDecks, getCardDef } from '@/engine/cardRegistry';
+import { getFreeBoardSlots } from '@/engine/positioning';
+import { chooseFreeBoardSlot } from '@/engine/effects';
+import { nextInt } from '@/engine/rng';
+import { getColorDef, getResourceMeta } from '@/data/colors';
 import {
-  BURN_DURATION_MS,
   canActivateAbility,
   canAttackCreature,
   canPlayCard,
   canUseGraveyardResource,
-  chooseFreeBoardSlot,
-  cloneManaPool,
-  computeAiMulligan,
-  createEmptyManaPool,
-  createEmptyStatuses,
-  createMatch,
-  dispatchAction as reduceAction,
-  endTurnOnTimeout as reduceTimeout,
-  resolveMandatoryChoiceOnTimeout as reduceChoice,
-  findCardDef,
-  getAllDecks,
-  getCardDef,
-  getColorDef,
-  getFreeBoardSlots,
   getAdjacentMoveSlots,
-  getMaxAffordableX,
-  withInstanceManaCost,
   getOpponentId,
-  getResourceMeta,
   getValidBlockTargets,
   getValidTargetsForCard,
   isValidMultiCreatureSelection,
   getBoardSlotPairOptions,
   getValidAbilityTargets,
   getValidGraveyardResourceTargets,
-  nextInt,
-} from '@/engine';
+} from '@/engine/validation';
+import {
+  createMatch,
+  dispatchAction as reduceAction,
+  endTurnOnTimeout as reduceTimeout,
+  resolveMandatoryChoiceOnTimeout as reduceChoice,
+} from '@/engine/reducer';
+import type { GameEvent } from '@/engine/events';
 import type {
   AiDifficulty,
   CardDefinition,
   DeckPreset,
   FieldInstance,
   GameAction,
-  GameEvent,
   GameState,
   ManaColor,
   ManaCost,
@@ -73,7 +74,7 @@ import type {
   SelectedCreatureRef,
   BoardSlotPair,
   TargetRef,
-} from '@/engine';
+} from '@/engine/types';
 import {
   validateCustomDeck,
   deleteCustomDeck as deleteCustomDeckFromStorage,
@@ -651,7 +652,7 @@ function clearAllPendingTimers(): void {
   pendingTimers.clear();
 }
 
-export { isAiPriority } from '@/engine/pveActions';
+export { isAiPriority } from '@/engine/pveActionHelpers';
 export function isPlayerPriority(state: GameState): boolean {
   if (state.phase !== 'PLAYING' || isGrayV2AutoTurn(state,'player')) return false;
   if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'player';
@@ -2287,7 +2288,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         current.gameState?.matchId !== finalState.matchId || finalState.players.ai.deckId !== 'pve-' + npcId ||
         finalState.phase !== 'GAME_OVER' ||
         !events.some(event => event.type === 'GAME_OVER' && event.winner === finalState.winner && event.reason === finalState.endReason)) return;
-    const npc = PVE_NPC_MATCHES.find(match => match.id === npcId);
+    const npc = getPveNpcSync()?.PVE_NPC_MATCHES.find(match => match.id === npcId);
     if (!npc) return;
     const won = finalState.winner === 'PLAYER_WIN' && finalState.endReason !== 'CONCEDE' && finalState.pveObjective?.status === 'WON';
     if (run || current.pveAccountId) {
@@ -2590,7 +2591,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       safety += 1;
       progressed=false;
       let nextAction:GameAction|null=null;
-      try{nextAction=computeAutoSeatAction(current,grayV2ActingSeat(current),current.aiDifficulty,matchReplayProfile(current));}
+      try{
+        const aiRuntime = getAiRuntimeSync();
+        nextAction = aiRuntime
+          ? aiRuntime.computeAutoSeatAction(current,grayV2ActingSeat(current),current.aiDifficulty,matchReplayProfile(current))
+          : null;
+      }
       catch(err){console.error('[AI] Sync computation failed:',err);}
       let result:ReturnType<typeof dispatchAction>;
       try{result=dispatchBotDecision(current,nextAction);}
@@ -2673,7 +2679,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           nextAction =
             actingSeat === 'ai'
               ? await computeAiActionAsync(latest, latest.aiDifficulty, matchReplayProfile(latest))
-              : computeAutoSeatAction(latest, actingSeat, latest.aiDifficulty, matchReplayProfile(latest));
+              : (await loadAiRuntime()).computeAutoSeatAction(latest, actingSeat, latest.aiDifficulty, matchReplayProfile(latest));
         } catch(err) {
           console.error('[AI] Computation failed, falling back:',err);
         } finally {
@@ -3662,6 +3668,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const current = get();
       if (current.screen !== 'LOBBY' || current.gameMode === 'ONLINE' ||
           current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending) return;
+      void loadPveNpc().catch(() => undefined);
       set({ screen: 'PVE', pveProgress: freshestPveProgress(current.pveProgress), pveLastResult: null });
     },
 
@@ -3687,9 +3694,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const current = get();
       if (current.screen !== 'PVE' || current.gameMode === 'ONLINE' ||
           current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending) return false;
-      const npc = PVE_NPC_MATCHES.find(match => match.id === npcId);
+      const pveMod = getPveNpcSync();
+      const npc = pveMod?.PVE_NPC_MATCHES.find(match => match.id === npcId);
       const progress = freshestPveProgress(current.pveProgress);
-      if (!npc || (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage > progress.clearedStages + 1) return false;
+      if (!pveMod || !npc || (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage > progress.clearedStages + 1) return false;
       const preferredId = playerDeckId ?? current.settings.playerDeckId;
       const decks = current.getDeckList();
       const playerDeck = decks.find(deck => deck.id === preferredId) ??
@@ -3699,7 +3707,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const seed = options?.ticket?.seed ?? options?.seed ?? (globalThis.crypto?.getRandomValues
         ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0]
         : Math.floor(Math.random() * 0x100000000));
-      const match = createPveNpcMatch(npcId, {
+      const match = pveMod.createPveNpcMatch(npcId, {
         playerDeckId: playerDeck.id,
         playerDeckCardIds: playerDeck.cardIds,
         playerColor: options?.ticket?.colors[0] ?? resolveDeckPrimaryColor(playerDeck, current.settings.playerColor),
@@ -3719,6 +3727,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       } else {
         terminateAiWorker();
       }
+      void preloadAiRuntime();
       void preloadMatchVfxPlayback(); markMatchBootStart(match.state.matchId);
       set({
         gameMode: 'BOT',
@@ -3743,27 +3752,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const current = get();
       if (current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending ||
           (current.screen === 'GAME' && current.practiceCardId !== cardId)) return;
-      const seed = Math.floor(Math.random() * 0x100000000);
-      const state = createCardPractice(cardId, seed);
-      if (!state) return;
-      stopOpponentDisconnectTimer();
-      cancelSession();
-      instantAnimationsMode = false;
-      void preloadMatchVfxPlayback(); markMatchBootStart(state.matchId);
-      set({
-        gameMode: 'BOT',
-        screen: 'GAME',
-        practiceCardId: cardId,
-        practiceReturnCardId: null,
-        pveActiveNpcId: null,
-        pveLastResult: null,
-        gameState: state,
-        displayState: state,
-        actionLog: [],
-        recapLog: [],
-        hoveredCard: null,
-        turnSecondsLeft: DEFAULT_TURN_SECONDS,
-      });
+      const applyPractice = (practiceMod: { createCardPractice: (id: string, seed: number) => GameState | null }) => {
+        const latest = get();
+        if (latest.online.matchmakingStatus !== 'IDLE' || latest.online.roomJoinPending ||
+            (latest.screen === 'GAME' && latest.practiceCardId !== cardId)) return;
+        const seed = Math.floor(Math.random() * 0x100000000);
+        const state = practiceMod.createCardPractice(cardId, seed);
+        if (!state) return;
+        stopOpponentDisconnectTimer();
+        cancelSession();
+        instantAnimationsMode = false;
+        void preloadAiRuntime();
+        void preloadMatchVfxPlayback(); markMatchBootStart(state.matchId);
+        set({
+          gameMode: 'BOT',
+          screen: 'GAME',
+          practiceCardId: cardId,
+          practiceReturnCardId: null,
+          pveActiveNpcId: null,
+          pveLastResult: null,
+          gameState: state,
+          displayState: state,
+          actionLog: [],
+          recapLog: [],
+          hoveredCard: null,
+          turnSecondsLeft: DEFAULT_TURN_SECONDS,
+        });
+      };
+      const syncMod = getCardPracticeSync();
+      if (syncMod) {
+        applyPractice(syncMod);
+      } else {
+        void loadCardPractice().then(applyPractice).catch(() => undefined);
+      }
     },
 
     startMatch: (options) => {
@@ -3824,6 +3845,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       } else {
         terminateAiWorker();
       }
+      void preloadAiRuntime();
       const { state, events } = createMatch({
         playerDeckId: playerDeck.id,
         aiDeckId: aiDeck.id,
@@ -3903,54 +3925,68 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       const sessionId = activeSessionId;
-      const afterPlayer = dispatchAction(current, {
-        type: 'CONFIRM_MULLIGAN',
-        playerId: 'player',
-        replaceInstanceIds,
-      });
-
-      let finalState = afterPlayer.state;
-      let combinedEvents = [...afterPlayer.events];
-
-      if (!afterPlayer.state.players.ai.mulliganDone) {
-        const aiReplaceIds = computeAiMulligan(afterPlayer.state, 'ai');
-        const afterAi = dispatchAction(afterPlayer.state, {
-          type: 'CONFIRM_MULLIGAN',
-          playerId: 'ai',
-          replaceInstanceIds: aiReplaceIds,
-        });
-        finalState = afterAi.state;
-        combinedEvents = [...combinedEvents, ...afterAi.events];
-      }
-
-      set({
-        turnSecondsLeft: DEFAULT_TURN_SECONDS,
-        interaction: { mode: 'IDLE' },
-        xPicker: null,
-        timeCastPicker:null,
-        emberChoice: null,
-        castModePicker: null,
-        multiTargetPicker: null,
-      });
-
-      if (instantAnimationsMode) {
-        commitInstantResult(current, finalState, combinedEvents);
-        if (isAiPriority(finalState)) {
-          runAiTurnSync(sessionId);
-        } else {
-          maybeAutoPickPlayerManaSync(sessionId);
-        }
-        return;
-      }
-
-      void runEventQueue(current, finalState, combinedEvents, sessionId).then(() => {
+      const finishMulligan = (aiRuntime: { computeAiMulligan: (s: GameState, seat: PlayerId) => string[] } | null) => {
         if (sessionId !== activeSessionId) return;
-        if (isAiPriority(finalState)) {
-          void runAiTurn(sessionId);
-        } else {
-          maybeScheduleAutoPickPlayerMana(sessionId);
+        const latest = get().gameState;
+        if (!latest || latest.phase !== 'MULLIGAN' || latest.players.player.mulliganDone) return;
+        const afterPlayer = dispatchAction(latest, {
+          type: 'CONFIRM_MULLIGAN',
+          playerId: 'player',
+          replaceInstanceIds,
+        });
+
+        let finalState = afterPlayer.state;
+        let combinedEvents = [...afterPlayer.events];
+
+        if (!afterPlayer.state.players.ai.mulliganDone) {
+          const aiReplaceIds = aiRuntime ? aiRuntime.computeAiMulligan(afterPlayer.state, 'ai') : [];
+          const afterAi = dispatchAction(afterPlayer.state, {
+            type: 'CONFIRM_MULLIGAN',
+            playerId: 'ai',
+            replaceInstanceIds: aiReplaceIds,
+          });
+          finalState = afterAi.state;
+          combinedEvents = [...combinedEvents, ...afterAi.events];
         }
-      });
+
+        set({
+          turnSecondsLeft: DEFAULT_TURN_SECONDS,
+          interaction: { mode: 'IDLE' },
+          xPicker: null,
+          timeCastPicker:null,
+          emberChoice: null,
+          castModePicker: null,
+          multiTargetPicker: null,
+        });
+
+        if (instantAnimationsMode) {
+          commitInstantResult(latest, finalState, combinedEvents);
+          if (isAiPriority(finalState)) {
+            runAiTurnSync(sessionId);
+          } else {
+            maybeAutoPickPlayerManaSync(sessionId);
+          }
+          return;
+        }
+
+        void runEventQueue(latest, finalState, combinedEvents, sessionId).then(() => {
+          if (sessionId !== activeSessionId) return;
+          if (isAiPriority(finalState)) {
+            void runAiTurn(sessionId);
+          } else {
+            maybeScheduleAutoPickPlayerMana(sessionId);
+          }
+        });
+      };
+
+      const syncAi = getAiRuntimeSync();
+      if (syncAi || instantAnimationsMode) {
+        finishMulligan(syncAi);
+      } else {
+        void loadAiRuntime()
+          .then((mod) => finishMulligan(mod))
+          .catch(() => finishMulligan(null));
+      }
     },
 
     pickTurnMana: (color) => {

@@ -583,6 +583,17 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
   const idleEmberAccRef = useRef(0);
   const simTimeRef = useRef(0);
   const particleCursorRef = useRef(0);
+  const burningSlotsRef = useRef<BurningCardSlot[]>([]);
+  const simActiveRef = useRef(false);
+  const hadCindersRef = useRef(false);
+
+  useEffect(() => {
+    const slots = Array.from(collectBurningBoardCards(gameState).values());
+    burningSlotsRef.current = slots;
+    if (slots.length > 0) {
+      simActiveRef.current = true;
+    }
+  }, [gameState]);
 
   const allocParticle = (): BurnParticle | null => {
     const pool = particlesRef.current;
@@ -683,10 +694,12 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
         for (const fb of fireballsRef.current) fb.active = false;
         infernoRef.current.active = false;
         clearCardBurnContacts();
+        simActiveRef.current = true;
         return;
       }
 
       if (cmd.type === 'PROJECTILE' && cmd.element === 'fire') {
+        simActiveRef.current = true;
         const fromW = resolveScreenPointToWorld(cmd.from);
         const toW = resolveScreenPointToWorld(cmd.to);
         const dist = Math.hypot(toW.x - fromW.x, toW.z - fromW.z);
@@ -739,6 +752,7 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
       }
 
       if (cmd.type === 'STATUS_PROC' && cmd.status === 'burn') {
+        simActiveRef.current = true;
         const nowMs = performance.now();
         const cardSlot = findCardWorldSlot(gameStateRef.current, cmd.targetId);
         const target = cardSlot ?? {
@@ -820,6 +834,7 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
       }
 
       if (cmd.type === 'BURN_COMBUSTION') {
+        simActiveRef.current = true;
         const nowMs = performance.now();
         const cardSlot = findCardWorldSlot(gameStateRef.current, cmd.targetId);
         const target = cardSlot ?? {
@@ -840,6 +855,7 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
       }
 
       if (cmd.type === 'INFERNO_BURN' || (cmd.type === 'AOE_WAVE' && cmd.element === 'fire')) {
+        simActiveRef.current = true;
         const resolvedSide: PlayerId | 'BOTH' =
           cmd.type === 'INFERNO_BURN'
             ? cmd.side
@@ -924,6 +940,9 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
 
   // --- Per-frame Zero-Allocation Simulation Loop ---
   useFrame((_, rawDelta) => {
+    if (!simActiveRef.current && burningSlotsRef.current.length === 0) {
+      return;
+    }
     const nowMs = performance.now();
     const dt = Math.min(rawDelta, 0.05) * vfxClock.getTimeScale(nowMs);
     if (dt <= 0) return;
@@ -1106,41 +1125,39 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
     }
 
     // 3. Gentle Idle Rising Embers on Active Burning Cards
-    if (highFx && vfxClock.getPreset() !== 'minimal') {
-      const burningCards = collectBurningBoardCards(gameStateRef.current);
-      if (burningCards.size > 0) {
-        idleEmberAccRef.current += dt * Math.min(burningCards.size * 5.5, 22);
-        while (idleEmberAccRef.current >= 1) {
-          idleEmberAccRef.current -= 1;
-          const entries = Array.from(burningCards.values());
-          const card = entries[Math.floor(Math.random() * entries.length)];
-          const p = allocParticle();
-          if (!p) break;
-          // Emit mostly along card perimeter so center art stays super crisp
-          const sideEdge = Math.floor(Math.random() * 4);
-          let ex = (Math.random() - 0.5) * CARD_WIDTH * 0.92;
-          let ez = (Math.random() - 0.5) * CARD_DEPTH * 0.92;
-          if (sideEdge === 0) ex = -CARD_WIDTH * 0.48;
-          else if (sideEdge === 1) ex = CARD_WIDTH * 0.48;
-          else if (sideEdge === 2) ez = -CARD_DEPTH * 0.48;
-          else ez = CARD_DEPTH * 0.48;
+    const burningEntries = burningSlotsRef.current;
+    if (highFx && vfxClock.getPreset() !== 'minimal' && burningEntries.length > 0) {
+      anyActive = true;
+      idleEmberAccRef.current += dt * Math.min(burningEntries.length * 5.5, 22);
+      while (idleEmberAccRef.current >= 1) {
+        idleEmberAccRef.current -= 1;
+        const card = burningEntries[Math.floor(Math.random() * burningEntries.length)];
+        const p = allocParticle();
+        if (!p) break;
+        // Emit mostly along card perimeter so center art stays super crisp
+        const sideEdge = Math.floor(Math.random() * 4);
+        let ex = (Math.random() - 0.5) * CARD_WIDTH * 0.92;
+        let ez = (Math.random() - 0.5) * CARD_DEPTH * 0.92;
+        if (sideEdge === 0) ex = -CARD_WIDTH * 0.48;
+        else if (sideEdge === 1) ex = CARD_WIDTH * 0.48;
+        else if (sideEdge === 2) ez = -CARD_DEPTH * 0.48;
+        else ez = CARD_DEPTH * 0.48;
 
-          p.active = true;
-          p.mode = 'rise';
-          p.age = 0;
-          p.life = 0.55 + Math.random() * 0.42;
-          p.x = card.x + ex;
-          p.y = card.topY + 0.03;
-          p.z = card.z + ez;
-          p.vx = (Math.random() - 0.5) * 0.32;
-          p.vy = 0.65 + Math.random() * 0.75;
-          p.vz = (Math.random() - 0.5) * 0.32;
-          p.size = 0.14 + Math.random() * 0.12 * Math.min(card.stacks, 3) * 0.5;
-          p.tile = Math.random() < 0.72 ? 1 : 0;
-          p.rot = Math.random() * Math.PI * 2;
-          p.vRot = (Math.random() - 0.5) * 3.0;
-          p.targetId = '';
-        }
+        p.active = true;
+        p.mode = 'rise';
+        p.age = 0;
+        p.life = 0.55 + Math.random() * 0.42;
+        p.x = card.x + ex;
+        p.y = card.topY + 0.03;
+        p.z = card.z + ez;
+        p.vx = (Math.random() - 0.5) * 0.32;
+        p.vy = 0.65 + Math.random() * 0.75;
+        p.vz = (Math.random() - 0.5) * 0.32;
+        p.size = 0.14 + Math.random() * 0.12 * Math.min(card.stacks, 3) * 0.5;
+        p.tile = Math.random() < 0.72 ? 1 : 0;
+        p.rot = Math.random() * Math.PI * 2;
+        p.vRot = (Math.random() - 0.5) * 3.0;
+        p.targetId = '';
       }
     }
 
@@ -1152,10 +1169,14 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
     const rotArr = rotAttr.array as Float32Array;
 
     const pool = particlesRef.current;
+    let anyPointChanged = false;
     for (let i = 0; i < MAX_POINTS; i += 1) {
       const p = pool[i];
       if (!p.active) {
-        alphaArr[i] = 0;
+        if (alphaArr[i] !== 0) {
+          alphaArr[i] = 0;
+          anyPointChanged = true;
+        }
         continue;
       }
       anyActive = true;
@@ -1163,8 +1184,11 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
       if (p.age >= p.life) {
         p.active = false;
         alphaArr[i] = 0;
+        anyPointChanged = true;
         continue;
       }
+
+      anyPointChanged = true;
 
       const lifeT = p.age / p.life;
       sampleThermalBuoyancyCurl(p.x, p.y, p.z, t, TMP_CURL);
@@ -1232,11 +1256,13 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
       rotArr[i] = p.rot;
     }
 
-    posAttr.needsUpdate = true;
-    sizeAttr.needsUpdate = true;
-    alphaAttr.needsUpdate = true;
-    tileAttr.needsUpdate = true;
-    rotAttr.needsUpdate = true;
+    if (anyPointChanged) {
+      posAttr.needsUpdate = true;
+      sizeAttr.needsUpdate = true;
+      alphaAttr.needsUpdate = true;
+      tileAttr.needsUpdate = true;
+      rotAttr.needsUpdate = true;
+    }
 
     // 5. Update Swirling Flame & Ash Ribbons
     for (let i = 0; i < MAX_FLAME_RIBBONS; i += 1) {
@@ -1272,9 +1298,11 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
       for (let i = 0; i < MAX_CINDERS; i += 1) {
         const c = cinders[i];
         if (!c.active) {
-          TMP_DUMMY.scale.set(0, 0, 0);
-          TMP_DUMMY.updateMatrix();
-          cindersMeshRef.current.setMatrixAt(i, TMP_DUMMY.matrix);
+          if (hadCindersRef.current) {
+            TMP_DUMMY.scale.set(0, 0, 0);
+            TMP_DUMMY.updateMatrix();
+            cindersMeshRef.current.setMatrixAt(i, TMP_DUMMY.matrix);
+          }
           continue;
         }
         anyActive = true;
@@ -1308,7 +1336,10 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
         activeCinders += 1;
       }
       cindersMeshRef.current.visible = activeCinders > 0;
-      cindersMeshRef.current.instanceMatrix.needsUpdate = true;
+      if (activeCinders > 0 || hadCindersRef.current) {
+        cindersMeshRef.current.instanceMatrix.needsUpdate = true;
+      }
+      hadCindersRef.current = activeCinders > 0;
     }
 
     // 6.5 Update Polished Fireball Projectiles (RED spells without Burn)
@@ -1390,6 +1421,8 @@ export const BurnVfx3D: React.FC<BurnVfx3DProps> = ({ fxQuality, gameState }) =>
 
     if (anyActive) {
       invalidate();
+    } else if (!anyPointChanged && !hadCindersRef.current && burningEntries.length === 0) {
+      simActiveRef.current = false;
     }
   });
 

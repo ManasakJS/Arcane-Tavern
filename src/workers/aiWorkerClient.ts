@@ -1,4 +1,4 @@
-import { computeNextAiAction } from '@/engine/ai';
+import { loadAiRuntime } from '@/store/lobbyLazyModules';
 import { getHydratedCardCatalog, NEEDS_CATALOG_HYDRATION } from '@/engine/cardCatalogSource';
 import type { BotReplayProfile } from '@/engine/botReplayProfile';
 import type { AiDifficulty, GameAction, GameState } from '@/engine/types';
@@ -145,14 +145,17 @@ export async function computeAiActionAsync(
   profile?: BotReplayProfile,
 ): Promise<GameAction | null> {
   if (difficulty !== 'master' && difficulty !== 'nightmare') {
+    const { computeNextAiAction } = await loadAiRuntime();
     return computeNextAiAction(state, difficulty, profile);
   }
   if (shouldRunSynchronously(state)) {
     prewarmAiWorker();
+    const { computeNextAiAction } = await loadAiRuntime();
     return computeNextAiAction(state, difficulty, profile);
   }
   const worker = ensureWorker();
   if (!worker) {
+    const { computeNextAiAction } = await loadAiRuntime();
     return computeNextAiAction(state, difficulty, profile, syncFallbackBudget(difficulty));
   }
 
@@ -192,6 +195,7 @@ export async function computeAiActionAsync(
     });
   } catch {
     // Never stall a live match if a worker fails or times out; fall back synchronously with a safe budget.
+    const { computeNextAiAction } = await loadAiRuntime();
     return computeNextAiAction(state, difficulty, profile, syncFallbackBudget(difficulty));
   }
 }

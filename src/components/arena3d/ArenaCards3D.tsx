@@ -58,6 +58,7 @@ export interface ArenaCards3DProps {
   fxQuality: ArenaFxQuality;
   timeOfDay?: 'DAY' | 'NIGHT';
   compactCreatureCards?: boolean;
+  compactGpu?: boolean;
 }
 
 const WHITE_COLOR = new THREE.Color('#ffffff');
@@ -609,6 +610,7 @@ interface CreatureCardMesh3DProps {
   fxQuality: ArenaFxQuality;
   faceFill: THREE.IUniform<number>;
   compact: boolean;
+  compactGpu: boolean;
 }
 
 function resolveTargetWorldPos(
@@ -658,6 +660,7 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
   fxQuality,
   faceFill,
   compact,
+  compactGpu,
 }) => {
   const { invalidate } = useThree();
   const groupRef = useRef<THREE.Group>(null);
@@ -678,12 +681,12 @@ const CreatureCardMesh3D: React.FC<CreatureCardMesh3DProps> = ({
 
   const frontTexture = useMemo(() => {
     if (!cardDef) return null;
-    return getCardFrontTexture(cardDef, maxAnisotropy, () => invalidate());
-  }, [cardDef, maxAnisotropy, invalidate]);
+    return getCardFrontTexture(cardDef, maxAnisotropy, () => invalidate(), compactGpu);
+  }, [cardDef, maxAnisotropy, invalidate, compactGpu]);
 
   const backTexture = useMemo(
-    () => getCardBackTexture(maxAnisotropy, () => invalidate()),
-    [maxAnisotropy, invalidate],
+    () => getCardBackTexture(maxAnisotropy, () => invalidate(), compactGpu),
+    [maxAnisotropy, invalidate, compactGpu],
   );
 
   const materials = useMemo(() => {
@@ -928,6 +931,7 @@ interface DeckStack3DProps {
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
   faceFill: THREE.IUniform<number>;
+  compactGpu: boolean;
 }
 
 const DeckStack3D: React.FC<DeckStack3DProps> = ({
@@ -936,14 +940,15 @@ const DeckStack3D: React.FC<DeckStack3DProps> = ({
   maxAnisotropy,
   fxQuality,
   faceFill,
+  compactGpu,
 }) => {
   const { invalidate } = useThree();
   const [x, , z] = getDeckWorldPos(side);
   const stackHeight = deckCount > 0 ? Math.max(0.035, Math.min(0.42, deckCount * 0.013)) : 0;
 
   const backTexture = useMemo(
-    () => getCardBackTexture(maxAnisotropy, () => invalidate()),
-    [maxAnisotropy, invalidate],
+    () => getCardBackTexture(maxAnisotropy, () => invalidate(), compactGpu),
+    [maxAnisotropy, invalidate, compactGpu],
   );
   const edgeTexture = useMemo(
     () => getDeckEdgeTexture(maxAnisotropy),
@@ -995,6 +1000,7 @@ interface GraveyardPile3DProps {
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
   faceFill: THREE.IUniform<number>;
+  compactGpu: boolean;
 }
 
 const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
@@ -1003,6 +1009,7 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
   maxAnisotropy,
   fxQuality,
   faceFill,
+  compactGpu,
 }) => {
   const { invalidate } = useThree();
   const [x, , z] = getGraveyardWorldPos(side);
@@ -1013,8 +1020,8 @@ const GraveyardPile3D: React.FC<GraveyardPile3DProps> = ({
 
   const topTexture = useMemo(() => {
     if (!topDef) return null;
-    return getCardFrontTexture(topDef, maxAnisotropy, () => invalidate());
-  }, [topDef, maxAnisotropy, invalidate]);
+    return getCardFrontTexture(topDef, maxAnisotropy, () => invalidate(), compactGpu);
+  }, [topDef, maxAnisotropy, invalidate, compactGpu]);
 
   const edgeTexture = useMemo(
     () => getDeckEdgeTexture(maxAnisotropy),
@@ -1068,6 +1075,7 @@ interface FieldCard3DProps {
   maxAnisotropy: number;
   fxQuality: ArenaFxQuality;
   faceFill: THREE.IUniform<number>;
+  compactGpu: boolean;
 }
 
 const FieldCard3D: React.FC<FieldCard3DProps> = ({
@@ -1077,6 +1085,7 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
   maxAnisotropy,
   fxQuality,
   faceFill,
+  compactGpu,
 }) => {
   const { invalidate } = useThree();
   const meshRef = useRef<THREE.Mesh>(null);
@@ -1087,8 +1096,8 @@ const FieldCard3D: React.FC<FieldCard3DProps> = ({
 
   const frontTexture = useMemo(() => {
     if (!cardDef) return null;
-    return getCardFrontTexture(cardDef, maxAnisotropy, () => invalidate());
-  }, [cardDef, maxAnisotropy, invalidate]);
+    return getCardFrontTexture(cardDef, maxAnisotropy, () => invalidate(), compactGpu);
+  }, [cardDef, maxAnisotropy, invalidate, compactGpu]);
 
   const materials = useMemo(() => {
     const palette = RARITY_TRIM_PALETTES[cardDef?.rarity ?? 'RARE'];
@@ -1157,6 +1166,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
   fxQuality,
   timeOfDay = 'DAY',
   compactCreatureCards = false,
+  compactGpu = false,
 }) => {
   const { gl } = useThree();
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
@@ -1315,6 +1325,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
           isTakingDamage={isTakingDamage}
           isBuffed={buffedMinionIds.includes(minion.instanceId)}
           compact={compactCreatureCards}
+          compactGpu={compactGpu}
           fxQuality={fxQuality}
           faceFill={faceFill}
         />
@@ -1342,6 +1353,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
             maxAnisotropy={maxAnisotropy}
             fxQuality={fxQuality}
             faceFill={faceFill}
+            compactGpu={compactGpu}
           />
           <GraveyardPile3D
             side={side}
@@ -1349,6 +1361,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
             maxAnisotropy={maxAnisotropy}
             fxQuality={fxQuality}
             faceFill={faceFill}
+            compactGpu={compactGpu}
           />
           {gameState.players[side].field && (
             <FieldCard3D
@@ -1358,6 +1371,7 @@ export const ArenaCards3D: React.FC<ArenaCards3DProps> = ({
               maxAnisotropy={maxAnisotropy}
               fxQuality={fxQuality}
               faceFill={faceFill}
+              compactGpu={compactGpu}
             />
           )}
         </React.Fragment>

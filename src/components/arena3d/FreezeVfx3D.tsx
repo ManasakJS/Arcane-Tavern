@@ -225,6 +225,8 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
   const prevFrozenRef = useRef<Map<string, FrozenCardSlot>>(new Map());
   const frozenSlotsRef = useRef<FrozenCardSlot[]>([]);
   const mistAccRef = useRef(0);
+  const simActiveRef = useRef(false);
+  const hadShardsRef = useRef(false);
 
   // Pre-allocated zero-GC pools
   const particlesRef = useRef<FreezeParticle[]>(
@@ -504,6 +506,7 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
 
   const emitThawShatter = (slot: FrozenCardSlot) => {
     if (vfxClock.getPreset() === 'minimal') return;
+    simActiveRef.current = true;
     const count = highFx ? 16 : 10;
     for (let i = 0; i < count; i += 1) {
       const idx = nextShardRef.current;
@@ -548,6 +551,9 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
 
     prevFrozenRef.current = current;
     frozenSlotsRef.current = Array.from(current.values());
+    if (frozenSlotsRef.current.length > 0) {
+      simActiveRef.current = true;
+    }
   }, [gameState, fxQuality, reducedMotion, highFx]);
 
   // Subscribe to vfxBus for Stage 01-03 Freeze Streams
@@ -701,14 +707,17 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
       ribbonsRef.current.forEach((rb) => { rb.active = false; });
       blizzardRef.current.active = false;
       clearCardFreezeContacts();
+      simActiveRef.current = true;
     };
 
     return vfxBus.subscribe((cmd: VfxCommand) => {
       if (cmd.type === 'CLEAR_ALL') {
         clearAll();
       } else if (cmd.type === 'STATUS_PROC' && cmd.status === 'freeze') {
+        simActiveRef.current = true;
         spawnStream(cmd.at, cmd.sourceAt, cmd.targetId);
       } else if (cmd.type === 'BLIZZARD_FREEZE') {
+        simActiveRef.current = true;
         spawnBlizzard(cmd.side, cmd.targetIds);
       }
     });
@@ -716,6 +725,9 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
 
   // Zero-allocation simulation loop for Stages 01-03 + Idle Mist + Thaw Shatter
   useFrame((state, delta) => {
+    if (!simActiveRef.current && frozenSlotsRef.current.length === 0) {
+      return;
+    }
     const nowMs = performance.now();
     const dt = Math.min(delta, 0.05) * vfxClock.getTimeScale(nowMs);
     const timeSec = state.clock.elapsedTime;
@@ -727,11 +739,13 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
     const particles = particlesRef.current;
     const spawnBatchSize = preset === 'cinematic' ? 5 : 4;
     const spawnInterval = highFx ? 0.024 : 0.04;
+    let anyStreamActive = false;
 
     if (budget > 0) {
       for (let s = 0; s < MAX_STREAMS; s += 1) {
         const em = streams[s];
         if (!em.active) continue;
+        anyStreamActive = true;
         em.age += dt;
         if (em.age >= em.emitDuration) {
           em.active = false;
@@ -1107,6 +1121,7 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
     // 3b. Step Stage 02 Blizzard Wind Leading Ribbons
     const ribbonIntensity = vfxClock.isReduceFlashes() ? 0.65 : 1.0;
     const ribbons = ribbonsRef.current;
+    let anyRibbonActive = false;
     for (let r = 0; r < MAX_WIND_RIBBONS; r += 1) {
       const rb = ribbons[r];
       const mesh = ribbonMeshRefs.current[r];
@@ -1115,6 +1130,7 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
         continue;
       }
       if (rb.delay > 0) {
+        anyRibbonActive = true;
         rb.delay -= dt;
         if (mesh) mesh.visible = false;
         continue;
@@ -1125,6 +1141,7 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
         if (mesh) mesh.visible = false;
         continue;
       }
+      anyRibbonActive = true;
       if (mesh) {
         mesh.visible = true;
         resources.ribbonMats[r].uniforms.uProgress.value = rb.age / rb.duration;
@@ -1134,16 +1151,18 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
 
     // 4. Step 0.35s 3D Ice Shatter Shards on Thaw
     const shardInst = shardsMeshRef.current;
+    let anyShard = false;
     if (shardInst) {
-      let anyShard = false;
       const shards = shardsRef.current;
       for (let i = 0; i < MAX_SHARDS; i += 1) {
         const sh = shards[i];
         if (!sh.active) {
-          TMP_DUMMY.position.set(0, -30, 0);
-          TMP_DUMMY.scale.setScalar(0.0001);
-          TMP_DUMMY.updateMatrix();
-          shardInst.setMatrixAt(i, TMP_DUMMY.matrix);
+          if (hadShardsRef.current) {
+            TMP_DUMMY.position.set(0, -30, 0);
+            TMP_DUMMY.scale.setScalar(0.0001);
+            TMP_DUMMY.updateMatrix();
+            shardInst.setMatrixAt(i, TMP_DUMMY.matrix);
+          }
           continue;
         }
         sh.age += dt;
@@ -1179,12 +1198,22 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
         TMP_DUMMY.updateMatrix();
         shardInst.setMatrixAt(i, TMP_DUMMY.matrix);
       }
-      if (anyShard) {
-        shardInst.instanceMatrix.needsUpdate = true;
-      } else {
-        // Ensure matrices flush once when all shards settle
+      shardInst.visible = anyShard;
+      if (anyShard || hadShardsRef.current) {
         shardInst.instanceMatrix.needsUpdate = true;
       }
+      hadShardsRef.current = anyShard;
+    }
+
+    if (
+      !anyStreamActive &&
+      !blizzardRef.current.active &&
+      frozenSlotsRef.current.length === 0 &&
+      !anyPointChanged &&
+      !anyRibbonActive &&
+      !anyShard
+    ) {
+      simActiveRef.current = false;
     }
   });
 
@@ -1233,6 +1262,7 @@ export const FreezeVfx3D: React.FC<FreezeVfx3DProps> = ({ fxQuality, gameState }
       <instancedMesh
         ref={shardsMeshRef}
         args={[resources.shardGeo, resources.shardMat, MAX_SHARDS]}
+        visible={false}
         frustumCulled={false}
         renderOrder={18}
       />

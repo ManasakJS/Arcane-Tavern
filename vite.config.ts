@@ -45,6 +45,30 @@ function browserCardCatalogPlugin(): Plugin {
   };
 }
 
+function browserLobbyLazyModulesPlugin(): Plugin {
+  const browserSource = path.resolve(__dirname, 'src/store/lobbyLazyModules.browser.ts');
+  return {
+    name: 'arcane-browser-lobby-lazy-modules',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer || importer.replace(/\\/g, '/').endsWith('src/store/lobbyLazyModules.browser.ts')) {
+        return null;
+      }
+      const normalized = source.replace(/\\/g, '/');
+      if (
+        normalized === './lobbyLazyModules' ||
+        normalized === './lobbyLazyModules.ts' ||
+        normalized === '@/store/lobbyLazyModules' ||
+        normalized.endsWith('/store/lobbyLazyModules') ||
+        normalized.endsWith('/store/lobbyLazyModules.ts')
+      ) {
+        return browserSource;
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   if (spark && command === 'build') {
     const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -57,7 +81,7 @@ export default defineConfig(({ command, mode }) => {
   let resolvedBase = base;
   return {
   base,
-  plugins: [browserCardCatalogPlugin(), react(), {
+  plugins: [browserCardCatalogPlugin(), browserLobbyLazyModulesPlugin(), react(), {
     name: 'arcane-build-label',
     configResolved(config) {
       resolvedBase = config.base;

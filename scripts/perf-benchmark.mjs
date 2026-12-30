@@ -178,6 +178,18 @@ function measureAssets() {
   const painterly = dirBytes(path.join(ROOT, 'src/assets/arena-painterly'), (_, n) => /\.(png|webp|jpg)$/i.test(n));
   const vistas = dirBytes(path.join(ROOT, 'public/textures'), (_, n) => /^temple_vista_.*\.(png|webp|jpg)$/i.test(n));
   const bgm = dirBytes(path.join(ROOT, 'public/audio/bgm'), (_, n) => /\.(ogg|wav|mp3|m4a)$/i.test(n));
+  const cardArtDir = path.join(ROOT, 'public/card-art');
+  const cardArt = dirBytes(cardArtDir, (_, n) => /\.webp$/i.test(n));
+  let cardArtOver150Count = 0;
+  let cardArtOver250Count = 0;
+  if (fs.existsSync(cardArtDir)) {
+    for (const entry of fs.readdirSync(cardArtDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !/\.webp$/i.test(entry.name)) continue;
+      const sz = fs.statSync(path.join(cardArtDir, entry.name)).size;
+      if (sz > 150 * 1024) cardArtOver150Count += 1;
+      if (sz > 250 * 1024) cardArtOver250Count += 1;
+    }
+  }
 
   return {
     statusVfxTexturesKB: toKB(statusVfxTotalBytes),
@@ -186,6 +198,10 @@ function measureAssets() {
     painterlyFileCount: painterly.count,
     vistaTexturesKB: toKB(vistas.bytes),
     bgmAudioKB: toKB(bgm.bytes),
+    cardArtKB: toKB(cardArt.bytes),
+    cardArtFileCount: cardArt.count,
+    cardArtOver150Count,
+    cardArtOver250Count,
   };
 }
 
@@ -262,6 +278,7 @@ function main() {
   console.log(`Status VFX Textures     : ${a.statusVfxTexturesKB} KB (${a.statusVfxFileCount} files)`);
   console.log(`Painterly Arena Assets  : ${a.painterlyAssetsKB} KB (${a.painterlyFileCount} files)`);
   console.log(`BGM Audio Assets        : ${a.bgmAudioKB} KB`);
+  console.log(`Card Art Assets         : ${(a.cardArtKB / 1024).toFixed(2)} MB (${a.cardArtFileCount} files, >150KB: ${a.cardArtOver150Count}, >250KB: ${a.cardArtOver250Count})`);
   if (r) {
     console.log(`tickClock x200          : ${r.tickClock.elapsedMs} ms | playersRefStable=${r.tickClock.playersRefStablePct}% | boardRefStable=${r.tickClock.boardRefStablePct}%`);
     console.log(`createMatch x50         : ${r.createMatch.totalMs} ms (avg ${r.createMatch.avgMs} ms)`);

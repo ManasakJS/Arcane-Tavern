@@ -55,11 +55,17 @@ const COLOR_ACCENT_HEX: Record<ManaColor | 'MULTI' | 'COLORLESS', string> = {
   COLORLESS: '#cbd5e1',
 };
 
-const TEX_W = 512;
-const TEX_H = 660;
+export const CARD_TEX_DESKTOP = { width: 512, height: 660 } as const;
+export const CARD_TEX_COMPACT = { width: 384, height: 495 } as const;
+const TEX_W = CARD_TEX_DESKTOP.width;
+const TEX_H = CARD_TEX_DESKTOP.height;
 const FRAME_INSET = 18;
 const CORNER_R = 26;
 export const MAX_CARD_FRONT_CACHE_ENTRIES = 64;
+
+function resolveCardTexDims(compactGpu: boolean): { width: number; height: number } {
+  return compactGpu ? CARD_TEX_COMPACT : CARD_TEX_DESKTOP;
+}
 
 interface CachedFrontEntry {
   texture: THREE.CanvasTexture;
@@ -72,6 +78,7 @@ interface CachedFrontEntry {
 const frontCache = new Map<string, CachedFrontEntry>();
 let backCache: {
   texture: THREE.CanvasTexture;
+  compactGpu: boolean;
   loaded: boolean;
   listeners: Set<() => void>;
 } | null = null;
@@ -189,12 +196,18 @@ function drawCardFrameAndOverlay(
   ctx: CanvasRenderingContext2D,
   card: CardDefinition,
   artImage?: HTMLImageElement | null,
+  texW: number = TEX_W,
+  texH: number = TEX_H,
 ): void {
   const palette = RARITY_TRIM_PALETTES[card.rarity ?? 'COMMON'];
   const accentHex = COLOR_ACCENT_HEX[card.color] ?? palette.mid;
   const isToken = !card.collectible;
 
-  ctx.clearRect(0, 0, TEX_W, TEX_H);
+  ctx.clearRect(0, 0, texW, texH);
+  ctx.save();
+  if (texW !== TEX_W || texH !== TEX_H) {
+    ctx.scale(texW / TEX_W, texH / TEX_H);
+  }
 
   // Outer metallic beveled card shell
   roundedRectPath(ctx, 0, 0, TEX_W, TEX_H, CORNER_R);
@@ -277,6 +290,7 @@ function drawCardFrameAndOverlay(
     ctx.fill();
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function configureTexture(
@@ -304,12 +318,14 @@ export function getCardFrontTexture(
   card: CardDefinition,
   maxAnisotropy: number,
   onReady?: () => void,
+  compactGpu = false,
 ): THREE.CanvasTexture | null {
-  const existing = frontCache.get(card.id);
+  const cacheKey = compactGpu ? `${card.id}@compact` : card.id;
+  const existing = frontCache.get(cacheKey);
   if (existing) {
     // Refresh LRU recency
-    frontCache.delete(card.id);
-    frontCache.set(card.id, existing);
+    frontCache.delete(cacheKey);
+    frontCache.set(cacheKey, existing);
     if (existing.texture.anisotropy !== Math.max(1, maxAnisotropy)) {
       existing.texture.anisotropy = Math.max(1, maxAnisotropy);
       existing.texture.needsUpdate = true;
@@ -320,11 +336,12 @@ export function getCardFrontTexture(
     return existing.texture;
   }
 
-  const created = createHiDpiCanvas(TEX_W, TEX_H);
+  const { width: texW, height: texH } = resolveCardTexDims(compactGpu);
+  const created = createHiDpiCanvas(texW, texH);
   if (!created) return null;
 
   const { canvas, ctx } = created;
-  drawCardFrameAndOverlay(ctx, card, null);
+  drawCardFrameAndOverlay(ctx, card, null, texW, texH);
   const texture = configureTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
 
   const entry: CachedFrontEntry = {
@@ -334,7 +351,7 @@ export function getCardFrontTexture(
     loaded: false,
     listeners: new Set(onReady ? [onReady] : []),
   };
-  frontCache.set(card.id, entry);
+  frontCache.set(cacheKey, entry);
 
   // Evict least-recently-used entries if over cap
   while (frontCache.size > MAX_CARD_FRONT_CACHE_ENTRIES) {
@@ -354,15 +371,15 @@ export function getCardFrontTexture(
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       // Guard against async load completing after LRU eviction
-      if (frontCache.get(card.id) !== entry) return;
-      drawCardFrameAndOverlay(entry.ctx, card, img);
+      if (frontCache.get(cacheKey) !== entry) return;
+      drawCardFrameAndOverlay(entry.ctx, card, img, texW, texH);
       entry.texture.needsUpdate = true;
       entry.loaded = true;
       for (const cb of entry.listeners) cb();
       entry.listeners.clear();
     };
     img.onerror = () => {
-      if (frontCache.get(card.id) !== entry) return;
+      if (frontCache.get(cacheKey) !== entry) return;
       entry.loaded = true;
       entry.listeners.clear();
     };
@@ -375,8 +392,16 @@ export function getCardFrontTexture(
   return texture;
 }
 
-function drawCardBackFallback(ctx: CanvasRenderingContext2D): void {
-  ctx.clearRect(0, 0, TEX_W, TEX_H);
+function drawCardBackFallback(
+  ctx: CanvasRenderingContext2D,
+  texW: number = TEX_W,
+  texH: number = TEX_H,
+): void {
+  ctx.clearRect(0, 0, texW, texH);
+  ctx.save();
+  if (texW !== TEX_W || texH !== TEX_H) {
+    ctx.scale(texW / TEX_W, texH / TEX_H);
+  }
   roundedRectPath(ctx, 0, 0, TEX_W, TEX_H, CORNER_R);
   const borderGrad = ctx.createLinearGradient(0, 0, TEX_W, TEX_H);
   borderGrad.addColorStop(0, '#f4cf75');
@@ -403,6 +428,7 @@ function drawCardBackFallback(ctx: CanvasRenderingContext2D): void {
   ctx.arc(TEX_W / 2, TEX_H / 2, 82, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
+  ctx.restore();
 }
 
 /**
@@ -411,8 +437,9 @@ function drawCardBackFallback(ctx: CanvasRenderingContext2D): void {
 export function getCardBackTexture(
   maxAnisotropy: number,
   onReady?: () => void,
+  compactGpu = false,
 ): THREE.CanvasTexture | null {
-  if (backCache) {
+  if (backCache && backCache.compactGpu === compactGpu) {
     if (backCache.texture.anisotropy !== Math.max(1, maxAnisotropy)) {
       backCache.texture.anisotropy = Math.max(1, maxAnisotropy);
       backCache.texture.needsUpdate = true;
@@ -422,26 +449,38 @@ export function getCardBackTexture(
     }
     return backCache.texture;
   }
+  if (backCache) {
+    backCache.texture.dispose();
+    backCache.listeners.clear();
+    backCache = null;
+  }
 
-  const created = createHiDpiCanvas(TEX_W, TEX_H);
+  const { width: texW, height: texH } = resolveCardTexDims(compactGpu);
+  const created = createHiDpiCanvas(texW, texH);
   if (!created) return null;
 
   const { canvas, ctx } = created;
-  drawCardBackFallback(ctx);
+  drawCardBackFallback(ctx, texW, texH);
   const texture = configureTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
 
-  backCache = {
+  const entry = {
     texture,
+    compactGpu,
     loaded: false,
     listeners: new Set(onReady ? [onReady] : []),
   };
+  backCache = entry;
 
   if (typeof Image !== 'undefined') {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (!backCache) return;
-      ctx.clearRect(0, 0, TEX_W, TEX_H);
+      if (backCache !== entry) return;
+      ctx.clearRect(0, 0, texW, texH);
+      ctx.save();
+      if (texW !== TEX_W || texH !== TEX_H) {
+        ctx.scale(texW / TEX_W, texH / TEX_H);
+      }
       roundedRectPath(ctx, 0, 0, TEX_W, TEX_H, CORNER_R);
       ctx.save();
       ctx.clip();
@@ -451,20 +490,21 @@ export function getCardBackTexture(
       ctx.strokeStyle = '#d4a84f';
       ctx.lineWidth = 6;
       ctx.stroke();
-      backCache.texture.needsUpdate = true;
-      backCache.loaded = true;
-      for (const cb of backCache.listeners) cb();
-      backCache.listeners.clear();
+      ctx.restore();
+      entry.texture.needsUpdate = true;
+      entry.loaded = true;
+      for (const cb of entry.listeners) cb();
+      entry.listeners.clear();
     };
     img.onerror = () => {
-      if (!backCache) return;
-      backCache.loaded = true;
-      backCache.listeners.clear();
+      if (backCache !== entry) return;
+      entry.loaded = true;
+      entry.listeners.clear();
     };
     img.src = CARD_BACK_URL;
   } else {
-    backCache.loaded = true;
-    backCache.listeners.clear();
+    entry.loaded = true;
+    entry.listeners.clear();
   }
 
   return texture;

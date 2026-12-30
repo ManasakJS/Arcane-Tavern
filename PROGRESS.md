@@ -4,6 +4,29 @@
 
 ---
 
+## Web update (2026-12-30): Overall Performance Optimization Pass — Tier 2 Complete + Lobby Cold/Warm Boot (`PERFORMANCE.md` Round 9)
+
+- **#5 Oversized Card Art Optimization (`public/card-art/`, 442 files > 150 KB):**
+  - Optimized all 442 oversized WebP files (`> 150 KB`) using `max 640×800` with `minShortEdge >= 480` cover-crop protection + WebP `quality=87, method=6` and strict per-file Keep/Revert gating (`442/442` kept, `363` resized).
+  - Target `> 150 KB` subset shrank **`86.29 MB → 55.32 MB` (`-30.97 MB / -35.9%`)**; total `public/card-art/` (1,743 files) dropped **`200.10 MB → 169.13 MB` (`-15.5%`)**; remaining files `> 250 KB` dropped **`34 → 0`** (`> 150 KB`: `442 → 64`). Extended [scripts/perf-benchmark.mjs](./scripts/perf-benchmark.mjs) to report card-art metrics on every run.
+- **#6 Deck Builder Pagination ([DeckBuilderModal.tsx](./src/components/DeckBuilderModal.tsx)):**
+  - Enabled the same 48-card pagination and scroll-top reset for Deck Builder mode (`!collection`) alongside Collection mode, cutting rendered DOM nodes from ~3,000+ down to ~80.
+- **#7 3D Status VFX Idle-Sleep Early-Out ([FreezeVfx3D.tsx](./src/components/arena3d/FreezeVfx3D.tsx), [WetVfx3D.tsx](./src/components/arena3d/WetVfx3D.tsx), [BurnVfx3D.tsx](./src/components/arena3d/BurnVfx3D.tsx)):**
+  - Added O(1) `simActiveRef` idle early-out in `useFrame`, hid inactive `InstancedMesh` pools (`visible = false`), eliminated idle 60Hz GPU vertex/instanceMatrix buffer uploads, and moved burning-card collection in `BurnVfx3D` from per-frame `new Map()` into `useEffect([gameState])`.
+- **#8 Mobile 3D Card Texture VRAM ([cardTextureCache.ts](./src/components/arena3d/cardTextureCache.ts), [ArenaCards3D.tsx](./src/components/arena3d/ArenaCards3D.tsx), [Arena3DCanvas.tsx](./src/components/arena3d/Arena3DCanvas.tsx)):**
+  - Added `CARD_TEX_COMPACT` (`384×495`) under `compactGpu` while preserving `CARD_TEX_DESKTOP` (`512×660`) on Desktop, cutting GPU VRAM per 3D card on mobile by **`-43.75%`**.
+- **#9 (Low-Risk) Lobby Cold-Boot Split & Non-Blocking Google Fonts ([lobbyLazyModules.ts](./src/store/lobbyLazyModules.ts), [lobbyLazyModules.browser.ts](./src/store/lobbyLazyModules.browser.ts), [matchAiBundle.ts](./src/store/matchAiBundle.ts), [pveActionHelpers.ts](./src/engine/pveActionHelpers.ts), [pveActions.ts](./src/engine/pveActions.ts), [useGameStore.ts](./src/store/useGameStore.ts), [aiWorkerClient.ts](./src/workers/aiWorkerClient.ts), [localBotReplay.ts](./src/storage/localBotReplay.ts), [PveCampaign.tsx](./src/components/PveCampaign.tsx), [arenaPrewarm.ts](./src/components/arena3d/arenaPrewarm.ts), [vite.config.ts](./vite.config.ts), [index.html](./index.html)):**
+  - Split `matchAiBundle` (`121.82 KB / 37.73 KB gz`), `cardPractice` (`22.91 KB / 6.12 KB gz`), and `pve-npc-decks.json` (`100.55 KB`) out of Lobby `App.js` via Vite browser-target swap while keeping Node `server/` and Vitest 100% synchronous; prewarmed AI runtime on Lobby Idle Step 1 & match launch; converted Google Fonts in `index.html` to non-render-blocking preload+swap with `<noscript>` fallback.
+- **#11 Immutable Hash-Only Service Worker Cache ([public/sw.js](./public/sw.js)):**
+  - Upgraded `public/sw.js` to cache-first strictly for content-hashed `/assets/*` and versioned `/data/card-catalog.json?v=*` with automatic old-catalog pruning and 120-entry cap (never caching `index.html`, `/api/*`, `/ws`, or account traffic).
+- **Cumulative Measured Results (Baseline → Current Kept State):**
+  - **Initial Critical JS+CSS (gzip):** `1,400.70 KB → 404.30 KB` (**`-71.1%`**, `-39.93 KB` this pass) | **Initial JS Only (raw):** `5,755.66 KB → 1,334.47 KB` (**`-76.8%`**)
+  - **Total Cold Boot incl. `card-catalog.json` (gzip):** `1,400.70 KB → 654.61 KB` (**`-53.3%`**)
+  - **Total Static Media Saved (BGM + VFX + Painterly + Card Art):** **`-54.77 MB`** (`234.77 MB → 180.00 MB`)
+  - **Verification:** `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), `npm.cmd run build:all` (0 errors; `dist-server/index.mjs` intact), `scripts/perf-benchmark.mjs --compare` (`tickClock x200: 21.22 ms`, `playersRefStable=100%`, `boardRefStable=100%`), and 14 targeted Vitest suites (**130/130 passed** across Performance, Arena3D, Freeze/Wet/Burn VFX, DeckBuilder, PvE, Replay, Worker, UI & BGM; 2 pre-existing unrelated failures in `store.test.ts` noted).
+
+---
+
 ## Web update (2026-12-29): High-Contrast Freeze Crystal Frame, Center Frost Seal & Upgraded Icons
 
 - **3D Frost Shader Contrast & Crystal Cracks ([freezeVfxShaders.ts](./src/components/arena3d/freezeVfxShaders.ts), [FreezeVfx3D.tsx](./src/components/arena3d/FreezeVfx3D.tsx)):**

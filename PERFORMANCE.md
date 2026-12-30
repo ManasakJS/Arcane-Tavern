@@ -33,26 +33,28 @@ node scripts/perf-benchmark.mjs --save-baseline
 
 ---
 
-## 2. สรุปผลรวม: Baseline vs Final Kept State (หลังจบ Rounds 1–4 + Tier 1 ทั้ง 4 รายการ)
+## 2. สรุปผลรวม: Baseline vs Final Kept State (หลังจบ Rounds 1–4 + Tier 1 + Tier 2 & Lobby/Warm Boot)
 
-| มิติการวัด (Metric) | Baseline (เดิม) | หลัง Rounds 1–4 | หลัง Tier 1 (ปัจจุบัน) | ส่วนต่างสุทธิ vs Baseline | ผลตัดสิน |
+| มิติการวัด (Metric) | Baseline (เดิม) | หลัง Tier 1 (R1–R8) | หลัง Tier 2 + Lobby/SW (ปัจจุบัน) | ส่วนต่างสุทธิ vs Baseline | ผลตัดสิน |
 | --- | ---: | ---: | ---: | ---: | :---: |
-| **Initial Critical JS + CSS (gzip)** (`index.html`) | `1,400.70 KB` | `924.74 KB` (`-34.0%`) | **`444.23 KB`** | **`-956.47 KB (-68.3%)`** | **KEEP** |
-| **Initial Critical JS + CSS (raw)** (`index.html`) | `5,947.08 KB` | `4,063.78 KB` (`-31.7%`) | **`1,603.11 KB`** | **`-4,343.97 KB (-73.0%)`** | **KEEP** |
-| **Initial Critical JS Only (gzip)** | `1,363.75 KB` | `895.98 KB` (`-34.3%`) | **`422.64 KB`** | **`-941.11 KB (-69.0%)`** | **KEEP** |
-| **Initial Critical JS Only (raw — ภาระ V8 parse)** | `5,755.66 KB` | `3,872.36 KB` (`-32.7%`) | **`1,472.69 KB`** | **`-4,282.97 KB (-74.4%)`** | **KEEP** |
-| **Total Cold Boot รวม `card-catalog.json` (gzip)** | `1,400.70 KB` | `924.74 KB` | **`694.55 KB`** (`444.23 + 250.32`) | **`-706.15 KB (-50.4%)`** | **KEEP** |
-| **Total Cold Boot รวม `card-catalog.json` (raw)** | `5,947.08 KB` | `4,063.78 KB` | **`3,240.94 KB`** (`1,603.11 + 1,637.84`) | **`-2,706.14 KB (-45.5%)`** | **KEEP** |
-| **`aiWorker.js` Chunk (raw)** | `2,681.37 KB` | `2,681.37 KB` | **`846.65 KB`** | **`-1,834.72 KB (-68.4%)`** | **KEEP** |
-| **`aiWorker.js` Chunk (gzip)** | `522.59 KB` | `522.59 KB` | **`234.92 KB`** | **`-287.67 KB (-55.0%)`** | **KEEP** |
+| **Initial Critical JS + CSS (gzip)** (`index.html`) | `1,400.70 KB` | `444.23 KB` (`-68.3%`) | **`404.30 KB`** | **`-996.40 KB (-71.1%)`** | **KEEP** |
+| **Initial Critical JS + CSS (raw)** (`index.html`) | `5,947.08 KB` | `1,603.11 KB` (`-73.0%`) | **`1,465.91 KB`** | **`-4,481.17 KB (-75.4%)`** | **KEEP** |
+| **Initial Critical JS Only (gzip)** | `1,363.75 KB` | `422.64 KB` (`-69.0%`) | **`382.59 KB`** | **`-981.16 KB (-71.9%)`** | **KEEP** |
+| **Initial Critical JS Only (raw — ภาระ V8 parse)** | `5,755.66 KB` | `1,472.69 KB` (`-74.4%`) | **`1,334.47 KB`** | **`-4,421.19 KB (-76.8%)`** | **KEEP** |
+| **Total Cold Boot รวม `card-catalog.json` (gzip)** | `1,400.70 KB` | `694.55 KB` (`-50.4%`) | **`654.61 KB`** (`404.30 + 250.32`) | **`-746.09 KB (-53.3%)`** | **KEEP** |
+| **Total Cold Boot รวม `card-catalog.json` (raw)** | `5,947.08 KB` | `3,240.94 KB` (`-45.5%`) | **`3,103.75 KB`** (`1,465.91 + 1,637.84`) | **`-2,843.33 KB (-47.8%)`** | **KEEP** |
+| **`aiWorker.js` Chunk (raw)** | `2,681.37 KB` | `846.65 KB` | **`846.65 KB`** | **`-1,834.72 KB (-68.4%)`** | **KEEP** |
+| **`aiWorker.js` Chunk (gzip)** | `522.59 KB` | `234.92 KB` | **`234.92 KB`** | **`-287.67 KB (-55.0%)`** | **KEEP** |
 | **Preloaded `vendor-three / firebase / motion` หน้าแรก** | `true / true / true` | `false / false / false` | **`false / false / false`** | **ตัดออกจาก Critical Path หมด** | **KEEP** |
-| **Vite Transformed Modules (เวลา Build)** | `5,151 modules` | `5,151 modules` | **`3,334 modules`** | **`-1,817 modules (-35.3%)`** | **KEEP** |
-| **BGM Audio Assets (`public/audio/bgm/`)** | `27,479.25 KB` | `27,479.25 KB` | **`7,381.46 KB`** | **`-20,097.79 KB (-73.1%)`** | **KEEP** |
+| **Vite Transformed Modules (เวลา Build)** | `5,151 modules` | `3,334 modules` | **`3,339 modules`** | **`-1,812 modules (-35.2%)`** | **KEEP** |
+| **Card Art (`public/card-art/`, 1,743 ใบ)** | `200.10 MB` (`>250KB: 34`) | `200.10 MB` | **`169.13 MB`** (`>250KB: 0`) | **`-30.97 MB (-15.5% รวม / -35.9% ในชุด >150KB)`** | **KEEP** |
+| **BGM Audio Assets (`public/audio/bgm/`)** | `27,479.25 KB` | `7,381.46 KB` | **`7,381.46 KB`** | **`-20,097.79 KB (-73.1%)`** | **KEEP** |
 | **3D Status VFX Textures** (`public/vfx/{freeze,wet,burn}`) | `4,163.22 KB` (9 PNG) | `2,214.48 KB` (9 WebP) | **`2,214.48 KB`** (9 WebP) | **`-1,948.74 KB (-46.8%)`** | **KEEP** |
 | **Painterly Arena Assets** (`src/assets/arena-painterly`) | `3,860.79 KB` (16 files) | `1,539.24 KB` (16 WebP) | **`1,539.24 KB`** (16 WebP) | **`-2,321.55 KB (-60.1%)`** | **KEEP** |
-| **รวม Static Media ที่ลดลง (BGM + VFX + Painterly)** | `35,503.26 KB` | `31,232.97 KB` | **`11,135.18 KB`** | **`-24,368.08 KB (-68.6% / -23.8 MB)`** | **KEEP** |
-| **`tickClock(250)` `players` / `board` Ref Stability** | `0% / 0%` | `100% / 100%` | **`100% / 100%`** | **`+100%` (หยุดโคลนไม่จำเป็น)** | **KEEP** |
-| **`GameBoard-*.js` (gzip)** | `177.73 KB` | `184.47 KB` | `184.44 KB` | `+6.71 KB (+3.8%)*` | **KEEP\*** |
+| **รวม Static Media ที่ลดลง (BGM + VFX + Painterly + Card Art)** | `234.77 MB` | `210.97 MB` | **`180.00 MB`** | **`-54.77 MB (-23.3%)`** | **KEEP** |
+| **`tickClock(250)` `players` / `board` Ref Stability** | `0% / 0%` (`23.68 ms`) | `100% / 100%` | **`100% / 100%` (`21.22 ms`)** | **`+100%` ref stability & `-10.4%` time** | **KEEP** |
+| **Mobile 3D Card Texture VRAM (`compactGpu`)** | `512×660` | `512×660` | **`384×495`** | **`-43.75%` GPU VRAM / ใบ** | **KEEP** |
+| **`GameBoard-*.js` (gzip)** | `177.73 KB` | `184.44 KB` | `186.72 KB` | `+8.99 KB (+5.1%)*` | **KEEP\*** |
 
 > \* **หมายเหตุเชิงโปร่งใส:**
 > 1. **Cold Boot รวม `card-catalog.json`:** แม้จะนับขนาด `public/data/card-catalog.json` (`250.32 KB gzip`) รวมเข้ากับ `Initial Critical JS+CSS` (`444.23 KB gzip`) เป็น **`694.55 KB gzip`** ก็ยัง **เล็กกว่าก่อนทำ Tier 1.1 (`738.66 KB gzip`) ถึง `-44.11 KB gzip`** และ **เล็กกว่า Baseline ครึ่งหนึ่ง (`-50.4%`)** แถมในมุมเบราว์เซอร์ยังมีข้อได้เปรียบ 3 ต่อ: (ก) ลด JS ที่ V8 ต้อง parse/compile ลง **`-74.4%`** (JSON ถูก parse ด้วย native C++ `Response.json()`), (ข) `<link rel="preload" as="fetch">` ดาวน์โหลดขนานกับ `App`/`Locale` ตั้งแต่ `t=0ms` ไม่มี network waterfall และแคชแยกอิสระด้วย `?v=<sha256>` ข้าม code deploy, (ค) เลิกฝังข้อมูลการ์ดซ้ำใน `aiWorker.js` (`2,681 KB → 846 KB`, `-68.4%`)
@@ -140,25 +142,30 @@ node scripts/perf-benchmark.mjs --save-baseline
   - Regression test ใหม่ใน [performanceOptimizations.test.ts](./src/components/arena3d/performanceOptimizations.test.ts) ตรวจความตรงกัน 1:1 ระหว่าง `public/data/card-catalog.json` กับ `cardCatalogSource.ts`
 - **Verdict:** **KEEP**
 
+### Round 9 (Tier 2 + Lobby Cold-Boot & Warm-Boot Pass — 2026-12-30)
+- **#5 Card Art Optimization (`public/card-art/`, 442 ไฟล์ > 150 KB):**
+  - ปรับขนาด/บีบอัดเฉพาะไฟล์ `> 150 KB` จำนวน 442 ใบ ด้วย Pillow (`max 640×800`, รักษา `minShortEdge >= 480` ป้องกันภาพเบลอเมื่อ cover-crop, WebP `quality=87, method=6`, ตรวจ Keep/Revert รายไฟล์)
+  - **ผลวัดจริง:** ชุด `> 150 KB` ลดจาก **`86.29 MB → 55.32 MB` (`-30.97 MB / -35.9%`, Keep `442/442`)**; รวมทั้ง 1,743 ใบลดจาก `200.10 MB → 169.13 MB`; ไฟล์ `> 250 KB` ลดจาก **`34 → 0` ใบ** (`> 150 KB` ลดจาก `442 → 64`)
+- **#6 Deck Builder Pagination ([DeckBuilderModal.tsx](./src/components/DeckBuilderModal.tsx)):**
+  - เปิดใช้ Pagination (`48` ใบ/หน้า) กับโหมด Deck Builder ด้วย (เหมือนโหมด Collection) พร้อมรีเซ็ต scroll & เลขหน้าเมื่อกรอง/ค้นหา ลด DOM nodes จาก ~3,000+ เหลือไม่กี่สิบโหนด
+- **#7 Idle-Sleep Early-Out ใน 3D Status VFX ([FreezeVfx3D.tsx](./src/components/arena3d/FreezeVfx3D.tsx), [WetVfx3D.tsx](./src/components/arena3d/WetVfx3D.tsx), [BurnVfx3D.tsx](./src/components/arena3d/BurnVfx3D.tsx)):**
+  - เพิ่ม `simActiveRef` O(1) early-out ใน `useFrame` ทั้ง 3 ระบบ, ซ่อน `InstancedMesh` (`shardsMeshRef` / `dropletInstRef` / `cindersMeshRef`) เมื่อไม่มีอนุภาค, เลิกสั่งอัปโหลด GPU vertex/instanceMatrix buffers 60Hz ตอนสนามนิ่ง และย้ายการรวบรวมการ์ดติด Burn ใน `BurnVfx3D` ไปทำใน `useEffect([gameState])` แทน `new Map()` 60 ครั้ง/วินาที
+- **#8 Mobile 3D Card Texture VRAM ([cardTextureCache.ts](./src/components/arena3d/cardTextureCache.ts), [ArenaCards3D.tsx](./src/components/arena3d/ArenaCards3D.tsx), [Arena3DCanvas.tsx](./src/components/arena3d/Arena3DCanvas.tsx)):**
+  - เพิ่ม `CARD_TEX_COMPACT` (`384×495`) เฉพาะโหมดมือถือ `compactGpu` (Desktop คง `512×660` คมชัดเท่าเดิม) ลด GPU VRAM ต่อการ์ด 3D บนมือถือลง **`-43.75%`**
+- **#9 (Low-Risk) Lobby Cold-Boot Split & Non-Blocking Fonts ([lobbyLazyModules.ts](./src/store/lobbyLazyModules.ts), [lobbyLazyModules.browser.ts](./src/store/lobbyLazyModules.browser.ts), [matchAiBundle.ts](./src/store/matchAiBundle.ts), [pveActionHelpers.ts](./src/engine/pveActionHelpers.ts), [useGameStore.ts](./src/store/useGameStore.ts), [aiWorkerClient.ts](./src/workers/aiWorkerClient.ts), [localBotReplay.ts](./src/storage/localBotReplay.ts), [PveCampaign.tsx](./src/components/PveCampaign.tsx), [arenaPrewarm.ts](./src/components/arena3d/arenaPrewarm.ts), [vite.config.ts](./vite.config.ts), [index.html](./index.html)):**
+  - ใช้ Dual-Target Browser Swap แยก `matchAiBundle` (`121.82 KB / 37.73 KB gz`), `cardPractice` (`22.91 KB / 6.12 KB gz`), และ `pve-npc-decks.json` (`100.55 KB`) ออกจาก `App.js` หน้า Lobby พร้อม prewarm ใน Lobby Idle Step 1 และคง Node/Server/Vitest แบบ synchronous 100%; ปรับ Google Fonts ใน `index.html` เป็น non-render-blocking (`rel="preload" as="style"` + `<noscript>`)
+  - **ผลวัดจริง:** Initial Critical JS+CSS (gzip) ลดจาก `444.23 KB → 404.30 KB` (**`-39.93 KB`**, สะสม **`-71.1%`** vs Baseline); Cold Boot `+JSON` (gzip) ลดจาก `694.55 KB → 654.61 KB` (**`-53.3%`** vs Baseline)
+- **#11 Immutable Hash-Only Service Worker Cache ([public/sw.js](./public/sw.js)):**
+  - แคชเฉพาะ `/assets/*` (content-hashed) และ `/data/card-catalog.json?v=*` พร้อมลบแคตตาล็อกเวอร์ชันเก่าและจำกัดขนาดแคชไม่เกิน 120 รายการ โดยไม่แคช `index.html`, `/api/*`, `/ws`, หรือข้อมูลบัญชี
+- **Verdict:** **KEEP**
+
 ---
 
-## 5. เราสามารถทำให้ดีขึ้นได้อีกไหม? (Remaining Roadmap — Tier 2 & Tier 3)
+## 5. เราสามารถทำให้ดีขึ้นได้อีกไหม? (Remaining Roadmap — Tier 3)
 
-**ทำได้อีกครับ!** หลังจากปิด **Tier 1 ครบ 4/4 รายการ** จนลด Cold Boot ลงเกินครึ่ง (`-50.4%`), ลด JS ที่ต้อง parse ลง `-74.4%`, ลด `aiWorker` ลง `-68.4%` และลดสื่อคงที่ลง `-23.8 MB` แล้ว จุดที่ยังต่อยอดได้อีกแบ่งเป็น 2 ระดับ:
+หลังจากปิด **Tier 1 (4/4)**, **Tier 2 (4/4)**, **Non-Blocking Fonts + AI/PvE/Practice Lobby Split** และ **Immutable SW Cache (#11)** ครบแล้ว รายการขนาดใหญ่ที่เหลืออยู่มี 2 รายการหลัก:
 
-### Tier 2 — ผลกระทบปานกลาง (Runtime FPS / Mobile RAM / Scroll & Deck Builder ลื่นขึ้น)
-
-| # | รายการปรับปรุง | สภาพปัจจุบัน (วัดจริง) | ผลลัพธ์ที่คาดว่าจะได้ |
+| # | รายการปรับปรุงที่เหลือ | สภาพปัจจุบัน (วัดจริง) | ผลลัพธ์ที่คาดว่าจะได้ |
 | :-: | --- | --- | --- |
-| **5** | **ปรับขนาด Card Art ที่ใหญ่เกิน 150–250 KB** | มีการ์ด **`34` ใบ > 250 KB (`14.79 MB`)** และ **`442` ใบ > 150 KB (`86.29 MB`)** จากทั้งหมด 1,743 ใบ (`200.1 MB`) | ลด bandwidth & RAM ตอนเลื่อนคลังการ์ด/เปิดแมตช์ลง **`~40–60%`** โดยคุมความละเอียดให้คมชัดที่ขนาดแสดงผลการ์ด (`512–640px`) |
-| **6** | **เพิ่ม Pagination / Virtualization ในโหมด Deck Builder** | โหมด Collection ใน `DeckBuilderModal.tsx` มี Pagination แล้ว แต่โหมด Deck Builder (`!collection`) ยัง render การ์ดที่กรองได้ทั้งหมดพร้อมกัน | ลด DOM nodes จาก ~3,000+ เหลือ ~80 โหนด เปิดและพิมพ์ค้นหาใน Deck Builder ลื่นทันทีบนมือถือ |
-| **7** | **Idle-Sleep Early-Out ใน `useFrame` ของ `FreezeVfx3D` / `WetVfx3D` / `BurnVfx3D`** | ทั้ง 3 ตัววนลูป particle pool ทุกเฟรม (60Hz) แม้ไม่มีสถานะหรือเอฟเฟกต์ทำงานอยู่ | ลด CPU 60Hz ตอนสนามนิ่งเหลือ `O(1)` (`~0.001 ms`) |
-| **8** | **ลดขนาด Canvas ของ `cardTextureCache` เฉพาะมือถือ (`compactGpu`)** | ใช้ `512×660` เท่ากันทั้ง Desktop และมือถือ | ปรับเป็น `384×495` เฉพาะมือถือ ลด GPU VRAM ต่อการ์ด 3D ลง **`-44%`** |
-
-### Tier 3 — สื่อขนาดใหญ่, Code-Splitting เชิงลึก และ Caching ขั้นสูง
-
-| # | รายการปรับปรุง | สภาพปัจจุบัน (วัดจริง) | ผลลัพธ์ที่คาดว่าจะได้ |
-| :-: | --- | --- | --- |
-| **9** | **แยก Engine/AI Search ออกจาก `App.js` หน้า Lobby** | `App-*.js` ยังอยู่ที่ `1,239 KB raw / 350 KB gzip` เพราะ `useGameStore.ts` static-import `src/engine/ai.ts` และ engine ก้อนใหญ่ตั้งแต่หน้า Lobby | แยก `ai.ts` / match reducer เป็น chunk ที่โหลดตอนเข้าแมตช์ (หรือ prewarm ใน Lobby) ลด `App.js` หน้าแรกลงได้อีก **`~400–600 KB raw (~110–160 KB gzip)`** |
+| **9b** | **แยก Core Match Reducer & Effects ออกจาก `App.js` เต็มรูปแบบ** | `App-*.js` ลดลงเหลือ `1,100.96 KB raw / 309.95 KB gzip` (แยก AI/PvE/Practice ออกหมดแล้ว แต่ยังเหลือ `reducer.ts` / `effects.ts` / `validation.ts`) | แยก match reducer/effects ออกเป็น lazy match-engine chunk จะลด `App.js` หน้าแรกลงได้อีก **`~250–400 KB raw (~70–110 KB gzip)`** (ระดับความซับซ้อน/refactor ปานกลาง-สูง) |
 | **10** | **ปรับบีบอัด VFX Sprite Sheets & Cutscene Videos** | `src/vfx/*.webp` มี **`44` ไฟล์ > 1 MB (รวม `103.73 MB`)**; `public/vfx/*.mp4` มี **`221` ไฟล์ (`189.56 MB`)** | ลดโหลดวิดีโอ/สไปรท์เอฟเฟกต์ลง **`30–50%`** (เช่นทำ variant สำหรับมือถือ โดยคงมาตรฐาน Legendary VFX V2) |
-| **11** | **Immutable Cache เฉพาะ `/assets/*` และ `/data/card-catalog.json?v=*` ใน `public/sw.js`** | ปัจจุบัน `public/sw.js` ไม่แคชไฟล์ใดๆ เลย | แคชเฉพาะไฟล์ที่มี Content Hash ใน `/assets/*` และเวอร์ชันแคตตาล็อก (ไม่แคช HTML/API/บัญชี) ทำให้เข้าเกมครั้งที่ 2 ขึ้นหน้า Lobby ใน **`< 150 ms`** |

@@ -1,4 +1,4 @@
-import { inspectReplayTurnOptions } from '../engine/ai';
+import { getAiRuntimeSync, loadAiRuntime } from '../store/lobbyLazyModules';
 import { learnReplayProfile, type NumericReplayDecision,type NumericReplayMatch } from '../engine/replayPreferenceLearner.mjs';
 import type { BotReplayProfile } from '../engine/botReplayProfile';
 import type { CardInstance, GameAction, GameState, MinionInstance, PlayerId, PlayerState, TargetRef } from '../engine/types';
@@ -119,10 +119,15 @@ export function createLocalBotReplayLearner(
       const decisions:NumericReplayDecision[]=[];
       function processNext(){
         if(epoch!==generation||!saved)return;
+        const aiRuntime=getAiRuntimeSync();
+        if(!aiRuntime){
+          void loadAiRuntime().then(()=>{if(epoch===generation&&saved)defer(processNext);}).catch(()=>{});
+          return;
+        }
         const entry=queue.shift();
         if(entry){
           try{
-            const options=inspectReplayTurnOptions(entry.view,entry.view.aiDifficulty);
+            const options=aiRuntime.inspectReplayTurnOptions(entry.view,entry.view.aiDifficulty);
             const key=actionKey(entry.observed);
             const preferredIndex=options.findIndex(row=>actionKey(row.action)===key);
             if(options.length>=2&&preferredIndex>=0)decisions.push({candidates:options.map(row=>row.features),preferredIndex});

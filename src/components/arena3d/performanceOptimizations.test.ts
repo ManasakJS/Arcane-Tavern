@@ -9,8 +9,11 @@ import * as browserCatalogSource from '@/engine/cardCatalogSource.browser';
 import { getCardIllustrationUrl } from '@/components/cardArtRegistry';
 import { CARD_ART_WEBP_SET, FITTED_CARD_ART_SET } from '@/components/cardArtManifest';
 import { useGameStore } from '@/store/useGameStore';
+import * as browserLobbyLazy from '@/store/lobbyLazyModules.browser';
 import { computeBoardShadowSignature } from './Arena3DCanvas';
 import {
+  CARD_TEX_COMPACT,
+  CARD_TEX_DESKTOP,
   disposeCardTextureCache,
   getCardFrontCacheSize,
   getCardFrontTexture,
@@ -569,4 +572,45 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     const mod = await import('@/store/matchVfxPlayback');
     expect(typeof mod.runMatchEventQueue).toBe('function');
   }, 15_000);
+
+  it('uses 384x495 compact GPU card texture dimensions (~44% VRAM reduction vs 512x660 desktop)', () => {
+    expect(CARD_TEX_DESKTOP).toEqual({ width: 512, height: 660 });
+    expect(CARD_TEX_COMPACT).toEqual({ width: 384, height: 495 });
+    const desktopPixels = CARD_TEX_DESKTOP.width * CARD_TEX_DESKTOP.height;
+    const compactPixels = CARD_TEX_COMPACT.width * CARD_TEX_COMPACT.height;
+    expect(compactPixels / desktopPixels).toBeCloseTo(0.5625, 4);
+  });
+
+  it('lazily loads AI, PvE NPC, and Card Practice modules in browser lobby bridge', async () => {
+    const [aiMod, pveMod, practiceMod] = await Promise.all([
+      browserLobbyLazy.loadAiRuntime(),
+      browserLobbyLazy.loadPveNpc(),
+      browserLobbyLazy.loadCardPractice(),
+    ]);
+    expect(typeof aiMod.computeNextAiAction).toBe('function');
+    expect(typeof aiMod.computeAiMulligan).toBe('function');
+    expect(typeof aiMod.computeAutoSeatAction).toBe('function');
+    expect(typeof aiMod.inspectReplayTurnOptions).toBe('function');
+    expect(pveMod.PVE_NPC_MATCHES.length).toBeGreaterThan(0);
+    expect(typeof pveMod.createPveNpcMatch).toBe('function');
+    expect(typeof practiceMod.createCardPractice).toBe('function');
+    expect(browserLobbyLazy.getAiRuntimeSync()).toBe(aiMod);
+    expect(browserLobbyLazy.getPveNpcSync()).toBe(pveMod);
+    expect(browserLobbyLazy.getCardPracticeSync()).toBe(practiceMod);
+  }, 15_000);
+
+  it('keeps public/sw.js restricted to immutable hashed assets and versioned catalog only', () => {
+    const swSrc = fs.readFileSync(path.resolve(process.cwd(), 'public/sw.js'), 'utf8');
+    expect(swSrc).toContain("scope.pathname + 'assets/'");
+    expect(swSrc).toContain("scope.pathname + 'data/card-catalog.json'");
+    expect(swSrc).toContain("url.searchParams.has('v')");
+    expect(swSrc).toContain('pruneOldCatalogAndOverflow');
+    expect(swSrc).toContain("request.mode === 'navigate'");
+    expect(swSrc).not.toContain('cache.addAll');
+
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('rel="preload"');
+    expect(indexHtml).toContain('as="style"');
+    expect(indexHtml).toContain('<noscript>');
+  });
 });
