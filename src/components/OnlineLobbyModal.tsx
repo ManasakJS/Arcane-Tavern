@@ -1,3 +1,5 @@
+import { findCardDef } from '@/engine/cardRegistry';
+import { isMidasDeckSizeLegal, midasDeckLimit } from '@/engine/midasCampaignRules';
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import { useLocale } from '../i18n/Locale';
 import { ManaCrest } from './ManaCrest';
@@ -21,7 +23,7 @@ import {
   Crown,
 } from '@/components/ArcaneIcons';
 import { DECK_SIZE, type DeckPreset } from '@/engine/types';
-import { getAllDecks, getColorDef, getCardDef } from '@/engine/index';
+import { getAllDecks, getColorDef } from '@/engine/index';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';
 import { rankedPvpEnabled, spark } from '@/net/rankedConfig';
@@ -83,8 +85,8 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
     [allDecks, settings.playerDeckId],
   );
 
-  const unavailableSlots = selectedDeck?.cardIds.filter(id => !isDeckCardAvailable(getCardDef(id))).length ?? 0;
-  const wrongDeckSize = Boolean(selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE);
+  const unavailableSlots = selectedDeck?.cardIds.filter(id => !isDeckCardAvailable(findCardDef(id))).length ?? 0;
+  const wrongDeckSize = Boolean(selectedDeck && !isMidasDeckSizeLegal(selectedDeck.cardIds));
   const invalidDeck = wrongDeckSize || unavailableSlots > 0;
 
   // Connect automatically when modal opens
@@ -335,7 +337,7 @@ export const OnlineLobbyModal: React.FC<OnlineLobbyModalProps> = ({
                   <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                     {customDecks.map((d) => (
                       <option key={d.id} value={d.id}>
-                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/{DECK_SIZE})
+                        ★ {t(d.name, d.nameEn)} ({d.cardIds.length}/{midasDeckLimit(d.cardIds)})
                       </option>
                     ))}
                   </optgroup>

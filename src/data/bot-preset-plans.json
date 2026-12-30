@@ -13,7 +13,7 @@
       "glo-yel-023",
       "ccr-yellow-129"
     ],
-    "roster": "a2bf1c2c"
+    "roster": "51cd5c80"
   },
   "white_deck": {
     "styles": [
@@ -115,7 +115,7 @@
       "dec11-white-051",
       "dec11-white-055"
     ],
-    "roster": "92b0beb9"
+    "roster": "7368f0c5"
   },
   "pair_yellow_blue": {
     "styles": [
@@ -130,7 +130,7 @@
       "ccr-blue-138",
       "ccr-yellow-106"
     ],
-    "roster": "1a9fa46e"
+    "roster": "8329cca6"
   },
   "pair_yellow_black": {
     "styles": [
@@ -145,7 +145,7 @@
       "ccr-yellow-129",
       "dec12-black-023"
     ],
-    "roster": "8f8e70d3"
+    "roster": "9e8bcd17"
   },
   "pair_yellow_red": {
     "styles": [
@@ -160,7 +160,7 @@
       "dec12-yellow-035",
       "ex-neutral-025"
     ],
-    "roster": "37ceb72f"
+    "roster": "6e6b88fb"
   },
   "pair_yellow_green": {
     "styles": [
@@ -175,7 +175,7 @@
       "golden_citadel_field",
       "glo-yel-013"
     ],
-    "roster": "20b5eca8"
+    "roster": "6c78423e"
   },
   "yg_chronomech": {
     "styles": [
@@ -190,7 +190,7 @@
       "glo-yel-015",
       "dec12-gray-050"
     ],
-    "roster": "1d3777cf"
+    "roster": "0ced204e"
   },
   "wu_aegis": {
     "styles": [
@@ -458,7 +458,7 @@
       "ccr-yellow-128",
       "glo-grn-011"
     ],
-    "roster": "b42a6de9"
+    "roster": "98f41e51"
   },
   "variant_blue_red_air": {
     "styles": [
@@ -603,7 +603,7 @@
       "ccr-yellow-128",
       "glo-pdf-yel-barrage"
     ],
-    "roster": "3fccd515"
+    "roster": "07cab079"
   },
   "variant_white_cleanse": {
     "styles": [
@@ -867,7 +867,7 @@
       "dec12-black-031",
       "dec12-black-022"
     ],
-    "roster": "f758736c"
+    "roster": "69cc0a74"
   },
   "variant_gray_clockbank": {
     "styles": [
@@ -914,17 +914,17 @@
   },
   "variant_yellow_muster": {
     "styles": [
-      "wide",
-      "ramp"
+      "ramp",
+      "guard",
+      "wide"
     ],
     "keyCards": [
       "dec13-midas-001",
       "dec13-midas-013",
-      "dec13-midas-048",
-      "dec13-midas-046",
-      "dec12-yellow-035"
+      "midas-campaign-004",
+      "dec13-midas-036"
     ],
-    "roster": "2bca9da9"
+    "roster": "1f0f8b64"
   },
   "variant_white_dispatch": {
     "styles": [
@@ -1023,7 +1023,7 @@
       "glo-yel-014",
       "dec13-midas-045"
     ],
-    "roster": "49c8397d"
+    "roster": "30f89f73"
   },
   "variant_white_black_legacy": {
     "styles": [
@@ -1084,7 +1084,7 @@
       "dec13-midas-048",
       "gbr-v2-red-092"
     ],
-    "roster": "12973144"
+    "roster": "c987d760"
   },
   "variant_blue_green_stings": {
     "styles": [

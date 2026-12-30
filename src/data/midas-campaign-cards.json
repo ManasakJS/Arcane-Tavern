@@ -1,0 +1,2485 @@
+[
+  {
+    "id": "dec13-midas-001",
+    "name": "กษัตริย์ทองคำไมดาส",
+    "nameEn": "Midas, the Golden King",
+    "cost": 120,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 120
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 1,
+        "stage": "CAST"
+      }
+    ],
+    "description": "จัดเด็ค • ใส่ไมดาส ปราสาท และเหมืองครบชุด เมื่อใส่ใบใดใบหนึ่งให้เพิ่มอีกสองใบที่ขาดโดยอัตโนมัติ เด็คมีได้สูงสุด 50 ใบ ฮีโร่เริ่มที่ 50 HP\nค่าร่ายเหลืองลดลงตามมานาเหลืองที่เราจ่ายเพื่อร่ายการ์ดตลอดเกมนี้\nETB • ใช้ทรัพยากรเหลืองทั้งหมดที่เหลือ ได้ +2/+2 ต่อหน่วย\nFinal Trigger • ส่งจดหมายจากไมดาสบนมือลงสุสานพร้อมตัวนี้ รับสมบัติสุ่มไม่ซ้ำตามจำนวนจดหมาย ครบ 4 ฉบับรับทั้งเกราะ สมบัติ มงกุฎ และขึ้นอำนาจแทนไมดาส",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 12,
+    "health": 12,
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 1,
+        "stage": "FINAL"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-036",
+    "name": "ราชินีอาเธอเรีย เพนทากอน",
+    "nameEn": "Queen Aetheria Pentagon",
+    "cost": 120,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 120
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "REACH",
+      "FIRST_STRIKE",
+      "VIGILANCE",
+      "UNTIRING",
+      "HEALING",
+      "ARMOR_PIERCE",
+      "TRAMPLE",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Reach • First Strike • Vigilance ทุกช่อง • Untiring • Healing • Armor Pierce • Trample\nลดค่าร่ายตามมานาเหลืองที่ใช้ร่ายการ์ดในเกมนี้ ลดด้วยความสามารถนี้ได้ถึง 40 แต่มานาลดจากแหล่งอื่นใช้แยกได้\nรับดาเมจจากการ์ดและสถานะเพียง ⅓ ปัดลง ต่ำสุด 1 ต่อครั้งที่ได้รับดาเมจ\nAura • ครีเชอร์เหลืองล้วนของเราทุกโซนได้ +5/+5 และครีเชอร์เราทุกตัวในสนามไม่เกิดสึกหรอขณะราชินีอยู่\nFinal Trigger • วาง Excalibur สุ่มในช่องแท่นบูชาว่างของเรา หากเต็ม สุ่มทำลายแท่นเรา 1 ใบแล้ววางแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "crown",
+      "accentColor": "#e8bc60",
+      "bgGradient": "linear-gradient(145deg,#2d200f,#826945)"
+    },
+    "attack": 12,
+    "health": 12,
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 2,
+        "stage": "FINAL"
+      }
+    ]
+  },
+  {
+    "id": "dec13-midas-013",
+    "name": "ปราสาทราชาทองคำไมดาส",
+    "nameEn": "Castle of King Midas",
+    "cost": 12,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 12
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 3,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เก็บทองหลอมเหลวได้ 100 • เมื่อลงสนามรับ 20\nต้นเทิร์นเรา ลด Burn ของปราสาท 1 เมื่อ Burn ถึง 12 ทำลายปราสาท\nเทิร์นละครั้ง • เพิ่ม Burn 3 แล้วเลือก 1 ข้อ\n• หลอมทอง ทิ้งทองคำเล็กหรือใหญ่กี่ใบก็ได้ รับทองหลอมเหลว 5 หรือ 15 ต่อใบตามขนาด\n• เคลือบทอง เลือกการ์ดเหลืองล้วนบนมือที่ค่าร่ายมากกว่า 0 เพิ่มค่าร่ายเป็น 2 เท่า จ่ายทองหลอมเหลวเท่ากับส่วนที่เพิ่ม\nFinal Trigger • เมื่อจบเกมนี้ รับ Gold ลดลง 25% ทั้งชนะและแพ้",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 3,
+        "stage": "FINAL"
+      }
+    ],
+    "activatedAbility": {
+      "id": "midas-campaign-3-activate",
+      "name": "หลอมทอง / เคลือบทอง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 3,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "เก็บทองหลอมเหลวได้ 100 • เมื่อลงสนามรับ 20\nต้นเทิร์นเรา ลด Burn ของปราสาท 1 เมื่อ Burn ถึง 12 ทำลายปราสาท\nเทิร์นละครั้ง • เพิ่ม Burn 3 แล้วเลือก 1 ข้อ\n• หลอมทอง ทิ้งทองคำเล็กหรือใหญ่กี่ใบก็ได้ รับทองหลอมเหลว 5 หรือ 15 ต่อใบตามขนาด\n• เคลือบทอง เลือกการ์ดเหลืองล้วนบนมือที่ค่าร่ายมากกว่า 0 เพิ่มค่าร่ายเป็น 2 เท่า จ่ายทองหลอมเหลวเท่ากับส่วนที่เพิ่ม\nFinal Trigger • เมื่อจบเกมนี้ รับ Gold ลดลง 25% ทั้งชนะและแพ้"
+    },
+    "fieldBiome": "CITADEL"
+  },
+  {
+    "id": "midas-campaign-004",
+    "name": "เหมืองแร่ทองคำ",
+    "nameEn": "Gold Ore Mine",
+    "cost": 41,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 41
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เริ่มเกม • วางในช่องแท่นบูชาเราโดยไม่ต้องร่าย เก็บ Rebel ได้ 0–30\nต้นเทิร์นของทั้งสองฝ่าย • Rebel −2\nเมื่อคนงานเราตายจากสนามลงสุสาน • Rebel +1 ต่อตัว\nสะสมเอฟเฟกต์คนละประเภท; เอฟเฟกต์ประเภทเดียวกันใช้เฉพาะขั้นสูงสุด ทอยรางวัลและการหนีต้นเทิร์นเรา\n0 • คนงานใช้มานาเหลืองลดลง 1\n4 • ทองเล็ก 25% / ใหญ่ 5% / ไม่ได้ 70%\n8 • ทองเล็ก 25% / ใหญ่ 25% / ไม่ได้ 50% และคนงาน −1/−0\n12 • ทองเล็ก 25% / ใหญ่ 45% / ไม่ได้ 30% และคนงาน −2/−0\n16 • รับทองใหญ่ 1 ใบ เพิ่มค่าร่ายการ์ดเหลืองล้วนบนมือ 1\n20 • รับทองใหญ่ 3 ใบ คนงานแต่ละตัวมีโอกาสหนีออกจากเกม 25%\n24 • รับจดหมายจากไมดาส 1 ฉบับ โอกาสหนี 50% ต่อตัว\n28–30 • รับจดหมายจากไมดาส 2 ฉบับ โอกาสหนี 75% ต่อตัว",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "startOfGameContract": true
+  },
+  {
+    "id": "midas-campaign-005",
+    "name": "ผู้คุมแส้ทอง",
+    "nameEn": "Golden Whip Overseer",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 5,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nETB • Rebel −6 ทำ 1 ดาเมจแก่คนงานเราทุกตัว หากตายจากผลนี้ Rebel +1 ต่อตัว\nเทิร์นละครั้ง • คนงาน 1 ตัวได้ +3/+0 และสึกหรอ [0/−2]",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 5,
+    "health": 5,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -2
+    },
+    "activatedAbility": {
+      "id": "midas-campaign-5-activate",
+      "name": "เร่งแรงงาน",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "FRIENDLY_MINION",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 5,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีปราสาทราชาทองคำไมดาส\nETB • Rebel −6 ทำ 1 ดาเมจแก่คนงานเราทุกตัว หากตายจากผลนี้ Rebel +1 ต่อตัว\nเทิร์นละครั้ง • คนงาน 1 ตัวได้ +3/+0 และสึกหรอ [0/−2]",
+      "targetFilter": {
+        "requiredNameIncludes": "คนงาน"
+      }
+    },
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-006",
+    "name": "สมุหบัญชีตาเดียว",
+    "nameEn": "One-Eyed Treasurer",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nAura • หากมีจดหมายจากไมดาสอย่างน้อย 2 ฉบับ ต้นเทิร์นเราจั่วเพิ่ม 1 ใบ\nเทิร์นละครั้ง • ใช้ทองคำเล็ก 1 ใบ ลด Rebel 3\nFinal Trigger • รับจดหมายจากไมดาส 1 ฉบับ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 6,
+    "health": 6,
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 6,
+        "stage": "FINAL"
+      }
+    ],
+    "activatedAbility": {
+      "id": "midas-campaign-6-activate",
+      "name": "ลด Rebel",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 6,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีปราสาทราชาทองคำไมดาส\nAura • หากมีจดหมายจากไมดาสอย่างน้อย 2 ฉบับ ต้นเทิร์นเราจั่วเพิ่ม 1 ใบ\nเทิร์นละครั้ง • ใช้ทองคำเล็ก 1 ใบ ลด Rebel 3\nFinal Trigger • รับจดหมายจากไมดาส 1 ฉบับ"
+    },
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-007",
+    "name": "นางกำนัลถือถ้วยทอง",
+    "nameEn": "Golden Cup Attendant",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 7,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nETB • การใช้ทรัพยากรเหลืองเพื่อรับเกราะให้เกราะเพิ่ม 2 แต่จ่ายเพิ่ม 1 ต่อครั้ง\nFinal Trigger • ใช้ทรัพยากรเหลืองได้เพิ่ม 1 ครั้งต่อเทิร์น",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 6,
+    "health": 6,
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 7,
+        "stage": "FINAL"
+      }
+    ],
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-008",
+    "name": "องครักษ์เกราะทองคำ",
+    "nameEn": "Golden Armor Guard",
+    "cost": 8,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nเทิร์นละครั้ง รวมสูงสุด 5 ครั้ง • ทิ้งทองคำเล็ก 1 ใบเพื่อรับ +1/+1 ถาวร หรือทองคำใหญ่ 1 ใบเพื่อรับ +2/+2 ถาวร",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 8,
+    "health": 8,
+    "activatedAbility": {
+      "id": "midas-campaign-8-activate",
+      "name": "ใช้ทองเพิ่มพลัง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 8,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีปราสาทราชาทองคำไมดาส\nเทิร์นละครั้ง รวมสูงสุด 5 ครั้ง • ทิ้งทองคำเล็ก 1 ใบเพื่อรับ +1/+1 ถาวร หรือทองคำใหญ่ 1 ใบเพื่อรับ +2/+2 ถาวร",
+      "usesPerInstance": 5
+    },
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-009",
+    "name": "หลอมถุงมือทองคำไมดาส",
+    "nameEn": "Forge Midas's Gauntlet",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 9,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nจ่ายทรัพยากรเหลือง X สูงสุด 20 รับถุงมือทองคำของไมดาส 1 ใบที่เก็บค่า X\nค่าร่ายเหลืองอย่างน้อย 10 • จ่ายได้สูงสุด 40 แทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasSupplementalXMax": 20,
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-010",
+    "name": "พระราชทานเกราะทองคำ",
+    "nameEn": "Royal Gift of Golden Armor",
+    "cost": 7,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 7
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 10,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nครีเชอร์เราทั้งหมดได้ +2/+4 ถาวร แล้วเปลี่ยนเป็นรูปปั้นทองคำ\nค่าร่ายเหลืองอย่างน้อย 14 • ให้ +4/+8 แทน และเพิ่มค่าร่ายของตัวที่เปลี่ยนเป็น 2 เท่า",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-011",
+    "name": "คทาทองคำของไมดาส",
+    "nameEn": "Midas's Golden Scepter",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาส\nAura • เมื่อเราร่าย Sorcery หรือ Instant เหลืองล้วน สุ่มครีเชอร์เรา 1 ตัวให้ +X/+X ถาวร โดย X เท่ากับครึ่งค่าร่ายของเวทนั้น ปัดลง\nทำงานสูงสุด 3 ครั้งต่อเทิร์นของเรา",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาส"
+  },
+  {
+    "id": "midas-campaign-012",
+    "name": "ความพิโรธของไมดาสคลื่นทองหลอมเหลว",
+    "nameEn": "Midas's Wrath: Molten Gold Wave",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 12,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีไมดาสในเด็คตั้งต้น\nเปลี่ยนครีเชอร์ศัตรูทุกตัวเป็นรูปปั้นทองคำ ส่วน Legendary ติด Weakened ถาวรแทน จากนั้นทำ 6 ดาเมจแก่ครีเชอร์ศัตรูทุกตัว\nค่าร่ายเหลืองอย่างน้อย 12 • ทำ 8 ดาเมจแทน รับลังทองคำ 1 ใบต่อศัตรูที่ตายจากผลนี้\nทุกตัวที่ตายจากผลนี้ • สุ่มรับทองคำเล็ก 50% / ใหญ่ 25% / ไม่ได้ 25% ศัตรูไม่ได้ทรัพยากร",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีไมดาสในเด็คตั้งต้น"
+  },
+  {
+    "id": "midas-campaign-013",
+    "name": "กุญแจท้องพระคลัง",
+    "nameEn": "Treasury Key",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 13,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีไมดาสในเด็คตั้งต้น\nค้นปราสาทราชาทองคำไมดาสจากเด็คขึ้นมือ ลดค่าร่าย 4\nเลือกจั่วต่อได้อีกไม่เกิน 3 ครั้ง โอกาสลดค่าร่ายลดลงครึ่งหนึ่งทุกครั้ง ส่วนลดเพิ่มทีละ 2\nหากจั่วแล้วไม่ได้ส่วนลด เพิ่มค่าร่ายสีหนึ่งของใบนั้นเป็น 2 เท่า สูงสุด 40 และรับจดหมายจากไมดาส 1 ฉบับ\nค่าร่ายเหลืองอย่างน้อย 8 • ส่วนลดทั้งหมดเป็น 2 เท่า",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีไมดาสในเด็คตั้งต้น"
+  },
+  {
+    "id": "midas-campaign-014",
+    "name": "ขบวนทหารชุบทอง",
+    "nameEn": "Gilded Army Procession",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 14,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น\nจ่ายทรัพยากรเหลือง X สูงสุด 8 เรียกทหารทองคำเหลวค่าร่าย X พลัง X/X จำนวน 2 ตัว\nค่าร่ายเหลืองอย่างน้อย 8 / 16 • เรียก 5 / 10 ตัวแทน\nนำพลังของตัวที่ลงไม่ได้มาแบ่งให้ทหารที่ลงสำเร็จเท่า ๆ กัน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasSupplementalXMax": 8,
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น"
+  },
+  {
+    "id": "midas-campaign-015",
+    "name": "หมกสุสานคนงานในเหมืองแร่",
+    "nameEn": "Bury the Workers in the Mine",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 15,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีไมดาสในเด็คตั้งต้น\nนำครีเชอร์คนงานจากสุสานเราออกจากเกมสูงสุด 6 ใบ เพิ่ม Rebel 1 ต่อใบ แล้วสับคนงานหน้าใหม่จำนวนเท่ากันเข้าเด็ค\nค่าร่ายเหลืองอย่างน้อย 12 • ลด Rebel 1 ต่อใบแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีไมดาสในเด็คตั้งต้น"
+  },
+  {
+    "id": "midas-campaign-016",
+    "name": "งานเลี้ยงของราชา",
+    "nameEn": "King's Feast",
+    "cost": 8,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น\nAura • ทุกครั้งที่ร่าย Sorcery หรือ Instant เหลืองล้วน รับการ์ดอาหารสุ่ม 1 ใบขึ้นมือ\nค่าร่ายเหลืองของงานเลี้ยงอย่างน้อย 16 • รับ 2 ใบแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีปราสาทราชาทองคำไมดาสและมีไมดาสในเด็คตั้งต้น"
+  },
+  {
+    "id": "midas-campaign-017",
+    "name": "คนงานเหมืองแร่กะดึก",
+    "nameEn": "Night Shift Miner",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "UNTIRING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/0] • กลางวันหลับ กลางคืนตื่น\nตอนกลางคืน เมื่อต้นเทิร์นเรา มีโอกาส 1% × Rebel รับทองคำใหญ่ 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 4,
+    "health": 3,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "ownerTurnStartEffects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 17,
+        "stage": "START"
+      }
+    ],
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ",
+    "sleepsDuringDay": true
+  },
+  {
+    "id": "midas-campaign-018",
+    "name": "คนงานส่งข่าวลับ",
+    "nameEn": "Secret Courier Miner",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/−1] • ต้นเทิร์นเรา รับจดหมายฉบับลับ 1 ใบ\nมีโอกาส 2% × Rebel รับจดหมายจากไมดาส 1 ฉบับ แล้วนำคนงานส่งข่าวลับฝ่ายเราทุกใบออกจากเกมทุกโซน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 4,
+    "health": 4,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "ownerTurnStartEffects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 18,
+        "stage": "START"
+      }
+    ],
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-019",
+    "name": "คนงานซ่อมรางแร่",
+    "nameEn": "Minecart Track Repairer",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 19,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/−2] • ETB รับเหมืองแร่โซนใน 1 ใบ หากมีในเด็ค ให้จั่วใบนั้นและลดค่าร่ายเหลือ 0 แทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 6,
+    "health": 7,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -2
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-020",
+    "name": "คนงานจุดชนวนระเบิด",
+    "nameEn": "Blasting Miner",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 20,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−2/−1] • ETB ลด Rebel 4 หาก Rebel อยู่ที่ 4–12 สุ่มรับทองคำเล็ก 25% / ใหญ่ 15% / ไม่ได้ 60%",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 7,
+    "health": 6,
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": -1
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-021",
+    "name": "คนงานช่างหลอมทอง",
+    "nameEn": "Gold Smelter",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−2/−2] • เทิร์นละครั้ง ทิ้งทองคำเล็ก 2 ใบ รับทองคำใหญ่ 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 5,
+    "health": 5,
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": -2
+    },
+    "activatedAbility": {
+      "id": "midas-campaign-21-activate",
+      "name": "รวมทอง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 21,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−2/−2] • เทิร์นละครั้ง ทิ้งทองคำเล็ก 2 ใบ รับทองคำใหญ่ 1 ใบ"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-022",
+    "name": "คนงานผู้นำสไตรก์",
+    "nameEn": "Strike Leader",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/−1] • Aura เมื่อ Rebel ถึง 12 ขึ้นไป คนงานเราได้ +1/+2 ถาวร",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 7,
+    "health": 7,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-023",
+    "name": "เพิ่มกำลังใจหมู่ให้คนงาน",
+    "nameEn": "Workers' Morale",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 23,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเราทุกตัวในสนามได้ +1/+1 ถาวร\nค่าร่ายมากกว่า 4 • Rebel +4 และให้ +2/+2 ถาวรแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-024",
+    "name": "จับมือกันไว้",
+    "nameEn": "Hold Hands",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 24,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเราที่อยู่ติดกับคนงานเราอีกอย่างน้อย 1 ตัว ได้ +1/+2 ถาวร ตัวที่อยู่ลำพังไม่ได้รับผล",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-025",
+    "name": "โบนัสทองคำ",
+    "nameEn": "Golden Bonus",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 25,
+        "stage": "CAST"
+      }
+    ],
+    "description": "คนงาน 1 ตัวได้ +4/+4 ถาวร\nค่าร่ายมากกว่า 6 • Rebel −4 และให้ +8/+8 ถาวรแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คนงาน"
+    }
+  },
+  {
+    "id": "midas-campaign-026",
+    "name": "ปาร์ตี้ใต้เหมือง",
+    "nameEn": "Mine Party",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 26,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเราทุกตัวได้ +X/+X ถาวร โดย X เท่ากับ Rebel หาร 4\nมีโอกาส 2% × Rebel ที่การ์ดล้มเหลว หากล้มเหลว รับจดหมายจากไมดาส 1 ฉบับแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-027",
+    "name": "มือทองคำของไมดาส",
+    "nameEn": "Midas's Golden Hand",
+    "cost": 6,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "ENEMY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 27,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เลือกครีเชอร์ศัตรู 1 ตัวที่ค่าร่ายไม่เกินการ์ดนี้ เปลี่ยนเป็นรูปปั้นทองคำโดยใช้พลังและค่าร่ายตั้งต้นของเป้าหมาย หากเป็น Legendary ให้ติด Weakened ถาวรแทน",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "midas-campaign-028",
+    "name": "เหมืองแร่โซนใน",
+    "nameEn": "Deep Gold Mine",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 28,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nเริ่มที่ 50 แต้มทอง ทุกครั้งที่ได้ทองคำเล็กใช้ 2 แต้ม ทองคำใหญ่ใช้ 5 แต้ม\nต้นเทิร์นเรา • สุ่มรับได้อย่างใดอย่างหนึ่ง ทองคำเล็ก 1% × Rebel หรือทองคำใหญ่ 0.5% × Rebel\nAura • เมื่อได้รับทองคำ ลด Rebel 1\nเทิร์นละครั้ง • จ่ายทรัพยากรเหลือง 2 ลุ้นทองคำเล็ก 2% × Rebel และทองคำใหญ่ 1% × Rebel ชนิดละ 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "activatedAbility": {
+      "id": "midas-campaign-28-activate",
+      "name": "ร่อนทอง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 28,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีเหมืองแร่ทองคำ\nเริ่มที่ 50 แต้มทอง ทุกครั้งที่ได้ทองคำเล็กใช้ 2 แต้ม ทองคำใหญ่ใช้ 5 แต้ม\nต้นเทิร์นเรา • สุ่มรับได้อย่างใดอย่างหนึ่ง ทองคำเล็ก 1% × Rebel หรือทองคำใหญ่ 0.5% × Rebel\nAura • เมื่อได้รับทองคำ ลด Rebel 1\nเทิร์นละครั้ง • จ่ายทรัพยากรเหลือง 2 ลุ้นทองคำเล็ก 2% × Rebel และทองคำใหญ่ 1% × Rebel ชนิดละ 1 ใบ"
+    },
+    "fieldBiome": "CITADEL",
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-029",
+    "name": "ตะเกียงแสงสว่างจากทองคำ",
+    "nameEn": "Golden Lantern",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 29,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nเพิ่ม Max Mana เหลือง 1 และ Rebel +3",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-030",
+    "name": "รายชื่อบัญชีคนงาน",
+    "nameEn": "Worker Ledger",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 30,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nเลือกครีเชอร์คนงาน 2 ใบจากเด็คเราขึ้นมือ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-031",
+    "name": "เรียกเพื่อนร่วมกะ",
+    "nameEn": "Call the Next Shift",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 31,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสุ่มเรียกคนงาน Common 2 ตัวและ Rare 1 ตัว ใช้ ETB ทุกตัวที่ลงสำเร็จ\nตอนกลางคืน • ตัว Rare เป็นคนงานเหมืองแร่กะดึกเสมอ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-032",
+    "name": "คัดสรรคนงาน",
+    "nameEn": "Recruit Workers",
+    "cost": 8,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 8
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 32,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nเลือกคนงาน 1 ชนิดจาก กะดึก / ส่งข่าวลับ / ซ่อมรางแร่ / จุดชนวนระเบิด / ช่างหลอมทอง\nเรียกชนิดที่เลือก 3 ตัวและใช้ ETB ของทุกตัวที่ลงสำเร็จ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-033",
+    "name": "หยุดงานประท้วง",
+    "nameEn": "Strike",
+    "cost": 5,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 5
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 33,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ลด Rebel 4 ครีเชอร์ทั้งสองฝ่ายโจมตีไม่ได้ 1 เทิร์น หากไม่มี Rebel ให้ลด การ์ดนี้ไม่มีผล",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "midas-campaign-034",
+    "name": "เด็กคัดแร่",
+    "nameEn": "Ore-Sorting Child",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 34,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/0] • ETB เพิ่ม Rebel 1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 1,
+    "health": 2,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-035",
+    "name": "คนงานอดมื้อ",
+    "nameEn": "Hungry Miner",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 35,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−2/−2] • ETB เพิ่ม Rebel 1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 3,
+    "health": 3,
+    "combatWear": {
+      "attackDelta": -2,
+      "healthDelta": -2
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-036",
+    "name": "คนงานขุดอุโมงค์",
+    "nameEn": "Tunnel Miner",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 36,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/0] • ETB เพิ่ม Rebel 2 หากถึง 4 ขึ้นไป รับทองคำเล็ก 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 3,
+    "health": 4,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": 0
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-037",
+    "name": "คนงานแบกถุงแร่",
+    "nameEn": "Ore Sack Carrier",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [0/−1] • Final Trigger เพิ่ม Rebel 2 หากถึง 4 ขึ้นไป รับทองคำเล็ก 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 4,
+    "health": 3,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 37,
+        "stage": "FINAL"
+      }
+    ],
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-038",
+    "name": "คนงานครัวโรงอาหารเหมือง",
+    "nameEn": "Mine Canteen Worker",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [0/−1] • กดใช้ เพิ่ม Rebel 1 และรับพายคอร์นิช 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 3,
+    "health": 4,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "activatedAbility": {
+      "id": "midas-campaign-38-activate",
+      "name": "ทำอาหาร",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 38,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [0/−1] • กดใช้ เพิ่ม Rebel 1 และรับพายคอร์นิช 1 ใบ"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-039",
+    "name": "คนงานร่อนทอง",
+    "nameEn": "Gold Panner",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [0/−1] • กดใช้ เพิ่ม Rebel 1 แล้วมีโอกาส 5% × Rebel รับทองคำเล็ก 2 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 3,
+    "health": 4,
+    "combatWear": {
+      "attackDelta": 0,
+      "healthDelta": -1
+    },
+    "activatedAbility": {
+      "id": "midas-campaign-39-activate",
+      "name": "ร่อนทอง",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "MIDAS_CAMPAIGN",
+          "card": 39,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [0/−1] • กดใช้ เพิ่ม Rebel 1 แล้วมีโอกาส 5% × Rebel รับทองคำเล็ก 2 ใบ"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-040",
+    "name": "หัวหน้าคนงานชุดขุดเจาะ",
+    "nameEn": "Drilling Foreman",
+    "cost": 4,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 4
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nสึกหรอ [−1/−1] • Aura ได้ +1/+1 ต่อ Rebel ทุก 2 หน่วยในเหมืองแร่ทองคำ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 5,
+    "health": 5,
+    "combatWear": {
+      "attackDelta": -1,
+      "healthDelta": -1
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-041",
+    "name": "อีเตอร์คนงาน",
+    "nameEn": "Worker's Pickaxe",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 41,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเรา 1 ตัวได้ +2/+2 ถาวร ลด Rebel 1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คนงาน"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-042",
+    "name": "หมวกเหล็กมือสอง",
+    "nameEn": "Secondhand Iron Helmet",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 42,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเรา 1 ตัวได้ +1/+3 ถาวร เพิ่ม Rebel 1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คนงาน"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-043",
+    "name": "ค่าแรงล่วงหน้า",
+    "nameEn": "Advance Wages",
+    "cost": 2,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 43,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเรา 1 ตัวได้ +3/+3 ถาวร เพิ่ม Rebel 4",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คนงาน"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-044",
+    "name": "กำปั้นทุบหิน",
+    "nameEn": "Rock-Crushing Fist",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 44,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nคนงานเรา 1 ตัวได้ +5/+5 ถาวรและสึกหรอ [−2/−2] ลด Rebel 2",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คนงาน"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-045",
+    "name": "เศษเฟืองใต้ดิน",
+    "nameEn": "Underground Gear Scraps",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 45,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nรับทรัพยากรเหลือง 3 แล้วลุ้นรับเพิ่มอีก 3\nสำเร็จ • Rebel −2\nล้มเหลว 5% × Rebel • เสียทรัพยากรเหลือง 1 รับจดหมายจากไมดาส 1 ฉบับ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-046",
+    "name": "แผนที่สายแร่",
+    "nameEn": "Vein Map",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 46,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nจั่ว 2 ใบ แล้วลุ้นจั่วเพิ่มอีก 2 ใบ\nสำเร็จ • Rebel −2\nล้มเหลว 5% × Rebel • รับจดหมายจากไมดาส 1 ฉบับ และ Rebel +1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-047",
+    "name": "พักกินน้ำ",
+    "nameEn": "Water Break",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 47,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ต้องมีเหมืองแร่ทองคำ\nฟื้น HP ให้คนงาน 1 ตัวและฮีโร่เราเป้าหมายละ 4 แล้วลุ้นฟื้นเพิ่มอีกเป้าหมายละ 4\nสำเร็จ • Rebel −2\nล้มเหลว 5% × Rebel • นำคนงานที่เลือกออกจากเกมและ Rebel +1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "คนงาน"
+    },
+    "midasRequirement": "ต้องมีเหมืองแร่ทองคำ"
+  },
+  {
+    "id": "midas-campaign-048",
+    "name": "เกณฑ์แรงงาน",
+    "nameEn": "Conscription",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 48,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มเรียกคนงาน Common 2 ตัว ใช้ ETB ของตัวที่ลงสำเร็จ แล้วเพิ่ม Rebel 1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-032",
+    "name": "เกราะของไมดาส",
+    "nameEn": "Midas's Armor",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 111,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ฮีโร่เราได้รับเกราะ 50\nหากชนะขณะถือใบนี้บนมือ รับ Gold เพิ่ม 15 • เฉพาะ PvP กับผู้เล่นจริง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-033",
+    "name": "สมบัติของไมดาส",
+    "nameEn": "Midas's Treasure",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 112,
+        "stage": "CAST"
+      }
+    ],
+    "description": "รับทรัพยากรเหลือง 100\nหากชนะขณะถือใบนี้บนมือ รับ Gold เพิ่ม 15 • เฉพาะ PvP กับผู้เล่นจริง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-034",
+    "name": "มงกุฎของไมดาส",
+    "nameEn": "Midas's Crown",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 113,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ทำลายเหมืองแร่ทองคำของเรา แล้ววางมงกุฎในช่องเดิม (ไม่นับเป็นเหมืองอีก)\nAura • เปลี่ยนคนงานทั้งหมดเป็นอัศวินสนามรบ ลดค่าร่ายเหลือครึ่งหนึ่ง ปัดลง\nหากชนะขณะถือใบนี้บนมือ รับ Gold เพิ่ม 15 • เฉพาะ PvP กับผู้เล่นจริง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-035",
+    "name": "ขึ้นอำนาจแทนไมดาส",
+    "nameEn": "Succession of Midas",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 114,
+        "stage": "CAST"
+      }
+    ],
+    "description": "จั่วราชินีอาเธอเรียจากเด็ค ลดค่าร่ายเหลืองของใบนั้น 12 หากไม่มีในเด็คให้รับราชินีโดยไม่ลดค่าร่าย\nจากนั้นลดค่าร่ายเหลืองของการ์ดใบอื่นบนมือ 12\nหากชนะขณะถือใบนี้บนมือ รับ Gold เพิ่ม 15 • เฉพาะ PvP กับผู้เล่นจริง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "dec13-midas-037",
+    "name": "Excalibur",
+    "nameEn": "Excalibur",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Aura • ครีเชอร์เหลืองล้วนของเราทุกโซนได้ +5/+5",
+    "art": {
+      "theme": "gold",
+      "emblem": "sword",
+      "accentColor": "#e8bc60",
+      "bgGradient": "linear-gradient(145deg,#2d200f,#826945)"
+    }
+  },
+  {
+    "id": "midas-campaign-aux-30",
+    "name": "ทหารทองคำเหลว",
+    "nameEn": "Molten Gold Soldier",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ไม่ให้ทรัพยากรเหลือง\nFinal Trigger • ฮีโร่เราได้รับเกราะเท่ากับครึ่งหนึ่งของค่าพลังตัวนี้ ปัดลง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 0,
+    "health": 1,
+    "noDefaultTokenCombatWear": true,
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 130,
+        "stage": "FINAL"
+      }
+    ]
+  },
+  {
+    "id": "midas-campaign-aux-31",
+    "name": "คนงานหน้าใหม่",
+    "nameEn": "New Worker",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อจั่ว • สุ่มเปลี่ยนเป็นคนงาน Common 70% หรือ Rare 30% ลงสนามฟรีโดยอัตโนมัติแล้วจั่วทดแทน 1 ใบ\nหากลงไม่ได้ มีโอกาส 2% × Rebel รับจดหมายจากไมดาส 1 ฉบับ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 0,
+    "health": 0,
+    "noDefaultTokenCombatWear": true
+  },
+  {
+    "id": "midas-campaign-aux-51",
+    "name": "จดหมายฉบับลับ",
+    "nameEn": "Secret Letter",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 151,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ลดค่าร่ายครีเชอร์ Legendary สีเหลืองที่มีค่าร่ายสูงสุดในเด็คหรือบนมือเรา 1 ใบลง 1 หากเป้าหมายเป็นไมดาส ให้รับจดหมายจากไมดาส 1 ฉบับแทนการลดค่าร่าย",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "midas-campaign-aux-52",
+    "name": "รูปปั้นทองคำ",
+    "nameEn": "Golden Statue",
+    "cost": 0,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "WALL",
+      "FINAL_TRIGGER"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Wall • ให้ทรัพยากรเหลือง\nFinal Trigger • ทุกค่าร่ายเหลืองครบ 4 สุ่มรับทองคำ 1 ใบ เล็ก 70% หรือใหญ่ 30%",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "attack": 0,
+    "health": 1,
+    "noDefaultTokenCombatWear": true,
+    "finalTrigger": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 152,
+        "stage": "FINAL"
+      }
+    ],
+    "resourceOnTokenDeath": true
+  },
+  {
+    "id": "midas-campaign-aux-69",
+    "name": "พายคอร์นิช",
+    "nameEn": "Cornish Pasty",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 169,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เลือก 1 ข้อ\n• ฟื้น HP ให้คนงานเรา 1 ตัว 2 หน่วย\n• ฟื้น HP ให้ฮีโร่เรา 3 หน่วย และ Rebel +1",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    },
+    "food": true
+  },
+  {
+    "id": "midas-campaign-aux-70",
+    "name": "ทองคำเล็ก",
+    "nameEn": "Small Gold Nugget",
+    "cost": 1,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 1
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "COMBO"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Combo • เมื่อมีทองคำเล็กครบ 3 ใบ รวมเป็นทองคำใหญ่ 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "midas-campaign-aux-71",
+    "name": "ทองคำใหญ่",
+    "nameEn": "Large Gold Nugget",
+    "cost": 3,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "COMBO"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "MIDAS_CAMPAIGN",
+        "card": 171,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อร่าย • เพิ่ม Max Mana เหลือง 1\nCombo • เมื่อมีทองคำใหญ่ครบ 3 ใบ รวมเป็นลังทองคำ 1 ใบ",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  },
+  {
+    "id": "midas-campaign-aux-72",
+    "name": "ลังทองคำ",
+    "nameEn": "Gold Crate",
+    "cost": 9,
+    "color": "YELLOW",
+    "colors": [
+      "YELLOW"
+    ],
+    "manaCost": {
+      "colored": {
+        "YELLOW": 9
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "หากชนะขณะถือลังนี้บนมือ รับ Gold เพิ่ม 9 • เฉพาะ PvP กับผู้เล่นจริง",
+    "art": {
+      "theme": "gold",
+      "emblem": "gold",
+      "accentColor": "#e5b658",
+      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
+    }
+  }
+]

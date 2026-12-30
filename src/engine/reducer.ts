@@ -1,3 +1,5 @@
+import { midasCampaignSpellCast, mergeMidasGold, settleMidasCampaignPick, crownTransform, applyMidasStrikeAura } from './midasCampaign';
+import { isMidasDeck, MIDAS_MINE_ID } from './midasCampaignRules';
 import {initAmber,announceAmberStart,noteAmber,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {offerGrayV2TimelineSetup,settleGrayV2TimelineSetup,clearGrayV2AutoTurn} from './grayV2Timeline';
@@ -190,7 +192,9 @@ function createInitialPlayerState(
 ): PlayerState {
   const contract=deck.some(c=>c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract);
   const timeline=deck.find(c=>c.cardId==='gray-v2-155');
-  const drawDeck=deck.filter(c=>c.cardId!=='gray-v2-155'&&!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
+  const campaign=isMidasDeck(deck.map(c=>c.cardId));
+  const goldMine=campaign?deck.find(c=>c.cardId===MIDAS_MINE_ID):undefined;
+  const drawDeck=deck.filter(c=>c.instanceId!==goldMine?.instanceId&&c.cardId!=='gray-v2-155'&&!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
   const hand = drawDeck.slice(0, initialHandSize);
   const remainingDeck = drawDeck.slice(initialHandSize);
 
@@ -201,8 +205,8 @@ function createInitialPlayerState(
       ...(contract?{manorBloodContract:true as const}:{}),
       color,
       colors: [...colors],
-      hp: STARTING_HERO_HP,
-      maxHp: STARTING_HERO_HP,
+      hp: campaign?50:STARTING_HERO_HP,
+      maxHp: campaign?50:STARTING_HERO_HP,
       armor: 0,
       statuses: createEmptyStatuses(),
     },
@@ -213,11 +217,12 @@ function createInitialPlayerState(
     ...(deck.some(card => isW7Card(card.cardId)) ? { w7: createW7State() } : {}),
     ...(contract?{manorBloodContract:true as const}:{}),
     ...(timeline?{grayV2Timeline:{powers:[],fired:0}}:{}),
+    ...(campaign?{midasCampaignDeck:true as const,midasRebel:0,midasYellowManaPaid:0}:{}),
     deck: remainingDeck,
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
     field: null,
-    altars:[timeline??null,null,null],
+    altars:[timeline??goldMine??null,timeline?goldMine??null:null,null],
     graveyard: [],
     resources: createEmptyManaPool(),
     resourceUsesThisTurn: createEmptyManaPool(),
@@ -923,6 +928,7 @@ function handlePlayCard(
     playedCard.instanceId,
   );
 
+  if((manaBeforeMidasCargo.YELLOW-player.manaPool.YELLOW)>0)player.midasYellowManaPaid=(player.midasYellowManaPaid??0)+(manaBeforeMidasCargo.YELLOW-player.manaPool.YELLOW);
   if(player.imperialDiscounts?.length)player.imperialDiscounts=player.imperialDiscounts.slice(1);
   if (cardDef.selfClockCostMs && cardDef.selfClockCostMs > 0) {
     spendGrayCardTime(draft,action.playerId,cardDef.selfClockCostMs,events,true);
@@ -997,7 +1003,12 @@ function handlePlayCard(
       destroyMarked = resolvePlayedEffects(minion.instanceId);
     }
   } else if (cardDef.type === 'ALTAR') {
-    if (!placeAltar(player,playedCard)) throw new Error('Altar is full');
+    if(cardDef.id==='dec13-midas-034'){
+      const mine=player.altars?.findIndex(a=>a?.cardId===MIDAS_MINE_ID)??-1;
+      if(mine<0)throw new Error('Midas Crown requires Gold Mine');
+      const old=player.altars![mine]!;
+      player.altars![mine]=playedCard;addCardToGraveyard(draft,action.playerId,old,events,true);delete player.midasRebel;
+    }else if (!placeAltar(player,playedCard)) throw new Error('Altar is full');
     events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,
       instanceId:playedCard.instanceId,cardId:cardDef.id,...targetEvent});
     destroyMarked=resolvePlayedEffects(playedCard.instanceId);
@@ -1084,6 +1095,7 @@ function handlePlayCard(
     }
   }
 
+  midasCampaignSpellCast(draft,action.playerId,cardDef,events);
   if(action.overheat)emberOverheatEffects(draft,action.playerId,cardDef,playedCard.instanceId,events,effectiveTarget);
   resolveDeaths(draft, events, destroyMarked);
   checkHeroDeath(draft, events);
@@ -1813,6 +1825,7 @@ function handleResolveBoardKeepChoice(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
   if(pending.outcome==='GRAY_V2_TIMELINE_SETUP'){settleGrayV2TimelineSetup(draft,action.playerId,choices,events);syncActiveClockPlayer(draft);emitClockUpdated(draft,events);return {state:draft,events};}
+  if(pending.midasPick){settleMidasCampaignPick(draft,action.playerId,pending,choices,events);resolveDeaths(draft,events);checkHeroDeath(draft,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(pending.outcome==='GRAY_V2_SLOT'||pending.outcome==='GRAY_V2_GRAVE'||pending.outcome==='GRAY_V2_OWL'||pending.outcome==='GRAY_V2_PICK'||pending.outcome==='GRAY_V2_ORDER'||pending.outcome==='GRAY_V2_TARGET'){settleGrayV2Choice(draft,action.playerId,choices,events);resumeGrayV2OwlDraw(draft,events);if(pending.casterCardId==="gray-v2-089"&&draft.turnStep==="COMBAT_TRICKS")advanceCombatTricksAfterInstant(draft,pending.casterId,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(isWhiteCoreModeChoice(pending.outcome)){settleWhiteCoreMode(draft,action.playerId,choices[0]??'',events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
   if(isWhiteCorePrivateChoice(pending.outcome)){settleWhiteCorePrivate(draft,action.playerId,choices[0],events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
@@ -2663,7 +2676,15 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
     out.state = next.state;
     out.events.push(...next.events);
   }
-  if(out.state!==state)pruneMidasCrown(out.state,action.type==='PLAY_CARD'?action.instanceId:undefined);
+  if(out.state!==state){
+    pruneMidasCrown(out.state,action.type==='PLAY_CARD'?action.instanceId:undefined);
+    for(const side of ['player','ai'] as const){
+      const p=out.state.players[side];
+      if(p.altars?.some(a=>a?.cardId==='dec13-midas-034'))crownTransform(out.state,side);
+      mergeMidasGold(out.state,side,out.events);
+      if(out.state.phase==='PLAYING')applyMidasStrikeAura(out.state,side,out.events);
+    }
+  }
   if(out.state===state||out.state.phase!=='PLAYING') return advancePveObjective(state,out);
   const draft=out.state;
   const bleedingProcs=out.events.filter(event=>event.type==='STATUS_TRIGGERED'&&event.status==='bleeding').length;

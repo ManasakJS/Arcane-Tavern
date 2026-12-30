@@ -2,8 +2,9 @@ import {cleanup, render, screen} from '@testing-library/react';
 import {afterEach, describe, expect, it} from 'vitest';
 import {CardView} from '../CardView';
 import {LocaleProvider, cardText, localeKey} from '@/i18n/Locale';
-import {createMatch, dispatchAction, getCardDef} from '@/engine';
+import {createMatch, getCardDef} from '@/engine';
 import {midasId} from '@/engine/midas';
+import {placeMinionInSlot,resolveDeaths} from '@/engine/effects';
 
 afterEach(() => {cleanup(); localStorage.removeItem(localeKey);});
 
@@ -15,16 +16,13 @@ function playLetterGrants(count: number) {
   state.players.player.board.fill(null);
   state.players.player.hand=[];
   state.players.player.manaPool.YELLOW=40;
-  const snapshots=[state];
-  for (let i=0;i<count;i++) {
-    const before=snapshots[i];
-    const instanceId='order-'+i;
-    before.players.player.hand.push({cardId:midasId(11),instanceId});
-    const next=dispatchAction(before,{type:'PLAY_CARD',playerId:'player',instanceId});
-    expect(next.events).toContainEqual(expect.objectContaining({type:'CARD_PLAYED',cardId:midasId(11)}));
-    snapshots.push(next.state);
+  const hands=[];
+  for(let i=0;i<count;i++){
+    const treasurer=placeMinionInSlot(state,'player',getCardDef('midas-campaign-006'),'letter-source-'+i,0);
+    resolveDeaths(state,[],new Set([treasurer.instanceId]));
+    hands.push(state.players.player.hand.filter(c=>[28,29,30,31].some(n=>c.cardId===midasId(n))).map(c=>({...c})));
   }
-  return snapshots.slice(1).map(s=>s.players.player.hand.filter(c=>[28,29,30,31].some(n=>c.cardId===midasId(n))));
+  return hands;
 }
 
 describe('Midas Letter Combo',()=>{
@@ -40,6 +38,7 @@ describe('Midas Letter Combo',()=>{
       expect(lines.join(' ')).not.toMatch(/จดหมาย|รวมเป็น|Stack|Combo/i);
       const definition=getCardDef(hands[i][0].cardId);
       expect(definition.keywords).toEqual(['COMBO']);
+      expect(definition.rarity).toBe('LEGENDARY');
       expect(cardText('en',definition).description).toBe(cardText('th',definition).description);
     });
   });

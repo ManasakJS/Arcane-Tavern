@@ -36,7 +36,7 @@ export function drawMidasCastle(c:CanvasRenderingContext2D,at:Point,width:number
  m.slots.forEach((dst,i)=>{const start=2340+i*110,q=reduced?1:ease((ms-start)/700);if(q<=0)return;const route=(u:number)=>cubic(arch,{x:arch.x+(dst.x-arch.x)*.5,y:arch.y-r*.43},{x:dst.x-(dst.x-arch.x)*.17,y:dst.y-r*.45},dst,u);c.globalAlpha=fade;if(q<1&&!reduced){ribbon(c,route,q,.55,r*.028,'#ffc354',compact);worker(c,route(q),r*.40,ms+i*87,false);}else{const age=reduced?200:ms-start-700,dis=reduced?0:ease((age-350)/650);c.globalAlpha=fade*(1-dis);glow(c,dst,r*.34,'#ffe0a1bd');worker(c,dst,r*.35,age+i*53,reduced);}});
  }
  c.globalAlpha=fade;const ty=Math.max(20,p.y-r*.94);text(c,'MIDAS GOLDEN CASTLE',{x:p.x,y:ty},Math.min(26,Math.max(15,w*.038)));
- if(entry)text(c,'FIELD ESTABLISHED',{x:p.x,y:ty+23},compact?11:14);
+ if(entry)text(c,'FIELD ESTABLISHED · +20 MOLTEN GOLD',{x:p.x,y:ty+23},compact?11:14);
  else{const suffix=reveal>.3?(m.success?' · SUCCESS':' · FAILED'):'';text(c,m.odds+'% CHANCE'+suffix,{x:p.x,y:ty+23},compact?12:16,m.success||reveal<.3?'#ffe6a0':'#e9b3df');text(c,m.small+' SMALL · '+m.large+' LARGE ORE',{x:p.x,y:Math.min(h-35,p.y+r*.77)},compact?11:14);if(reveal>.3)text(c,m.slots.length+' MINERS SUMMONED',{x:p.x,y:Math.min(h-15,p.y+r*.77+20)},compact?11:14);}
  c.restore();
 }

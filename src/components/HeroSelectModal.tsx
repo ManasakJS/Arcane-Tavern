@@ -1,3 +1,5 @@
+import { findCardDef } from '@/engine/cardRegistry';
+import { isMidasDeckSizeLegal } from '@/engine/midasCampaignRules';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot,
@@ -106,14 +108,14 @@ const DeckMiniAvatars: React.FC<{ colors: readonly ManaColor[] }> = ({ colors })
 
 function isDeckPlayable(deck: DeckPreset): boolean {
   return (
-    deck.cardIds.length === DECK_SIZE &&
-    deck.cardIds.every((id) => isDeckCardAvailable(getCardDef(id)))
+    isMidasDeckSizeLegal(deck.cardIds) &&
+    deck.cardIds.every((id) => isDeckCardAvailable(findCardDef(id)))
   );
 }
 
 function getDeckLegendaryName(deck: DeckPreset, locale: 'th' | 'en'): string | null {
   const legId = deck.cardIds.find((id) => {
-    const def = getCardDef(id);
+    const def = findCardDef(id);
     return isDeckCardAvailable(def) && def.rarity === 'LEGENDARY';
   });
   return legId ? cardText(locale, getCardDef(legId)).name : null;

@@ -1,3 +1,4 @@
+import midasCampaignCards from '../data/midas-campaign-cards.json';
 import patch010003Retired from '../data/patch010003-retired.json';
 import grayV2Retired from '../data/gray-v2-retired.json';
 import grayV2Cards from '../data/gray-v2-cards.json';
@@ -177,7 +178,7 @@ const rawCardsList = [
   ...coreColorBatchTwentyOne,
   ...coreColorBatchTwentyTwo,
 ];
-const gbrOverrides = [...gbrV2Green, ...gbrV2Blue, ...gbrV2Red, ...grayV2Cards];
+const gbrOverrides = [...gbrV2Green, ...gbrV2Blue, ...gbrV2Red, ...grayV2Cards, ...midasCampaignCards];
 const gbrOverlayIds = new Set(gbrOverrides.map((card) => card.id));
 
 const DEFAULT_CARD_CATALOG: CardCatalogPayload = {

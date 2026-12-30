@@ -1,3 +1,4 @@
+import {MIDAS_CASTLE_ID,MIDAS_MINE_ID,midasRebelEffects} from '@/engine/midasCampaignRules';
 import {findCardDef} from '@/engine/cardRegistry';
 import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@/engine/types';
 import {useLocale} from '@/i18n/Locale';
@@ -62,6 +63,19 @@ export function getConditionTrackers(state:GameState):Tracker[]{
  }
  for(const side of ['player','ai'] as const){
   const player=state.players[side];
+  if(player.altars?.some(a=>a?.cardId===MIDAS_MINE_ID)){
+   const rebel=player.midasRebel??0,f=midasRebelEffects(rebel);
+   rows.push({key:'midas-rebel-'+side,cardId:MIDAS_MINE_ID,side,clock:side,condition:[`Rebel · หนี ${f.escapePercent}% · ATK -${f.attackPenalty}`,`Rebel · Escape ${f.escapePercent}% · ATK -${f.attackPenalty}`],remaining:30-rebel,progress:rebel,goal:30,unit:'resource'});
+  }
+  if(player.field?.cardId===MIDAS_CASTLE_ID){
+   const gold=player.midasMoltenGold??0,burn=player.midasCastleBurn??0;
+   rows.push({key:'midas-molten-'+side,cardId:MIDAS_CASTLE_ID,side,clock:side,condition:['ทองหลอม','Molten gold'],remaining:100-gold,progress:gold,goal:100,unit:'resource'});
+   rows.push({key:'midas-burn-'+side,cardId:MIDAS_CASTLE_ID,side,clock:side,condition:['ไฟสะสม · ปราสาทพังที่ 12','Burn · Castle destroyed at 12'],remaining:12-burn,progress:burn,goal:12,unit:'resource'});
+  }
+  if(player.field?.cardId==='midas-campaign-028'){
+   const points=player.midasInnerMinePoints??0;
+   rows.push({key:'midas-inner-mine-'+side,cardId:'midas-campaign-028',side,clock:side,condition:['แต้มทองคงเหลือ','Gold points remaining'],remaining:points,progress:points,goal:50,unit:'resource'});
+  }
   for(const altar of player.altars??[])if(altar?.cardId==='ccr-blue-141')rows.push({key:'grade-f-'+altar.instanceId,cardId:altar.cardId,side,clock:side,condition:['ต้นเทิร์นเรา ลดมานาฟ้าสูงสุด 2','Lose 2 max Blue mana at owner start'],remaining:altar.remaining??0,goal:4,progress:4-(altar.remaining??0),unit:'turn'});
   // Private eggs are visible only to their own player; opponent deck/hand is never inspected.
   const myrEggs=side==='player'?[...player.hand,...player.deck].filter(c=>c.cardId==='million-year-token-dino-egg'&&c.myrEgg).sort((a,b)=>a.myrEgg!.remainingTurns-b.myrEgg!.remainingTurns):[];

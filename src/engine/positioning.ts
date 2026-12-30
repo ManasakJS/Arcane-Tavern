@@ -1,3 +1,5 @@
+import { isMidasWorker, hasMidasMine, midasRebelEffects } from './midasCampaignRules';
+import { queenCreatureBonus } from './midasQueen';
 import {MILLION_YEAR_RAPTOR,millionYearRaptorPairAttack} from './millionYear';
 import {gbrRedId} from './redGbr';
 import {emberId,emberInferno} from './redEmber';
@@ -135,6 +137,12 @@ export function getEffectiveCreatureStats(
   let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
   const divePressure=getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).reduce((sum,m)=>sum+(m.diveState?.pressure??3),0);
   let healthBonus = 0;
+  const midasAura=queenCreatureBonus(owner,cardDef);
+  attackBonus+=midasAura;healthBonus+=midasAura;
+  if(isMidasWorker(minion.cardId)&&hasMidasMine(owner)){
+    attackBonus-=midasRebelEffects(owner.midasRebel??0).attackPenalty;
+    if(minion.cardId==='midas-campaign-040'){const amount=Math.floor((owner.midasRebel??0)/2);attackBonus+=amount;healthBonus+=amount;}
+  }
   if(owner.field?.cardId==='black-v2-156'&&cardDef?.cost===0){
     const count=owner.board.filter(m=>m&&m.health>0&&findCardDef(m.cardId)?.cost===0).length;
     attackBonus+=count;healthBonus+=count;
@@ -356,7 +364,7 @@ export function getEffectiveCreatureStats(
   if(minion.greenFlyingRemoved)keywordSet.delete('FLYING');
   const baseWithBonus=minion.attack+attackBonus+(enabled?(minion.souls??0):0);
   const effectiveAttack = Math.max(0, ((cardDef?.whiteCannotGainAttack||cardDef?.cannotGainAttack)?Math.min(baseWithBonus,minion.baseAttack):baseWithBonus) - turnReduction - combatReduction - asraelReduction - timedReduction);
-  const weakened = minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
+  const weakened = minion.midasWeakenedPermanent||minion.weakenedThisTurn === state.turnNumber ? Math.max(1,minion.statuses.weakened) : minion.statuses.weakened;
   // Pressure is capped at application, not on later damage; actual damage can be lethal.
   healthBonus-=divePressure;
   const attackAfterStatuses=(minion.coreWhiteZeroThroughTurn??-1)>=state.turnNumber || (minion.whiteWard?.throughTurn ?? -1) >= state.turnNumber || state.combat?.zeroAttackIds?.includes(minion.instanceId) ? 0

@@ -73,7 +73,7 @@ describe('Gray V2 future hope, disturbance and time gacha',()=>{
  it('multicolor tax is exactly one printed color, stable without consuming RNG',()=>{
    const s=fixture();s.players.player.grayV2DisturbJobs=[{sourceId:'sign',remaining:3,seed:789,dueTurn:9}];
    s.turnNumber=9;s.activePlayer='ai';
-   const d=getRandomCollectibleCards().find(d=>d.colors.length>1)!;
+   const d=getCardDef('aegis_archmage'); // Historical two-color math fixture; active multicolor card was removed.
    const c={cardId:d.id,instanceId:'multi-1'},rng=s.rngState;
    const a=withInstanceManaCost(d,c,s,'ai'),b=withInstanceManaCost(d,c,s,'ai');
    expect(a).toEqual(b);expect(s.rngState).toBe(rng);

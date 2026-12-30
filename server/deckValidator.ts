@@ -1,3 +1,4 @@
+import { isMidasDeckSizeLegal, isMidasPackageCard } from '../src/engine/midasCampaignRules';
 import { hiddenLegacyCardIds } from '../src/engine/deckVisibility';
 import { maxCopiesPerCard } from '../src/engine/deckRules';
 import { findCardDef, getDeckPreset } from '../src/engine/cardRegistry';
@@ -49,7 +50,8 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
     if (!Array.isArray(submission.cardIds)) {
       throw new Error('Custom deck cardIds must be an array');
     }
-    if (submission.cardIds.length !== DECK_SIZE) {
+    if (!isMidasDeckSizeLegal(submission.cardIds)) {
+      if (submission.cardIds.some(isMidasPackageCard)) throw new Error("Midas deck requires all three package cards exactly once and 40–50 total cards.");
       throw new Error(
         `Custom deck must contain exactly ${DECK_SIZE} cards (received ${submission.cardIds.length})`,
       );
@@ -57,7 +59,7 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
 
     const counts = new Map<string, number>();
     const derivedColors: ManaColor[] = [];
-    const retiredCount = submission.cardIds.filter(id => typeof id === 'string' && (findCardDef(id)?.retired || hiddenLegacyCardIds.has(id))).length;
+    const retiredCount = submission.cardIds.filter(id => typeof id === 'string' && (!findCardDef(id) || findCardDef(id)?.retired || hiddenLegacyCardIds.has(id))).length;
     if (retiredCount) throw new Error(`${retiredCount} card slot${retiredCount === 1 ? " has" : "s have"} been retired. Replace unavailable slots before playing.`);
 
     for (const rawId of submission.cardIds) {
@@ -126,7 +128,7 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
   }
 
   const preset = getDeckPreset(deckId);
-  if (preset.cardIds.length !== DECK_SIZE) {
+  if (!isMidasDeckSizeLegal(preset.cardIds)) {
     throw new Error(`Preset deck "${deckId}" has invalid size ${preset.cardIds.length}`);
   }
   const unavailable = preset.cardIds.filter(id => { const card = findCardDef(id); return !card || card.retired || !card.collectible; }).length;

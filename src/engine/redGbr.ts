@@ -1,3 +1,4 @@
+import {MIDAS_CASTLE_ID} from './midasCampaignRules';
 import {findCardDef,getCardDef} from './cardRegistry';
 import {
   addCardToGraveyard, allocEventId, allocInstanceId, applyDamage, applyStatus, buffCreature,
@@ -68,7 +69,7 @@ function discard(s:GameState,owner:PlayerId,cards:CardInstance[],e:GameEvent[]){
 function destroyField(s:GameState,owner:PlayerId,e:GameEvent[],nonLegendaryOnly=false){
  const p=s.players[owner],f=p.field;if(!f)return false;const d=getCardDef(f.cardId);
  if(nonLegendaryOnly&&d.rarity==='LEGENDARY')return false;
- leaveFrostAcademy(s,owner,f,e);p.field=null;emberFieldLeaves(s,owner,f,e);
+ leaveFrostAcademy(s,owner,f,e);p.field=null;if(f.cardId===MIDAS_CASTLE_ID)p.midasCastleDestroyed=true;emberFieldLeaves(s,owner,f,e);
  addCardToGraveyard(s,owner,{instanceId:f.instanceId,cardId:f.cardId},e,d.collectible);return true;
 }
 /** Stored Burn is not the hero's ordinary Burn status. Reaching 10 removes the

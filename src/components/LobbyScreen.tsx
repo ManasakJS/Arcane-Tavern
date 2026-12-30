@@ -1,3 +1,5 @@
+import { findCardDef } from '@/engine/cardRegistry';
+import { isMidasDeckSizeLegal } from '@/engine/midasCampaignRules';
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
 import {packRequest} from '../store/useAuthStore';
 import {Store,PackageOpen} from 'lucide-react';
@@ -154,7 +156,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
     selectedDeck?.cardIds[0] ?? 'inferno_hellkite',
   );
 
-  const unavailableSlots = selectedDeck?.cardIds.filter(id => !isDeckCardAvailable(getCardDef(id))).length ?? 0;
+  const unavailableSlots = selectedDeck?.cardIds.filter(id => !isDeckCardAvailable(findCardDef(id))).length ?? 0;
   const activeGroup = deckGroup ?? (selectedDeck?.isCustom ? 'custom' : selectedDeck?.color === 'MULTI' ? 'guild' : 'mono');
   const groups = [
     { id: 'mono' as const, label: 'สีเดี่ยว', decks: monoDecks },
@@ -165,7 +167,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
   const visibleDecks = activeGroup === 'guild' && guildColor !== 'ALL'
     ? groupDecks.filter((deck) => deck.colors.includes(guildColor))
     : groupDecks;
-  const activePreviewId = selectedDeck?.cardIds.includes(previewCardId) && isDeckCardAvailable(getCardDef(previewCardId)) ? previewCardId : selectedDeck?.cardIds.find(id => isDeckCardAvailable(getCardDef(id)));
+  const activePreviewId = selectedDeck?.cardIds.includes(previewCardId) && isDeckCardAvailable(findCardDef(previewCardId)) ? previewCardId : selectedDeck?.cardIds.find(id => isDeckCardAvailable(findCardDef(id)));
   const { cardEntries, manaCurve, maxBucket, pipCounts } = useMemo(() => {
     const counts = new Map<string, number>();
     const buckets = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -173,7 +175,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
 
     if (selectedDeck) {
       for (const id of selectedDeck.cardIds) {
-        const def = getCardDef(id);
+        const def = findCardDef(id);
         if (!isDeckCardAvailable(def)) continue;
         counts.set(id, (counts.get(id) ?? 0) + 1);
         buckets[Math.min(7, def.cost)] += 1;
@@ -200,14 +202,14 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
 
   const handleSelectDeck = (deck: DeckPreset) => {
     updateSettings({ playerDeckId: deck.id });
-    const legendary = deck.cardIds.find((cid) => isDeckCardAvailable(getCardDef(cid)) && getCardDef(cid).rarity === 'LEGENDARY');
-    setPreviewCardId(legendary ?? deck.cardIds.find(id => isDeckCardAvailable(getCardDef(id))) ?? '');
+    const legendary = deck.cardIds.find((cid) => isDeckCardAvailable(findCardDef(cid)) && getCardDef(cid).rarity === 'LEGENDARY');
+    setPreviewCardId(legendary ?? deck.cardIds.find(id => isDeckCardAvailable(findCardDef(id))) ?? '');
   };
 
   const renderDeckButton = (deck: DeckPreset) => {
     const isSelected = deck.id === selectedDeck?.id;
     const legendaryId = deck.cardIds.find(
-      (cid) => isDeckCardAvailable(getCardDef(cid)) && getCardDef(cid).rarity === 'LEGENDARY',
+      (cid) => isDeckCardAvailable(findCardDef(cid)) && getCardDef(cid).rarity === 'LEGENDARY',
     );
     const legendaryCard = legendaryId ? getCardDef(legendaryId) : null;
 
@@ -425,7 +427,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                 {unavailableSlots > 0 && <p className="text-xs text-amber-200">
                   {t(`เปลี่ยนการ์ดที่ใช้ไม่ได้ ${unavailableSlots} ช่องก่อนเล่น`, `Replace ${unavailableSlots} unavailable card slots before playing.`)}
                 </p>}
-                {selectedDeck && selectedDeck.cardIds.length !== DECK_SIZE && (
+                {selectedDeck && !isMidasDeckSizeLegal(selectedDeck.cardIds) && (
                   <p className="text-xs text-amber-200">{t(`เติมเด็คนี้ให้ครบ ${DECK_SIZE} ใบก่อนเล่น`, `Complete this deck to ${DECK_SIZE} cards before playing.`)}</p>
                 )}
                 <span className="lobby-active-deck__change">{t("เปลี่ยนเด็ค") + " "}<ChevronRight aria-hidden="true" /></span>
@@ -647,7 +649,7 @@ export const LobbyScreen: React.FC<{onStartTutorial?: () => void; onOpenGlojoRev
                   {customDecks.length > 0 && (
                     <optgroup label={t("เด็คที่สร้างเอง (Custom)")}>
                       {customDecks.map((d) => (
-                        <option key={d.id} value={d.id} disabled={d.cardIds.length !== DECK_SIZE}>
+                        <option key={d.id} value={d.id} disabled={!isMidasDeckSizeLegal(d.cardIds)}>
                           ★ {t(d.name, d.nameEn)}
                         </option>
                       ))}

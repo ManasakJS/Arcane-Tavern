@@ -30,17 +30,19 @@ describe('Midas wave through the practice reducer',()=>{
     expect(paths.every(Boolean)).toBe(true);
     expect(new Set(paths).size).toBe(4);
   });
-  it('resolves two large nuggets as 100%, occupying only legal empty slots',()=>{
+  it('melts two large nuggets into 30 molten gold without summoning workers',()=>{
     const state=createCardPractice(midasId(13),56)!;
     const palace=state.players.player.hand[0];
     const cast=dispatchAction(state,{type:'PLAY_CARD',playerId:'player',instanceId:palace.instanceId}).state;
     const field=cast.players.player.field!;
+    cast.players.player.hand=[{cardId:'midas-campaign-aux-71',instanceId:'large1'},{cardId:'midas-campaign-aux-71',instanceId:'large2'}];
     const activated=dispatchAction(cast,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'FIELD',
       instanceId:field.instanceId,abilityId:getCardDef(midasId(13)).activatedAbility!.id}).state;
-    const ids=activated.players.player.hand.filter(c=>c.cardId===midasId(10)).map(c=>c.instanceId);
-    const result=dispatchAction(activated,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',instanceId:ids[0],instanceIds:ids}).state;
-    expect(result.players.player.board.filter(c=>c?.cardId===midasId(14))).toHaveLength(4);
-    expect(result.players.player.graveyard.filter(c=>c.cardId===midasId(10))).toHaveLength(2);
+    const mode=dispatchAction(activated,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['midas-melt']}).state;
+    const result=dispatchAction(mode,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['large1','large2']}).state;
+    expect(result.players.player.midasMoltenGold).toBe(50);
+    expect(result.players.player.midasCastleBurn).toBe(3);
+    expect(result.players.player.hand).toHaveLength(0);
   });
   it('refunds exactly four spent colored mana for an empty box and keeps payment private',()=>{
     const state=createCardPractice(midasId(23),57)!;

@@ -77,3 +77,19 @@ describe('deck code controls', () => {
     expect(screen.queryByRole('button', { name: 'Copy deck code' })).toBeNull();
   });
 });
+
+describe('physically removed Midas card slots',()=>{
+  it('shows missing slots without crashing and repairs only an unsaved draft',()=>{
+    const damaged={...existing,id:'custom_damaged_midas',name:'Damaged Midas deck',
+      cardIds:['dec13-midas-006','dec13-midas-017',...existing.cardIds.slice(2)]};
+    useGameStore.setState({customDecks:[damaged]});
+    openBuilder();
+    fireEvent.change(screen.getByRole('combobox'),{target:{value:damaged.id}});
+    expect(screen.getByText('2 unavailable card slots')).toBeTruthy();
+    expect((screen.getByRole('button',{name:/^(Save Deck|บันทึกเด็ค)$/i}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button',{name:'Remove unavailable slots from draft'}));
+    expect(screen.queryByText('2 unavailable card slots')).toBeNull();
+    expect((screen.getByRole('button',{name:/^(Save Deck|บันทึกเด็ค)$/i}) as HTMLButtonElement).disabled).toBe(true);
+    expect(useGameStore.getState().customDecks[0].cardIds).toEqual(damaged.cardIds);
+  });
+});

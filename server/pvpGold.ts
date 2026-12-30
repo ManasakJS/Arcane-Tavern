@@ -1,3 +1,4 @@
+import { calculateMidasGoldAward } from '../src/engine/midasCampaignRules';
 import { accountProgress } from './repositories/accountProgress';
 import type { PlayerProfile } from './repositories/types';
 
@@ -8,6 +9,7 @@ export interface PvpMatch {
   winner: 0 | 1 | null;
   durationMs: number;
   earlyExit: boolean;
+  midas?: readonly [{treasures:number;crates:number;castleDestroyed:boolean},{treasures:number;crates:number;castleDestroyed:boolean}];
 }
 export interface PvpAward { amount: number; streak: number; timeBonus: number }
 export type PvpAwards = [PvpAward,PvpAward];
@@ -21,7 +23,8 @@ export function pvpAward(match: PvpMatch, seat: 0 | 1, previous = 0): PvpAward {
   const timeBonus = Math.floor(minutes / (won ? 3 : 6));
   const streak = won ? previous + 1 : 0;
   const amount = Math.round(((won ? 5 : 2) + timeBonus) * (streak >= 5 ? 1.5 : 1));
-  return {amount, streak, timeBonus};
+  const midas=match.midas?.[seat];
+  return {amount:midas?calculateMidasGoldAward(amount,midas.treasures,midas.crates,midas.castleDestroyed):amount, streak, timeBonus};
 }
 
 export function settleProfiles(match: PvpMatch, players: [PlayerProfile,PlayerProfile]) {

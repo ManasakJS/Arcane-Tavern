@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { getMidasPvpGold } from './midasPvpGold';
+import { midasPvpRewards } from './midasPvpGold';
 import { computeAiMulligan } from '../src/engine/ai';
 import { computeAutoSeatAction,dispatchAutomatedDecision } from '../src/engine/pveActions';
 import { isGrayV2AutoTurn } from '../src/engine/grayV2Timeline';
@@ -57,7 +57,6 @@ export interface RoomManagerConfig {
   requireAuthForStats?: boolean;
   rankedOnly?: boolean;
   seedFn?: () => number;
-  midasGoldRollFn?: () => number;
 }
 
 type LobbyEntryMessage = Extract<ClientMessage, {type:'QUEUE_JOIN' | 'ROOM_CREATE' | 'ROOM_JOIN' | 'BOT_MATCH_START' | 'PVE_MATCH_START' | 'CARD_PRACTICE_START' | 'TUTORIAL_START' | 'RECONNECT'}>;
@@ -205,7 +204,6 @@ export class RoomManager {
   private readonly requireAuthForStats: boolean;
   private readonly rankedOnly: boolean;
   private readonly seedFn: () => number;
-  private readonly midasGoldRollFn?: () => number;
 
   private readonly clients = new Map<string, ClientSession>();
   private readonly queue: MatchParticipant[] = [];
@@ -230,7 +228,6 @@ export class RoomManager {
     this.rankedOnly = Boolean(config.rankedOnly);
     this.requireAuthForStats = this.rankedOnly || (config.requireAuthForStats ?? Boolean(config.authVerifier));
     this.seedFn = config.seedFn ?? (() => randomInt(1, 0x7fffffff));
-    this.midasGoldRollFn = config.midasGoldRollFn;
   }
 
   getLobbyStats(): { onlineCount: number; queueCount: number; activeMatches: number } {
@@ -2192,7 +2189,7 @@ export class RoomManager {
         settlementId:match.midasSettlementId,matchId:match.matchId,
         players:[seats[0].playerId,seats[1].playerId],
         winner:winnerSeat === 'DRAW' ? null : winnerSeat === 'player' ? 0 : 1,
-        durationMs,earlyExit,
+        durationMs,earlyExit,midas:midasPvpRewards(match.state,match.seats),
       }).then(awards => {
         if (!awards) return;
         seats.forEach((seat,i) => {
@@ -2204,27 +2201,7 @@ export class RoomManager {
       }).catch(() => console.error('[pvp] Could not settle match gold'));
     }
 
-    // Quick matches and private rooms use the same reward gate, independently of MMR.
-    const midas = getMidasPvpGold(match.state,match.seats,this.midasGoldRollFn);
-    if (midas && winnerSeat !== 'DRAW') {
-      const winner = match.seats[winnerSeat];
-      // Let STATE_UPDATE arrive before the private reward notification and never delay game over.
-      void Promise.resolve().then(async () => {
-        if (midas.amount > 0) {
-          const credited = await this.playerRepo.creditMidasPvpGold(midas.winnerUid,{
-            settlementId:match.midasSettlementId,matchId:match.matchId,amount:midas.amount,
-          });
-          if (!credited) return;
-        }
-        const client = winner.clientId ? this.clients.get(winner.clientId) : undefined;
-        if (client?.authenticated && client.playerId === midas.winnerUid && client.matchId === match.matchId && winner.connected) {
-          this.sendToClient(client.clientId,{type:'MIDAS_PVP_GOLD',matchId:match.matchId,amount:midas.amount});
-        }
-      }).catch(() => {
-        console.error('[midas-gold] Could not settle PvP reward.');
-      });
-    }
-
+    // Gold and castle penalty are included in the single idempotent PvP settlement.
     // Private Rooms never alter Win/Loss/MMR (prevents boosting with friends).
     if (match.roomCode) {
       return;

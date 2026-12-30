@@ -3123,7 +3123,7 @@ export function computeNextAiAction(
     if(p.outcome==='GRAY_V2_TIMELINE_SETUP')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.eligibleInstanceIds??[]).slice(0,1)};
     if(p.outcome==='GRAY_V2_SLOT')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[...(p.eligibleInstanceIds??[])].sort((a,b)=>Math.abs(Number(a.slice('gray-v2-slot-'.length))-3)-Math.abs(Number(b.slice('gray-v2-slot-'.length))-3)).slice(0,p.limit)};
     if(p.outcome==='GRAY_V2_ORDER')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).map(c=>c.instanceId)};
-    if(p.outcome==='GRAY_V2_OWL'||p.outcome==='GRAY_V2_PICK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,1).map(c=>c.instanceId)};
+    if(p.outcome==='GRAY_V2_OWL'||p.outcome==='GRAY_V2_PICK')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.midasPick?p.limit:1).map(c=>c.instanceId)};
     if(p.outcome==='GRAY_V2_GRAVE')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).slice(0,p.limit).map(c=>c.instanceId)};
     if (state.pendingBoardKeepChoice.outcome==='GRAY_MODE_CHOICE') {
       const pending=state.pendingBoardKeepChoice;

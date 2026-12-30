@@ -120,7 +120,7 @@ export function consumeArmor(target: DamageableTarget, requested: number): numbe
 export function applyDamageWithArmorAndLaceration(
   target: DamageableTarget,
   rawAmount: number,
-  opts?: { piercing?: boolean; halve?: boolean; cap?:number },
+  opts?: { piercing?: boolean; halve?: boolean; third?: boolean; cap?:number },
 ): DamageResolutionResult {
   if (rawAmount <= 0) {
     const currentHp = isHeroDamageTarget(target) ? target.hp : target.health;
@@ -139,7 +139,7 @@ export function applyDamageWithArmorAndLaceration(
   const hedgeMultiplier=!isHeroDamageTarget(target)&&target.cardId==='dec11-grn-king-hedgehog'&&target.tapped?2:1;
   const amplified = hedgeMultiplier * (rawAmount + lacerationBonus) *
     (!isHeroDamageTarget(target) && (target.statuses.vulnerable > 0 || target.statuses.innateVulnerable) ? 2 : 1);
-  let effectiveDamage = Math.min(opts?.cap??Infinity,opts?.halve ? Math.floor(amplified / 2) : amplified);
+  let effectiveDamage = Math.min(opts?.cap??Infinity,opts?.third ? Math.max(1,Math.floor(amplified / 3)) : opts?.halve ? Math.floor(amplified / 2) : amplified);
   // W7 protection is one incoming damage event, not permanent armor.
   if (!isHeroDamageTarget(target) && target.w7PreventDamage && effectiveDamage > 0) {
     effectiveDamage = Math.max(0, effectiveDamage - target.w7PreventDamage);
@@ -293,7 +293,7 @@ function dealStatusDamage(
   const previousHp=ref.kind==='HERO'?draft.players[owner].hero.hp:0;
   const res = applyDamageWithArmorAndLaceration(target, blocked?0:damage, {
     piercing: status === 'bleeding' || status === 'laceration',
-    halve: minion ? isQueenDamageReduced(minion) : false,
+    third: minion ? isQueenDamageReduced(minion) : false,
   });
   const prevented=minion&&res.hpDamage>0?emberPactPrevents(draft,minion):0;
   if(prevented&&minion){res.hpDamage=Math.max(0,res.hpDamage-prevented);res.remainingHp=1;}
