@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import campaignStory from '../data/pve-campaign-story.json';
 import { findCardDefView } from '../engine/cardRegistry';
 import { createPveNpcMatch, PVE_NPC_MATCHES } from '../engine/pveNpcMatches';
-import { registerPveNpcSync } from '../store/lobbyLazyModules';
+import { preloadMatchEngine, registerPveNpcSync } from '../store/lobbyLazyModules';
 registerPveNpcSync({ PVE_NPC_MATCHES, createPveNpcMatch });
+void preloadMatchEngine();
 import { getPveObjectiveSpec } from '../engine/pveObjectiveCatalog';
 import { PVE_CHAPTER_GOLD, PVE_STAGES_PER_CHAPTER, readPveProgress } from '../engine/pveProgress';
 import { useLocale } from '../i18n/Locale';

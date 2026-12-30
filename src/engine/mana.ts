@@ -1,3 +1,4 @@
+import { cloneManaPool, createEmptyManaPool, MANA_COLOR_ORDER } from './manaBasics';
 import {priceGrayV2Disturb} from './grayV2FutureCost';
 import {emberPrice} from './redEmber';
 import {findCardDefView as findCardDef} from './cardRegistry';
@@ -13,15 +14,7 @@ import {
   type PlayerState,
 } from './types';
 
-export const MANA_COLOR_ORDER: readonly ManaColor[] = [
-  'YELLOW',
-  'WHITE',
-  'BLUE',
-  'BLACK',
-  'RED',
-  'GREEN',
-  'GRAY',
-];
+export { cloneManaPool, createEmptyManaPool, MANA_COLOR_ORDER };
 
 /** A colored variable cost does not necessarily require choosing a positive X. */
 export function getMinimumX(cost: ManaCost): number {
@@ -149,36 +142,6 @@ export function instanceManaCost(
     else colored[color] = required - discount;
   }
   return { ...def, cost: Math.max(0, def.cost - saved), manaCost: { ...def.manaCost, colored, generic: def.manaCost.generic - savedGeneric } };
-}
-
-/**
- * Creates a zeroed 7-color ManaPool.
- */
-export function createEmptyManaPool(): ManaPool {
-  return {
-    YELLOW: 0,
-    WHITE: 0,
-    BLUE: 0,
-    BLACK: 0,
-    RED: 0,
-    GREEN: 0,
-    GRAY: 0,
-  };
-}
-
-/**
- * Shallow-clones a 7-color ManaPool.
- */
-export function cloneManaPool(pool: Partial<ManaPool>): ManaPool {
-  return {
-    YELLOW: pool.YELLOW ?? 0,
-    WHITE: pool.WHITE ?? 0,
-    BLUE: pool.BLUE ?? 0,
-    BLACK: pool.BLACK ?? 0,
-    RED: pool.RED ?? 0,
-    GREEN: pool.GREEN ?? 0,
-    GRAY: pool.GRAY ?? 0,
-  };
 }
 
 /**

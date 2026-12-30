@@ -1,4 +1,4 @@
-import { findCardDef } from '@/engine';
+import { findCardDef } from '@/engine/cardRegistry';
 import type { VfxCommand, VfxElement } from './types';
 
 type VfxListener = (cmd: VfxCommand) => void;

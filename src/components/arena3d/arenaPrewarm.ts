@@ -6,7 +6,7 @@
  */
 
 import type { FxQuality, VfxPreset } from '@/vfx/types';
-import { preloadAiRuntime } from '@/store/lobbyLazyModules';
+import { preloadAiRuntime, preloadMatchEngine } from '@/store/lobbyLazyModules';
 import { markPrewarmStepCompleted } from './arenaBootPerf';
 
 export interface LobbyArenaPrewarmOptions {
@@ -73,11 +73,12 @@ export function startLobbyArenaPrewarm(options: LobbyArenaPrewarmOptions): () =>
   const isLowFx = options.fxQuality === 'low';
 
   const defaultSteps: Array<() => void | Promise<void>> = [
-    // Step 1: Prefetch GameBoard, vendor-three, matchVfxPlayback & matchAiBundle chunks into browser cache
+    // Step 1: Prefetch GameBoard, vendor-three, matchEngineBundle, matchVfxPlayback & matchAiBundle chunks
     async () => {
       await Promise.all([
         import('../GameBoard'),
         import('@/store/matchVfxPlayback'),
+        preloadMatchEngine(),
         preloadAiRuntime(),
       ]);
     },

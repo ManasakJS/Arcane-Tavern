@@ -3,6 +3,7 @@
  * The reducer owns each takeover marker, the server/store choose actual AI actions.
  * Never expose another seat's untriggered timeline assignments.
  */
+import { grayV2ActingSeat, isGrayV2AutoTurn } from './seatPriority';
 import { getRandomCollectibleCards,findCardDef } from './cardRegistry';
 import { allocEventId,allocInstanceId,buffCreature,gainArmor,phaseCreature,placeMinionInSlot,syncActiveClockPlayer } from './effects';
 import type { GameEvent } from './events';
@@ -24,13 +25,7 @@ export const grayV2TimelineOptions=[
 ] as const;
 export type GrayV2TimelinePower=(typeof grayV2TimelineOptions)[number]['id'];
 
-export function isGrayV2AutoTurn(s:GameState,owner:PlayerId):boolean {
-  return s.phase==='PLAYING' && s.activePlayer===owner && s.players[owner].grayV2AutoTurn===s.turnNumber;
-}
-export function grayV2ActingSeat(s:GameState):PlayerId {
-  return s.pendingBoardKeepChoice?.playerId??s.pendingDrawHandChoice?.playerId??
-    (s.turnStep==='DECLARE_BLOCKERS' ? s.combat?.defendingPlayer : s.turnStep==='COMBAT_TRICKS' ? s.combat?.priorityPlayer : undefined)??s.activePlayer;
-}
+export { grayV2ActingSeat, isGrayV2AutoTurn };
 export function beginGrayV2AutoTurn(s:GameState,owner:PlayerId):void {
   if(s.phase!=='PLAYING')return;
   // A threshold may be crossed while this seat holds priority during the other

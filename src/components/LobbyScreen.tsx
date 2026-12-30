@@ -28,13 +28,9 @@ import {
   RefreshCw,
 } from '@/components/ArcaneIcons';
 import type { AiDifficulty, DeckPreset, ManaColor } from '@/engine/types';
-import {
-  createEmptyManaPool,
-  getAllDecks,
-  getCardDef,
-  getColorDef,
-  MANA_COLOR_ORDER,
-} from '@/engine/index';
+import { getAllDecks, getCardDef } from '@/engine/cardRegistry';
+import { createEmptyManaPool, MANA_COLOR_ORDER } from '@/engine/manaBasics';
+import { getColorDef } from '@/data/colors';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useGameStore } from '@/store/useGameStore';

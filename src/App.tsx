@@ -3,6 +3,7 @@ import { audioBus } from '@/audio/audioBus';
 import { bgm, getAppBgmMood } from '@/audio/bgm';
 import { useViewportMode } from '@/hooks/useViewportMode';
 import { launchAccountPve, selectAccountEnding, useAuthStore } from '@/store/useAuthStore';
+import { loadMatchEngine, loadPveNpc } from '@/store/lobbyLazyModules';
 import { useGameStore } from '@/store/useGameStore';
 import { LobbyScreen } from './components/LobbyScreen';
 import { useLocale } from './i18n/Locale';
@@ -226,8 +227,14 @@ const AppContent: React.FC = () => {
               } finally { setLaunching(false); }
               return;
             }
-            if (!uid && startPveMatch(npcId)) setPveError(null);
-            else setPveError(t('ยังเริ่มด่านนี้ไม่ได้ เช็กว่าด่านปลดล็อกแล้วและเด็คมีการ์ดที่ใช้ได้ครบ 40 ใบ', 'Check that this Episode is unlocked and the deck has 40 legal cards.'));
+            if (!uid) {
+              await Promise.all([loadPveNpc(), loadMatchEngine()]);
+              if (startPveMatch(npcId)) {
+                setPveError(null);
+                return;
+              }
+            }
+            setPveError(t('ยังเริ่มด่านนี้ไม่ได้ เช็กว่าด่านปลดล็อกแล้วและเด็คมีการ์ดที่ใช้ได้ครบ 40 ใบ', 'Check that this Episode is unlocked and the deck has 40 legal cards.'));
           }}
           onClose={() => { setPveError(null); returnToLobby(); }}
         />

@@ -1,26 +1,24 @@
 import { fateFaceLabel, fateGuessResults, sunDiceOutcome, updateGardenVisualReserve } from '@/vfx/vfxStateQueries';
-import { grayV2ActingSeat,isGrayV2AutoTurn } from '@/engine/grayV2Timeline';
+import { grayV2ActingSeat, isAiPriority, isGrayV2AutoTurn } from '@/engine/seatPriority';
 import { isDeckCardAvailable } from '@/engine/deckVisibility';
-import {w7MichaelChoiceNeeded} from "@/engine/w7Mechanics";
-import { canCastSoulHarvest } from '@/engine/validation';
-import {nextTimeCastPicker,type TimeChoice} from '@/components/grayTimeIds';
-import {getEmberSpiritFuel} from '@/engine/redEmber';
-import {isEdenHandChoice,validEdenHandChoice} from '@/engine/whiteEden';
-import {FROST_AVATAR_RITUAL,getFrostAvatarOptions} from '@/engine/frostWave';
-import {validMidasHandChoice} from '@/engine/midas';
-import { isAiPriority, chooseAutoPrimaryManaColor, dispatchAutomatedDecision, type PveMove, type PveTicket } from '@/engine/pveActionHelpers';
-import {validEndTurnDiscardChoice} from '@/engine/endTurnHandLimit';
-import {validGrayDragonEyesChoice} from '@/engine/grayDragonEyes';
+import { nextTimeCastPicker, type TimeChoice } from '@/components/grayTimeIds';
+import { FROST_AVATAR_RITUAL } from '@/engine/comboRecipeData';
+import type { PveMove, PveTicket } from '@/engine/pveActionHelpers';
 import { localBotReplay } from '../storage/localBotReplay';
 import type { BotReplayProfile } from '../engine/botReplayProfile';
 import {
   getAiRuntimeSync,
   loadAiRuntime,
   preloadAiRuntime,
+  getMatchEngineSync,
+  requireMatchEngineSync,
+  loadMatchEngine,
+  preloadMatchEngine,
   getPveNpcSync,
   loadPveNpc,
   getCardPracticeSync,
   loadCardPractice,
+  type MatchEngineModule,
 } from './lobbyLazyModules';
 import { applyVerifiedPveVictory, PVE_STAGES_PER_CHAPTER, type PveProgress } from '@/engine/pveProgress';
 import { loadLocalPveProgress, saveLocalPveProgress } from '@/storage/localPveProgress';
@@ -30,33 +28,10 @@ import { computeAiActionAsync, prewarmAiWorker, terminateAiWorker } from '@/work
 import { markMatchBootStart, releaseIdleVfxMemory } from '@/components/arena3d/arenaBootPerf';
 import { readViewportMode } from '@/hooks/useViewportMode';
 import { create } from 'zustand';
-import { createEmptyStatuses } from '@/engine/status';
-import { cloneManaPool, createEmptyManaPool, getMaxAffordableX, withInstanceManaCost } from '@/engine/mana';
+import { cloneManaPool, createEmptyManaPool } from '@/engine/manaBasics';
 import { findCardDef, getAllDecks, getCardDef } from '@/engine/cardRegistry';
-import { getFreeBoardSlots } from '@/engine/positioning';
-import { chooseFreeBoardSlot } from '@/engine/effects';
 import { nextInt } from '@/engine/rng';
 import { getColorDef, getResourceMeta } from '@/data/colors';
-import {
-  canActivateAbility,
-  canAttackCreature,
-  canPlayCard,
-  canUseGraveyardResource,
-  getAdjacentMoveSlots,
-  getOpponentId,
-  getValidBlockTargets,
-  getValidTargetsForCard,
-  isValidMultiCreatureSelection,
-  getBoardSlotPairOptions,
-  getValidAbilityTargets,
-  getValidGraveyardResourceTargets,
-} from '@/engine/validation';
-import {
-  createMatch,
-  dispatchAction as reduceAction,
-  endTurnOnTimeout as reduceTimeout,
-  resolveMandatoryChoiceOnTimeout as reduceChoice,
-} from '@/engine/reducer';
 import type { GameEvent } from '@/engine/events';
 import type {
   AiDifficulty,
@@ -75,6 +50,46 @@ import type {
   BoardSlotPair,
   TargetRef,
 } from '@/engine/types';
+
+// Lazy match-engine delegates: synchronous in Node/Vitest, dynamically chunk-loaded before any match in Browser.
+const eng = (): MatchEngineModule => requireMatchEngineSync();
+const createMatch: MatchEngineModule['createMatch'] = (...a) => eng().createMatch(...a);
+const reduceAction: MatchEngineModule['dispatchAction'] = (...a) => eng().dispatchAction(...a);
+const reduceTimeout: MatchEngineModule['endTurnOnTimeout'] = (...a) => eng().endTurnOnTimeout(...a);
+const reduceChoice: MatchEngineModule['resolveMandatoryChoiceOnTimeout'] = (...a) => eng().resolveMandatoryChoiceOnTimeout(...a);
+const canActivateAbility: MatchEngineModule['canActivateAbility'] = (...a) => eng().canActivateAbility(...a);
+const canAttackCreature: MatchEngineModule['canAttackCreature'] = (...a) => eng().canAttackCreature(...a);
+const canPlayCard: MatchEngineModule['canPlayCard'] = (...a) => eng().canPlayCard(...a);
+const canUseGraveyardResource: MatchEngineModule['canUseGraveyardResource'] = (...a) => eng().canUseGraveyardResource(...a);
+const canCastSoulHarvest: MatchEngineModule['canCastSoulHarvest'] = (...a) => eng().canCastSoulHarvest(...a);
+const getAdjacentMoveSlots: MatchEngineModule['getAdjacentMoveSlots'] = (...a) => eng().getAdjacentMoveSlots(...a);
+const getOpponentId: MatchEngineModule['getOpponentId'] = (...a) => eng().getOpponentId(...a);
+const getValidBlockTargets: MatchEngineModule['getValidBlockTargets'] = (...a) => eng().getValidBlockTargets(...a);
+const getValidTargetsForCard: MatchEngineModule['getValidTargetsForCard'] = (...a) => eng().getValidTargetsForCard(...a);
+const isValidMultiCreatureSelection = ((...a: Parameters<MatchEngineModule['isValidMultiCreatureSelection']>) =>
+  eng().isValidMultiCreatureSelection(...a)) as MatchEngineModule['isValidMultiCreatureSelection'];
+const getBoardSlotPairOptions: MatchEngineModule['getBoardSlotPairOptions'] = (...a) => eng().getBoardSlotPairOptions(...a);
+const getValidAbilityTargets: MatchEngineModule['getValidAbilityTargets'] = (...a) => eng().getValidAbilityTargets(...a);
+const getValidGraveyardResourceTargets: MatchEngineModule['getValidGraveyardResourceTargets'] = (...a) => eng().getValidGraveyardResourceTargets(...a);
+const chooseFreeBoardSlot: MatchEngineModule['chooseFreeBoardSlot'] = (...a) => eng().chooseFreeBoardSlot(...a);
+const getFreeBoardSlots: MatchEngineModule['getFreeBoardSlots'] = (...a) => eng().getFreeBoardSlots(...a);
+const getMaxAffordableX: MatchEngineModule['getMaxAffordableX'] = (...a) => eng().getMaxAffordableX(...a);
+const withInstanceManaCost: MatchEngineModule['withInstanceManaCost'] = (...a) => eng().withInstanceManaCost(...a);
+const createEmptyStatuses: MatchEngineModule['createEmptyStatuses'] = (...a) => eng().createEmptyStatuses(...a);
+const chooseAutoPrimaryManaColor: MatchEngineModule['chooseAutoPrimaryManaColor'] = (...a) => eng().chooseAutoPrimaryManaColor(...a);
+const dispatchAutomatedDecision: MatchEngineModule['dispatchAutomatedDecision'] = (...a) => eng().dispatchAutomatedDecision(...a);
+const w7MichaelChoiceNeeded: MatchEngineModule['w7MichaelChoiceNeeded'] = (...a) => eng().w7MichaelChoiceNeeded(...a);
+const getEmberSpiritFuel: MatchEngineModule['getEmberSpiritFuel'] = (...a) => eng().getEmberSpiritFuel(...a);
+const isEdenHandChoice = ((...a: Parameters<MatchEngineModule['isEdenHandChoice']>) =>
+  eng().isEdenHandChoice(...a)) as MatchEngineModule['isEdenHandChoice'];
+const validEdenHandChoice = ((...a: Parameters<MatchEngineModule['validEdenHandChoice']>) =>
+  eng().validEdenHandChoice(...a)) as MatchEngineModule['validEdenHandChoice'];
+const getFrostAvatarOptions: MatchEngineModule['getFrostAvatarOptions'] = (...a) => eng().getFrostAvatarOptions(...a);
+const validMidasHandChoice: MatchEngineModule['validMidasHandChoice'] = (...a) => eng().validMidasHandChoice(...a);
+const validEndTurnDiscardChoice = ((...a: Parameters<MatchEngineModule['validEndTurnDiscardChoice']>) =>
+  eng().validEndTurnDiscardChoice(...a)) as MatchEngineModule['validEndTurnDiscardChoice'];
+const validGrayDragonEyesChoice = ((...a: Parameters<MatchEngineModule['validGrayDragonEyesChoice']>) =>
+  eng().validGrayDragonEyesChoice(...a)) as MatchEngineModule['validGrayDragonEyesChoice'];
 import {
   validateCustomDeck,
   deleteCustomDeck as deleteCustomDeckFromStorage,
@@ -652,7 +667,7 @@ function clearAllPendingTimers(): void {
   pendingTimers.clear();
 }
 
-export { isAiPriority } from '@/engine/pveActionHelpers';
+export { isAiPriority } from '@/engine/seatPriority';
 export function isPlayerPriority(state: GameState): boolean {
   if (state.phase !== 'PLAYING' || isGrayV2AutoTurn(state,'player')) return false;
   if (state.pendingBoardKeepChoice) return state.pendingBoardKeepChoice.playerId === 'player';
@@ -3181,8 +3196,28 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         },
       }));
     });
+    let pendingOnlineMsgs: ServerMessage[] | null = null;
     onlineClient.subscribe((msg) => {
-      handleServerMessage(msg);
+      if (getMatchEngineSync()) {
+        handleServerMessage(msg);
+        return;
+      }
+      if (pendingOnlineMsgs) {
+        pendingOnlineMsgs.push(msg);
+        return;
+      }
+      pendingOnlineMsgs = [msg];
+      void loadMatchEngine()
+        .then(() => {
+          const queued = pendingOnlineMsgs ?? [];
+          pendingOnlineMsgs = null;
+          for (const queuedMsg of queued) {
+            handleServerMessage(queuedMsg);
+          }
+        })
+        .catch(() => {
+          pendingOnlineMsgs = null;
+        });
     });
   };
 
@@ -3288,6 +3323,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     connectOnline: () => {
       wireOnlineListeners();
+      void preloadMatchEngine();
       const name = get().online.displayName.trim() || 'Guest';
       if (import.meta.env.VITE_SPARK === '1' && get().online.matchmakingStatus === 'IDLE') onlineClient.connect(name, 'peer');
       else onlineClient.connect(name);
@@ -3314,6 +3350,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (import.meta.env.VITE_SPARK === '1') return;
       const token = getSavedSessionToken();
       if (!token) return;
+      void preloadMatchEngine();
       const name =
         get().online.displayName.trim() || getSavedDisplayName() || 'Guest';
       onlineClient.connect(name);
@@ -3321,6 +3358,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     joinQuickMatch: async () => {
       wireOnlineListeners();
+      void preloadMatchEngine();
       const { online, settings, getDeckList } = get();
       if (online.roomJoinPending || online.matchmakingStatus !== 'IDLE') return;
       const spark = import.meta.env.VITE_SPARK === '1';
@@ -3368,6 +3406,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     createPrivateRoom: () => {
       wireOnlineListeners();
+      void preloadMatchEngine();
       if (import.meta.env.VITE_SPARK === '1') onlineClient.connect(get().online.displayName, 'peer');
       const { online, settings, getDeckList } = get();
       if (online.roomJoinPending) return;
@@ -3392,6 +3431,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     joinPrivateRoom: (roomCode) => {
       wireOnlineListeners();
+      void preloadMatchEngine();
       const normalized = roomCode.trim().toUpperCase();
       if (!normalized) {
         sfx.play('invalid');
@@ -3668,6 +3708,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const current = get();
       if (current.screen !== 'LOBBY' || current.gameMode === 'ONLINE' ||
           current.online.matchmakingStatus !== 'IDLE' || current.online.roomJoinPending) return;
+      void preloadMatchEngine();
       void loadPveNpc().catch(() => undefined);
       set({ screen: 'PVE', pveProgress: freshestPveProgress(current.pveProgress), pveLastResult: null });
     },
@@ -3697,7 +3738,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const pveMod = getPveNpcSync();
       const npc = pveMod?.PVE_NPC_MATCHES.find(match => match.id === npcId);
       const progress = freshestPveProgress(current.pveProgress);
-      if (!pveMod || !npc || (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage > progress.clearedStages + 1) return false;
+      if (!getMatchEngineSync() || !pveMod || !npc || (npc.chapter - 1) * PVE_STAGES_PER_CHAPTER + npc.stage > progress.clearedStages + 1) return false;
       const preferredId = playerDeckId ?? current.settings.playerDeckId;
       const decks = current.getDeckList();
       const playerDeck = decks.find(deck => deck.id === preferredId) ??
@@ -3780,14 +3821,28 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         });
       };
       const syncMod = getCardPracticeSync();
-      if (syncMod) {
+      if (syncMod && getMatchEngineSync()) {
         applyPractice(syncMod);
       } else {
-        void loadCardPractice().then(applyPractice).catch(() => undefined);
+        void Promise.all([loadCardPractice(), loadMatchEngine()])
+          .then(([practiceMod]) => applyPractice(practiceMod))
+          .catch(() => undefined);
       }
     },
 
     startMatch: (options) => {
+      if (!getMatchEngineSync()) {
+        stopOpponentDisconnectTimer();
+        cancelSession();
+        const pendingSessionId = activeSessionId;
+        void loadMatchEngine()
+          .then(() => {
+            if (pendingSessionId !== activeSessionId) return;
+            get().startMatch(options);
+          })
+          .catch(() => undefined);
+        return;
+      }
       stopOpponentDisconnectTimer();
       cancelSession();
       const sessionId = activeSessionId;

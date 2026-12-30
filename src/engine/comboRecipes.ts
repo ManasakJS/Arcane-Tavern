@@ -1,7 +1,6 @@
 import { findCardDef } from './cardRegistry';
 import { isCollectionCardVisible } from './deckVisibility';
-import { FROST_COMBO_RECIPES } from './frostWave';
-import { LEVIATHAN_COMBO, LEVIATHAN_PIECES } from './glojoConfirmed';
+import { FROST_COMBO_RECIPES, LEVIATHAN_COMBO, LEVIATHAN_PIECES } from './comboRecipeData';
 import type { CardDefinition } from './types';
 
 export const MIDAS_LETTER_STACK_IDS = [

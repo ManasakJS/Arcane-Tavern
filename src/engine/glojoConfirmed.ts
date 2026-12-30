@@ -1,12 +1,9 @@
+import { LEVIATHAN_COMBO, LEVIATHAN_PIECES } from './comboRecipeData';
 import {findCardDef} from './cardRegistry';
 import {getEffectiveCreatureStats} from './positioning';
 import type {CardDefinition,CardInstance,GameState,MinionInstance} from './types';
 
-export const LEVIATHAN_PIECES = [
-  'dec11-blue-039', 'dec11-blue-040',
-  'dec11-blue-041', 'dec12-blue-leviathan-fin',
-] as const;
-export const LEVIATHAN_COMBO = 'dec12-blue-leviathan-dance';
+export { LEVIATHAN_COMBO, LEVIATHAN_PIECES };
 
 /** Consume exactly one of each piece in hand; no discard, death, or graveyard reward. */
 export function combineLeviathanHand<T extends CardInstance[]>(hand: T, freshId: () => string): CardInstance[] {

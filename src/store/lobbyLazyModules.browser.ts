@@ -1,4 +1,12 @@
-import type { AiRuntimeModule, CardPracticeModule, PveNpcModule } from './lobbyLazyModules';
+import type {
+  AiRuntimeModule,
+  CardPracticeModule,
+  MatchEngineModule,
+  PveNpcModule,
+} from './lobbyLazyModules';
+
+let cachedMatchEngine: MatchEngineModule | null = null;
+let matchEnginePromise: Promise<MatchEngineModule> | null = null;
 
 let cachedAiRuntime: AiRuntimeModule | null = null;
 let aiRuntimePromise: Promise<AiRuntimeModule> | null = null;
@@ -8,6 +16,39 @@ let pveNpcPromise: Promise<PveNpcModule> | null = null;
 
 let cachedCardPractice: CardPracticeModule | null = null;
 let cardPracticePromise: Promise<CardPracticeModule> | null = null;
+
+export function getMatchEngineSync(): MatchEngineModule | null {
+  return cachedMatchEngine;
+}
+
+export function requireMatchEngineSync(): MatchEngineModule {
+  if (!cachedMatchEngine) {
+    throw new Error('Match engine bundle has not finished loading yet.');
+  }
+  return cachedMatchEngine;
+}
+
+export function loadMatchEngine(): Promise<MatchEngineModule> {
+  if (cachedMatchEngine) return Promise.resolve(cachedMatchEngine);
+  if (!matchEnginePromise) {
+    matchEnginePromise = import('./matchEngineBundle')
+      .then((mod) => {
+        cachedMatchEngine = mod;
+        return mod;
+      })
+      .catch((err) => {
+        matchEnginePromise = null;
+        throw err;
+      });
+  }
+  return matchEnginePromise;
+}
+
+export function preloadMatchEngine(): Promise<void> {
+  return loadMatchEngine()
+    .then(() => undefined)
+    .catch(() => undefined);
+}
 
 export function getAiRuntimeSync(): AiRuntimeModule | null {
   return cachedAiRuntime;

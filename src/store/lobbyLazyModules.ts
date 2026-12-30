@@ -2,6 +2,9 @@ import { computeNextAiAction, computeAiMulligan, inspectReplayTurnOptions } from
 import { computeAutoSeatAction } from '@/engine/pveActions';
 import { createCardPractice } from '@/engine/cardPractice';
 import { createPveNpcMatch, PVE_NPC_MATCHES } from '@/engine/pveNpcMatches';
+import * as matchEngineBundle from './matchEngineBundle';
+
+export type MatchEngineModule = typeof matchEngineBundle;
 
 export interface AiRuntimeModule {
   computeNextAiAction: typeof computeNextAiAction;
@@ -19,6 +22,8 @@ export interface CardPracticeModule {
   createCardPractice: typeof createCardPractice;
 }
 
+const syncMatchEngine: MatchEngineModule = matchEngineBundle;
+
 const syncAiRuntime: AiRuntimeModule = {
   computeNextAiAction,
   computeAiMulligan,
@@ -34,6 +39,22 @@ const syncPveNpc: PveNpcModule = {
 const syncCardPractice: CardPracticeModule = {
   createCardPractice,
 };
+
+export function getMatchEngineSync(): MatchEngineModule | null {
+  return syncMatchEngine;
+}
+
+export function requireMatchEngineSync(): MatchEngineModule {
+  return syncMatchEngine;
+}
+
+export function loadMatchEngine(): Promise<MatchEngineModule> {
+  return Promise.resolve(syncMatchEngine);
+}
+
+export function preloadMatchEngine(): Promise<void> {
+  return Promise.resolve();
+}
 
 export function getAiRuntimeSync(): AiRuntimeModule | null {
   return syncAiRuntime;

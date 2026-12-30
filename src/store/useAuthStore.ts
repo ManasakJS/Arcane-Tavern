@@ -33,6 +33,7 @@ import {
   loadCustomDecks,
   saveCachedCloudDecks,
 } from '@/storage/customDecks';
+import { loadMatchEngine, loadPveNpc } from '@/store/lobbyLazyModules';
 import {
   registerGameStoreAuthHooks,
   useGameStore,
@@ -90,7 +91,11 @@ function updateAccountProgress(uid: string, progress: NonNullable<ClientPlayerPr
 }
 
 export async function launchAccountPve(uid: string, npcId: string, deck: DeckPreset) {
-  const ticket = await startCloudPve(await accountToken(uid), npcId, deck);
+  const [ticket] = await Promise.all([
+    startCloudPve(await accountToken(uid), npcId, deck),
+    loadPveNpc(),
+    loadMatchEngine(),
+  ]);
   updateAccountProgress(uid, ticket.progress);
   const game = useGameStore.getState();
   if (game.pveAccountId !== uid || game.screen !== 'PVE') return false;

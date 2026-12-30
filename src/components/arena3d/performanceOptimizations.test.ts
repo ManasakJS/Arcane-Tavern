@@ -581,12 +581,21 @@ describe('Performance Optimizations (Shadows, Lighting, Texture LRU & AI Worker)
     expect(compactPixels / desktopPixels).toBeCloseTo(0.5625, 4);
   });
 
-  it('lazily loads AI, PvE NPC, and Card Practice modules in browser lobby bridge', async () => {
-    const [aiMod, pveMod, practiceMod] = await Promise.all([
+  it('lazily loads matchEngine, AI, PvE NPC, and Card Practice modules in browser lobby bridge', async () => {
+    const [engineMod, aiMod, pveMod, practiceMod] = await Promise.all([
+      browserLobbyLazy.loadMatchEngine(),
       browserLobbyLazy.loadAiRuntime(),
       browserLobbyLazy.loadPveNpc(),
       browserLobbyLazy.loadCardPractice(),
     ]);
+    expect(typeof engineMod.createMatch).toBe('function');
+    expect(typeof engineMod.dispatchAction).toBe('function');
+    expect(typeof engineMod.canPlayCard).toBe('function');
+    expect(typeof engineMod.chooseFreeBoardSlot).toBe('function');
+    expect(typeof engineMod.createEmptyStatuses).toBe('function');
+    expect(browserLobbyLazy.getMatchEngineSync()).toBe(engineMod);
+    expect(browserLobbyLazy.requireMatchEngineSync()).toBe(engineMod);
+
     expect(typeof aiMod.computeNextAiAction).toBe('function');
     expect(typeof aiMod.computeAiMulligan).toBe('function');
     expect(typeof aiMod.computeAutoSeatAction).toBe('function');

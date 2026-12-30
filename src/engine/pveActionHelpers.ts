@@ -1,4 +1,4 @@
-import { grayV2ActingSeat, isGrayV2AutoTurn } from './grayV2Timeline';
+import { grayV2ActingSeat, isAiPriority } from './seatPriority';
 import { mirror, unmirror } from './botPerspective';
 import { chooseEndTurnDiscards } from './endTurnHandLimit';
 import { findCardDef } from './cardRegistry';
@@ -14,11 +14,7 @@ export interface PveTicket {
   colors: ManaColor[];
 }
 
-export function isAiPriority(state: GameState): boolean {
-  if (state.phase !== 'PLAYING') return false;
-  const seat = grayV2ActingSeat(state);
-  return seat === 'ai' || isGrayV2AutoTurn(state, seat);
-}
+export { isAiPriority };
 
 export function chooseAutoPrimaryManaColor(state: GameState, playerId: PlayerId): ManaColor {
   const player = state.players[playerId];

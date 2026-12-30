@@ -4,6 +4,22 @@
 
 ---
 
+## Web update (2026-12-30): #9b Core Match Reducer & Effects Split Out of Lobby `App.js` (`PERFORMANCE.md` Round 10)
+
+- **Zero-Dep Lobby Leaf Extractions ([comboRecipeData.ts](./src/engine/comboRecipeData.ts), [manaBasics.ts](./src/engine/manaBasics.ts), [seatPriority.ts](./src/engine/seatPriority.ts), [frostWave.ts](./src/engine/frostWave.ts), [glojoConfirmed.ts](./src/engine/glojoConfirmed.ts), [comboRecipes.ts](./src/engine/comboRecipes.ts), [mana.ts](./src/engine/mana.ts), [grayV2Timeline.ts](./src/engine/grayV2Timeline.ts), [pveActionHelpers.ts](./src/engine/pveActionHelpers.ts), [CardView.tsx](./src/components/CardView.tsx), [LobbyScreen.tsx](./src/components/LobbyScreen.tsx), [vfxBus.ts](./src/vfx/vfxBus.ts)):**
+  - Extracted pure combo constants (`FROST_COMBO_RECIPES`, `FROST_AVATAR_RITUAL`, `LEVIATHAN_PIECES`, `LEVIATHAN_COMBO`), basic mana pool helpers (`MANA_COLOR_ORDER`, `createEmptyManaPool`, `cloneManaPool`), and seat priority helpers (`isGrayV2AutoTurn`, `grayV2ActingSeat`, `isAiPriority`) so Lobby UI (`CardView`, `LobbyScreen`, `vfxBus`) no longer pulls `effects.ts`, `validation.ts`, or `frostWave.ts` into the initial bundle.
+- **Dual-Target Core Match Engine Lazy Bridge ([matchEngineBundle.ts](./src/store/matchEngineBundle.ts), [lobbyLazyModules.ts](./src/store/lobbyLazyModules.ts), [lobbyLazyModules.browser.ts](./src/store/lobbyLazyModules.browser.ts), [useGameStore.ts](./src/store/useGameStore.ts), [useAuthStore.ts](./src/store/useAuthStore.ts), [App.tsx](./src/App.tsx), [PveCampaign.tsx](./src/components/PveCampaign.tsx), [arenaPrewarm.ts](./src/components/arena3d/arenaPrewarm.ts)):**
+  - Split `reducer.ts`, `effects.ts`, `validation.ts`, `combat.ts`, `pveActionHelpers.ts`, and match-only mechanics (plus `pve-npc-decks.json` formerly dragged in by `reducer.ts → pveObjectives.ts`) out of `App.js` into lazy match chunks (`redGbr` `582.32 kB / 170.47 kB gz`, `reducer` `80.30 kB / 24.69 kB gz`, `pve-npc-decks` `68.76 kB / 8.36 kB gz`) while keeping Node `server/` and Vitest 100% synchronous.
+  - Preloaded automatically in Lobby Idle Step 1, PvE Campaign entry, and Online connect/room flows, with seamless 0ms cold-click async fallback for `startMatch` / `startCardPractice` / PvE and ordered FIFO buffering for early Online WebSocket snapshots.
+- **Measured Results (vs Round 9 & vs Baseline):**
+  - **`App-*.js`:** `1,100.96 KB → 375.17 KB raw` (**`-65.9%`**) | `309.95 KB → 110.42 KB gzip` (**`-64.4%`**)
+  - **Initial Critical JS+CSS (gzip):** `404.30 KB → 204.77 KB` (**`-199.53 KB`** this pass; **`-85.4%`** vs Baseline `1,400.70 KB`)
+  - **Initial Critical JS Only (raw — V8 parse):** `1,334.47 KB → 608.68 KB` (**`-89.4%`** vs Baseline `5,755.66 KB`)
+  - **Total Cold Boot incl. `card-catalog.json` (gzip):** `654.61 KB → 456.77 KB` (**`-67.4%`** vs Baseline)
+  - **Verification:** `tsc --noEmit` (0 errors), `tsc -p tsconfig.server.json --noEmit` (0 errors), `npm.cmd run build:all` (0 errors, 0 Vite dynamic-import warnings, `dist-server/index.mjs` intact), `scripts/perf-benchmark.mjs --compare` (`playersRefStable=100%`, `boardRefStable=100%`), and 11 core Vitest suites (**73/73 passed** including expanded lazy-engine bridge tests in [performanceOptimizations.test.ts](./src/components/arena3d/performanceOptimizations.test.ts)).
+
+---
+
 ## Web update (2026-12-30): Overall Performance Optimization Pass — Tier 2 Complete + Lobby Cold/Warm Boot (`PERFORMANCE.md` Round 9)
 
 - **#5 Oversized Card Art Optimization (`public/card-art/`, 442 files > 150 KB):**

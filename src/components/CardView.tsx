@@ -1,6 +1,6 @@
 import { EmberCardTags } from './EmberCardTags';
 import { cardText, useLocale } from '../i18n/Locale';
-import { getColorDef } from '@/engine';
+import { getColorDef } from '@/data/colors';
 import { ManaCrest } from './ManaCrest';
 import { MidasComboTag } from './MidasComboTag';
 import { hasActiveComboBadge } from '@/engine/comboRecipes';
@@ -34,10 +34,8 @@ import type {
   ManaCost,
   StatusEffects,
 } from '@/engine/types';
-import {
-  findCardDef,
-  MANA_COLOR_ORDER,
-} from '@/engine/index';
+import { findCardDef } from '@/engine/cardRegistry';
+import { MANA_COLOR_ORDER } from '@/engine/manaBasics';
 import { HIDDEN_CARD_ID } from '@/net/onlineClient';
 import { CardArtSvg } from './CardArtSvg';
 import './card-rarity.css';
