@@ -135,7 +135,8 @@ export function settleAltars(draft:GameState,events:GameEvent[]):void {
     for(const [i,a] of (p.altars??[]).entries()){
       if(!a||a.cardId==='million-year-004')continue;
       let finish=false;
-      if(a.cardId==='ccr-blue-141')finish=(a.remaining??0)<=0;
+      if(a.cardId==='ccr-green-074')finish=false;
+      else if(a.cardId==='ccr-yellow-035'||a.cardId==='ccr-blue-141')finish=(a.remaining??0)<=0;
       else if(isGbrRedPatchAltar(a.cardId))finish=gbrRedAltarFinished(draft,side,a);
       else if(a.cardId==='midas-campaign-033')finish=(p.midasNoAttackThrough??-1)<draft.turnNumber;
       else if(a.cardId==='midas-campaign-004'||a.cardId==='midas-campaign-011'||a.cardId==='midas-campaign-016'||a.cardId==='dec13-midas-034'||a.cardId==='dec13-midas-037')finish=false;
@@ -160,6 +161,7 @@ export function settleAltars(draft:GameState,events:GameEvent[]):void {
 
 export function advanceAltarOwnerTurn(draft:GameState,side:PlayerId,events:GameEvent[]):void {
   for(const a of draft.players[side].altars??[]){
+    if(a?.cardId==='ccr-yellow-035'&&a.remaining){gainResource(draft,side,'YELLOW',2,a.cardId,events);a.remaining--;continue;}
     if(a?.cardId!=='ccr-blue-141'||!a.remaining)continue;
     const p=draft.players[side];
     p.maxManaPool.BLUE=Math.max(0,p.maxManaPool.BLUE-2);
@@ -182,6 +184,7 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.midasQueenCostBands&&{midasQueenCostBands:{...player.midasQueenCostBands}}),
     ...(player.altars&&{altars:player.altars.map(a=>a?{...a,gbrRedSlots:a.gbrRedSlots&&[...a.gbrRedSlots],gbrRedDrawIds:a.gbrRedDrawIds&&[...a.gbrRedDrawIds],
       gbrRedCommand:a.gbrRedCommand&&Object.fromEntries(Object.entries(a.gbrRedCommand).map(([side,q])=>[side,{...q,ids:[...q.ids]}]))}:null)}),
     ...(player.coreWhitePacts&&{coreWhitePacts:player.coreWhitePacts.map(p=>({...p,targetIds:p.targetIds&&[...p.targetIds],violatedIds:p.violatedIds&&[...p.violatedIds]}))}),
@@ -2021,6 +2024,10 @@ export function phaseCreature(
     ...(options.sourceSpellId ? {sourceSpellId:options.sourceSpellId} : {})});
 }
 
+function necropolisOverflow(draft:GameState,owner:PlayerId,events:GameEvent[],count:number){
+  const p=draft.players[owner];if(p.field?.cardId!=='black-v2-079')return;
+  for(let i=0;i<count;i++){const pool=getBoardMinions(p).filter(m=>m.health>0&&!m.diveState&&!m.myrSeal);if(!pool.length)return;const r=nextInt(draft.rngState,pool.length);draft.rngState=r.nextState;const stat=nextInt(draft.rngState,2);draft.rngState=stat.nextState;buffCreature(draft,pool[r.value]!,stat.value===0?1:0,stat.value===1?1:0,false,undefined,events);}
+}
 export function buffCreature(
   draft: GameState,
   minion: MinionInstance,
@@ -2031,7 +2038,9 @@ export function buffCreature(
   events: GameEvent[],
 ): void {
   if(minion.diveState?.level==='ABYSSAL')return;
-  const accelerateRaptor=minion.cardId===MILLION_YEAR_RAPTOR_EGG&&(attackDelta>0||healthDelta>0);
+  const accelerateRaptor=minion.cardId===MILLION_YEAR_RAPTOR_EGG?Math.max(0,attackDelta):0;
+  const accelerateDino=minion.cardId===eggId?Math.max(0,attackDelta):0;
+  if(accelerateRaptor||accelerateDino)attackDelta=0;
   if(findCardDef(minion.cardId)?.cannotGainAttack)attackDelta=Math.min(0,attackDelta);
   if (minion.edenStatsLocked || findCardDef(minion.cardId)?.cannotGainStats) {
     attackDelta = Math.min(0, attackDelta);
@@ -2071,9 +2080,10 @@ export function buffCreature(
     temporary: temporary || undefined,
   });
   if(accelerateRaptor&&minion.millionYearRaptorEggTurns!==undefined){
-    minion.millionYearRaptorEggTurns=Math.max(0,minion.millionYearRaptorEggTurns-1);
+    minion.millionYearRaptorEggTurns=Math.max(0,minion.millionYearRaptorEggTurns-accelerateRaptor);
     if(minion.millionYearRaptorEggTurns===0)resolveEffects(draft,minion.ownerId,getCardDef(minion.cardId),minion.instanceId,undefined,events,0,[{type:'EVOLVE_CREATURE',intoCardId:MILLION_YEAR_RAPTOR,recipient:'SELF'}]);
   }
+  if(accelerateDino&&minion.myrEgg){const total=(minion.myrEgg.attackBuffRemainder??0)+accelerateDino;minion.myrEgg.attackBuffRemainder=total%2;const turns=Math.floor(total/2);if(turns)advanceEggs(draft,minion.ownerId,events,turns,undefined,true,minion.instanceId);}
   hatchHydraEgg(draft,minion);
 }
 
@@ -2558,9 +2568,9 @@ export function resolveEffects(
             buffCreature(draft,m,1,1,false,undefined,events);
         }else if(mode==='NECROPOLIS_CALL'){
           const token=getCardDef(GRAVE_SKELETON);
-          const count=draft.timeOfDay==='NIGHT'?2:1;
+          const count=Math.max(1,Math.min(5,1+(player.field?.activatedUseCount??1))-(draft.timeOfDay==='DAY'?1:0));
           for(let i=0;i<count;i++){
-            const slot=chooseFreeBoardSlot(player);if(slot===undefined)break;
+            const slot=chooseFreeBoardSlot(player);if(slot===undefined){addCardToGraveyard(draft,sourcePlayerId,{cardId:token.id,instanceId:allocInstanceId(draft),createdToken:true},events,false);necropolisOverflow(draft,sourcePlayerId,events,1);continue;}
             placeMinionInSlot(draft,sourcePlayerId,token,allocInstanceId(draft),slot,{isToken:true,tokenSource:cardDef},events);
           }
         }else if(mode==='FORGOTTEN_RECYCLE'){
@@ -4026,6 +4036,8 @@ export function resolveEffects(
         const quillAttack = getEffectiveCreatureStats(draft,source).attack;
         const targets=getBoardMinions(enemy).filter(m=>isCenterSlot(source.slotIndex)||Math.abs(source.slotIndex-m.slotIndex)<=1);
         for (const m of targets) applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},'bleeding',1,events,undefined,undefined,{damagePerStack:quillAttack});
+        const extra=getBoardMinions(enemy).filter(m=>m.health>0&&!m.diveState);
+        for(let i=0;i<3&&extra.length;i++){const roll=nextInt(draft.rngState,extra.length);draft.rngState=roll.nextState;const [m]=extra.splice(roll.value,1);applyStatus(draft,sourcePlayerId,{kind:'MINION',instanceId:m.instanceId},'bleeding',1,events,undefined,undefined,{damagePerStack:quillAttack});}
         break;
       }
 
@@ -4078,7 +4090,7 @@ export function resolveEffects(
           draft.rngState = roll.nextState;
           player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
           drawCards(draft, sourcePlayerId, 1, events, matching[roll.value]);
-        }
+        } else if(cardDef.id==='dec13-green-001') drawCards(draft,sourcePlayerId,1,events);
         break;
       }
       case 'BUFF_FRIENDLY_WALL_HP': {
@@ -5188,7 +5200,7 @@ export function resolveEffects(
         for (let i = 0; i < count; i++) {
           const slot = chooseFreeBoardSlot(player, preferredSlot);
           if (slot === undefined) {
-            break;
+            if(tokenDef.id===GRAVE_SKELETON)necropolisOverflow(draft,sourcePlayerId,events,count-i);break;
           }
           const tokenId = allocInstanceId(draft);
           placeMinionInSlot(
@@ -6505,7 +6517,7 @@ export function resolveDeaths(
           ownerId,
           { instanceId: minion.instanceId, cardId: graveCardId, gbrXinglingMask:minion.gbrXinglingMask,gbrXinglingUsedTurn:minion.gbrXinglingUsedTurn,myrEgg:minion.myrEgg, myrHatch:minion.myrHatch, midasStatueCost:minion.midasStatueCost,midasCoatingCost:minion.midasCoatingCost, coloredManaDiscount: minion.coloredManaDiscount,coreWhiteGenericCost:minion.coreWhiteGenericCost,fixedManaPip:minion.fixedManaPip,...(minion.createdToken&&{createdToken:true}) },
           events,
-          ((minion.coreWhiteSpiritOriginalId?findCardDef(graveCardId)?.collectible:def.collectible) || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021','dec13-midas-025'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
+          ((minion.coreWhiteSpiritOriginalId?findCardDef(graveCardId)?.collectible:def.collectible) || def.resourceOnTokenDeath === true) && !['dec13-midas-020','dec13-midas-021'].includes(def.id) && !minion.denyDeathResources && (minion.denyGraveResourceThroughTurn ?? -1) < draft.turnNumber,
           minion.graveClaimedBy ?? (draft.players[opponentId].graveyardFogActive ? opponentId : ownerId),
         );
         graveDeaths[ownerId] += 1;
@@ -6513,17 +6525,23 @@ export function resolveDeaths(
         if(minion.statuses.spore>0)sporeDeaths.push(minion);
       }
     }
-    const greenDeaths=deadList.filter(({minion})=>(findCardDef(minion.cardId)?.manaCost.colored.GREEN??0)>0).length;
-    if(greenDeaths)for(const owner of Object.values(draft.players)){
-      const field=owner.field;
-      const def=field&&findCardDef(field.cardId);
-      if(!field||!def?.harvestGreenDeaths)continue;
-      const total=(field.harvestGreenDeathRemainder??0)+greenDeaths;
-      const triggers=Math.floor(total/3);
-      field.harvestGreenDeathRemainder=total%3;
-      if(triggers){
-        gainResource(draft,owner.id,'GREEN',3*triggers,def.id,events);
-        resolveEffects(draft,owner.id,def,field.instanceId,undefined,events,0,[{type:'ADD_WILD_FOOD',count:triggers}]);
+    for(const owner of Object.values(draft.players)){
+      const greenDeaths=deadList.filter(({minion})=>minion.ownerId===owner.id&&(findCardDef(minion.cardId)?.manaCost.colored.GREEN??0)>0).length;
+      if(!greenDeaths)continue;
+      for(const altar of owner.altars??[]){
+        const def=altar&&findCardDef(altar.cardId);
+        if(!altar||!def?.harvestGreenDeaths)continue;
+        const total=(altar.harvestGreenDeathRemainder??0)+greenDeaths;
+        const triggers=Math.floor(total/3);
+        altar.harvestGreenDeathRemainder=total%3;
+        if(triggers){
+          gainResource(draft,owner.id,'GREEN',3*triggers,def.id,events);
+          const foods=getAllCards().filter(c=>c.food&&!c.retired);
+          for(let i=0;i<triggers&&foods.length;i++){
+            const roll=nextInt(draft.rngState,foods.length);draft.rngState=roll.nextState;
+            owner.hand.push({cardId:foods[roll.value]!.id,instanceId:allocInstanceId(draft)});
+          }
+        }
       }
     }
     const threshold = soulHarvestThreshold(findCardDefView);
@@ -6538,6 +6556,7 @@ export function resolveDeaths(
     // The Forgotten Necropolis sees only this batch of real deaths, never milling itself.
     for(const side of ['player','ai'] as const){
       const owner=draft.players[side];
+      if(owner.field?.cardId==='black-v2-125')owner.field.necropolisDeaths=(owner.field.necropolisDeaths??0)+deaths[side];
       if(owner.field?.cardId!=='black-v2-156')continue;
       for(let i=0;i<graveDeaths[side];i++){
         owner.field.forgottenDeaths=(owner.field.forgottenDeaths??0)+1;

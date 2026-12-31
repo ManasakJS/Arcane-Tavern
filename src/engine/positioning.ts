@@ -137,6 +137,7 @@ export function getEffectiveCreatureStats(
   let attackBonus = minion.diveState?.level!=='ABYSSAL'&&state.players[minion.ownerId==='player'?'ai':'player'].hedgehogHavenThroughTurn===state.turnNumber ? -minion.statuses.bleeding : 0;
   const divePressure=getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).reduce((sum,m)=>sum+(m.diveState?.pressure??3),0);
   let healthBonus = 0;
+  if(minion.cardId==='dec12-black-002'&&enabled)for(const p of Object.values(state.players))if(p.field?.cardId==='black-v2-125'){attackBonus++;healthBonus+=1+Math.min(3,Math.floor((p.field.necropolisDeaths??0)/6));}
   const midasAura=queenCreatureBonus(owner,cardDef);
   attackBonus+=midasAura;healthBonus+=midasAura;
   if(isMidasWorker(minion.cardId)&&hasMidasMine(owner)){

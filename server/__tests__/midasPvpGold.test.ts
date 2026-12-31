@@ -29,6 +29,10 @@ describe('Midas PvP reward',()=>{
     s.players.player.graveyard=[{cardId:'dec13-midas-035',instanceId:'spent'}];
     expect(midasPvpRewards(s,{player:a,ai:b})).toEqual([{treasures:5,crates:1,castleDestroyed:false},{treasures:0,crates:0,castleDestroyed:false}]);
   });
+  it('awards successful large gold only to winner, crate 2 on win and 1 on loss without duplicates',()=>{
+    const s=finished();s.players.player.midasCastLargeGoldIds=['l1','l1','l2'];s.players.player.midasCastCrateIds=['c1','c1'];s.players.ai.midasCastLargeGoldIds=['l3'];s.players.ai.midasCastCrateIds=['c2'];s.players.player.hand=[{cardId:'midas-campaign-aux-72',instanceId:'c1'}];
+    expect(midasPvpRewards(s,{player:a,ai:b})).toEqual([{treasures:0,crates:0,castCrates:4,castleDestroyed:false},{treasures:0,crates:0,castCrates:1,castleDestroyed:false}]);
+  });
   it('excludes unauthenticated, same-account, unfinished, unqualified and non-HP-zero bonus matches',()=>{
     const s=finished();s.players.player.hand=[{cardId:'dec13-midas-032',instanceId:'treasure'}];
     const none=(state:typeof s,seats={player:a,ai:b})=>expect(midasPvpRewards(state,seats).every(r=>r.treasures===0&&r.crates===0)).toBe(true);
@@ -78,7 +82,11 @@ describe('Midas PvP reward',()=>{
     expect(await repo.creditMidasPvpGold('a',{...reward,amount:41})).toBe(false);
     expect(docs.get('users/a')).toMatchObject({mmr:1420,starterGoldGranted:true,pveProgress:{clearedStages:70,gold:35,ending:'dawn'}});
     expect(docs.get('pvpMidasRewards/'+reward.settlementId)).toMatchObject({winnerUid:'a',matchId:'match_seed',amount:25});
-    expect(committed.map(w=>w.size)).toEqual([2,0,0]);
+    expect(committed.map(w=>w.size)).toEqual([2,0,0,0]);
+    const uncapped={settlementId:'7b4f3cde-9bc8-4ff5-bfca-10764950e3b7',matchId:'match_uncapped',amount:41};
+    expect(await repo.creditMidasPvpGold('a',uncapped)).toBe(true);
+    expect(await repo.creditMidasPvpGold('a',uncapped)).toBe(false);
+    expect(docs.get('users/a')).toMatchObject({pveProgress:{gold:76}});
   });
   it.each([[false,false],[true,false],[true,true]] as const)(
     'settles once after online game-over (private=%s, destroyed=%s)',

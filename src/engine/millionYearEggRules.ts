@@ -1,7 +1,7 @@
 import table from '../data/million-year-egg-rules.json';
 import type { CardRarity } from './types';
 import { nextInt } from './rng';
-export type DinosaurEgg = { initialTurns: number; remainingTurns: number; fixedWeights?: 'MYSTERY_PILE'|'FIELD' };
+export type DinosaurEgg = { initialTurns: number; remainingTurns: number; attackBuffRemainder?:number; fixedWeights?: 'MYSTERY_PILE'|'FIELD' };
 const levels: readonly CardRarity[]=['COMMON','RARE','EPIC','LEGENDARY'];
 export function eggBand(initialTurns:number) {
   const band=table.bands.find(b=>Number.isInteger(initialTurns)&&initialTurns>=b.min&&initialTurns<=b.max);

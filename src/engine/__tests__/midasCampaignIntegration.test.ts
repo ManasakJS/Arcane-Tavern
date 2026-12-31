@@ -45,7 +45,7 @@ describe('Midas real engine entry points',()=>{
  });
  it('tracks actual Yellow casting and Queen floor independently of other discount',()=>{
   const s=game();let p=s.players.player;p.midasYellowManaPaid=140;
-  expect(instanceManaCost(getCardDef(MIDAS_KING_ID),{instanceId:'king'},s,'player').cost).toBe(20);
+  expect(instanceManaCost(getCardDef(MIDAS_KING_ID),{instanceId:'king'},s,'player').cost).toBe(120);
   expect(instanceManaCost(getCardDef(MIDAS_QUEEN_ID),{instanceId:'queen'},s,'player').cost).toBe(40);
   expect(instanceManaCost(getCardDef(MIDAS_QUEEN_ID),{instanceId:'queen',coloredManaDiscount:{YELLOW:12}},s,'player').cost).toBe(28);
   const next=play(s,'player','midas-campaign-035',0).state;
@@ -53,7 +53,7 @@ describe('Midas real engine entry points',()=>{
   expect(next.players.player.midasRebel).toBe(1);
  });
  it('gives Midas +2/+2 per spent resource and no resource remains',()=>{
-  const s=game();s.players.player.midasYellowManaPaid=160;s.players.player.resources.YELLOW=5;
+  const s=game();s.players.player.midasKingCost=0;s.players.player.resources.YELLOW=5;
   const next=play(s,'player',MIDAS_KING_ID,3).state;
   expect(next.players.player.resources.YELLOW).toBe(0);
   expect(next.players.player.board[3]).toMatchObject({attack:22,health:22});

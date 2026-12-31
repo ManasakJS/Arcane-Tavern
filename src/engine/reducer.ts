@@ -1,6 +1,7 @@
+import {checkpointQueenBands} from './midasQueenCost';
 import { midasCampaignSpellCast, mergeMidasGold, settleMidasCampaignPick, crownTransform, applyMidasStrikeAura } from './midasCampaign';
 import { isMidasDeck, MIDAS_MINE_ID } from './midasCampaignRules';
-import {initAmber,announceAmberStart,noteAmber,chooseMyr,nextMyrChoice,myrEnd} from './millionYearCampaign';
+import {initAmber,announceAmberStart,noteAmber,chooseMyr,nextMyrChoice,myrEnd,advanceEggs,eggId,rollNewMyrEgg} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
 import {offerGrayV2TimelineSetup,settleGrayV2TimelineSetup,clearGrayV2AutoTurn} from './grayV2Timeline';
 import {noteGrayV2Activity,finishGrayV2Afk,settleGrayV2Choice,resumeGrayV2OwlDraw,grayV2OnPlay} from './grayV2';
@@ -1008,7 +1009,7 @@ function handlePlayCard(
       if(mine<0)throw new Error('Midas Crown requires Gold Mine');
       const old=player.altars![mine]!;
       player.altars![mine]=playedCard;addCardToGraveyard(draft,action.playerId,old,events,true);delete player.midasRebel;
-    }else if (!placeAltar(player,playedCard)) throw new Error('Altar is full');
+    }else if (!placeAltar(player,playedCard,cardDef.id==='ccr-yellow-035'?{remaining:3}:undefined)) throw new Error('Altar is full');
     events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,
       instanceId:playedCard.instanceId,cardId:cardDef.id,...targetEvent});
     destroyMarked=resolvePlayedEffects(playedCard.instanceId);
@@ -1803,7 +1804,7 @@ export function getBoardKeepChoiceBounds(state: GameState, playerId: PlayerId) {
   if (pending?.playerId !== playerId) return {min: 0, max: 0};
   const max = Math.min(pending.limit, getBoardKeepChoiceEligibleIds(state,playerId).length);
   const mustMaximize = playerId === pending.casterId ? pending.casterMustMaximize : pending.opponentMustMaximize;
-  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE'||pending.outcome==='GBR_RED_VALKARIAN_HAND')?Math.min(1,max):0, max};
+  return {min: mustMaximize ? max : (pending.outcome==='BONE_BANK'||pending.outcome==='SKELETON_SWORD_GRAVE'||pending.outcome==='GBR_RED_VALKARIAN_HAND'||pending.midasPick==='GUARD_GOLD')?Math.min(1,max):0, max};
 }
 
 function handleResolveBoardKeepChoice(
@@ -2682,6 +2683,11 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
       const p=out.state.players[side];
       if(p.altars?.some(a=>a?.cardId==='dec13-midas-034'))crownTransform(out.state,side);
       mergeMidasGold(out.state,side,out.events);
+      checkpointQueenBands(p);
+      for(const c of [...p.hand,...p.deck])if(c.cardId===eggId&&(c.handAttackBonus??0)>0){
+        c.myrEgg??=rollNewMyrEgg(out.state);const total=(c.myrEgg.attackBuffRemainder??0)+(c.handAttackBonus??0);c.handAttackBonus=0;c.myrEgg.attackBuffRemainder=total%2;
+        if(Math.floor(total/2)>0)advanceEggs(out.state,side,out.events,Math.floor(total/2),undefined,false,c.instanceId);
+      }
       if(out.state.phase==='PLAYING')applyMidasStrikeAura(out.state,side,out.events);
     }
   }

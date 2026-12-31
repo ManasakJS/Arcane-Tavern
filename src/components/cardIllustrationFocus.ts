@@ -2,6 +2,8 @@
 // The anchor is a fraction of the removable height, not a normalized point on the source image.
 // Omit untouched art so its existing framing remains intact.
 const focusY: Readonly<Record<string, number>> = {
+  'dec13-midas-001': 0.04,
+  'dec13-midas-036': 0.06,
   'ccr-black-014': 0.13,
   'ccr-black-018': 0.05,
   'ccr-black-021': 0.03,

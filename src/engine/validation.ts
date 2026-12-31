@@ -689,6 +689,7 @@ export function canPlayCard(
   if(cardDef.id==='manor-v2-015'&&getBoardMinions(player).some(m=>m.cardId===cardDef.id))return {valid:false,reason:'มีแวมไพร์อาวุโสแล้ว',requiresTarget:false};
   if(cardDef.id==='dec12-black-075'&&!manorChoiceCandidates(state,playerId,'MANOR_CLUMSY_HAND').length)return {valid:false,reason:'ต้องมีครีเชอร์คฤหาสน์แวมไพร์ในมือ',requiresTarget:false};
   if(cardDef.id==='dec13-midas-034'&&!hasMidasMine(player))return {valid:false,reason:'Midas Crown requires Gold Mine',requiresTarget:false};
+  if(cardDef.id==='midas-campaign-012'&&(player.midasMoltenGold??0)<12)return {valid:false,reason:'ต้องมีทองหลอมเหลวอย่างน้อย 12',requiresTarget:false};
   if(cardDef.midasRequirement?.includes('ปราสาท')&&player.field?.cardId!==MIDAS_CASTLE_ID)return {valid:false,reason:'ต้องมีปราสาทไมดาส',requiresTarget:false};
   if(cardDef.midasRequirement?.includes('เหมืองแร่ทองคำ')&&!hasMidasMine(player))return {valid:false,reason:'ต้องมีเหมืองแร่ทองคำ',requiresTarget:false};
   if(cardDef.midasRequirement?.includes('เด็คตั้งต้น')&&!player.midasCampaignDeck)return {valid:false,reason:'ต้องมีไมดาสในเด็คตั้งต้น',requiresTarget:false};
@@ -1056,7 +1057,7 @@ export function canActivateAbility(
     if(xValue!==0)return {valid:false,reason:'ความสามารถนี้ทิ้งคมดาบที่เข้าเงื่อนไขทั้งหมด โดยไม่ต้องเลือกจำนวน',requiresTarget:false};
   }
   if(ability.id==='midas-campaign-3-activate'&&!player.hand.some(c=>{const d=findCardDef(c.cardId);const cost=d?withInstanceManaCost(d,c,state,playerId).cost:0;return c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'||c.cardId==='midas-campaign-aux-72'||(d?.colors.length===1&&d.colors[0]==='YELLOW'&&cost>0&&cost<=(player.midasMoltenGold??0));}))return {valid:false,reason:'ไม่มีทองหรือการ์ดที่เคลือบได้',requiresTarget:false};
-  if(ability.id==='midas-campaign-6-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'))return {valid:false,reason:'ต้องมีทองคำเล็ก 1 ใบ',requiresTarget:false};
+  if(ability.id==='midas-campaign-6-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-71'))return {valid:false,reason:'ต้องมีทองคำใหญ่ 1 ใบ',requiresTarget:false};
   if(ability.id==='midas-campaign-8-activate'&&!player.hand.some(c=>c.cardId==='midas-campaign-aux-70'||c.cardId==='midas-campaign-aux-71'||c.cardId==='midas-campaign-aux-72'))return {valid:false,reason:'ต้องมีทองคำเล็ก ทองคำใหญ่ หรือลังทองคำ',requiresTarget:false};
   if(ability.id==='midas-campaign-21-activate'&&player.hand.filter(c=>c.cardId==='midas-campaign-aux-70').length<2)return {valid:false,reason:'ต้องมีทองคำเล็ก 2 ใบ',requiresTarget:false};
   if(ability.id==='midas-campaign-28-activate'&&((player.resources.YELLOW??0)<2||(player.midasInnerMinePoints??0)<2))return {valid:false,reason:'ทรัพยากรหรือแต้มทองไม่พอ',requiresTarget:false};
@@ -1168,7 +1169,7 @@ export function canActivateAbility(
   if(cardDef.id===emberId(2)&&player.hero.hp<=2)return {valid:false,reason:'ต้องมี HP มากกว่า 2 เพื่อจ่าย',requiresTarget};
   if(cardDef.id===EMBER_EMPEROR&&(minionSource?.enteredBoardAtTurn===state.turnNumber||!Number.isInteger(xValue)||xValue<0||xValue>3||
       (xValue===3&&getFreeBoardSlots(player).length===0)))return {valid:false,reason:'ยังใช้คำบัญชานี้ไม่ได้',requiresTarget};
-  if(['black-v2-125','black-v2-079'].includes(cardDef.id)&&!getFreeBoardSlots(player).length)return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
+  if(cardDef.id==='black-v2-079'&&!getFreeBoardSlots(player).length&&!ability.effects.some(e=>e.type==='SUMMON_TOKEN'&&e.tokenCardId==='dec12-black-002'))return {valid:false,reason:'ต้องมีช่องว่าง',requiresTarget};
   if(cardDef.id==='black-v2-156'&&player.graveyard.filter(c=>{
     const d=findCardDef(c.cardId);return d?.collectible&&!d.retired&&d.rarity!=='LEGENDARY'&&!c.createdToken&&(c.graveyardOriginalOwnerId??playerId)===playerId;
   }).length<1)return {valid:false,reason:'ต้องมีการ์ดในสุสานที่ใช้ได้อย่างน้อย 1 ใบ',requiresTarget};

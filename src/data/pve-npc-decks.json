@@ -874,8 +874,8 @@
       "aegis_bastion_guard",
       "glo-pdf-yel-archery",
       "dec12-black-010",
-      "ex-multi-003",
-      "ex-multi-003",
+      "ccr-black-021",
+      "ccr-black-021",
       "glo-yel-017",
       "dec12-black-012",
       "dec12-black-012",
@@ -1199,7 +1199,7 @@
       "glo-ctl-yel-06",
       "glo-ctl-grn-09",
       "glo-ctl-yel-07",
-      "ex-multi-005",
+      "glo-yel-016",
       "glo-yel-017",
       "glo-grn-026",
       "glo-grn-026",
@@ -1586,8 +1586,8 @@
       "glo-grn-004",
       "dec11-blue-032",
       "venomfang_stalker",
-      "ex-multi-010",
-      "ex-multi-010",
+      "glo-grn-005",
+      "glo-grn-005",
       "ex-blue-016",
       "dec11-blue-015",
       "ex-blue-016",
@@ -1825,7 +1825,7 @@
       "dec11-blue-047",
       "ccr-blue-050",
       "dec11-blue-014",
-      "dec12-blue-023",
+      "ccr-blue-084",
       "dec11-blue-035"
     ],
     "cardIds": [
@@ -1865,7 +1865,7 @@
       "ccr-blue-073",
       "ccr-blue-074",
       "ccr-blue-096",
-      "dec12-blue-023",
+      "ccr-blue-084",
       "dec12-blue-016",
       "ccr-blue-084",
       "dec11-blue-035"
@@ -2079,7 +2079,7 @@
       "grave"
     ],
     "keyCards": [
-      "ex-multi-012",
+      "dec12-black-038",
       "dec12-black-010"
     ],
     "cardIds": [
@@ -2105,8 +2105,8 @@
       "glo-dr-02",
       "timber_wolf_alpha",
       "glo-grn-008",
-      "ex-multi-012",
-      "ex-multi-012",
+      "dec12-black-038",
+      "dec12-black-038",
       "dec12-black-020",
       "dec12-black-022",
       "dec12-black-022",
@@ -2271,7 +2271,7 @@
       "heal"
     ],
     "keyCards": [
-      "ex-multi-023",
+      "dec11-white-031",
       "stampede_rhino",
       "dec11-white-025",
       "glo-grn-029"
@@ -2304,9 +2304,9 @@
       "stampede_rhino",
       "stampede_rhino",
       "dec13-green-003",
-      "ex-multi-023",
-      "ex-multi-023",
-      "ex-multi-023",
+      "dec11-white-031",
+      "dec11-white-031",
+      "dec11-white-031",
       "glo-grn-026",
       "core-white-v2-080",
       "glo-grn-029",
@@ -2336,7 +2336,7 @@
       "grave"
     ],
     "keyCards": [
-      "ex-multi-012",
+      "dec12-black-038",
       "dec12-black-010"
     ],
     "cardIds": [
@@ -2362,8 +2362,8 @@
       "dec12-black-008",
       "timber_wolf_alpha",
       "glo-grn-008",
-      "ex-multi-012",
-      "ex-multi-012",
+      "dec12-black-038",
+      "dec12-black-038",
       "dec12-black-020",
       "dec12-black-022",
       "dec12-black-022",
@@ -3578,7 +3578,7 @@
       "sacrifice"
     ],
     "keyCards": [
-      "ex-multi-003",
+      "ccr-black-021",
       "glo-yel-003",
       "glo-ctl-yel-05",
       "dec12-black-022",
@@ -3605,8 +3605,8 @@
       "glo-yel-021",
       "sanctum_armorer",
       "sanctum_armorer",
-      "ex-multi-003",
-      "ex-multi-003",
+      "ccr-black-021",
+      "ccr-black-021",
       "ccr-black-018",
       "ccr-black-018",
       "dec12-black-043",

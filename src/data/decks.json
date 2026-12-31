@@ -1953,8 +1953,8 @@
       "ccr-blue-074",
       "ccr-blue-084",
       "ccr-blue-096",
-      "dec12-blue-023",
-      "dec12-blue-023",
+      "ccr-blue-084",
+      "ccr-blue-084",
       "dec12-blue-016",
       "dec12-blue-016",
       "dec13-frost-020",
@@ -3432,7 +3432,17 @@
       "midas-campaign-037",
       "midas-campaign-042",
       "midas-campaign-045",
-      "midas-campaign-046"
+      "midas-campaign-046",
+      "midas-campaign-034",
+      "midas-campaign-034",
+      "midas-campaign-035",
+      "midas-campaign-036",
+      "midas-campaign-037",
+      "midas-campaign-018",
+      "midas-campaign-018",
+      "midas-campaign-039",
+      "midas-campaign-039",
+      "midas-campaign-025"
     ]
   },
   {
@@ -3497,7 +3507,7 @@
     "colors": [
       "BLUE"
     ],
-    "description": "รวมคอมโบมีดวารี-เหมันต์คู่จากมือด้วยสมดุลแห่งพลังและมหาสำนักอาเคนคมดาบ เร่งมานาด้วยโรงเรียนอาร์เคนและมหาคัมภีร์ เพื่อปลดปล่อยซิงหลิงและยักษ์ภูเขาน้ำแข็งปิดเกม",
+    "description": "รวมคอมโบมีดวารี-เหมันต์คู่จากมือด้วยสมดุลแห่งพลังและมหาสำนักวิชาดาบวารีเหมันต์ เร่งมานาด้วยโรงเรียนอาร์เคนและมหาคัมภีร์ เพื่อปลดปล่อยซิงหลิงและยักษ์ภูเขาน้ำแข็งปิดเกม",
     "accentColor": "#38bdf8",
     "descriptionEn": "Assemble dual Water-Frost hand combos with Harmony tutor and Frost Academy, ramp via Arcane Academy and Grand Codex, and finish with Xingling and Iceberg Titan.",
     "cardIds": [
@@ -3527,8 +3537,8 @@
       "dec11-blue-017",
       "ccr-blue-132",
       "ccr-blue-133",
-      "dec12-blue-023",
-      "dec12-blue-023",
+      "ccr-blue-084",
+      "ccr-blue-084",
       "dec13-frost-016",
       "dec13-frost-016",
       "dec13-frost-020",
@@ -3538,7 +3548,7 @@
       "ccr-blue-124",
       "ccr-blue-125",
       "dec11-blue-019",
-      "dec13-frost-002",
+      "gbr-v2-blue-162",
       "dec11-blue-065",
       "gbr-v2-blue-151"
     ]
@@ -4078,8 +4088,8 @@
       "ccr-green-114",
       "dec11-blue-054",
       "dec11-blue-054",
-      "dec12-blue-023",
-      "dec12-blue-023",
+      "ccr-blue-084",
+      "ccr-blue-084",
       "dec11-blue-042",
       "dec13-frost-020",
       "dec13-frost-020",

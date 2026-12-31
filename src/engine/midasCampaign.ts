@@ -32,11 +32,16 @@ function takeHand(s:GameState,o:PlayerId,cardIds:readonly string[],events:GameEv
  if(grave)for(const c of taken)addCardToGraveyard(s,o,c,events,false);
  return taken;
 }
+function noteGoldHandGains(p:PlayerState){
+ const held=p.hand.filter(c=>MIDAS_GOLD_MELT_VALUES[c.cardId]!==undefined),previous=new Set(p.midasGoldHandIds??[]);
+ for(const c of held)if(!previous.has(c.instanceId))p.midasKingCost=Math.max(0,(p.midasKingCost??120)-getCardDef(c.cardId).cost);
+ p.midasGoldHandIds=held.map(c=>c.instanceId);
+}
 export function mergeMidasGold(s:GameState,owner:PlayerId,events:GameEvent[]){
- const p=s.players[owner];
+ const p=s.players[owner];noteGoldHandGains(p);
  for(const [from,to] of [[MIDAS_SMALL_GOLD_ID,MIDAS_LARGE_GOLD_ID],[MIDAS_LARGE_GOLD_ID,MIDAS_GOLD_CRATE_ID]]){
   let cs=p.hand.filter(c=>c.cardId===from);
-  while(cs.length>=3){takeHand(s,owner,cs.slice(0,3).map(c=>c.instanceId),events);add(s,owner,to);cs=cs.slice(3);}
+  while(cs.length>=3){takeHand(s,owner,cs.slice(0,3).map(c=>c.instanceId),events);add(s,owner,to);noteGoldHandGains(p);cs=cs.slice(3);}
  }
 }
 function giveGold(s:GameState,o:PlayerId,kind:'small'|'large'|'crate',n:number,e:GameEvent[]){
@@ -81,15 +86,15 @@ export function advanceMidasCampaignTurn(s:GameState,o:PlayerId,e:GameEvent[]){
  if(p.altars?.some(a=>a?.cardId===CROWN))crownTransform(s,o);
  if(!hasMidasMine(p))return;
  changeMidasRebel(p,workerBoard(p).length);
- const f=midasRebelEffects(p.midasRebel??0);
+ const rebelAtStart=p.midasRebel??0;const f=midasRebelEffects(rebelAtStart);
  if(f.initialGold)giveGold(s,o,'large',f.initialGold.count,e);
  else if(f.smallPercent||f.largePercent){const r=rand(s,100);if(r<f.smallPercent)giveGold(s,o,'small',1,e);else if(r<f.smallPercent+f.largePercent)giveGold(s,o,'large',1,e);}
- if(f.handCostIncrease)for(const c of p.hand)if(isYellow(findCardDef(c.cardId)))c.coloredManaDiscount={...c.coloredManaDiscount,YELLOW:(c.coloredManaDiscount?.YELLOW??0)-f.handCostIncrease};
+ if(f.handCostIncrease){const pool=p.hand.filter(c=>isYellow(findCardDef(c.cardId)));for(let i=0;i<2&&pool.length;i++){const [c]=pool.splice(rand(s,pool.length),1);c.coloredManaDiscount={...c.coloredManaDiscount,YELLOW:(c.coloredManaDiscount?.YELLOW??0)-1};}}
  giveLetter(s,o,f.letters);
- for(const m of workerBoard(p))if(chance(s,f.escapePercent))exileCreature(s,m.instanceId,e);
+ for(const m of workerBoard(p)){const tiers=rebelAtStart>=28?[25,50,75]:rebelAtStart>=24?[25,50]:rebelAtStart>=20?[25]:[];const rolls=tiers.map(percent=>chance(s,percent));if(rolls.some(Boolean))exileCreature(s,m.instanceId,e);}
  if(p.field?.cardId===MINE_INNER){const r=rand(s,200);const rebel=p.midasRebel??0;if(r<rebel*2)giveGold(s,o,'small',1,e);else if(r<rebel*3)giveGold(s,o,'large',1,e);}
  applyMidasStrikeAura(s,o,e);
- for(const m of getBoardMinions(p))if(m.cardId===id(6)&&m.health>0&&!m.diveState&&!m.myrSeal&&p.hand.reduce((n,c)=>n+Math.max(0,letters.indexOf(c.cardId)+1),0)>=2)drawCards(s,o,1,e);
+
 }
 /** Permanent +1/+2 once per worker and living strike-leader instance, when Rebel reaches 12. */
 export function applyMidasStrikeAura(s:GameState,o:PlayerId,e:GameEvent[]){
@@ -102,6 +107,7 @@ export function applyMidasStrikeAura(s:GameState,o:PlayerId,e:GameEvent[]){
  }
  }
 export function midasCampaignSpellCast(s:GameState,o:PlayerId,def:CardDefinition,e:GameEvent[],castInstanceId?:string){
+ if(def.id===MIDAS_LARGE_GOLD_ID&&castInstanceId&&!Object.values(s.players).some(p=>p.midasCastLargeGoldIds?.includes(castInstanceId))){const p=s.players[o];p.midasCastLargeGoldIds=[...new Set([...(p.midasCastLargeGoldIds??[]),castInstanceId])];}
  if(def.id===MIDAS_GOLD_CRATE_ID&&castInstanceId&&!Object.values(s.players).some(p=>p.midasCastCrateIds?.includes(castInstanceId))){
   const p=s.players[o];p.midasCastCrateIds=[...new Set([...(p.midasCastCrateIds??[]),castInstanceId])];
  }
@@ -120,7 +126,7 @@ export function midasCampaignSpellCast(s:GameState,o:PlayerId,def:CardDefinition
   }
  }
 }
-export type MidasPick = 'MELT'|'COAT'|'RECRUIT'|'EXILE_WORKERS'|'FOOD';
+export type MidasPick = 'MELT'|'COAT'|'RECRUIT'|'EXILE_WORKERS'|'FOOD'|'GUARD_GOLD';
 export type MidasMode = {id:string;th:string;en:string};
 const label=(id:string,th:string,en:string):MidasMode=>({id,th,en});
 export function midasModeOptions(cardId?:string):MidasMode[]{
@@ -155,6 +161,8 @@ export function settleMidasCampaignPick(s:GameState,o:PlayerId,pending:PendingBo
  if(pending.midasPick==='MELT'){
   const selected=p.hand.filter(c=>ids.includes(c.instanceId)&&(MIDAS_GOLD_MELT_VALUES[c.cardId]!==undefined));
   if(selected.length){takeHand(s,o,selected.map(c=>c.instanceId),e,true);p.midasMoltenGold=Math.min(100,(p.midasMoltenGold??0)+selected.reduce((sum,c)=>sum+(MIDAS_GOLD_MELT_VALUES[c.cardId]??0),0));burnCastle(s,o,e);}
+ }else if(pending.midasPick==='GUARD_GOLD'){
+  const m=findMinionOnBoard(s,pending.sourceInstanceId)?.minion;if(m?.ownerId===o){const cards=takeHand(s,o,ids,e,true);m.activatedUseCount=(m.activatedUseCount??1)+Math.max(0,cards.length-1);for(const c of cards)buffCreature(s,m,c.cardId===MIDAS_SMALL_GOLD_ID?0:c.cardId===MIDAS_LARGE_GOLD_ID?1:2,c.cardId===MIDAS_SMALL_GOLD_ID?1:2,false,undefined,e);}
  }else if(pending.midasPick==='COAT'){
   const c=p.hand.find(c=>c.instanceId===ids[0]);if(c&&isYellow(findCardDef(c.cardId))){const amount=withInstanceManaCost(getCardDef(c.cardId),c,s,o).cost;
    if(amount>0&&amount<=(p.midasMoltenGold??0)){p.midasMoltenGold!-=amount;c.midasCoatingCost=(c.midasCoatingCost??0)+amount;burnCastle(s,o,e);}
@@ -234,13 +242,20 @@ export function resolveMidasCampaignEffect(s:GameState,o:PlayerId,def:CardDefini
    else placeAltar(p,item);
   }return;
   case 3:if(stage==='CAST'){p.midasMoltenGold=20;p.midasCastleBurn=0;}else if(stage==='FINAL')p.midasCastleDestroyed=true;else if(stage==='ACTIVATE'){const choices:string[]=[];if(p.hand.some(c=>MIDAS_GOLD_MELT_VALUES[c.cardId]!==undefined))choices.push('midas-melt');if(p.hand.some(c=>{const d=getCardDef(c.cardId),n=withInstanceManaCost(d,c,s,o).cost;return isYellow(d)&&n>0&&n<=(p.midasMoltenGold??0)}))choices.push('midas-coat');offerMode(s,o,def,source,choices);}return;
-  case 5:if(stage==='CAST'){rb(-6);for(const w of workerBoard(p)){applyDamage(s,o,source,def.id,{kind:'MINION',instanceId:w.instanceId},1,e);if(getEffectiveCreatureStats(s,w).health<=0)rb(1);}}else if(own&&isMidasWorker(own.cardId)){b(own,3,0);own.combatWear={attackDelta:0,healthDelta:-2};}return;
-  case 6:if(stage==='FINAL')giveLetter(s,o);else if(stage==='ACTIVATE'){const c=p.hand.find(c=>c.cardId===MIDAS_SMALL_GOLD_ID);if(c){takeHand(s,o,[c.instanceId],e,true);rb(-3);}}return;
+  case 5:if(stage==='CAST'){rb(-6);for(const w of workerBoard(p)){applyDamage(s,o,source,def.id,{kind:'MINION',instanceId:w.instanceId},1,e);if(getEffectiveCreatureStats(s,w).health<=0)rb(1);}}else if(stage==='ACTIVATE'){const pool=[47,45,42,41,43,44];add(s,o,id(pool[rand(s,pool.length)]!));}return;
+  case 6:if(stage==='FINAL')giveLetter(s,o);else if(stage==='ACTIVATE'){const c=p.hand.find(c=>c.cardId===MIDAS_LARGE_GOLD_ID);if(c){takeHand(s,o,[c.instanceId],e,true);rb(-3);if(chance(s,2*(p.midasRebel??0)))add(s,o,id(15));}}return;
   case 7:if(stage==='CAST')p.midasResourceArmorBonus=(p.midasResourceArmorBonus??0)+2;else p.midasResourceExtraUses=(p.midasResourceExtraUses??0)+1;return;
-  case 8:if(stage==='ACTIVATE')offerMode(s,o,def,source,[...(p.hand.some(c=>c.cardId===MIDAS_SMALL_GOLD_ID)?['midas-small']:[]),...(p.hand.some(c=>c.cardId===MIDAS_LARGE_GOLD_ID)?['midas-large']:[]),...(p.hand.some(c=>c.cardId===MIDAS_GOLD_CRATE_ID)?['midas-crate']:[])]);return;
+  case 8:if(stage==='ACTIVATE'&&self)offerPick(s,o,def,source,'GUARD_GOLD',p.hand.filter(c=>MIDAS_GOLD_MELT_VALUES[c.cardId]!==undefined),Math.max(1,6-(self.activatedUseCount??1)));return;
   case 9:{if(x<0){offerMode(s,o,def,source,Array.from({length:Math.min(def.cost>=10?40:20,p.resources.YELLOW)+1},(_,i)=>'midas-x-'+i));return;}const limit=def.cost>=10?40:20;const spent=Math.min(limit,Math.max(0,x));if(pay(spent)){add(s,o,'dec13-midas-003');p.hand[p.hand.length-1]!.midasGauntletBonus=spent;}}return;
   case 10:for(const t of getBoardMinions(p)){b(t,def.cost>=14?4:2,def.cost>=14?8:4);statue(t,midasCurrentCost(getCardDef(t.cardId).cost,t)*(def.cost>=14?2:1),true);}return;
-  case 12:{const enemies=getBoardMinions(s.players[o==='player'?'ai':'player']);for(const t of enemies){const original=getCardDef(t.cardId);if(original.rarity==='LEGENDARY')t.midasWeakenedPermanent=true;else statue(t,midasCurrentCost(original.cost,t),false);applyDamage(s,o,source,def.id,{kind:'MINION',instanceId:t.instanceId},def.cost>=12?8:6,e);if(getEffectiveCreatureStats(s,t).health<=0){t.denyDeathResources=true;const roll=rand(s,100);if(roll<50)gold('small');else if(roll<75)gold('large');if(def.cost>=12)gold('crate');t.midasSuppressStatueReward=true;}}}return;
+  case 12:{
+   if(p.field?.cardId!==MIDAS_CASTLE_ID||(p.midasMoltenGold??0)<12)return;
+   const molten=p.midasMoltenGold??0,high=def.cost>=24&&molten>=24,mid=def.cost>=12&&molten>=20;
+   p.midasMoltenGold=molten-(high?24:mid?20:12);
+   const targets=[...getBoardMinions(p),...getBoardMinions(s.players[o==='player'?'ai':'player'])].filter(m=>m.health>0&&!m.diveState&&!m.myrSeal);
+   const dead=new Set<string>();for(const t of targets){applyDamage(s,o,source,def.id,{kind:'MINION',instanceId:t.instanceId},high?(t.ownerId===o?4:8):mid?8:6,e);if(getEffectiveCreatureStats(s,t).health<=0){dead.add(t.instanceId);if(t.ownerId!==o)t.denyDeathResources=true;}}
+   const before=e.length;resolveDeaths(s,e);if(high)for(const t of targets){if(!dead.has(t.instanceId)||!e.slice(before).some(x=>x.type==='MINION_DIED'&&x.instanceId===t.instanceId))continue;if(t.ownerId!==o)gold('crate');const roll=rand(s,100);if(roll<50)gold('small');else if(roll<75)gold('large');}
+  }return;
   case 13:{const castle=p.deck.find(c=>c.cardId===MIDAS_CASTLE_ID);if(castle)moveToHand(p,castle,def.cost>=8?8:4);if(p.deck.length)offerMode(s,o,def,source,['midas-draw','midas-stop']);}return;
   case 14:{if(x<0){offerMode(s,o,def,source,Array.from({length:Math.min(8,p.resources.YELLOW)},(_,i)=>'midas-x-'+(i+1)));return;}const n=def.cost>=16?10:def.cost>=8?5:2;const spent=Math.min(8,Math.max(1,x));const actual=Math.min(n,getFreeBoardSlots(p).length);if(actual&&pay(spent)){const total=n*spent;for(let i=0;i<actual;i++){const a=Math.floor(total/actual)+(i<total%actual?1:0);const m=summon(s,o,aux(30),e,a,a);if(m)m.coloredManaDiscount={YELLOW:-spent};}}}return;
   case 15:offerPick(s,o,def,source,'EXILE_WORKERS',p.graveyard.filter(c=>isMidasWorker(c.cardId)),6);return;
@@ -278,9 +293,9 @@ export function resolveMidasCampaignEffect(s:GameState,o:PlayerId,def:CardDefini
   case 114:{const q=p.deck.find(c=>c.cardId===MIDAS_QUEEN_ID);if(q)moveToHand(p,q,12);else add(s,o,MIDAS_QUEEN_ID);for(const c of p.hand.filter(c=>c.cardId!==MIDAS_QUEEN_ID))c.coloredManaDiscount={...c.coloredManaDiscount,YELLOW:(c.coloredManaDiscount?.YELLOW??0)+12};}return;
   case 130:gainArmor(s,o,hero,Math.floor((departedAttack??0)/2),e);return;
   case 151:{const all=[...p.hand,...p.deck].filter(c=>{const d=findCardDef(c.cardId);return d?.type==='CREATURE'&&d.rarity==='LEGENDARY'&&isYellow(d);}).sort((a,b)=>instanceManaCost(getCardDef(b.cardId),b,s,o).cost-instanceManaCost(getCardDef(a.cardId),a,s,o).cost);const c=all[0];if(c?.cardId===MIDAS_KING_ID)giveLetter(s,o);else if(c)c.coloredManaDiscount={...c.coloredManaDiscount,YELLOW:(c.coloredManaDiscount?.YELLOW??0)+1};}return;
-  case 152:return; // Statue payout is resolved on physical death using its stored printed cost.
+  case 152:if(stage==='ACTIVATE'&&self){resolveDeaths(s,e,new Set([self.instanceId]));}return; // Payout on physical death.
   case 169:offerMode(s,o,def,source,[...(workerBoard(p).length?['midas-worker-heal']:[]),'midas-hero-heal']);return;
-  case 171:maxMana(s,o,1,e);return;
+  case 171:return;
  }
 }
 

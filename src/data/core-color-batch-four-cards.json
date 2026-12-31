@@ -15,25 +15,13 @@
       "generic": 0
     },
     "rarity": "COMMON",
-    "type": "SORCERY",
+    "type": "ALTAR",
     "targetRequirement": "NONE",
     "effects": [
       {
         "type": "GAIN_GRAVEYARD_RESOURCE",
         "color": "YELLOW",
         "amount": 2
-      },
-      {
-        "type": "SCHEDULE_TURN_EFFECTS",
-        "turns": 3,
-        "effects": [
-          {
-            "type": "GAIN_GRAVEYARD_RESOURCE",
-            "color": "YELLOW",
-            "amount": 2
-          }
-        ],
-        "repeatOnOwnerTurns": true
       }
     ],
     "description": "รับทรัพยากรเหลือง 2 ทันที และอีก 2 เมื่อเริ่มแต่ละเทิร์นของเรา 3 เทิร์นถัดไป",

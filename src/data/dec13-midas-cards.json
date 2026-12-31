@@ -189,49 +189,6 @@
     }
   },
   {
-    "id": "dec13-midas-025",
-    "name": "ทหารของไมดาส",
-    "nameEn": "Soldier of Midas",
-    "cost": 6,
-    "color": "YELLOW",
-    "colors": [
-      "YELLOW"
-    ],
-    "manaCost": {
-      "colored": {
-        "YELLOW": 6
-      },
-      "generic": 0
-    },
-    "type": "CREATURE",
-    "rarity": "COMMON",
-    "collectible": true,
-    "keywords": [
-      "FINAL_TRIGGER"
-    ],
-    "targetRequirement": "NONE",
-    "effects": [],
-    "description": "สึกหรอ -6/-0\nFinal Trigger : การ์ดใบนี้ไม่ให้ทรัพยากรเมื่อตาย. แต่จะได้มานาเหลืองคืน 3 หน่วย จนจบเทิร์นนั้น",
-    "art": {
-      "theme": "gold",
-      "emblem": "gold",
-      "accentColor": "#e5b658",
-      "bgGradient": "linear-gradient(145deg, #e5b658, #201521)"
-    },
-    "combatWear": {
-      "attackDelta": -6,
-      "healthDelta": 0
-    },
-    "attack": 6,
-    "health": 12,
-    "finalTrigger": [
-      {
-        "type": "MIDAS",
-        "action": "REFUND_THREE"
-      }
-    ]
-  },
-  {
     "id": "dec13-midas-028",
     "name": "จดหมายจากไมดาส",
     "nameEn": "Letter from Midas",

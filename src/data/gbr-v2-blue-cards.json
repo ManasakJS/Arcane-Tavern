@@ -1272,10 +1272,10 @@
     "id": "dec13-frost-021",
     "name": "มีดเหมันต์",
     "nameEn": "Flying Frost Knife",
-    "cost": 4,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "BLUE": 4
+        "BLUE": 3
       },
       "generic": 0
     },

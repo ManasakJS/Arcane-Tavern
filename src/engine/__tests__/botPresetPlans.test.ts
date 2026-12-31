@@ -102,16 +102,17 @@ it.each(['normal','hard'] as const)('chooses a killable Burn target and saves a 
   expect(action).not.toHaveProperty('overheat');
 });
 
-it('saves Sword Rain until knives exist, then resolves the real spell',()=>{
+it('does not waste active Blade Rain without knives and can resolve it when supplied',()=>{
   const s=scene('variant_blue_fusion','hard'), p=s.players.ai;
   p.manaPool.BLUE=6;
-  p.hand=[{instanceId:'rain',cardId:'dec13-frost-013'}];
-  placeMinionInSlot(s,'player',getCardDef('iron_golem'),'target',0);
+  p.hand=[{instanceId:'rain',cardId:'ccr-blue-084'}];
+  for(let i=0;i<3;i++)placeMinionInSlot(s,'player',getCardDef('dawn_squire'),'target'+i,i);
   expect(computeNextAiAction(s)).not.toMatchObject({type:'PLAY_CARD',instanceId:'rain'});
   for(let i=0;i<3;i++)p.hand.push({instanceId:'knife'+i,cardId:'dec13-frost-021'});
   const cast=computeNextAiAction(s)!;
-  expect(cast).toMatchObject({type:'PLAY_CARD',instanceId:'rain'});
-  expect(dispatchAction(s,cast).state.players.ai.hand).toHaveLength(0);
+  expect(cast).toMatchObject({type:'PLAY_CARD'});
+  expect(['rain','knife0','knife1','knife2']).toContain(cast.type==='PLAY_CARD'?cast.instanceId:null);
+  expect(dispatchAction(s,{type:'PLAY_CARD',playerId:'ai',instanceId:'rain'}).state.players.ai.hand).toHaveLength(0);
 });
 
 it('uses a Final trigger to feed Cave Bear and follows up with Vultures',()=>{

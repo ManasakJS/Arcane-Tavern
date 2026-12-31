@@ -51,7 +51,7 @@ export function validateDeckSubmission(submission: OnlineDeckSubmission): Valida
       throw new Error('Custom deck cardIds must be an array');
     }
     if (!isMidasDeckSizeLegal(submission.cardIds)) {
-      if (submission.cardIds.some(isMidasPackageCard)) throw new Error("Midas deck requires all three package cards exactly once and 40–50 total cards.");
+      if (submission.cardIds.some(isMidasPackageCard)) throw new Error("Midas deck requires all three package cards exactly once and 50 total cards.");
       throw new Error(
         `Custom deck must contain exactly ${DECK_SIZE} cards (received ${submission.cardIds.length})`,
       );

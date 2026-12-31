@@ -527,10 +527,10 @@
       "gbr-v2-blue-162",
       "gbr-v2-blue-151",
       "dec11-blue-035",
-      "dec12-blue-023",
+      "ccr-blue-084",
       "dec11-blue-019"
     ],
-    "roster": "4260c3c0"
+    "roster": "18a3d8b8"
   },
   "variant_green_hydra": {
     "styles": [
@@ -924,7 +924,7 @@
       "midas-campaign-004",
       "dec13-midas-036"
     ],
-    "roster": "1f0f8b64"
+    "roster": "cc11eac0"
   },
   "variant_white_dispatch": {
     "styles": [
@@ -946,13 +946,13 @@
       "ramp"
     ],
     "keyCards": [
-      "dec13-frost-002",
+      "gbr-v2-blue-162",
       "gbr-v2-blue-151",
       "dec11-blue-019",
       "ccr-blue-124",
       "ccr-blue-133"
     ],
-    "roster": "c99bcc5c"
+    "roster": "7a2a8cf5"
   },
   "variant_black_pulse": {
     "styles": [
@@ -1099,7 +1099,7 @@
       "ccr-green-102",
       "dec11-blue-054"
     ],
-    "roster": "8bcbba7f"
+    "roster": "4cd16f87"
   },
   "variant_white_gray_sky": {
     "styles": [

@@ -35,7 +35,8 @@ export function hatchHydraEgg(state:GameState,m:MinionInstance):boolean {
   const next=findCardDef(ONE_HEADED_HYDRA);
   if(!next)return false;
   m.cardId=next.id;
-  m.baseAttack=m.attack=next.attack??1;
+  m.baseAttack=next.attack??1;
+  m.attack=Math.max(m.baseAttack,stats.attack);
   m.baseHealth=m.maxHealth=m.health=next.health??1;
   m.tempAttackBonus=0;
   m.tempHealthBonus=0;

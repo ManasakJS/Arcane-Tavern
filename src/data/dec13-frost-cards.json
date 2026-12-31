@@ -55,56 +55,6 @@
     }
   },
   {
-    "id": "dec13-frost-002",
-    "name": "มหาสำนักอาเคนคมดาบ",
-    "nameEn": "Grand Arcane Sword Academy",
-    "cost": 12,
-    "manaCost": {
-      "colored": {
-        "BLUE": 12
-      },
-      "generic": 0
-    },
-    "color": "BLUE",
-    "colors": [
-      "BLUE"
-    ],
-    "rarity": "LEGENDARY",
-    "type": "FIELD",
-    "collectible": true,
-    "keywords": [],
-    "description": "Aura: ตราบที่การ์ดนี้อยู่บนสนาม มานาฟ้าสูงสุดของเรา +2 และเมื่อจบเทิร์นทิ้งการ์ดให้เหลือไม่เกิน 14 ใบ ระหว่างเทิร์นยังจั่วได้ตามปกติ\n\nTap (เทิร์นละครั้ง): จ่ายมานาฟ้า 2 หน่วย รับมีดน้ำบินและมีดน้ำแข็งบินอย่างละ 2 ใบขึ้นมือ ทุกครั้งที่ใช้ ค่าร่ายครั้งถัดไปเพิ่ม 3 (สูงสุด 20) และจำนวนที่รับเพิ่มอย่างละ 1 (สูงสุดอย่างละ 6)",
-    "targetRequirement": "NONE",
-    "effects": [],
-    "art": {
-      "theme": "frost",
-      "emblem": "water",
-      "accentColor": "#78dfef",
-      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
-    },
-    "fieldBiome": "OCEAN",
-    "activatedAbility": {
-      "id": "frost-arcane-academy",
-      "name": "ฝึกคมดาบ / Drill Twin Blades",
-      "cost": {
-        "colored": {
-          "BLUE": 2
-        },
-        "generic": 0
-      },
-      "tapSelf": true,
-      "oncePerTurn": true,
-      "targetRequirement": "NONE",
-      "effects": [
-        {
-          "type": "FROST_WAVE",
-          "action": "ACADEMY"
-        }
-      ],
-      "description": "ฝึกคมดาบ / Drill Twin Blades"
-    }
-  },
-  {
     "id": "dec13-frost-003",
     "name": "ฝึกสอนรำดาบ",
     "nameEn": "Blade-Dance Training",
@@ -845,10 +795,10 @@
     "id": "dec13-frost-021",
     "name": "มีดน้ำแข็งบิน",
     "nameEn": "Flying Frost Knife",
-    "cost": 4,
+    "cost": 3,
     "manaCost": {
       "colored": {
-        "BLUE": 4
+        "BLUE": 3
       },
       "generic": 0
     },
@@ -866,44 +816,6 @@
       {
         "type": "FROST_WAVE",
         "action": "KNIFE"
-      }
-    ],
-    "art": {
-      "theme": "frost",
-      "emblem": "water",
-      "accentColor": "#78dfef",
-      "bgGradient": "linear-gradient(140deg,#071628,#163446)"
-    }
-  },
-  {
-    "id": "dec13-frost-022",
-    "name": "ความไวดุจเหมันต์",
-    "nameEn": "Swift as Winter",
-    "cost": 8,
-    "manaCost": {
-      "colored": {
-        "BLUE": 8
-      },
-      "generic": 0
-    },
-    "color": "BLUE",
-    "colors": [
-      "BLUE"
-    ],
-    "rarity": "EPIC",
-    "type": "SORCERY",
-    "collectible": true,
-    "keywords": [
-      "COMBO"
-    ],
-    "description": "นำมีดน้ำบิน มีดน้ำแข็งบิน หรือดาบน้ำบินจากสุสานเราออกจากเกมรวมสูงสุด 8 ใบ ต่อใบสุ่มมอบ Freeze 1 ให้ครีเชอร์ศัตรู หรือตี 1 ดาเมจถ้าติด Freeze อยู่แล้ว ดาเมจเพิ่ม 1 ทุกครั้งที่สังหาร\nคอมโบ: รวมกับ ความไวดุจสายน้ำ ในมือเป็น ประสานเหมันต์และวารี",
-    "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "FROST_WAVE",
-        "action": "SPEED",
-        "mode": "FREEZE",
-        "count": 8
       }
     ],
     "art": {

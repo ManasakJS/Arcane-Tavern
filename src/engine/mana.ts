@@ -1,4 +1,5 @@
-import { midasPaidYellowDiscount, MIDAS_KING_ID, MIDAS_QUEEN_ID, MIDAS_MINE_ID, midasRebelEffects, isMidasWorker } from './midasCampaignRules';
+import {queenBands} from './midasQueenCost';
+import { MIDAS_KING_ID, MIDAS_QUEEN_ID, MIDAS_MINE_ID, midasRebelEffects, isMidasWorker } from './midasCampaignRules';
 import { cloneManaPool, createEmptyManaPool, MANA_COLOR_ORDER } from './manaBasics';
 import {priceGrayV2Disturb} from './grayV2FutureCost';
 import {emberPrice} from './redEmber';
@@ -37,7 +38,7 @@ export function withInstanceManaCost(
   emberFuel=0,
 ):CardDefinition{
   let price=instanceManaCost(def,instance,state,ownerId);
-  if(instance?.grayV2CostShift){
+  if(instance?.grayV2CostShift&&def.id!==MIDAS_QUEEN_ID){
     const shift=instance.grayV2CostShift,colored={...price.manaCost.colored};let generic=price.manaCost.generic,actual=0;
     if(shift>0){const color=price.colors.find(c=>(colored[c]??0)>0)??price.colors[0];if(color)colored[color]=(colored[color]??0)+shift;else generic+=shift;actual=shift;}
     else{let left=-shift;for(const c of MANA_COLOR_ORDER){const n=Math.min(left,colored[c]??0);if(n){colored[c]=(colored[c]??0)-n;if(!colored[c])delete colored[c];left-=n;actual-=n;}}const n=Math.min(left,generic);generic-=n;actual-=n;}
@@ -46,7 +47,7 @@ export function withInstanceManaCost(
   if(!state||!ownerId||!instance)return price;
   const quoted=emberPrice(price,def,state,ownerId,emberFuel);
   const yellow=quoted.manaCost.colored.YELLOW??0;
-  const personal=Math.min(yellow,Math.max(0,quoted.cost-1),instance.monumentYellowDiscount??0);
+  const personal=Math.min(yellow,Math.max(0,quoted.cost-1),def.id===MIDAS_QUEEN_ID?0:instance.monumentYellowDiscount??0);
   const discount=personal + Math.min(yellow-personal,state.players[ownerId].imperialDiscounts?.[0]??0);
   const tax=(q:CardDefinition)=>instance.instanceId?priceGrayV2Disturb(q,def,state,ownerId,instance.instanceId):q;
   if(!discount)return tax(quoted);
@@ -101,6 +102,7 @@ export function instanceManaCost(
     return {...def,cost:1+tax,manaCost:{colored,generic:pip==='GENERIC'?1:0}};
   }
   const own=ownerId && state?.players[ownerId];
+  if(def.id===MIDAS_QUEEN_ID){const bands=queenBands(instance,own||undefined);const cost=bands.x+bands.y;return {...def,cost,manaCost:{colored:cost?{YELLOW:cost}:{},generic:0}};}
   const royal=def.id==='dec13-purple-001'||def.id==='dec12-black-086';
   if(own&&royal){
     const delta=def.id==='dec13-purple-001'?own.manorEvangelineCostDelta??0:own.manorValerianCostDelta??0;
@@ -122,8 +124,7 @@ export function instanceManaCost(
     : def.historyBlueDiscount === 'CREATURE_FREEZE_APPLICATIONS'
       ? state?.creatureFreezeApplications ?? 0 : 0;
   const exileDiscount = (def.historyExileDiscount ? state?.permanentExileCount ?? 0 : 0)+(def.id==='gray-v2-153'&&state&&ownerId?7*Math.floor(state.stats.cardsPlayed[ownerId]/7):0);
-  const midasDiscount = own && (def.id===MIDAS_KING_ID||def.id===MIDAS_QUEEN_ID)
-    ? midasPaidYellowDiscount(def.id,own.midasYellowManaPaid??0) : 0;
+  const midasDiscount = own && def.id===MIDAS_KING_ID ? def.cost-(own.midasKingCost??120) : 0;
   const isWorker = isMidasWorker(def.id);
   const workerDiscount = own&&isWorker&&own.altars?.some(a=>a?.cardId===MIDAS_MINE_ID)
     ? midasRebelEffects(own.midasRebel??0).workerCostDiscount : 0;
