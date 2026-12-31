@@ -3350,7 +3350,7 @@
       },
       "graveResourceCost": {
         "color": "GREEN",
-        "amount": 2
+        "amount": 1
       },
       "tapSelf": true,
       "fieldUsesPerTurn": 2,
@@ -3360,9 +3360,9 @@
           "type": "CANOPY_THORNS"
         }
       ],
-      "description": "จ่ายปุ๋ย 2: สุ่มมอบ Bleeding 1 และมีโอกาส 10% มอบ Spore 1"
+      "description": "Tap + ทรัพยากรเขียว 1: สุ่มศัตรูติด Bleeding 1 โอกาส 10% ติด Spore 1"
     },
-    "description": "Tap: จ่ายปุ๋ย 2 มอบ Bleeding 1 (เสีย 1 HP ต่อสแต็ก) ให้ศัตรูแบบสุ่ม 1 ตัว มีโอกาส 10% มอบ Spore 1 ด้วย ใช้ได้ 2 ครั้งต่อเทิร์น • Infection (15): เพิ่มอีก 1 ครั้งต่อเทิร์นต่อขั้น สะสมบนสนามได้ สูงสุด 2 ขั้น",
+    "description": "Tap + จ่ายทรัพยากรเขียว 1: สุ่มศัตรู 1 ตัว ติด Bleeding 1 (เสีย 1 HP ต่อ Stack) และมีโอกาส 10% ติด Spore 1 ใช้ได้ 2 ครั้ง/เทิร์น\nInfection (7): เพิ่มจำนวนครั้ง 1 ต่อขั้น สูงสุด 3 ขั้น สะสมขณะอยู่ในสนาม",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3370,7 +3370,7 @@
       "accentColor": "#4ade80",
       "bgGradient": "linear-gradient(135deg, #052e16 0%, #14532d 55%, #22c55e 100%)"
     },
-    "descriptionEn": "Tap — Spend 2 Fertilizer: Give a random enemy creature Bleeding 1 (1 damage per stack), with a 10% chance to also give Spore 1. Twice per turn. Infection (15): +1 use per tier, up to 2 tiers; gains stacks on the field.",
+    "descriptionEn": "Tap — Spend 1 Fertilizer: apply Bleeding 1 to a random enemy creature (1 damage per stack), 10% chance to also apply Spore 1. Two uses per turn; Infection (7) grants +1 use per tier, up to 3 tiers while on the field.",
     "infectionThreshold": 15
   },
   {

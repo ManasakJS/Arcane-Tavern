@@ -52,9 +52,9 @@ describe('public condition tracker',()=>{
  });
  it('tracks oath per creature and clears when creature leaves (including entire game over)',()=>{
   const s=fixture();const m=placeMinionInSlot(s,'ai',getCardDef('dec11-white-036'),'oath',0);
-  expect(getConditionTrackers(s)[0]).toMatchObject({side:'ai',remaining:3,goal:3,progress:0});
+  expect(getConditionTrackers(s)[0]).toMatchObject({side:'ai',remaining:2,goal:2,progress:0});
   m.coreWhiteOath!.remaining=1;
-  expect(getConditionTrackers(s)[0]).toMatchObject({progress:2,remaining:1});
+  expect(getConditionTrackers(s)[0]).toMatchObject({progress:1,remaining:1});
   s.players.ai.board[0]=null;
   expect(getConditionTrackers(s)).toHaveLength(0);
   s.whiteCovenants=[{caster:'player',cardId:'dec11-white-043',throughTurn:s.turnNumber+2}];s.phase='GAME_OVER';

@@ -962,12 +962,7 @@
     "type": "FIELD",
     "fieldBiome": "STONE",
     "targetRequirement": "NONE",
-    "effects": [
-      {
-        "type": "BLACK_MANOR_V2",
-        "mode": "NECROPOLIS_BUFF"
-      }
-    ],
+    "effects": [],
     "keywords": [],
     "collectible": true,
     "art": {
@@ -976,8 +971,8 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "description": "ETB: โครงกระดูกสุสานทั้งสองฝ่าย +1/+1 ถาวร\nTap: จ่ายทรัพยากรม่วง 2/4/8/10/10... เรียกโครงกระดูกสุสาน 2 ตัว (กลางวัน 1 ตัว)",
-    "descriptionEn": "ETB: All Graveyard Skeletons gain +1/+1 permanently. Tap: Spend 2/4/8/10/10… Corpses to summon two, or one during day.",
+    "description": "Aura • โครงกระดูกสุสานทั้งสองฝ่าย +1/+1 ทุก 6 การตายฝั่งเราเพิ่ม HP อีก 1 สูงสุด +1/+4\nTap จ่ายทรัพยากรม่วง 2/4/8/10/10... เรียกโครงกระดูก 2/3/4/5/5... (กลางวันลด 1) ส่วนเกินลงสุสานไม่ถือว่าตาย",
+    "descriptionEn": "Aura: all Graveyard Skeletons on both sides have +1/+1; each 6 allied deaths add 1 HP, max +1/+4. Tap: pay 2/4/8/10/10... Purple resources to summon 2/3/4/5/5... Skeletons (one fewer by day); overflow goes to grave without dying.",
     "activatedAbility": {
       "id": "necropolis-skeleton",
       "name": "เรียกโครงกระดูก",
@@ -1330,8 +1325,8 @@
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
     },
-    "description": "Tap + จ่ายทรัพยากรม่วง 4: เรียกโครงกระดูกสุสาน 1 ตัว\nCorpsecraft (8): เรียกโครงกระดูกยักษ์ 1 ตัว (ไม่ Tap, ใช้ได้หนึ่งครั้งต่อเทิร์นเราแม้ Field ติด Tap)",
-    "descriptionEn": "Tap, spend 4 Corpses: summon a Graveyard Skeleton. Corpsecraft (8): summon a Giant Skeleton, once per owner turn without tapping, even when this Field is tapped.",
+    "description": "Tap + จ่ายทรัพยากรม่วง 4: เรียกโครงกระดูกสุสาน 1 ตัว\nCorpsecraft (8): เรียกโครงกระดูกยักษ์ 1 ตัว (ไม่ Tap, ใช้ได้หนึ่งครั้งต่อเทิร์นเราแม้ Field ติด Tap)\nหากเรียกโครงกระดูกสุสานไม่ได้เพราะช่องเต็ม สุ่มครีเชอร์ฝ่ายเรา +1/+0 หรือ +0/+1 ถาวรต่อจำนวนที่เรียกไม่ได้",
+    "descriptionEn": "Tap, spend 4 Corpses: summon a Graveyard Skeleton. Corpsecraft (8): summon a Giant Skeleton, once per owner turn without tapping, even when this Field is tapped. If a Graveyard Skeleton cannot be summoned due to full board, randomly grant an allied creature permanent +1/+0 or +0/+1 for each failed summon.",
     "activatedAbility": {
       "id": "necropolis-small",
       "name": "เรียกโครงกระดูกสุสาน",

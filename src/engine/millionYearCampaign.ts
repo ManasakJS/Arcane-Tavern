@@ -74,8 +74,8 @@ function egg(s: State, dig?: CardRarity, weights?: DinosaurEgg['fixedWeights']):
 }
 function addEggs(s: State, p: Side, n: number) { mix(s, p, Array.from({ length: n }, () => egg(s))); }
 function inPlay(s: State, p: Side) { const side = s.players[p]; return [...side.hand, ...side.deck, ...getBoardMinions(side)].filter(x => x.cardId === eggId); }
-export function advanceEggs(s: State, p: Side, e: Events, n = 1, limit?: number, boardOnly = false) {
-    const candidates = boardOnly ? list(s,p).filter(m=>m.cardId===eggId) : inPlay(s, p);
+export function advanceEggs(s: State, p: Side, e: Events, n = 1, limit?: number, boardOnly = false, onlyInstance?:string) {
+    const candidates = (boardOnly ? list(s,p).filter(m=>m.cardId===eggId) : inPlay(s, p)).filter(c=>!onlyInstance||c.instanceId===onlyInstance);
     const selected = limit === undefined ? candidates : sample(s,candidates,limit);
     for (const c of selected) {
         const clock = c.myrEgg ?? rollNewMyrEgg(s);

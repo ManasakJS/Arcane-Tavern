@@ -1045,7 +1045,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec12-black-065",
@@ -1308,7 +1309,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec12-black-083",
@@ -1339,12 +1341,13 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec12-black-085",
-    "name": "เค้กช็อกโกแลตดาร์กเข้มข้นสอดไส้เชอร์รีดำ",
-    "nameEn": "Dark Chocolate Black Cherry Cake",
+    "name": "เมนูแบล็กฟอเรสต์เค้ก",
+    "nameEn": "Black Forest Cake",
     "cost": 0,
     "manaCost": {
       "colored": {},
@@ -1370,12 +1373,13 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec12-black-084",
-    "name": "เนื้อวัวชั้นดีห่อด้วยเห็ดบดและแป้งพัฟอบจนเป็นสีทอง",
-    "nameEn": "Golden Beef Wellington",
+    "name": "เมนูบีฟเวลลิงตัน",
+    "nameEn": "Beef Wellington",
     "cost": 0,
     "manaCost": {
       "colored": {},
@@ -1400,7 +1404,8 @@
       "emblem": "shadow",
       "accentColor": "#a855f7",
       "bgGradient": "linear-gradient(135deg,#181024,#581c87)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec12-black-006",

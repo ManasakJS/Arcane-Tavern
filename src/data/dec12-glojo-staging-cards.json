@@ -525,44 +525,6 @@
     }
   },
   {
-    "id": "dec12-blue-023",
-    "name": "ความไวดุจสายน้ำ",
-    "nameEn": "Swift as Running Water",
-    "cost": 6,
-    "manaCost": {
-      "colored": {
-        "BLUE": 6
-      },
-      "generic": 0
-    },
-    "color": "BLUE",
-    "colors": [
-      "BLUE"
-    ],
-    "rarity": "EPIC",
-    "type": "SORCERY",
-    "description": "นำดาบน้ำบิน มีดน้ำบิน และมีดน้ำแข็งบิน ออกจากสุสานฝ่ายเรา รวมกันสูงสุด 8 ใบ สุ่มยิงครีเชอร์ศัตรู 1 ครั้งต่อใบ เริ่มที่ดาเมจ 1 และเมื่อฆ่าได้เพิ่มดาเมจครั้งถัดไปอีก 1\nคอมโบ: รวมอัตโนมัติเมื่อมี ความไวดุจเหมันต์ บนมือ เป็น ประสานเหมันต์และวารี",
-    "effects": [
-      {
-        "type": "FROST_WAVE",
-        "action": "SPEED",
-        "mode": "WATER_DAMAGE",
-        "count": 8
-      }
-    ],
-    "keywords": [
-      "COMBO"
-    ],
-    "targetRequirement": "NONE",
-    "collectible": true,
-    "art": {
-      "theme": "frost",
-      "emblem": "water",
-      "accentColor": "#38bdf8",
-      "bgGradient": "linear-gradient(135deg,#101d45,#124b69)"
-    }
-  },
-  {
     "id": "dec12-yellow-035",
     "name": "คำสั่งห้ามถอย",
     "nameEn": "Order: No Retreat",

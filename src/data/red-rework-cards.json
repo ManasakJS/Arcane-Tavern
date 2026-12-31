@@ -881,7 +881,8 @@
       "emblem": "rune",
       "accentColor": "#fbb085",
       "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
-    }
+    },
+    "food": true
   },
   {
     "id": "red-rework-perfect-meat",
@@ -912,7 +913,8 @@
       "emblem": "rune",
       "accentColor": "#fbb085",
       "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
-    }
+    },
+    "food": true
   },
   {
     "id": "red-rework-delicious-meat",
@@ -943,7 +945,8 @@
       "emblem": "rune",
       "accentColor": "#fbb085",
       "bgGradient": "linear-gradient(140deg,#451b13,#b84a21)"
-    }
+    },
+    "food": true
   },
   {
     "id": "red-rework-explosive-collar",
@@ -973,84 +976,6 @@
     "description": "ให้ครีเชอร์ฝ่ายเรา 1 ตัวมี Final Trigger: ทำความเสียหาย 6 แก่ครีเชอร์ตรงข้ามช่องของมัน",
     "descriptionEn": "Grant a friendly creature Final Trigger: deal 6 damage to the creature across from its slot.",
     "collectible": true,
-    "art": {
-      "theme": "fire",
-      "emblem": "fire",
-      "accentColor": "#f9825e",
-      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
-    }
-  },
-  {
-    "id": "red-rework-muscular-lava-crab",
-    "name": "ปูลาวากล้ามใหญ่",
-    "nameEn": "Mighty Lava Crab",
-    "cost": 4,
-    "manaCost": {
-      "colored": {
-        "RED": 4
-      },
-      "generic": 0
-    },
-    "color": "RED",
-    "colors": [
-      "RED"
-    ],
-    "type": "CREATURE",
-    "rarity": "RARE",
-    "keywords": [
-      "FINAL_TRIGGER"
-    ],
-    "targetRequirement": "NONE",
-    "effects": [],
-    "description": "Final Trigger: รับกล้ามปู 1 ใบ",
-    "descriptionEn": "Final Trigger: Add a Crab Claw to your hand.",
-    "collectible": true,
-    "art": {
-      "theme": "fire",
-      "emblem": "fire",
-      "accentColor": "#f9825e",
-      "bgGradient": "linear-gradient(135deg, #27100e 0%, #8c2d14 60%, #f9825e 100%)"
-    },
-    "attack": 3,
-    "health": 2,
-    "baseArmor": 0,
-    "finalTrigger": [
-      {
-        "type": "ADD_GENERATED_CARD_TO_HAND",
-        "cardId": "red-rework-crab-claw"
-      }
-    ]
-  },
-  {
-    "id": "red-rework-crab-claw",
-    "name": "กล้ามปู",
-    "nameEn": "Crab Claw",
-    "cost": 1,
-    "manaCost": {
-      "colored": {},
-      "generic": 1
-    },
-    "color": "COLORLESS",
-    "colors": [],
-    "type": "SORCERY",
-    "rarity": "COMMON",
-    "keywords": [],
-    "targetRequirement": "ANY_MINION",
-    "effects": [
-      {
-        "type": "BUFF_MINION",
-        "attack": 2,
-        "health": 0
-      },
-      {
-        "type": "APPLY_STATUS",
-        "status": "burn",
-        "amount": 1
-      }
-    ],
-    "description": "ครีเชอร์เป้าหมายได้ +2 ATK ถาวร และติด Burn 1 Stack",
-    "descriptionEn": "Target creature permanently gains +2 ATK and receives one Burn stack.",
-    "collectible": false,
     "art": {
       "theme": "fire",
       "emblem": "fire",

@@ -12,7 +12,6 @@ export const FROST_COMBO_RECIPES: readonly [string, string, string][] = [
   [F(4), F(5), F(6)],
   ['dec12-blue-018', F(10), F(11)],
   ['dec12-blue-019', F(18), F(19)],
-  ['dec12-blue-023', F(22), F(23)],
 ];
 
 export const LEVIATHAN_PIECES = [

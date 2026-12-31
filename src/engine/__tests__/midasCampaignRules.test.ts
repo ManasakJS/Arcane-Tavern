@@ -20,9 +20,9 @@ describe('Midas starting deck package', () => {
     expect(isMidasDeckSizeLegal([...fillers,'x','y',MIDAS_KING_ID])).toBe(false);
     expect(isMidasDeckSizeLegal([...fillers,'x','y','z','w'])).toBe(false);
   });
-  it('accepts 40 through 50 for the trio and rejects 51',()=>{
+  it('requires exactly 50 for the trio and rejects 40 and 51',()=>{
     const next = addMidasDeckCard(fillers,MIDAS_CASTLE_ID)!;
-    expect(isMidasDeckSizeLegal(next)).toBe(true);
+    expect(isMidasDeckSizeLegal(next)).toBe(false);
     expect(isMidasDeckSizeLegal([...next,...Array(10).fill('x')])).toBe(true);
     expect(isMidasDeckSizeLegal([...next,...Array(11).fill('x')])).toBe(false);
     expect(removeMidasDeckCard(next,MIDAS_MINE_ID)).toEqual(fillers);
@@ -32,10 +32,10 @@ describe('Rebel tiers',()=>{
   it.each([[-1,0],[31,30],[7,7]])('clamps %s to %s', (input,output)=>expect(clampMidasRebel(input)).toBe(output));
   it('uses only the highest repeated effect, while different effects coexist',()=>{
     expect(midasRebelEffects(28)).toEqual({
-      workerCostDiscount:0,attackPenalty:2,handCostIncrease:1,escapePercent:75,letters:2,
+      workerCostDiscount:0,attackPenalty:2,handCostIncrease:1,escapePercent:90.625,letters:2,
       initialGold:{kind:'large',count:3},smallPercent:0,largePercent:0
     });
-    expect(midasRebelEffects(24).escapePercent).toBe(50);
+    expect(midasRebelEffects(24).escapePercent).toBe(62.5);
     expect(midasRebelEffects(20).escapePercent).toBe(25);
     expect(midasRebelEffects(12)).toMatchObject({attackPenalty:2,smallPercent:25,largePercent:45});
     expect(midasRebelEffects(8)).toMatchObject({attackPenalty:1,smallPercent:25,largePercent:25});

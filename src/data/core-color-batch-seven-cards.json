@@ -89,23 +89,23 @@
     "id": "ccr-green-074",
     "name": "ผลผลิตอุดมสมบูรณ์",
     "nameEn": "Bountiful Harvest",
-    "cost": 5,
+    "cost": 3,
     "color": "GREEN",
     "colors": [
       "GREEN"
     ],
     "manaCost": {
       "colored": {
-        "GREEN": 5
+        "GREEN": 3
       },
       "generic": 0
     },
     "rarity": "RARE",
-    "type": "FIELD",
+    "type": "ALTAR",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "ทุกครั้งที่ครีเชอร์ที่ใช้มานาเขียวตายครบ 3 ตัวขณะ Field นี้อยู่ รับทรัพยากรเขียว 3 และ Food จากป่า 1 ใบแบบสุ่ม",
-    "descriptionEn": "While this Field is active, for every 3 creatures that cost Green mana that die, gain 3 Green resources and a random wild Food.",
+    "description": "ทุกครั้งที่ครีเชอร์ฝ่ายเราที่มีค่าร่ายเขียวตายครบ 3 ตัว รับทรัพยากรเขียว 3 และสุ่มรับ Food 1 ใบ",
+    "descriptionEn": "For every 3 allied creatures with a Green mana cost that die, gain 3 Green resources and a random Food.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -114,7 +114,6 @@
       "accentColor": "#73e590",
       "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
     },
-    "fieldBiome": "STONE",
     "harvestGreenDeaths": true
   },
   {

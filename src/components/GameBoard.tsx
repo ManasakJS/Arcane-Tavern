@@ -918,7 +918,7 @@ export const GameBoard: React.FC = () => {
           </div>
         )}
       </header>
-      <ConditionTracker state={state}/>
+      {isPortrait&&<ConditionTracker state={state}/>}
 
       {/* Online Opponent Disconnected Countdown Banner */}
       {isOnlineMode && !online.opponentConnected && state.phase !== 'GAME_OVER' && (
@@ -1015,6 +1015,7 @@ export const GameBoard: React.FC = () => {
           isCompactLandscape ? 'py-0' : 'py-1'
         }`}
       >
+        {!isPortrait&&<ConditionTracker state={state} rail/>}
         {/* Flat 2D Side HUD Controls for Compact Landscape (outside 3D arena) */}
         {useSideHud && (
           <div

@@ -244,6 +244,8 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
   if(hiddenOpponent.grayV2Luggage)hiddenOpponent.grayV2Luggage=hiddenOpponent.grayV2Luggage.map((j,i)=>({dueTurn:j.dueTurn,card:{cardId:HIDDEN_CARD_ID,instanceId:"hidden-luggage-"+i}}));delete hiddenOpponent.timeJobs;delete hiddenOpponent.timeBellTarget;delete hiddenOpponent.timeManaSpent;
   delete hiddenOpponent.midasCrownGrants;
   const hiddenEpoch = hiddenOpponent.hiddenZoneEpoch;
+  delete hiddenOpponent.midasQueenCostBands;
+  delete hiddenOpponent.midasGoldHandIds;
   hiddenOpponent.hand = hiddenOpponent.hand.map((card, i) => ({
     instanceId: hiddenEpoch === undefined ? card.instanceId : hiddenSlotId(hiddenEpoch, 'hand', i),
     cardId: HIDDEN_CARD_ID,

@@ -55,7 +55,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(cardId==='dec13-frost-001'||cardId==='dec13-frost-013'){
     player.hand.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE].flatMap(id=>[practiceCard(id),practiceCard(id)]));
   }
-  if(['dec13-frost-022','dec13-frost-023','dec12-blue-023'].includes(cardId)){
+  if(['dec13-frost-023'].includes(cardId)){
     player.graveyard.push(...[FROST_WATER_KNIFE,FROST_ICE_KNIFE,FROST_WATER_SWORD].flatMap(id=>Array.from({length:3},()=>practiceCard(id))));
   }
   if(cardId==='dec13-frost-008'||cardId==='dec13-frost-009') {
@@ -121,7 +121,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(cardId==='dec13-ember-011')for(let i=0;i<5;i++)player.graveyard.push(practiceCard('dec13-ember-001'));
   if(cardId==='dec13-ember-022')player.hero.hp=8;
   if(cardId.startsWith('midas-campaign-')||[MIDAS_KING_ID,MIDAS_QUEEN_ID,MIDAS_CASTLE_ID,'dec13-midas-034'].includes(cardId)){
-    player.midasCampaignDeck=true;player.midasYellowManaPaid=160;player.midasRebel=8;player.resources.YELLOW=20;
+    player.midasCampaignDeck=true;player.midasYellowManaPaid=160;if(cardId===MIDAS_KING_ID)player.midasKingCost=12;player.midasRebel=8;player.resources.YELLOW=20;
     player.altars=[{cardId:MIDAS_MINE_ID,instanceId:`c${state.nextInstanceNum++}`},null,null];
     if(cardId===MIDAS_MINE_ID){player.hand=player.hand.filter(c=>c.cardId!==MIDAS_MINE_ID);player.midasRebel=0;}
     if(cardId!==MIDAS_CASTLE_ID&&card.midasRequirement?.includes('ปราสาท')){player.field={cardId:MIDAS_CASTLE_ID,instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'CITADEL',tapped:false,activatedUsedThisTurn:false};player.midasMoltenGold=20;}
@@ -324,7 +324,7 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if (cardId==='ccr-black-041') player.hand.push({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`});
   if (cardId==='ccr-green-078') player.deck.unshift({cardId:'ccr-green-147',instanceId:`c${state.nextInstanceNum++}`});
   if (cardId==='ccr-blue-141') player.deck.unshift({cardId,instanceId:`c${state.nextInstanceNum++}`});
-  if (cardId==='ccr-yellow-078') player.field={cardId:'dec13-frost-002',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
+  if (cardId==='ccr-yellow-078') player.field={cardId:'gbr-v2-blue-162',instanceId:`c${state.nextInstanceNum++}`,ownerId:'player',biome:'STONE',tapped:true,activatedUsedThisTurn:false};
   if (cardId==='ccr-yellow-111') player.deck.unshift(...Array.from({length:4},()=>({cardId:'dawn_squire',instanceId:`c${state.nextInstanceNum++}`})));
   if (cardId==='ccr-blue-041') player.hand.push(...['ccr-blue-046','ccr-blue-072'].map(cardId=>({cardId,instanceId:`c${state.nextInstanceNum++}`})));
   if (cardId==='ccr-blue-095') player.graveyard.push(...['dec11-blue-046','dec13-frost-021'].flatMap(cardId=>Array.from({length:3},()=>({cardId,instanceId:`c${state.nextInstanceNum++}` }))));

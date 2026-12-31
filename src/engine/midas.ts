@@ -39,6 +39,7 @@ function pushCard(s:GameState,owner:PlayerId,cardId:string,extra:Partial<Pick<Ca
 export function gainedMidasLetter(s:GameState,owner:PlayerId) {
   const p=s.players[owner];
   p.midasLettersAdded=(p.midasLettersAdded??0)+1;
+  p.midasKingCost=(p.midasKingCost??120)+5;
   const available=p.hand.filter(c=>letterIds.indexOf(c.cardId)>=0&&c.cardId!==letterIds[3])
     .sort((a,b)=>letterIds.indexOf(b.cardId)-letterIds.indexOf(a.cardId));
   const existing=available[0];

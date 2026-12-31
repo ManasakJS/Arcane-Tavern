@@ -25,7 +25,7 @@ export function midasDeckLimit(ids: readonly string[]): number {
 export function isMidasDeckSizeLegal(ids: readonly string[]): boolean {
   const anyPackage = ids.some(isMidasPackageCard);
   if (anyPackage && !isMidasDeck(ids)) return false;
-  return ids.length >= MIDAS_DECK_MIN && ids.length <= midasDeckLimit(ids);
+  return anyPackage ? ids.length===MIDAS_DECK_MAX : ids.length===MIDAS_DECK_MIN;
 }
 /** Do not silently replace unrelated cards or duplicate package members. */
 export function addMidasDeckCard(ids: readonly string[], id: string): string[] | null {
@@ -63,7 +63,7 @@ export function midasRebelEffects(value: number): MidasRebelEffects {
     workerCostDiscount: r === 0 ? 1 : 0,
     attackPenalty: r >= 12 ? 2 : r >= 8 ? 1 : 0,
     handCostIncrease: r >= 16 ? 1 : 0,
-    escapePercent: r >= 28 ? 75 : r >= 24 ? 50 : r >= 20 ? 25 : 0,
+    escapePercent: r >= 28 ? 90.625 : r >= 24 ? 62.5 : r >= 20 ? 25 : 0,
     letters: r >= 28 ? 2 : r >= 24 ? 1 : 0,
     initialGold: r >= 16 ? {kind:'large',count:r >= 20 ? 3 : 1} : null,
     smallPercent: r >= 16 ? 0 : r >= 4 ? 25 : 0,

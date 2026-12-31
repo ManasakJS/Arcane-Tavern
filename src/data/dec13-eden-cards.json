@@ -667,7 +667,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-019",
@@ -698,7 +699,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-020",
@@ -729,7 +731,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-021",
@@ -759,7 +762,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-022",
@@ -789,7 +793,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-023",
@@ -819,7 +824,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-024",
@@ -849,7 +855,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-025",
@@ -991,7 +998,7 @@
   },
   {
     "id": "dec13-eden-029",
-    "name": "ข้าวผัด",
+    "name": "เมนูข้าวผัด",
     "nameEn": "Fried Rice",
     "color": "COLORLESS",
     "colors": [],
@@ -1017,12 +1024,13 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-030",
-    "name": "อาหารไหม้",
-    "nameEn": "Burnt Food",
+    "name": "เมนูไหม้",
+    "nameEn": "Burnt Dish",
     "color": "COLORLESS",
     "colors": [],
     "cost": 0,
@@ -1047,7 +1055,8 @@
       "emblem": "radiance",
       "accentColor": "#e8d8ac",
       "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
-    }
+    },
+    "food": true
   },
   {
     "id": "dec13-eden-031",

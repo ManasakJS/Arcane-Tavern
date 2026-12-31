@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {MIDAS_CASTLE_ID,MIDAS_MINE_ID,midasRebelEffects} from '@/engine/midasCampaignRules';
 import {findCardDef} from '@/engine/cardRegistry';
 import type {CardDefinition,CardEffect,CoreWhitePact,GameState,PlayerId} from '@/engine/types';
@@ -77,6 +78,12 @@ export function getConditionTrackers(state:GameState):Tracker[]{
    rows.push({key:'midas-inner-mine-'+side,cardId:'midas-campaign-028',side,clock:side,condition:['แต้มทองคงเหลือ','Gold points remaining'],remaining:points,progress:points,goal:50,unit:'resource'});
   }
   for(const altar of player.altars??[])if(altar?.cardId==='ccr-blue-141')rows.push({key:'grade-f-'+altar.instanceId,cardId:altar.cardId,side,clock:side,condition:['ต้นเทิร์นเรา ลดมานาฟ้าสูงสุด 2','Lose 2 max Blue mana at owner start'],remaining:altar.remaining??0,goal:4,progress:4-(altar.remaining??0),unit:'turn'});
+  for(const altar of player.altars??[]){
+   if(altar?.cardId==='ccr-green-074'){const n=altar.harvestGreenDeathRemainder??0;rows.push({key:'harvest-'+altar.instanceId,cardId:altar.cardId,side,clock:side,condition:['ครีเชอร์เขียวฝ่ายเราตาย','Allied Green creature deaths'],remaining:3-n,goal:3,progress:n,unit:'resource'});}
+   if(altar?.cardId==='ccr-yellow-035'){const n=altar.remaining??0;rows.push({key:'supply-'+altar.instanceId,cardId:altar.cardId,side,clock:side,condition:['รับทรัพยากรเหลือง','Gain Yellow resources'],remaining:n,goal:3,progress:3-n,unit:'turn'});}
+  }
+  if(player.field?.cardId==='emerald_canopy_field'){const n=player.field.canopyInfection??0;rows.push({key:'canopy-'+side,cardId:player.field.cardId,side,clock:side,condition:['Infection · '+(2+Math.min(3,Math.floor(n/7)))+' ครั้ง/เทิร์น','Infection · '+(2+Math.min(3,Math.floor(n/7)))+' uses/turn'],remaining:21-n,goal:21,progress:n,unit:'resource'});}
+  if(player.field?.cardId==='black-v2-125'){const n=Math.min(18,player.field.necropolisDeaths??0);rows.push({key:'necropolis-'+side,cardId:player.field.cardId,side,clock:side,condition:['ครีเชอร์ฝ่ายเราตาย','Allied creature deaths'],remaining:18-n,goal:18,progress:n,unit:'resource'});}
   // Private eggs are visible only to their own player; opponent deck/hand is never inspected.
   const myrEggs=side==='player'?[...player.hand,...player.deck].filter(c=>c.cardId==='million-year-token-dino-egg'&&c.myrEgg).sort((a,b)=>a.myrEgg!.remainingTurns-b.myrEgg!.remainingTurns):[];
   for(const egg of myrEggs){
@@ -187,16 +194,17 @@ export function getConditionTrackers(state:GameState):Tracker[]{
  }
  return rows;
 }
-export function ConditionTracker({state}:{state:GameState}){
+export function ConditionTracker({state,rail=false}:{state:GameState;rail?:boolean}){
+ const [open,setOpen]=useState(true);
  const {t,locale}=useLocale();
  const rows=getConditionTrackers(state);
  if(!rows.length)return null;
  const sideName=(side:Side)=>side==='both'?t('ทั้งสองฝ่าย','Both sides'):side==='player'?t('เรา','You'):t('คู่แข่ง','Opponent');
  const cardName=(id:string)=>{const d=findCardDef(id);return d?(locale==='en'?d.nameEn||d.name:d.name):id;};
  const targetName=(id:string)=>{for(const s of ['player','ai'] as const){const m=state.players[s].board.find(m=>m?.instanceId===id);if(m)return cardName(m.cardId);}return undefined;};
- return <section className="condition-tracker" aria-label={t('ความคืบหน้าเงื่อนไขการ์ด','Card condition progress')} onClick={e=>e.stopPropagation()}>
-  <span className="condition-tracker-title">{t('เงื่อนไข','Trials')} <b>{rows.length}</b><small>{rows.length>1?t('เลื่อนดู ›','Swipe ›'):t('กำลังทำ','Active')}</small></span>
-  <div className="condition-tracker-scroll" tabIndex={0} aria-label={t('รายการเงื่อนไขที่กำลังทำงาน','Active conditions')}>
+ return <section className={`condition-tracker${rail?' condition-tracker--rail':''}`} aria-label={t('ความคืบหน้าเงื่อนไขการ์ด','Card condition progress')} onClick={e=>e.stopPropagation()}>
+  <button type="button" className="condition-tracker-title" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{t('เงื่อนไข','Trials')} <b>{rows.length}</b><small>{open?t('ย่อ ▲','Collapse ▲'):t('ขยาย ▼','Expand ▼')}</small></button>
+  <div hidden={!open} className="condition-tracker-scroll" tabIndex={0} aria-label={t('รายการเงื่อนไขที่กำลังทำงาน','Active conditions')}>
    {rows.map(r=>{
     const name=cardName(r.cardId),label=t(...r.condition),target=r.targetId&&targetName(r.targetId);
     const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit==='wave'?t('ระลอก','waves'):r.unit==='power'?t('พลัง','powers'):r.unit}`:null;

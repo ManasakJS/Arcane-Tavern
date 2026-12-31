@@ -1874,23 +1874,23 @@
     "id": "ccr-green-074",
     "name": "ผลผลิตอุดมสมบูรณ์",
     "nameEn": "Bountiful Harvest",
-    "cost": 5,
+    "cost": 3,
     "color": "GREEN",
     "colors": [
       "GREEN"
     ],
     "manaCost": {
       "colored": {
-        "GREEN": 5
+        "GREEN": 3
       },
       "generic": 0
     },
     "rarity": "RARE",
-    "type": "FIELD",
+    "type": "ALTAR",
     "targetRequirement": "NONE",
     "effects": [],
-    "description": "ทุกครั้งที่ครีเชอร์ค่าร่ายเขียวตายครบ 3 ตัว: รับทรัพยากรเขียว 3 หน่วย และสุ่ม Food 1 ใบ",
-    "descriptionEn": "While this Field is active, for every 3 creatures that cost Green mana that die, gain 3 Green resources and a random wild Food.",
+    "description": "ทุกครั้งที่ครีเชอร์ฝ่ายเราที่มีค่าร่ายเขียวตายครบ 3 ตัว รับทรัพยากรเขียว 3 และสุ่มรับ Food 1 ใบ",
+    "descriptionEn": "For every 3 allied creatures with a Green mana cost that die, gain 3 Green resources and a random Food.",
     "keywords": [],
     "collectible": true,
     "art": {
@@ -1899,7 +1899,6 @@
       "accentColor": "#73e590",
       "bgGradient": "linear-gradient(145deg,#141321,#254a37)"
     },
-    "fieldBiome": "STONE",
     "harvestGreenDeaths": true
   },
   {
@@ -3408,7 +3407,7 @@
       },
       "graveResourceCost": {
         "color": "GREEN",
-        "amount": 2
+        "amount": 1
       },
       "tapSelf": true,
       "fieldUsesPerTurn": 2,
@@ -3418,9 +3417,9 @@
           "type": "CANOPY_THORNS"
         }
       ],
-      "description": "Tap + ทรัพยากรเขียว 2: สุ่มศัตรูติด Bleeding 1 (ดาเมจ 1) โอกาส 10% ติด Spore 1 (2 ครั้ง/เทิร์น +1 ต่อขั้น Infection สูงสุด 2 ขั้น)"
+      "description": "Tap + ทรัพยากรเขียว 1: สุ่มศัตรูติด Bleeding 1 โอกาส 10% ติด Spore 1"
     },
-    "description": "Tap + จ่ายทรัพยากรเขียว 2: สุ่มศัตรู 1 ตัว ติด Bleeding 1 (เสีย 1 HP ต่อ Stack) และมีโอกาส 10% ติด Spore 1 ใช้ได้ 2 ครั้ง/เทิร์น\nInfection (15): เพิ่มจำนวนครั้ง 1 ต่อขั้น สูงสุด 2 ขั้น สะสมได้ขณะอยู่บนสนาม",
+    "description": "Tap + จ่ายทรัพยากรเขียว 1: สุ่มศัตรู 1 ตัว ติด Bleeding 1 (เสีย 1 HP ต่อ Stack) และมีโอกาส 10% ติด Spore 1 ใช้ได้ 2 ครั้ง/เทิร์น\nInfection (7): เพิ่มจำนวนครั้ง 1 ต่อขั้น สูงสุด 3 ขั้น สะสมขณะอยู่ในสนาม",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3428,7 +3427,7 @@
       "accentColor": "#4ade80",
       "bgGradient": "linear-gradient(135deg, #052e16 0%, #14532d 55%, #22c55e 100%)"
     },
-    "descriptionEn": "Tap — Spend 2 Fertilizer: Give a random enemy creature Bleeding 1 (1 damage per stack), with a 10% chance to also give Spore 1. Twice per turn. Infection (15): +1 use per tier, up to 2 tiers; gains stacks on the field.",
+    "descriptionEn": "Tap — Spend 1 Fertilizer: apply Bleeding 1 to a random enemy creature (1 damage per stack), 10% chance to also apply Spore 1. Two uses per turn; Infection (7) grants +1 use per tier, up to 3 tiers while on the field.",
     "infectionThreshold": 15
   },
   {
@@ -3787,8 +3786,8 @@
       "REACH"
     ],
     "effects": [],
-    "description": "Bleeding / Trample / Reach\nTap: ศัตรูช่องตรงข้ามและช่องติดกัน 2 ข้างติด Bleeding 1 (ถ้าอยู่ Center โดนทุกตัว) แต่ละ Stack คิดดาเมจเท่า ATK ปัจจุบันของตัวนี้\nขณะ Tap รับดาเมจ 2 เท่า",
-    "descriptionEn": "Bleeding, Trample, Reach. Tap: apply Bleeding 1 to enemies in the facing slot and its two neighbors (all enemy creatures when centered), each stack damaging equal to current ATK. While tapped, take double damage.",
+    "description": "Bleeding / Trample / Reach\nTap: ศัตรูช่องตรงข้ามและซ้ายขวาติด Bleeding 1 (Center: ศัตรูทุกตัว) จากนั้นสุ่มศัตรูไม่ซ้ำสูงสุด 3 ตัวติดเพิ่ม 1 ดาเมจต่อ Stack เท่า ATK ปัจจุบัน\nขณะ Tap รับดาเมจ 2 เท่า",
+    "descriptionEn": "Bleeding, Trample, Reach. Tap: Apply Bleeding 1 to the facing enemy and its adjacent enemies (all enemies when centered), then apply 1 more to up to 3 distinct random enemies. Stack damage equals current ATK. While tapped, take double damage.",
     "attack": 1,
     "health": 8,
     "baseArmor": 0,
@@ -3809,7 +3808,7 @@
           "type": "QUILL_BURST"
         }
       ],
-      "description": "Tap: มอบ Bleeding 1 ให้ศัตรูตรงหน้าและช่องข้าง (Center: ศัตรูทุกตัว) ดาเมจต่อ Stack เท่า ATK ตัวนี้"
+      "description": "Bleeding / Trample / Reach\nTap: ศัตรูช่องตรงข้ามและซ้ายขวาติด Bleeding 1 (Center: ศัตรูทุกตัว) จากนั้นสุ่มศัตรูไม่ซ้ำสูงสุด 3 ตัวติดเพิ่ม 1 ดาเมจต่อ Stack เท่า ATK ปัจจุบัน\nขณะ Tap รับดาเมจ 2 เท่า"
     },
     "cost": 18,
     "manaCost": {
@@ -3836,8 +3835,8 @@
       "GREEN"
     ],
     "rarity": "LEGENDARY",
-    "description": "Wall / Reach\nETB: สุ่มจั่ว Field 1 ใบ เพิ่ม Max Mana เขียว 1 และมอบ +0/+2 ถาวรแก่ Wall ฝ่ายเราทุกตัว",
-    "descriptionEn": "Wall, Reach. ETB: draw a random Field, gain +1 maximum Green mana, and all allied Walls gain +0/+2 permanently.",
+    "description": "Wall / Reach / Titan\nETB: สุ่มจั่ว Field 1 ใบ ถ้าไม่มีจั่วปกติ 1 ใบ เพิ่ม Max Mana เขียว 1 และมอบ +0/+2 ถาวรแก่ Wall ฝ่ายเราทุกตัว",
+    "descriptionEn": "Wall, Reach, Titan. ETB: draw a random Field (or draw 1 normally if none), gain +1 maximum Green mana, and all allied Walls gain +0/+2 permanently.",
     "collectible": true,
     "art": {
       "theme": "nature",
@@ -3850,6 +3849,7 @@
     "keywords": [
       "WALL",
       "REACH",
+      "TITAN",
       "ETB"
     ],
     "effects": [

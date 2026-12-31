@@ -1,3 +1,4 @@
+import {withInstanceManaCost} from '@/engine/mana';
 import {myrOptions} from '../engine/millionYearCampaign';
 import {isWhiteCoreModeChoice,whiteCoreModeOptions,whiteCoreModeLabel,isWhiteCorePrivateChoice,whiteCoreChoiceLabels} from '@/engine/whiteCoreChoices';
 import {isGbrRedHandChoice} from '@/engine/redGbr';
@@ -169,13 +170,14 @@ export function BoardKeepChoiceModal({state}: {state: GameState}) {
           onClick={()=>setSelected([id])}>{i===0?t('ค่าร่ายต่ำสุด','Cheapest'):t('ค่าร่ายสูงสุด','Most expensive')}</button>)}
         {(deckOrder||scoutResult||handChoice) && privateCards.map(card=>{
           const kept=selected.includes(card.instanceId),kind=orderKind(card);
+          const coating=pending.midasPick==='COAT'?withInstanceManaCost(getCardDef(card.cardId),card,state,'player').cost:undefined;
           const forbidden=(split&&(!kind||privateCards.some(other=>selected.includes(other.instanceId)&&orderKind(other)===kind))) || (pending.outcome==='VAMPIRE_SEARCH_DECK' && privateCards.filter(other=>selected.includes(other.instanceId)).reduce((n,c)=>n+printedCost(c),0)+printedCost(card)>8);
           return scoutResult?<div key={card.instanceId}><CardView card={getCardDef(card.cardId)} size="xs"/></div>:
             <button key={card.instanceId} type="button" aria-label={cardText(locale,getCardDef(card.cardId)).name}
               className="rounded-xl ring-amber-400 focus-visible:ring-2 aria-pressed:ring-2 disabled:opacity-45"
               aria-pressed={kept} disabled={submitted||!kept&&(selected.length>=max||forbidden)}
               onClick={()=>setSelected(ids=>kept?ids.filter(id=>id!==card.instanceId):[...ids,card.instanceId])}>
-              {grayOrder&&kept&&<span className="block font-bold text-amber-300">#{selected.indexOf(card.instanceId)+1}</span>}<CardView card={getCardDef(card.cardId)} size="xs" selected={kept}/>
+              {grayOrder&&kept&&<span className="block font-bold text-amber-300">#{selected.indexOf(card.instanceId)+1}</span>}<CardView card={coating===undefined?getCardDef(card.cardId):withInstanceManaCost(getCardDef(card.cardId),card,state,'player')} size="xs" selected={kept}/>{coating!==undefined&&<span className="block text-xs font-bold text-amber-300">{t('ค่าร่าย','Cost')} {coating} → {coating*2}</span>}
             </button>;
         })}
         {hydraCards.map((card,i) => {

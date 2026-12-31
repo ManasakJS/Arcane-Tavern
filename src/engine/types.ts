@@ -19,7 +19,7 @@ export type CardColor = ManaColor | 'COLORLESS' | 'MULTI';
 export type CardType = 'CREATURE' | 'INSTANT' | 'SORCERY' | 'FIELD' | 'ALTAR';
 
 /** Public back-row card; the enclosing PlayerState determines ownership. */
-export interface AltarInstance extends CardInstance { midasTurn?:number; midasUses?:number; remaining?: number; targetId?: string; oathBroken?: boolean;
+export interface AltarInstance extends CardInstance { harvestGreenDeathRemainder?:number; midasTurn?:number; midasUses?:number; remaining?: number; targetId?: string; oathBroken?: boolean;
   gbrRedSide?: PlayerId; gbrRedSlots?: number[]; gbrRedGoal?:number;
   gbrRedCommand?: Partial<Record<PlayerId,{remaining:number;played:number;ids:string[]}>>;
   gbrRedDrawIds?: string[];
@@ -1180,6 +1180,7 @@ export interface FieldInstance {
   gbrRedPatternTurn?:number; gbrRedPatternMask?:number; gbrRedStoredBurn?:number;
   heroicPoints?: number;
   canopyInfection?: number;
+  necropolisDeaths?:number;
   harvestGreenDeathRemainder?: number;
   timeBankSeconds?:number;
   edenGardenStoredHealing?: number;
@@ -1285,8 +1286,12 @@ export interface PlayerState {
   /** Campaign counters are authoritative, publicly observable game state. */
   midasCampaignDeck?:true;
   midasYellowManaPaid?:number;
+  midasQueenCostBands?:Record<string,import('./midasQueenCost').QueenCostBands>;
   /** Distinct Gold Crate instances actually cast, for authoritative PvP settlement. */
   midasCastCrateIds?:readonly string[];
+  midasCastLargeGoldIds?:readonly string[];
+  midasKingCost?:number;
+  midasGoldHandIds?:readonly string[];
   midasRebel?:number;
   midasMoltenGold?:number;
   midasCastleBurn?:number;

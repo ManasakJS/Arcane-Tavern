@@ -225,7 +225,8 @@ export const GraveyardResourceBar: React.FC<GraveyardResourceBarProps> = ({
         </span>
       </div>
       <div className="grave-resource__keys">
-      {slots.map(({ color, meta, count, check, remainingUses, canActivate, isSelectedTarget }) => {
+      {!slots.some(slot=>slot.count>0)&&<span className="text-xs opacity-65">{t('ยังไม่มีทรัพยากร','No resources')}</span>}
+      {slots.filter(slot=>slot.count>0||slot.isSelectedTarget).map(({ color, meta, count, check, remainingUses, canActivate, isSelectedTarget }) => {
         const resourceReason = check.reason
           ? t(check.reason, check.reason.startsWith('ใช้ทรัพยากร ')
             ? `No ${meta.nameEn} uses left this turn.`

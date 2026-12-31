@@ -184,7 +184,7 @@ export function presetPlayAdjustment(state:GameState,def:CardDefinition,instance
     if(def.id==='dec11-blue-015'&&plan.styles.includes('sacrifice')) bonus+=primeWet?5:2;
     if(snowMage&&primeWet&&fx.some(e=>e.type==='SACRIFICE_FRIENDLY_FOR'))bonus+=11;
   }
-  if(def.id==='dec12-blue-023'||def.id==='dec12-blue-022'){
+  if(def.id==='dec12-blue-022'){
     if(!enemies.length)return -50;
     const speed=fx.find(e=>e.type==='WATER_SWORD_SPEED');
     const available=speed?own.graveyard.filter(c=>c.cardId===speed.cardId||c.cardId===speed.knifeCardId).length:blueSwords;
@@ -305,11 +305,14 @@ function comboBonus(s:GameState, card:CardDefinition, allies:MinionInstance[], e
       if(!enemies.length)return -100;
       return !burned&&follow('dec13-ember-009','dec13-ember-018')?35:enemies.length*2;
     case 'dec13-ember-009': return burned?12:!urgent&&follow('dec13-ember-015','red-rework-flame-wizard','dec13-ember-001')?-34:0;
+    case 'ccr-blue-084': {
+      const n=p.hand.filter(c=>c.cardId==='dec11-blue-046'||c.cardId==='dec13-frost-021').length;
+      return !n||!enemies.length?-100:n>=3&&allies.length===0?15:0;
+    }
     case 'dec13-frost-013': {
       const n=p.hand.filter(c=>c.cardId==='dec11-blue-046'||c.cardId==='dec13-frost-021').length;
       return !n||!enemies.length?-100:n>=3?22:urgent?0:-12;
     }
-    case 'dec13-frost-022':
     case 'dec13-frost-023':
       return !enemies.length||!p.graveyard.some(c=>FROST_BLADE_IDS.some(b=>b===c.cardId))?-100:10;
     case 'dec13-frost-010':
@@ -347,7 +350,7 @@ function comboBonus(s:GameState, card:CardDefinition, allies:MinionInstance[], e
       if(id==='dec11-white-059'&&holds('dec13-eden-038')&&space>=2)return 18;
       break;
     case 'variant_blue_fusion':
-      if(id==='dec13-frost-020'&&enemies.length&&holds('dec13-frost-022','dec12-blue-023'))return 12;
+      if(id==='dec13-frost-020'&&enemies.length&&holds('dec13-frost-023'))return 12;
       break;
     case 'variant_black_pulse':
       if(id==='dec13-purple-023'&&holds('dec13-purple-021','dec13-purple-028','dec13-purple-033'))return 17;

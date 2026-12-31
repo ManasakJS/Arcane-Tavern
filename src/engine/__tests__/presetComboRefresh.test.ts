@@ -5,7 +5,7 @@ const decks = getAllDecks();
 const combos = {
   variant_blue_codex: ['dec11-blue-016', 'dec11-blue-043', 'dec11-blue-037', 'dec11-blue-038'],
   variant_blue_rebound: ['ccr-blue-071', 'dec11-blue-027', 'dec11-blue-032'],
-  variant_blue_waterblades: ['dec11-blue-047', 'ccr-blue-050', 'dec11-blue-014', 'dec11-blue-035', 'ccr-blue-084', 'dec12-blue-023'],
+  variant_blue_waterblades: ['dec11-blue-047', 'ccr-blue-050', 'dec11-blue-014', 'dec11-blue-035', 'ccr-blue-084', 'gbr-v2-blue-162'],
   variant_blue_fusion: ['ccr-blue-124', 'ccr-blue-133', 'ccr-blue-125', 'ccr-blue-132'],
   variant_green_hydra: ['dec11-grn-hydra-egg', 'dec11-grn-twinhead-hydra', 'dec13-green-012', 'glo-pdf-grn-hydra-onslaught'],
   variant_green_quills: ['stampede_rhino', 'ccr-green-149', 'dec11-grn-king-hedgehog'],

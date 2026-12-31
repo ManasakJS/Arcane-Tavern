@@ -20,3 +20,11 @@
 .condition-tracker-card progress::-webkit-progress-value{background:#ecc77b}
 [data-phone-layout=landscape] .condition-tracker-card{padding:2px 5px;gap:1px}
 [data-phone-layout=landscape] .condition-tracker-title small{display:none}
+
+.condition-tracker-scroll[hidden]{display:none}
+.condition-tracker--rail{width:clamp(112px,14vw,205px);max-height:100%;margin:0;flex-direction:column;min-height:0;align-self:stretch}
+.condition-tracker--rail .condition-tracker-title{display:flex;flex-direction:row;gap:6px;justify-content:center;cursor:pointer}
+.condition-tracker--rail .condition-tracker-scroll{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;min-height:0;touch-action:pan-y}
+.condition-tracker--rail .condition-tracker-scroll[hidden]{display:none}
+.condition-tracker--rail .condition-tracker-card{min-width:0;max-width:none;width:100%;box-sizing:border-box}
+.condition-tracker--rail .condition-tracker-progress{flex-wrap:wrap;white-space:normal;gap:3px}

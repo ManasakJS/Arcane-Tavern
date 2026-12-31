@@ -68,10 +68,10 @@ describe('Patch 0.10004 Midas',()=>{
  it('guard supports all three denominations with distinct legal buffs and limits',()=>{
   let s=cast(game(),MIDAS_CASTLE_ID);s=cast(s,GUARD,0);
   const instanceId=s.players.player.board[0]!.instanceId;
-  for(const [cardId,mode] of [[MIDAS_SMALL_GOLD_ID,'midas-small'],[MIDAS_LARGE_GOLD_ID,'midas-large'],[MIDAS_GOLD_CRATE_ID,'midas-crate']] as const){
+  for(const cardId of [MIDAS_SMALL_GOLD_ID,MIDAS_LARGE_GOLD_ID,MIDAS_GOLD_CRATE_ID] as const){
    const p=s.players.player;p.board[0]!.activatedUsedThisTurn=false;p.board[0]!.tapped=false;p.hand=[{cardId,instanceId:allocInstanceId(s)}];s.turnNumber++;
    const staged=dispatchAction(s,{type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId,abilityId:getCardDef(GUARD).activatedAbility!.id}).state;
-   expect(staged.pendingBoardKeepChoice?.eligibleInstanceIds).toEqual([mode]);s=choose(staged,[mode]);
+   expect(staged.pendingBoardKeepChoice?.midasPick).toBe('GUARD_GOLD');s=choose(staged,[p.hand[0].instanceId]);
   }
   expect(s.players.player.board[0]).toMatchObject({attack:11,maxHealth:13,activatedUseCount:3});expect(s.players.player.midasCastCrateIds).toBeUndefined();
  });
@@ -88,20 +88,20 @@ describe('Patch 0.10004 Midas',()=>{
   let s=game();s.players.player.hero.hp=30;s=cast(s,'midas-campaign-aux-69');
   s=choose(s,['midas-hero-heal']);expect(s.players.player.hero.hp).toBe(31);expect(s.players.player.midasRebel).toBe(9);
  });
- it.each([[0,160,160],[80,80,80],[120,40,40],[160,0,40]])('King and Queen history %i: %i / %i',(spent,k,q)=>{
+ it.each([[0,120,160],[80,120,80],[120,120,40],[160,120,40]])('King and Queen history %i: %i / %i',(spent,k,q)=>{
   const s=game();s.players.player.midasYellowManaPaid=spent;
   expect(instanceManaCost(getCardDef(MIDAS_KING_ID),{instanceId:'k'},s,'player').cost).toBe(k);
   expect(instanceManaCost(getCardDef(MIDAS_QUEEN_ID),{instanceId:'q'},s,'player').cost).toBe(q);
  });
- it('crate cast grants +1 win or loss only, same physical crate never double rewarded',()=>{
+ it('crate cast grants +2 on win or +1 on loss, same physical crate never double rewarded',()=>{
   let s=game();s=cast(s,MIDAS_GOLD_CRATE_ID,undefined,'player','pcast');
   s.activePlayer='ai';s=cast(s,MIDAS_GOLD_CRATE_ID,undefined,'ai','acast');
   s.phase='GAME_OVER';s.winner='PLAYER_WIN';s.endReason='HP_ZERO';s.stats.turnsPlayed=6;s.stats.cardsPlayed.player=4;s.stats.cardsPlayed.ai=4;
   s.players.player.hand.push({cardId:MIDAS_GOLD_CRATE_ID,instanceId:'pcast'},{cardId:MIDAS_GOLD_CRATE_ID,instanceId:'held'});
   const seats={player:{playerId:'a',authenticated:true},ai:{playerId:'b',authenticated:true}};
-  const r=midasPvpRewards(s,seats);expect(r[0]).toMatchObject({crates:1,castCrates:1});expect(r[1]).toMatchObject({crates:0,castCrates:1});
+  const r=midasPvpRewards(s,seats);expect(r[0]).toMatchObject({crates:1,castCrates:2});expect(r[1]).toMatchObject({crates:0,castCrates:1});
   const match={settlementId:'settle',matchId:'m',players:['a','b'] as [string,string],winner:0 as const,durationMs:120000,earlyExit:false,midas:r};
-  expect(pvpAward(match,0).amount).toBe(15);expect(pvpAward(match,1).amount).toBe(3);
+  expect(pvpAward(match,0).amount).toBe(16);expect(pvpAward(match,1).amount).toBe(3);
   expect(pvpAward({...match,earlyExit:true},0).amount).toBe(0);
   expect(midasPvpRewards(s,{...seats,ai:{playerId:'bot',authenticated:false}}).every(x=>!x.castCrates&&!x.crates)).toBe(true);
  });

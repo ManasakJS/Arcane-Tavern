@@ -107,7 +107,7 @@ export function validateCustomDeck(
     errors.push(midas
       ? !isMidasDeck(cardIds)
         ? language === 'en' ? 'Midas requires King, Castle and Gold Mine exactly once.' : 'เด็คไมดาสต้องมีราชา ปราสาท และเหมืองครบอย่างละ 1 ใบ'
-        : language === 'en' ? 'Midas deck must contain 40–50 cards.' : 'เด็คไมดาสต้องมี 40–50 ใบ'
+        : language === 'en' ? 'Midas deck must contain 50 cards.' : 'เด็คไมดาสต้องมี 50 ใบ'
       : language === 'en'
         ? `Deck must contain exactly ${REQUIRED_CUSTOM_DECK_SIZE} cards (currently ${cardIds.length}).`
         : `เด็คต้องมีการ์ดครบ ${REQUIRED_CUSTOM_DECK_SIZE} ใบ (ปัจจุบันมี ${cardIds.length} ใบ)`);
