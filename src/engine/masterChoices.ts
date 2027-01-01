@@ -1,3 +1,4 @@
+import {tofuDefaultChoice} from './tofuCampaign';
 import { findCardDefView as findCardDef } from './cardRegistry';
 import { getBoardMinions, getEffectiveCreatureStats } from './positioning';
 import { isWhiteCoreModeChoice, isWhiteCorePrivateChoice } from './whiteCoreChoices';
@@ -112,6 +113,7 @@ export function masterCardKeepValue(state: GameState, card: CardInstance): numbe
 export function resolveMasterBoardKeepChoice(state: GameState): GameAction | null {
   const p = state.pendingBoardKeepChoice;
   if (!p || p.playerId !== 'ai') return null;
+  if(p.tofuPick)return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:tofuDefaultChoice(state,'ai',p)};
 
   const own = state.players.ai;
   const opp = state.players.player;

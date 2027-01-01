@@ -9,7 +9,7 @@ import {getEffectiveCreatureStats} from '../positioning';
 import {resolveCombatDamage} from '../combat';
 import sheet from './white-glojo-audit.json';
 
-const white = getAllCards().filter(c=>c.color==='WHITE'&&!c.retired&&!c.id.startsWith('dec13-eden-'));
+const white = getAllCards().filter(c=>c.color==='WHITE'&&!c.retired&&!c.id.startsWith('dec13-eden-')&&!c.tofuCampaignRow);
 const playable = white.filter(c=>c.collectible);
 const id=(row:number)=>'dec11-white-'+String(row).padStart(3,'0');
 function manaFor(state:GameState,amount:number) {
@@ -36,7 +36,7 @@ function add(s:GameState,n:number,side:PlayerId,slot:number,instanceId:string) {
  return placeMinionInSlot(s,side,getCardDef(id(n)),instanceId,slot);
 }
 describe('White source and legal-cast audit',()=>{
- it.each(sheet.rows)('matches GLOJO row $row: $name',row=>{
+ it.each(sheet.rows.filter(row=>!getCardDef(id(row.row)).tofuCampaignRow))('matches GLOJO row $row: $name',row=>{
   const c=getCardDef(id(row.row)),tier={ขาว:'COMMON',ฟ้า:'RARE',ม่วง:'EPIC',ส้ม:'LEGENDARY',โทเคน:'COMMON'} as Record<string,string>;
   const cost=({11:3,21:0,22:0,23:0,41:8,43:6,52:16,55:10,56:1} as Record<number,number>)[row.row]??row.cost;
   const stats=({3:'Sorcery',11:'2/1',34:'Altar',55:'7/5',56:'1/2'} as Record<number,string>)[row.row]??row.stats;
@@ -50,8 +50,8 @@ describe('White source and legal-cast audit',()=>{
     expect([c.type,c.attack,c.health]).toEqual(['CREATURE',atk,hp]);
   } else expect(c.type).toBe(stats.toUpperCase());
  });
- it('has 45 active legacy White cards, excluding all retired W7 and generated tokens',()=>{
-  expect(playable.filter(c=>!c.id.startsWith("w7-white-")&&!c.id.startsWith("core-white-v2-"))).toHaveLength(45);
+ it('has 43 active legacy White cards, excluding all retired W7 and generated tokens',()=>{
+  expect(playable.filter(c=>!c.id.startsWith("w7-white-")&&!c.id.startsWith("core-white-v2-"))).toHaveLength(43);
   expect(playable.filter(c=>c.id.startsWith("w7-white-"))).toHaveLength(0);
   expect(white.filter(c=>!c.collectible&&!c.id.startsWith('core-white-v2-')).map(c=>c.id)).toEqual([id(9),id(21),id(22),id(23),id(58),id(64),'dec12-gray-012','gray-v2-049']);
   expect(getCollectibleCards().filter(c=>sheet.removals.includes(c.name))).toHaveLength(0);
@@ -322,18 +322,5 @@ describe('White end-of-turn, combat, and permanent changes',()=>{
   }
   resolveWhiteEndTurn(s,[]);expect(s.players.player.hero.hp).toBe(29);
  });
- it('Chef requires exactly two Light, can summon only into free slots, and does not spend white mana',()=>{
-  const s=fixture(getCardDef(id(60)));
-  const c=add(s,60,'player',3,'chef'),p=s.players.player;c.summoningSickness=false;
-  add(s,25,'player',2,'filled2');add(s,25,'player',4,'filled4');add(s,25,'player',5,'filled5');
-  s.players.player.resources.WHITE=1;
-  const act={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:c.instanceId,abilityId:getCardDef(id(60)).activatedAbility!.id} as const;
-  expect(()=>dispatchAction(s,act)).toThrow(/resources/);
-  p.resources.WHITE=2;
-  const out=dispatchAction(s,act).state.players.player;
-  expect(out.resources.WHITE).toBe(0);
-  expect(out.manaPool.WHITE).toBe(p.manaPool.WHITE);
-  expect(out.board.filter(x=>x?.cardId===id(57))).toHaveLength(1);
-  expect(out.board[3]?.tapped).toBe(true);
- });
+
 });

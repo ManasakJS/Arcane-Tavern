@@ -1,3 +1,4 @@
+import {noteTofuDiscard} from './tofuCampaign';
 import {MIDAS_CASTLE_ID} from './midasCampaignRules';
 import {findCardDef,getCardDef} from './cardRegistry';
 import {
@@ -64,7 +65,7 @@ export function gbrRedDiscard(s:GameState,owner:PlayerId,c:CardInstance,e:GameEv
 function discard(s:GameState,owner:PlayerId,cards:CardInstance[],e:GameEvent[]){
  const p=s.players[owner],ids=new Set(cards.map(c=>c.instanceId));
  p.hand=p.hand.filter(c=>!ids.has(c.instanceId));p.hiddenZoneEpoch=(p.hiddenZoneEpoch??0)+1;
- for(const c of cards){addCardToGraveyard(s,owner,c,e,!!findCardDef(c.cardId)?.collectible);gbrRedDiscard(s,owner,c,e);}
+ for(const c of cards){addCardToGraveyard(s,owner,c,e,!!findCardDef(c.cardId)?.collectible);gbrRedDiscard(s,owner,c,e);noteTofuDiscard(s,owner,c,e);}
 }
 function destroyField(s:GameState,owner:PlayerId,e:GameEvent[],nonLegendaryOnly=false){
  const p=s.players[owner],f=p.field;if(!f)return false;const d=getCardDef(f.cardId);

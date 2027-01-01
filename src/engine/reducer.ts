@@ -1,3 +1,5 @@
+import { settleTofuCampaign,settleTofuChoice,tofuChoiceValid,tofuDefaultChoice,noteTofuDiscard } from './tofuCampaign';
+import { TOFU_POT_ID,changeTofuPoints } from './tofuCampaignRules';
 import {checkpointQueenBands} from './midasQueenCost';
 import { midasCampaignSpellCast, mergeMidasGold, settleMidasCampaignPick, crownTransform, applyMidasStrikeAura } from './midasCampaign';
 import { isMidasDeck, MIDAS_MINE_ID } from './midasCampaignRules';
@@ -195,7 +197,8 @@ function createInitialPlayerState(
   const timeline=deck.find(c=>c.cardId==='gray-v2-155');
   const campaign=isMidasDeck(deck.map(c=>c.cardId));
   const goldMine=campaign?deck.find(c=>c.cardId===MIDAS_MINE_ID):undefined;
-  const drawDeck=deck.filter(c=>c.instanceId!==goldMine?.instanceId&&c.cardId!=='gray-v2-155'&&!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
+  const tofuPot=deck.find(c=>c.cardId===TOFU_POT_ID);
+  const drawDeck=deck.filter(c=>c.instanceId!==tofuPot?.instanceId&&c.instanceId!==goldMine?.instanceId&&c.cardId!=='gray-v2-155'&&!(c.cardId===BLOOD_CONTRACT&&findCardDef(c.cardId)?.startOfGameContract));
   const hand = drawDeck.slice(0, initialHandSize);
   const remainingDeck = drawDeck.slice(initialHandSize);
 
@@ -223,7 +226,8 @@ function createInitialPlayerState(
     hand,
     board: Array.from({ length: MAX_CREATURE_SLOTS }, () => null),
     field: null,
-    altars:[timeline??goldMine??null,timeline?goldMine??null:null,null],
+    altars:[...[timeline,goldMine,tofuPot].filter((c):c is CardInstance=>!!c),null,null,null].slice(0,3),
+    ...(tofuPot&&{tofuRestPoints:0}),
     graveyard: [],
     resources: createEmptyManaPool(),
     resourceUsesThisTurn: createEmptyManaPool(),
@@ -907,6 +911,7 @@ function handlePlayCard(
     return destroyed;
   };
 
+  if(cardDef.tofuCampaignRow===8&&!changeTofuPoints(player,-60))throw new Error('Insufficient resting tofu points');
   draft.stats.cardsPlayed[action.playerId] += 1;
   if(draft.activePlayer===action.playerId)player.timeCasts=(player.timeCasts??0)+1;
 
@@ -1009,7 +1014,7 @@ function handlePlayCard(
       if(mine<0)throw new Error('Midas Crown requires Gold Mine');
       const old=player.altars![mine]!;
       player.altars![mine]=playedCard;addCardToGraveyard(draft,action.playerId,old,events,true);delete player.midasRebel;
-    }else if (!placeAltar(player,playedCard,cardDef.id==='ccr-yellow-035'?{remaining:3}:undefined)) throw new Error('Altar is full');
+    }else if (!placeAltar(player,playedCard,(cardDef.id==='ccr-yellow-035'||[60,85].includes(cardDef.tofuCampaignRow??0))?{remaining:3}:undefined)) throw new Error('Altar is full');
     events.push({id:allocEventId(draft),type:'SPELL_CAST',playerId:action.playerId,
       instanceId:playedCard.instanceId,cardId:cardDef.id,...targetEvent});
     destroyMarked=resolvePlayedEffects(playedCard.instanceId);
@@ -1826,6 +1831,7 @@ function handleResolveBoardKeepChoice(
   const draft = cloneGameState(state);
   const events: GameEvent[] = [];
   if(pending.outcome==='GRAY_V2_TIMELINE_SETUP'){settleGrayV2TimelineSetup(draft,action.playerId,choices,events);syncActiveClockPlayer(draft);emitClockUpdated(draft,events);return {state:draft,events};}
+  if(pending.tofuPick){if(!tofuChoiceValid(state,action.playerId,pending,choices))throw new Error('Invalid cooking or tofu selection');settleTofuChoice(draft,action.playerId,pending,choices,events);resolveDeaths(draft,events);checkHeroDeath(draft,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(pending.midasPick){settleMidasCampaignPick(draft,action.playerId,pending,choices,events);resolveDeaths(draft,events);checkHeroDeath(draft,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(pending.outcome==='GRAY_V2_SLOT'||pending.outcome==='GRAY_V2_GRAVE'||pending.outcome==='GRAY_V2_OWL'||pending.outcome==='GRAY_V2_PICK'||pending.outcome==='GRAY_V2_ORDER'||pending.outcome==='GRAY_V2_TARGET'){settleGrayV2Choice(draft,action.playerId,choices,events);resumeGrayV2OwlDraw(draft,events);if(pending.casterCardId==="gray-v2-089"&&draft.turnStep==="COMBAT_TRICKS")advanceCombatTricksAfterInstant(draft,pending.casterId,events);syncActiveClockPlayer(draft);return {state:draft,events};}
   if(isWhiteCoreModeChoice(pending.outcome)){settleWhiteCoreMode(draft,action.playerId,choices[0]??'',events);resolveDeaths(draft,events);checkHeroDeath(draft,events);return {state:draft,events};}
@@ -2308,7 +2314,7 @@ function resolveMandatoryChoiceCoreOnTimeout(state: GameState): {state: GameStat
   const pending = state.pendingBoardKeepChoice;
   if (pending) {
     const {max} = getBoardKeepChoiceBounds(state, pending.playerId);
-    const ids = pending.casterCardId==='gray-v2-124'?['gray-gacha-stop']:isBlackV2PrivateChoice(pending.outcome)?blackV2ChoiceDefault(state):pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
+    const ids = pending.tofuPick?tofuDefaultChoice(state,pending.playerId,pending):pending.casterCardId==='gray-v2-124'?['gray-gacha-stop']:isBlackV2PrivateChoice(pending.outcome)?blackV2ChoiceDefault(state):pending.outcome==='W7_RETURN'||pending.outcome==='BONE_ARMOR' || (isDeckOrder(pending.outcome)&&pending.outcome!=='GRAVE_OFFERING'&&pending.outcome!=='HEROIC_DISCOUNT') || pending.outcome==='REND_WATER' || pending.outcome==='REND_FROST' || pending.outcome==='CORPSE_RECAST' || pending.outcome==='GOLEM'||pending.outcome==='NATURE'||pending.outcome === 'EXILE_SELECTED_DRAW' || pending.outcome === 'HYDRA_GRAVE' || pending.outcome === 'CORPSECRAFT' || pending.outcome==='CITADEL_FORT' || pending.outcome==='CITADEL_TRIBUTE'
       ? [] : getBoardKeepChoiceEligibleIds(state,pending.playerId).slice(0,max);
     return handleResolveBoardKeepChoice(state, {type: 'RESOLVE_BOARD_KEEP_CHOICE',
       playerId: pending.playerId, instanceIds: ids});
@@ -2338,7 +2344,7 @@ function handleResolveDrawHandChoice(
       if (!ids.has(card.instanceId)) continue;
       const def = findCardDef(card.cardId);
       if (def) addCardToGraveyard(draft, action.playerId, card, events, def.collectible);
-      gbrRedDiscard(draft,action.playerId,card,events);
+      gbrRedDiscard(draft,action.playerId,card,events);noteTofuDiscard(draft,action.playerId,card,events);
     }
     player.hand = player.hand.filter(card => !ids.has(card.instanceId));
     if (ids.size > 0) player.hiddenZoneEpoch = (player.hiddenZoneEpoch ?? 0) + 1;
@@ -2465,7 +2471,7 @@ function handleResolveDrawHandChoice(
     // Normal discard is public; noncollectible cards do not pay resources.
     const def = findCardDef(selected.cardId);
     if (def) addCardToGraveyard(draft, action.playerId, selected, events, def.collectible);
-    gbrRedDiscard(draft,action.playerId,selected,events);
+    gbrRedDiscard(draft,action.playerId,selected,events);noteTofuDiscard(draft,action.playerId,selected,events);
   }
 
   // The identity of a Green choice is not announced in the event stream.
@@ -2655,7 +2661,7 @@ export function dispatchAction(state:GameState,action:GameAction):{state:GameSta
   timeNoteAction(state,out.state,action,out.events);
   if(out.state!==state)checkClockExpiration(out.state,out.events);
   if(out.state!==state){emberDaybreak(out.state,state.timeOfDay,out.events);if(out.state.phase==='PLAYING')gbrRedSync(out.state,out.events);}
-  if(out.state!==state)settleAltars(out.state,out.events);
+  if(out.state!==state){settleTofuCampaign(out.state,out.events);settleAltars(out.state,out.events);}
   noteGrayBrideTurnActivity(state,out.state,action,out.events);
   noteGrayV2Activity(state,out.state,action,out.events);
   grayV2OnPlay(state,out.state,action,out.events);

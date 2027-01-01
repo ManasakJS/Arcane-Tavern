@@ -4,15 +4,16 @@ import {getTotalAvailableMana, withInstanceManaCost} from './mana';
 import { END_TURN_HAND_LIMIT, type GameState, type PlayerId } from './types';
 
 export function getEndTurnHandLimit(state: GameState, owner: PlayerId): number {
-  if(state.players[owner].field?.cardId==='gbr-v2-blue-162')return 24;
-  return END_TURN_HAND_LIMIT;
+  const p=state.players[owner];const base=p.field?.cardId==='gbr-v2-blue-162'?24:END_TURN_HAND_LIMIT;
+  const menus=p.altars?.some(a=>a?.cardId==='tofu-campaign-027')?Math.min(10,p.hand.filter(c=>findCardDef(c.cardId)?.name.includes('เมนู')).length):0;
+  return base+menus;
 }
 
 export function endTurnDiscardCount(state: GameState, owner: PlayerId): number {
   return Math.min(endTurnDiscardCandidates(state,owner).length,Math.max(0, state.players[owner].hand.length - getEndTurnHandLimit(state,owner)));
 }
 
-export const endTurnDiscardCandidates=(state:GameState,owner:PlayerId)=>state.players[owner].hand.filter(card=>card.cardId!==EDEN_BURNT);
+export const endTurnDiscardCandidates=(state:GameState,owner:PlayerId)=>state.players[owner].hand.filter(card=>card.cardId!==EDEN_BURNT&&card.cardId!=='tofu-campaign-016');
 
 export function validEndTurnDiscardChoice(
   state: GameState,

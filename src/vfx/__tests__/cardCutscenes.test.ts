@@ -154,7 +154,7 @@ describe('cardCutscenes registry & controller', () => {
     expect(collectCreatureFormCinematics([], [night])).toEqual([]);
   });
   it('registers all eleven White summons including generated Legendary menu creatures', () => {
-    for(const id of ["core-white-v2-146", "core-white-v2-152", "dec11-white-044", "dec11-white-051", "dec11-white-053", "dec11-white-055", "dec13-eden-025", "dec13-eden-026", "dec13-eden-027", "dec13-eden-028", "dec13-eden-031"]) {
+    for(const id of ["core-white-v2-146", "core-white-v2-152", "dec11-white-044", "dec11-white-051", "dec11-white-053", "dec11-white-055", "dec13-eden-031"]) {
       expect(getCardCutscene(id)?.videoUrl).toBe('/vfx/cutscenes/'+id+'.mp4');
       expect(grokCreatureCutsceneUrl(id,'Android')).toBe('/vfx/cutscenes/'+id+'-mobile.mp4');
       expect(getCardCutscene(id)?.exitTransition).toBe('fade');

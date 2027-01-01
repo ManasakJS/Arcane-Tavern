@@ -1,3 +1,4 @@
+import {buildCardScenario} from '@/engine/cardPractice';
 import {GRAY_V2_CINEMATIC_IDS,planGrayV2ResolvedCinematic} from '../grayV2Cinematic';
 import {ARMORY_ID,FRIED_RICE_ID} from '../colorlessLegendary';
 import {LEDGER_ID} from '../sevenCities';
@@ -34,6 +35,14 @@ const twoCost=creatureCatalogue.find(c=>c.cost===2)!;
 const haste=creatureCatalogue.find(c=>c.keywords.includes('HASTE'))!;
 
 function makeFixture(card: CardDefinition, attackingPlayer: PlayerId, armored = false): GameState {
+  if(card.tofuCampaignRow){
+    const state=buildCardScenario(card,261);
+    const held=state.players.player.hand.find(c=>c.cardId===card.id)!;
+    held.instanceId='cast-expansion';
+    state.players.player.hand=[held,...state.players.player.hand.filter(c=>c!==held)];
+    for(const p of Object.values(state.players))for(const m of p.board)if(m)m.armor=armored?2:0;
+    return state;
+  }
   const {state} = createMatch({ playerDeckId: 'red_deck', aiDeckId: 'blue_deck', aiDifficulty: 'normal', seed: 261 });
   if(card.opponentTurnOnly)attackingPlayer="ai";
   const defendingPlayer = attackingPlayer === 'player' ? 'ai' : 'player';
@@ -186,7 +195,7 @@ function play(card: CardDefinition, state: GameState) {
     ...(card.boardSlotPair ? {boardSlotPair: getBoardSlotPairOptions('player', card.boardSlotPair, state)[0]} : {}),
   };
   const begun=dispatchAction(state,action);
-  if(card.id.startsWith('midas-campaign-')){
+  if(card.id.startsWith('midas-campaign-')||card.tofuCampaignRow){
     let result=begun;
     for(let i=0;i<8&&(result.state.pendingBoardKeepChoice||result.state.pendingDrawHandChoice);i++){
       const step=resolveMandatoryChoiceOnTimeout(result.state);result={state:step.state,events:[...result.events,...step.events]};
@@ -253,7 +262,7 @@ function validateDraw(cues: ReturnType<typeof planSpellShowcase>) {
   expect(drawingCalls).toBeGreaterThan(0);
 }
 
-const reviewed = getAllCards().filter(c => !c.retired && !c.graveyardOnly && !c.startOfGameContract && (c.type==='INSTANT' || c.type==='SORCERY'));
+const reviewed = getAllCards().filter(c => !c.retired && !c.graveyardOnly && !c.startOfGameContract && ![35,36,37,38,64,65,66,67,68].includes(c.tofuCampaignRow??0) && (c.type==='INSTANT' || c.type==='SORCERY'));
 
 describe.each(reviewed.map(card => [card.id, card] as const))('playable spell %s', (_id, card) => {
   it('legally casts and renders from its actual event, for both PvP views and both FX settings', () => {

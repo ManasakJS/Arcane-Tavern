@@ -1,3 +1,4 @@
+import {TOFU_POT_ID,TOFU_KITCHEN_ID,tofuPoints,tofuCardId} from '@/engine/tofuCampaignRules';
 import {useState} from 'react';
 import {MIDAS_CASTLE_ID,MIDAS_MINE_ID,midasRebelEffects} from '@/engine/midasCampaignRules';
 import {findCardDef} from '@/engine/cardRegistry';
@@ -64,6 +65,11 @@ export function getConditionTrackers(state:GameState):Tracker[]{
  }
  for(const side of ['player','ai'] as const){
   const player=state.players[side];
+  if(player.altars?.some(a=>a?.cardId===TOFU_POT_ID)){
+   const n=tofuPoints(player);rows.push({key:'tofu-points-'+side,cardId:TOFU_POT_ID,side,clock:side,condition:['แต้มเต้าหู้พักผ่อน','Resting tofu points'],remaining:120-n,goal:120,progress:n,unit:'resource'});
+  }
+  if(player.tofuCookDueTurn!==undefined){const n=Math.max(0,player.tofuCookDueTurn-state.turnNumber);rows.push({key:'tofu-cook-'+side,cardId:TOFU_KITCHEN_ID,side,clock:'both',condition:['กำลัง Cook','Cooking in progress'],remaining:n,unit:'turn'});}
+  for(const a of player.altars??[])if(a&&[60,85].some(row=>a.cardId===tofuCardId(row))){const n=a.remaining??0;rows.push({key:'tofu-altar-'+a.instanceId,cardId:a.cardId,side,clock:side,condition:['รับวัตถุดิบหรือเต้าหู้','Kitchen rewards'],remaining:n,goal:3,progress:3-n,unit:'turn'});}
   if(player.altars?.some(a=>a?.cardId===MIDAS_MINE_ID)){
    const rebel=player.midasRebel??0,f=midasRebelEffects(rebel);
    rows.push({key:'midas-rebel-'+side,cardId:MIDAS_MINE_ID,side,clock:side,condition:[`Rebel · หนี ${f.escapePercent}% · ATK -${f.attackPenalty}`,`Rebel · Escape ${f.escapePercent}% · ATK -${f.attackPenalty}`],remaining:30-rebel,progress:rebel,goal:30,unit:'resource'});
@@ -198,13 +204,22 @@ export function ConditionTracker({state,rail=false}:{state:GameState;rail?:boole
  const [open,setOpen]=useState(true);
  const {t,locale}=useLocale();
  const rows=getConditionTrackers(state);
- if(!rows.length)return null;
+ const report=state.players.player.tofuCookReport;
+ if(!rows.length&&!report)return null;
  const sideName=(side:Side)=>side==='both'?t('ทั้งสองฝ่าย','Both sides'):side==='player'?t('เรา','You'):t('คู่แข่ง','Opponent');
  const cardName=(id:string)=>{const d=findCardDef(id);return d?(locale==='en'?d.nameEn||d.name:d.name):id;};
  const targetName=(id:string)=>{for(const s of ['player','ai'] as const){const m=state.players[s].board.find(m=>m?.instanceId===id);if(m)return cardName(m.cardId);}return undefined;};
  return <section className={`condition-tracker${rail?' condition-tracker--rail':''}`} aria-label={t('ความคืบหน้าเงื่อนไขการ์ด','Card condition progress')} onClick={e=>e.stopPropagation()}>
   <button type="button" className="condition-tracker-title" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{t('เงื่อนไข','Trials')} <b>{rows.length}</b><small>{open?t('ย่อ ▲','Collapse ▲'):t('ขยาย ▼','Expand ▼')}</small></button>
   <div hidden={!open} className="condition-tracker-scroll" tabIndex={0} aria-label={t('รายการเงื่อนไขที่กำลังทำงาน','Active conditions')}>
+   {report&&<article className="condition-tracker-card" data-side="player">
+     <div className="condition-tracker-name"><b>{t('เรา','You')}</b><span>{t('ผล Cook ล่าสุด','Latest Cook result')}</span></div>
+     <div className="condition-tracker-condition">{report.peculiar?t('เมนูพิสดาร','Bizarre dish'):t('ปรุงสำเร็จ','Cooking completed')} · {t('ของมั่ว','Junk')} {report.junk}/{report.all} ({Math.round(100*report.junk/Math.max(1,report.all))}%)</div>
+     <div className="condition-tracker-condition">A {report.min} · B {report.max} · {t('เมนู','Menus')} {report.menus.length}</div>
+     <div className="condition-tracker-condition">{report.menus.map(cardName).join(' • ')}</div>
+     {!!report.rewards.length&&<div className="condition-tracker-condition">{t('โบนัส','Bonus')}: {report.rewards.map(cardName).join(' • ')}</div>}
+     {!report.peculiar&&<details><summary>{t('คะแนนและโอกาสสูตรทั้งหมด','Recipe scores and probabilities')}</summary>{report.scores.map(r=><div key={r.row} className="text-[10px]">{r.row===169?t('เมนูอื่น','Other menus'):cardName(tofuCardId(r.row))}: {r.score} ({report.total?((r.score/report.total)*100).toFixed(1):'0'}%)</div>)}</details>}
+    </article>}
    {rows.map(r=>{
     const name=cardName(r.cardId),label=t(...r.condition),target=r.targetId&&targetName(r.targetId);
     const progress=r.goal!==undefined&&r.progress!==undefined?`${r.progress}/${r.goal} ${r.unit==='turn'?t('เทิร์น','turns'):r.unit==='wave'?t('ระลอก','waves'):r.unit==='power'?t('พลัง','powers'):r.unit}`:null;

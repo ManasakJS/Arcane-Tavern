@@ -712,16 +712,17 @@
   "variant_white_tofu": {
     "styles": [
       "wide",
-      "heal"
+      "heal",
+      "ramp"
     ],
     "keyCards": [
-      "dec13-eden-017",
-      "dec13-eden-006",
-      "dec13-eden-039",
-      "core-white-v2-117",
-      "dec11-white-060"
+      "tofu-campaign-010",
+      "tofu-campaign-009",
+      "tofu-campaign-007",
+      "dec11-white-060",
+      "tofu-campaign-023"
     ],
-    "roster": "79725b0b"
+    "roster": "eece5402"
   },
   "variant_white_glass_dome": {
     "styles": [

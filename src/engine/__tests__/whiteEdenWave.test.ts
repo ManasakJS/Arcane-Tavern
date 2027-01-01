@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {getAllCards, getCardDef} from '../cardRegistry';
+import {getAllCards, getCardDef, findCardDef} from '../cardRegistry';
 import {createCardPractice,buildCardScenario} from '../cardPractice';
 import {dispatchAction} from '../reducer';
 import {canPlayCard,getMultiCreatureSelections,getValidTargetsForCard} from '../validation';
@@ -18,9 +18,9 @@ const resolve=(s:GameState,id:string,events:GameEvent[]=[],target?:Parameters<ty
 describe('White Eden card catalog and confirmed mechanics',()=>{
   it('registers 44 new cards with distinct IDs and 14 generated-only definitions',()=>{
     const cards=getAllCards().filter(c=>c.id.startsWith('dec13-eden-'));
-    expect(cards).toHaveLength(44);
-    expect(new Set(cards.map(c=>c.id)).size).toBe(44);
-    expect(cards.filter(c=>!c.collectible)).toHaveLength(14);
+    expect(cards).toHaveLength(29);
+    expect(new Set(cards.map(c=>c.id)).size).toBe(29);
+    expect(cards.filter(c=>!c.collectible)).toHaveLength(10);
   });
   it('keeps IDs stable and updates the specified White costs and rarities',()=>{
     expect(getCardDef('dec11-white-052').cost).toBe(16);
@@ -39,17 +39,9 @@ describe('White Eden card catalog and confirmed mechanics',()=>{
     resolve(s,'dec11-white-052');
     expect(p.hero.hp).toBe(15);expect(p.hand[0].coloredManaDiscount).toBeUndefined();
   });
-  it('cooks can grant Haste only to the named target, and heaven assistants pick actual cards from the deck',()=>{
-    const s=setup();const p=s.players.player;p.board.fill(null);p.graveyard=[];
-    p.hand=[];p.deck=[instance(ID(6),'chef'),instance(ID(7),'other')];
-    resolve(s,ID(7));expect(p.hand.map(c=>c.instanceId)).toEqual(['chef']);
-    const tofu=placeMinionInSlot(s,'player',getCardDef(ID(5)),'tofu',0);
-    const chef=placeMinionInSlot(s,'player',getCardDef(ID(6)),'chef-b',1);
-    chef.summoningSickness=false;
-    const act={type:'ACTIVATE_ABILITY',playerId:'player',sourceKind:'MINION',instanceId:chef.instanceId,abilityId:getCardDef(ID(6)).activatedAbility!.id} as const;
-    const r=dispatchAction(s,{...act,target:{kind:'MINION',instanceId:tofu.instanceId}});
-    expect(getEffectiveCreatureStats(r.state,r.state.players.player.board[0]!).keywords).toContain('HASTE');
-    expect(()=>dispatchAction(s,{...act,target:{kind:'MINION',instanceId:chef.instanceId}})).toThrow();
+  it('reuses the assistant ID with new point gain and no retired Chili Chef',()=>{
+    const s=setup(),p=s.players.player;p.altars=[{cardId:'tofu-campaign-010',instanceId:'pot'},null,null];p.tofuRestPoints=0;
+    resolve(s,ID(7));expect(p.tofuRestPoints).toBe(10);expect(findCardDef(ID(6))).toBeUndefined();
   });
   it('shuffles four and two distinct letter tokens into the opposing decks',()=>{
     const s=setup();
@@ -70,16 +62,10 @@ describe('White Eden card catalog and confirmed mechanics',()=>{
     expect(p.hand.map(c=>c.cardId)).toEqual([ID(37),ID(37)]);
     expect(p.deck.map(c=>c.cardId)).toEqual([ID(37),ID(37)]);
   });
-  it('counts only Flying Tofu in its owner’s graveyard for a dog and caps the printed scale',()=>{
-    const s=setup();const p=s.players.player;p.board.fill(null);
-    const dog=placeMinionInSlot(s,'player',getCardDef(ID(5)),'dog',0);
-    p.graveyard=[instance('dec11-white-057','a'),instance(ID(5),'another dog')];
-    s.players.ai.graveyard=[instance('dec11-white-057','enemy flying tofu')];
-    expect(getEffectiveCreatureStats(s,dog)).toMatchObject({attack:1,health:2});
-    p.graveyard.push(...Array.from({length:5},(_,i)=>instance('dec11-white-057','b'+i)));
-    expect(getEffectiveCreatureStats(s,dog)).toMatchObject({attack:4,health:4});
-    placeMinionInSlot(s,'player',getCardDef(ID(6)),'chef',1);
-    expect(getEffectiveCreatureStats(s,dog)).toMatchObject({attack:4,health:5});
+  it('scales the retained Winged Tofu Hound from resting points instead of the graveyard',()=>{
+    const s=setup(),p=s.players.player;p.board.fill(null);p.altars=[{cardId:'tofu-campaign-010',instanceId:'pot'},null,null];p.tofuRestPoints=80;
+    const dog=placeMinionInSlot(s,'player',getCardDef(ID(5)),'dog',0);p.graveyard=[instance('dec11-white-057','old')];
+    expect(getEffectiveCreatureStats(s,dog)).toMatchObject({attack:5,health:9,keywords:expect.arrayContaining(['INFLICT_BLEED'])});
   });
   it('tracks only actual half healing created by the Garden owner, not the enemy’s healing',()=>{
     const s=setup();
@@ -115,44 +101,21 @@ describe('White Eden real action paths',()=>{
     expect(getEffectiveCreatureStats(b,restored).keywords).toContain('FLYING');
     expect(m.whiteAureliaMask).toBeUndefined();
   });
-  it('enforces named pan fuel on your board, never fires creature death from provisional exile',()=>{
-    const s=setup();const p=s.players.player;p.board.fill(null);p.hand=[];s.players.ai.board.fill(null);
-    placeMinionInSlot(s,'player',getCardDef(ID(5)),'fuel',0);
-    placeMinionInSlot(s,'ai',getCardDef(ID(5)),'enemy',0);
-    placeMinionInSlot(s,'player',getCardDef(ID(6)),'cook',1);
-    for(const i of [2,3,4])placeMinionInSlot(s,'player',getCardDef(ID(5)),'fuel-'+i,i);
-    p.hand=[instance(ID(8),'pan')];
-    const a={type:'PLAY_CARD',playerId:'player',instanceId:'pan'} as const;
-    for(const id of ['enemy','cook'])expect(()=>dispatchAction(s,{...a,targets:[{kind:'MINION',instanceId:id}]})).toThrow();
-    expect(()=>dispatchAction(s,{...a,targets:[{kind:'MINION',instanceId:'fuel'}]})).toThrow();
-    const {state:r,events}=dispatchAction(s,{...a,targets:['fuel','fuel-2','fuel-3','fuel-4'].map(instanceId=>({kind:'MINION',instanceId}))});
-    expect(r.players.player.board[0]).toBeNull();
-    expect(r.players.ai.board[0]?.instanceId).toBe('enemy');
-    expect(r.players.player.hand).toHaveLength(2);
-    expect(events.some(e=>e.type==='MINION_DIED')).toBe(false);
+  it('new Pan selects one to four allied tofu, heals and exiles without death triggers',()=>{
+    const s=setup(),p=s.players.player;p.board.fill(null);p.hand=[];s.players.ai.board.fill(null);p.hero.hp=5;
+    placeMinionInSlot(s,'player',getCardDef(ID(5)),'fuel',0);placeMinionInSlot(s,'ai',getCardDef(ID(5)),'enemy',0);
+    const a=cast(s,'tofu-campaign-055').state;expect(a.pendingBoardKeepChoice?.tofuPick).toBe('PAN');
+    expect(()=>dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['enemy']})).toThrow();
+    const r=dispatchAction(a,{type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'player',instanceIds:['fuel']});
+    expect(r.state.players.player.board[0]).toBeNull();expect(r.state.players.player.hero.hp).toBe(8);
+    expect(r.events.some(e=>e.type==='MINION_DIED')).toBe(false);
   });
-  it('validates pot hand IDs, keeps the enemy hand secret, and cooks once after confirmation',()=>{
-    const s=setup();s.players.player.hand=[instance(ID(5),'fuel-a'),instance(ID(5),'fuel-b'),instance(ID(5),'fuel-c'),instance(ID(5),'fuel-d'),instance(ID(6),'non-tofu')];
-    const {state:a}=cast(s,ID(9)),p=a.players.player;
-    expect(a.pendingDrawHandChoice?.destination).toBe('EDEN_POT');
-    const choose={type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',instanceId:'fuel-a'} as const;
-    for(const ids of [[],['fuel-a','fuel-a'],['non-tofu']])expect(()=>dispatchAction(a,{...choose,instanceIds:ids})).toThrow();
-    expect(()=>dispatchAction(a,{...choose,instanceIds:['fuel-a','fuel-b']})).toThrow();
-    const {state:b}=dispatchAction(a,{...choose,instanceIds:['fuel-a','fuel-b','fuel-c','fuel-d']});
-    expect(b.players.player.hand).toHaveLength(3);
-    expect(b.players.player.hand.some(c=>c.instanceId==='fuel-a')).toBe(false);
-    expect(b.pendingDrawHandChoice).toBeUndefined();
-    expect(p.hand).toHaveLength(5); // reducer doesn't mutate input
+  it('retires the old hand pot and uses new starting Altar',()=>{
+    expect(findCardDef(ID(9))).toBeUndefined();expect(getCardDef('tofu-campaign-010').type).toBe('ALTAR');
   });
-  it('marks exactly one menu and consumes the double only when that instance is cast this turn',()=>{
-    const s=setup();s.players.player.hand=[instance(ID(24),'dish'),instance(ID(24),'dish2')];
-    const a=cast(s,ID(17)).state, before=a.players.player.hero.armor;
-    const {state:b}=dispatchAction(a,{type:'RESOLVE_DRAW_HAND_CHOICE',playerId:'player',instanceId:'dish',instanceIds:['dish']});
-    expect(b.players.player.hand.map(c=>c.edenDoubleThroughTurn)).toEqual([b.turnNumber,undefined]);
-    const c=dispatchAction(b,{type:'PLAY_CARD',playerId:'player',instanceId:'dish'}).state;
-    expect(c.players.player.hero.armor-before).toBe(10);
-    const d=dispatchAction(c,{type:'PLAY_CARD',playerId:'player',instanceId:'dish2'}).state;
-    expect(d.players.player.hero.armor-before).toBe(15);
+  it('reuses Tofu Says Delicious and heals from resting points instead of duplicating a menu',()=>{
+    const s=setup(),p=s.players.player;p.hero.hp=1;p.altars=[{cardId:'tofu-campaign-010',instanceId:'pot'},null,null];p.tofuRestPoints=41;
+    resolve(s,ID(17));expect(p.hero.hp).toBe(13);expect(p.hand.every(c=>c.edenDoubleThroughTurn===undefined)).toBe(true);
   });
   it('allows spell-driven Burnt Food discard, but never chooses it for end-turn hand size',async()=>{
     const {chooseEndTurnDiscards,endTurnDiscardCount}=await import('../endTurnHandLimit');
@@ -169,7 +132,7 @@ describe('White Eden real action paths',()=>{
     const s=setup(),p=s.players.player,q=s.players.ai;
     p.hero.hp=35;q.hero.hp=20;q.hero.maxHp=22;p.deck=[instance(ID(7),'draw-1'),instance(ID(7),'draw-2'),instance(ID(7),'draw-3')];
     p.board.fill(null);q.board.fill(null);
-    placeMinionInSlot(s,'player',getCardDef(ID(6)),'ours',0);
+    placeMinionInSlot(s,'player',getCardDef('dec11-white-060'),'ours',0);
     placeMinionInSlot(s,'ai',getCardDef(ID(5)),'enemy',0);
     const exempt=placeMinionInSlot(s,'ai',getCardDef('dec11-white-051'),'legend',1);
     resolve(s,ID(35));
@@ -211,16 +174,12 @@ describe('White Eden real action paths',()=>{
     a.whiteAureliaMask=1;
     const tofu=placeMinionInSlot(s,'player',getCardDef(ID(5)),'tofu',1);
     tofu.attack=9;
-    const other=placeMinionInSlot(s,'ai',getCardDef(ID(6)),'enemy',1);
+    const other=placeMinionInSlot(s,'ai',getCardDef('dec11-white-060'),'enemy',1);
     resolve(s,ID(44));
     expect(getEffectiveCreatureStats(s,a).keywords).not.toContain('FLYING');
     expect(getEffectiveCreatureStats(s,tofu)).toMatchObject({attack:3,keywords:expect.arrayContaining(['FLYING'])});
     expect(getEffectiveCreatureStats(s,other).attack).toBe(2);
-    p.hero.hp=q.hero.hp=25;
-    resolve(s,ID(19));
-    expect([p.hero.hp,q.hero.hp]).toEqual([24,23]);
-    expect(p.board[1]).toBeNull();
-    expect(p.graveyard.some(c=>c.instanceId==='tofu')).toBe(true);
+    expect(findCardDef(ID(19))).toBeUndefined();
   });
 });
 
@@ -251,19 +210,8 @@ it('cooking odds have exact base distributions and stack chefs by 25 percentage 
   expect(count('pot',2)).toEqual({legendary:51,rice:1,menu:40,burnt:8});
   expect(count('pot',4).legendary).toBe(100);
 });
-it('Scatter can send every selected Tofu to just one side and only removes the rolled total',()=>{
-  const outcomes=Array.from({length:120},(_,i)=>{
-    const s=createCardPractice(ID(15),i+1)!;
-    const p=s.players.player,q=s.players.ai;p.graveyard=[];q.graveyard=[];
-    p.deck=Array.from({length:12},(_,j)=>instance('dec11-white-057','tofu-'+j));
-    resolve(s,ID(15));
-    expect(p.graveyard.length+q.graveyard.length).toBe(12-p.deck.length);
-    expect(p.graveyard.length+q.graveyard.length).toBeGreaterThanOrEqual(1);
-    expect(p.graveyard.length+q.graveyard.length).toBeLessThanOrEqual(10);
-    return [p.graveyard.length,q.graveyard.length];
-  });
-  expect(outcomes.some(([a,b])=>a>=2&&b===0)).toBe(true);
-  expect(outcomes.some(([a,b])=>b>=2&&a===0)).toBe(true);
+it('retired Scatter cannot be inserted into a new practice match',()=>{
+  expect(createCardPractice(ID(15))).toBeNull();
 });
 it('Infirmary cleans owner only on three owner end turns',()=>{
   const s=setup(),p=s.players.player,q=s.players.ai;
@@ -283,7 +231,7 @@ it('Raquel does not draw on a tie, and ignores creatures that enter after resolu
   p.hero.hp=q.hero.hp=22;p.deck=[instance(ID(7),'card')];p.board[3]=null;
   resolve(s,ID(35));
   expect(p.deck).toHaveLength(1);
-  const late=placeMinionInSlot(s,'player',getCardDef(ID(6)),'late',3);
+  const late=placeMinionInSlot(s,'player',getCardDef('dec11-white-060'),'late',3);
   expect(late.edenStatsLocked).toBeUndefined();
   buffCreature(s,late,3,3,false,undefined,[]);
   expect(getEffectiveCreatureStats(s,late).attack).toBe(5);
@@ -300,17 +248,14 @@ it('Garden can Tap at zero stored healing and discounts without healing',()=>{
   expect(r.hero.hp).toBe(12);
 });
 
-it('Pot cannot be played with only three eligible cards in hand',()=>{
-  const s=setup(),p=s.players.player;
-  p.hand=[instance(ID(9),'pot'),...Array.from({length:3},(_,i)=>instance(ID(5),'fuel-'+i))];
-  p.manaPool.WHITE=p.maxManaPool.WHITE=40;
-  expect(canPlayCard(s,'player','pot').valid).toBe(false);
+it('the retired old Pot cannot be cast through practice',()=>{
+  expect(createCardPractice(ID(9))).toBeNull();
 });
 
 it('shows the permanent 4/4 restriction to either match participant',async()=>{
   const {projectStateForSeat}=await import('../../../server/projection');
   const s=setup(),q=s.players.ai;q.board.fill(null);
-  placeMinionInSlot(s,'ai',getCardDef(ID(6)),'locked',3);
+  placeMinionInSlot(s,'ai',getCardDef('dec11-white-060'),'locked',3);
   resolve(s,ID(35));
   for(const seat of ['player','ai'] as const){
     const view=projectStateForSeat(s,seat);
