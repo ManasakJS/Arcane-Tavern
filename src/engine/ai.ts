@@ -1,3 +1,4 @@
+import {tofuDefaultChoice} from './tofuCampaign';
 import {isWhiteCoreModeChoice,isWhiteCorePrivateChoice} from './whiteCoreChoices';
 import {isGbrRedHandChoice,gbrRedId} from './redGbr';
 import {isBatchTwentyTwoHand,isBlackV2PrivateChoice,blackV2ChoiceDefault,LEECH_SUMMON} from './batchTwentyTwo';
@@ -3120,6 +3121,7 @@ export function computeNextAiAction(
       return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',
         instanceIds:[best && value(best)>cascadeValue ? best.instanceId : EXCALIBUR_WAVE]};
     }
+    if(p.tofuPick)return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:tofuDefaultChoice(state,'ai',p)};
     if(p.outcome==='GRAY_V2_TIMELINE_SETUP')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.eligibleInstanceIds??[]).slice(0,1)};
     if(p.outcome==='GRAY_V2_SLOT')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:[...(p.eligibleInstanceIds??[])].sort((a,b)=>Math.abs(Number(a.slice('gray-v2-slot-'.length))-3)-Math.abs(Number(b.slice('gray-v2-slot-'.length))-3)).slice(0,p.limit)};
     if(p.outcome==='GRAY_V2_ORDER')return {type:'RESOLVE_BOARD_KEEP_CHOICE',playerId:'ai',instanceIds:(p.privateCards??[]).map(c=>c.instanceId)};

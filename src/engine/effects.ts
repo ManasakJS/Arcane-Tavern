@@ -1,3 +1,5 @@
+import { resolveTofuEffect,advanceTofuTurn,noteTofuDiscard } from './tofuCampaign';
+import { hasTofuPot,isTofuCreatureDef,tofuCardId,changeTofuPoints } from './tofuCampaignRules';
 import { isMidasWorker, midasCurrentCost } from './midasCampaignRules';
 import { advanceMidasCampaignTurn, resolveMidasCampaignEffect, changeMidasRebel, resolveMidasNewWorkerDraw, resolveMidasStatueDeath } from './midasCampaign';
 import {resolveMyr,myrDamage,myrEndure,takeStrike,copyVictim,tryRevive,beforePhase,advanceEggs,myrStart,noteAmber,eggId,rollNewMyrEgg} from './millionYearCampaign';
@@ -135,7 +137,9 @@ export function settleAltars(draft:GameState,events:GameEvent[]):void {
     for(const [i,a] of (p.altars??[]).entries()){
       if(!a||a.cardId==='million-year-004')continue;
       let finish=false;
-      if(a.cardId==='ccr-green-074')finish=false;
+      if([10,26,27,31,57].some(row=>a.cardId===tofuCardId(row)))finish=false;
+      else if([60,85].some(row=>a.cardId===tofuCardId(row)))finish=(a.remaining??0)<=0;
+      else if(a.cardId==='ccr-green-074')finish=false;
       else if(a.cardId==='ccr-yellow-035'||a.cardId==='ccr-blue-141')finish=(a.remaining??0)<=0;
       else if(isGbrRedPatchAltar(a.cardId))finish=gbrRedAltarFinished(draft,side,a);
       else if(a.cardId==='midas-campaign-033')finish=(p.midasNoAttackThrough??-1)<draft.turnNumber;
@@ -184,6 +188,10 @@ function cloneStatuses(s: PlayerState['hero']['statuses']): typeof s {
 function clonePlayerState(player: PlayerState): PlayerState {
   return {
     ...player,
+    ...(player.tofuRestedIds&&{tofuRestedIds:[...player.tofuRestedIds]}),
+    ...(player.tofuAwardedIds&&{tofuAwardedIds:[...player.tofuAwardedIds]}),
+    ...(player.tofuCookJob&&{tofuCookJob:{...player.tofuCookJob,ingredients:player.tofuCookJob.ingredients.map(c=>({...c})),menus:[...player.tofuCookJob.menus],usedRows:[...player.tofuCookJob.usedRows],scores:player.tofuCookJob.scores.map(c=>({...c}))}}),
+    ...(player.tofuCookReport&&{tofuCookReport:{...player.tofuCookReport,menus:[...player.tofuCookReport.menus],rewards:[...player.tofuCookReport.rewards],scores:player.tofuCookReport.scores.map(c=>({...c}))}}),
     ...(player.midasQueenCostBands&&{midasQueenCostBands:{...player.midasQueenCostBands}}),
     ...(player.altars&&{altars:player.altars.map(a=>a?{...a,gbrRedSlots:a.gbrRedSlots&&[...a.gbrRedSlots],gbrRedDrawIds:a.gbrRedDrawIds&&[...a.gbrRedDrawIds],
       gbrRedCommand:a.gbrRedCommand&&Object.fromEntries(Object.entries(a.gbrRedCommand).map(([side,q])=>[side,{...q,ids:[...q.ids]}]))}:null)}),
@@ -711,6 +719,7 @@ export function addCardToGraveyard(
   grantResource = true,
   graveyardOwnerId = ownerId,
 ): void {
+  if(hasTofuPot(draft.players[ownerId])&&isTofuCreatureDef(findCardDef(card.cardId))){recordPermanentExile(draft,ownerId,card);return;}
   const graveyard = draft.players[graveyardOwnerId].graveyard;
   graveyard.push({
     instanceId: card.instanceId,
@@ -2867,6 +2876,9 @@ export function resolveEffects(
         }
         break;
       }
+      case 'TOFU_CAMPAIGN':
+        resolveTofuEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,target,events,effect.row,effect.stage);
+        break;
       case 'MIDAS_CAMPAIGN':
         resolveMidasCampaignEffect(draft,sourcePlayerId,cardDef,sourceInstanceId,effect.card,effect.stage,target,events,(effect.card===9||effect.card===14)?-1:xValue,departedAttack);
         break;
@@ -4799,7 +4811,7 @@ export function resolveEffects(
         if (discard.value<80) {
           const cleared=new Set(drawn.map(card=>card.instanceId));
           player.hand=player.hand.filter(card=>!cleared.has(card.instanceId));
-          for (const card of drawn){addCardToGraveyard(draft,sourcePlayerId,card,events,false);gbrRedDiscard(draft,sourcePlayerId,card,events);}
+          for (const card of drawn){addCardToGraveyard(draft,sourcePlayerId,card,events,false);gbrRedDiscard(draft,sourcePlayerId,card,events);noteTofuDiscard(draft,sourcePlayerId,card,events);}
         }
         break;
       }
@@ -5200,7 +5212,7 @@ export function resolveEffects(
         for (let i = 0; i < count; i++) {
           const slot = chooseFreeBoardSlot(player, preferredSlot);
           if (slot === undefined) {
-            if(tokenDef.id===GRAVE_SKELETON)necropolisOverflow(draft,sourcePlayerId,events,count-i);break;
+            if(tokenDef.id===GRAVE_SKELETON)necropolisOverflow(draft,sourcePlayerId,events,count-i);if(isTofuCreatureDef(tokenDef))changeTofuPoints(player,count-i);break;
           }
           const tokenId = allocInstanceId(draft);
           placeMinionInSlot(
@@ -6536,7 +6548,7 @@ export function resolveDeaths(
         altar.harvestGreenDeathRemainder=total%3;
         if(triggers){
           gainResource(draft,owner.id,'GREEN',3*triggers,def.id,events);
-          const foods=getAllCards().filter(c=>c.food&&!c.retired);
+          const foods=getAllCards().filter(c=>c.food&&!c.retired&&!c.foodRandomExcluded);
           for(let i=0;i<triggers&&foods.length;i++){
             const roll=nextInt(draft.rngState,foods.length);draft.rngState=roll.nextState;
             owner.hand.push({cardId:foods[roll.value]!.id,instanceId:allocInstanceId(draft)});
@@ -6941,7 +6953,7 @@ export function returnPhasedCreatures(
   if (updatedPlayer.phasedOut.length > 0) {
     const remainingPhased = [];
     for (const entry of updatedPlayer.phasedOut) {
-      if(entry.grayV2Outside||entry.minion.timePhase || entry.grayPugAway || entry.grayTempoDueTurn!==undefined || entry.grayDragonReturnTurn!==undefined){remainingPhased.push(entry);continue;}
+      if(entry.tofuReturnTurn!==undefined||entry.grayV2Outside||entry.minion.timePhase || entry.grayPugAway || entry.grayTempoDueTurn!==undefined || entry.grayDragonReturnTurn!==undefined){remainingPhased.push(entry);continue;}
       if ((entry.returnAt ?? 'START') !== boundary) {
         remainingPhased.push(entry);
         continue;
@@ -7280,6 +7292,7 @@ export function startTurn(
   }
   advanceMidasTurn(draft,playerId,events);
   advanceMidasCampaignTurn(draft,playerId,events);
+  advanceTofuTurn(draft,playerId,events);
   ageEvangelineCosts(updatedPlayer);
   settleDiveOwnersTurn(draft,playerId,events);
 

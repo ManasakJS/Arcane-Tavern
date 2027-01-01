@@ -1,3 +1,4 @@
+import { tofuCreatureBonus } from './tofuCampaignRules';
 import { isMidasWorker, hasMidasMine, midasRebelEffects } from './midasCampaignRules';
 import { queenCreatureBonus } from './midasQueen';
 import {MILLION_YEAR_RAPTOR,millionYearRaptorPairAttack} from './millionYear';
@@ -138,6 +139,8 @@ export function getEffectiveCreatureStats(
   const divePressure=getBoardMinions(state.players[minion.ownerId==='player'?'ai':'player']).filter(m=>m.diveState?.target===minion.instanceId).reduce((sum,m)=>sum+(m.diveState?.pressure??3),0);
   let healthBonus = 0;
   if(minion.cardId==='dec12-black-002'&&enabled)for(const p of Object.values(state.players))if(p.field?.cardId==='black-v2-125'){attackBonus++;healthBonus+=1+Math.min(3,Math.floor((p.field.necropolisDeaths??0)/6));}
+  const tofuAura=tofuCreatureBonus(owner,cardDef);
+  attackBonus+=tofuAura.attack;healthBonus+=tofuAura.health;
   const midasAura=queenCreatureBonus(owner,cardDef);
   attackBonus+=midasAura;healthBonus+=midasAura;
   if(isMidasWorker(minion.cardId)&&hasMidasMine(owner)){
@@ -149,7 +152,7 @@ export function getEffectiveCreatureStats(
     attackBonus+=count;healthBonus+=count;
   }
   let armorBonus = 0;
-  const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords]);
+  const keywordSet = new Set<Keyword>([...minion.keywords, ...minion.tempKeywords,...(enabled?tofuAura.keywords:[])]);
   const adaptation=state.combat?.myrAdaptation?.[minion.instanceId];
   if(adaptation&&!minion.myrSeal){
     attackBonus+=adaptation.attack;

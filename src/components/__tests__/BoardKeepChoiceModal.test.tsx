@@ -18,6 +18,22 @@ function stateFor(playerId:'ai'|'player'):GameState {
 }
 
 describe('Board keep modal', () => {
+  it('Cook shows live good/junk counts, rejects one good ingredient, then accepts two',()=>{
+    const resolve=vi.fn();
+    act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));
+    const state=stateFor('player'),hand=[{cardId:'dec11-white-057',instanceId:'tofu-a'},{cardId:'tofu-campaign-072',instanceId:'tofu-b'},{cardId:'squire_token',instanceId:'junk'}];
+    state.players.player.hand=hand;
+    state.pendingBoardKeepChoice={playerId:'player',casterId:'player',sourceInstanceId:'kitchen',casterCardId:'tofu-campaign-009',outcome:'GRAY_V2_PICK',limit:3,privateCards:hand,tofuPick:'COOK'};
+    render(<LocaleProvider><BoardKeepChoiceModal state={state}/></LocaleProvider>);
+    const [a,b,junk,submit]=screen.getAllByRole('button') as HTMLButtonElement[];
+    expect(submit.disabled).toBe(false); // cancel before consuming
+    fireEvent.click(a);expect(submit.disabled).toBe(true);
+    fireEvent.click(junk);expect(submit.disabled).toBe(true);
+    fireEvent.click(b);expect(submit.disabled).toBe(false);
+    expect(screen.getByText(/33%/)).toBeTruthy();
+    fireEvent.click(submit);expect(resolve).toHaveBeenCalledWith(['tofu-a','junk','tofu-b']);
+  });
+
   it('allows one to four Valkarian discards and previews exact printed-cost HP',()=>{
     const resolve=vi.fn();
     act(()=>useGameStore.setState({resolveBoardKeepChoice:resolve,isAnimating:false,gameMode:'BOT'}));

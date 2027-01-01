@@ -1,3 +1,4 @@
+import {tofuCreatureBonus} from '@/engine/tofuCampaignRules';
 import { BurnEdge } from './BurnEdge';
 import {TimeTravelerReadout,TimeFlowerResult} from './TimeWaveReadouts';
 import {queenCreatureBonus} from '@/engine/midasQueen';
@@ -433,6 +434,7 @@ export const HandFan: React.FC<HandFanProps> = ({
             const baseDef = isHiddenCard ? undefined : findCardDef(cardInst.cardId);
             const cardDef = baseDef ? withInstanceManaCost(baseDef, cardInst, gameState, 'player') : undefined;
             const queenBonus = queenCreatureBonus(gameState.players.player,baseDef);
+            const tofuBonus=tofuCreatureBonus(gameState.players.player,baseDef);
             const check =
               !isAnimating && cardDef
                 ? canPlayCard(gameState, 'player', cardInst.instanceId)
@@ -583,8 +585,8 @@ export const HandFan: React.FC<HandFanProps> = ({
                   <CardView
                     card={cardDef}
                     infectionProgress={cardInst.infection??0}
-                    attackOverride={queenBonus || cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + (cardInst.handAttackBonus ?? 0) + queenBonus : undefined}
-                    healthOverride={queenBonus || cardInst.handHealthBonus !== undefined || cardInst.handHealthPenalty !== undefined ? Math.max(0,(cardDef?.health ?? 0) + (cardInst.handHealthBonus ?? 0) + queenBonus - (cardInst.handHealthPenalty ?? 0)) : undefined}
+                    attackOverride={queenBonus || tofuBonus.attack || cardInst.handAttackBonus !== undefined ? (cardDef?.attack ?? 0) + (cardInst.handAttackBonus ?? 0) + queenBonus+tofuBonus.attack : undefined}
+                    healthOverride={queenBonus || tofuBonus.health || cardInst.handHealthBonus !== undefined || cardInst.handHealthPenalty !== undefined ? Math.max(0,(cardDef?.health ?? 0) + (cardInst.handHealthBonus ?? 0) + queenBonus+tofuBonus.health - (cardInst.handHealthPenalty ?? 0)) : undefined}
                     cardId={cardDef ? undefined : cardInst.cardId}
                     paintedFrame
                     size={cardSize}

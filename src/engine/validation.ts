@@ -1,3 +1,5 @@
+import { tofuAbilityAvailable } from './tofuCampaign';
+import { TOFU_POINT_COSTS,tofuPoints,isTofuCreatureDef } from './tofuCampaignRules';
 import { hasMidasMine, MIDAS_CASTLE_ID, MIDAS_MINE_ID, midasCurrentCost } from './midasCampaignRules';
 import {myrRequirement,myrTarget} from './millionYearCampaign';
 import {MILLION_YEAR_AMBER_FEAST,millionYearAmberLimit} from './millionYear';
@@ -466,7 +468,7 @@ export function getValidTargetsForCard(
     cardDef.targetRequirement,
   );
   return baseTargets.filter(
-    (t) => (cardDef.id!=="w7-white-037"||(t.kind==="MINION"&&["w7-white-033","w7-white-035","w7-white-038","w7-white-040"].includes(findMinionByInstanceId(state,t.instanceId)?.cardId??""))) && getTargetRejectionReason(state, playerId, cardDef, t) === null && (cardDef.id!=="w7-white-029"||(t.kind==="MINION"&&(findMinionByInstanceId(state,t.instanceId)?.w7Sin??0)>=2)),
+    (t) => (cardDef.tofuCampaignRow!==33||t.kind==='HERO')&&(![53,81].includes(cardDef.tofuCampaignRow??0)||t.kind==='MINION'&&!findMinionByInstanceId(state,t.instanceId)?.tapped) && (cardDef.id!=="w7-white-037"||(t.kind==="MINION"&&["w7-white-033","w7-white-035","w7-white-038","w7-white-040"].includes(findMinionByInstanceId(state,t.instanceId)?.cardId??""))) && getTargetRejectionReason(state, playerId, cardDef, t) === null && (cardDef.id!=="w7-white-029"||(t.kind==="MINION"&&(findMinionByInstanceId(state,t.instanceId)?.w7Sin??0)>=2)),
   );
 }
 
@@ -649,6 +651,14 @@ export function canPlayCard(
     return { valid: false, reason: 'Card not found in hand', requiresTarget: false };
   }
 
+  const tofuRow=getCardDef(card.cardId).tofuCampaignRow;
+  if(tofuRow!==undefined&&tofuPoints(player)<(TOFU_POINT_COSTS[tofuRow]??0))return {valid:false,reason:'แต้มเต้าหู้พักผ่อนไม่เพียงพอ',requiresTarget:false};
+  if(tofuRow===10&&player.altars?.some(a=>a?.cardId===card.cardId))return {valid:false,reason:"มีหม้อยักษ์อยู่แล้ว",requiresTarget:false};
+  if(tofuRow!==undefined&&[35,36,37,38,64,65,66,67,68].includes(tofuRow))return {valid:false,reason:"ใช้เป็นวัตถุดิบ Cook เท่านั้น",requiresTarget:false};
+  if(tofuRow===11&&tofuPoints(player)!==120)return {valid:false,reason:'ต้องมีแต้มเต้าหู้ 120',requiresTarget:false};
+  if(tofuRow===55&&!player.board.some(m=>m&&isTofuCreatureDef(findCardDef(m.cardId))&&!m.diveState))return {valid:false,reason:'ต้องมีเต้าหู้บนสนาม',requiresTarget:false};
+  if(tofuRow===58&&player.graveyard.filter(c=>findCardDef(c.cardId)?.food&&!findCardDef(c.cardId)?.foodRandomExcluded).length<2)return {valid:false,reason:'ต้องมี Food ในสุสานอย่างน้อย 2 ใบ',requiresTarget:false};
+  if(tofuRow===63&&!player.board.some(m=>m&&!m.diveState))return {valid:false,reason:'ต้องมีครีเชอร์ฝ่ายเรา',requiresTarget:false};
   const gbrRequirement=gbrRedPlayRequirement(state,playerId,getCardDef(card.cardId));
   if(gbrRequirement)return {valid:false,reason:gbrRequirement,requiresTarget:false};
   if(card.cardId === 'dec12-purple-eresa-night' || card.cardId === 'dec13-purple-002' || card.cardId==='manor-v2-005'|| card.cardId === HYDRA_QUEEN_NIGHT) {
@@ -1022,6 +1032,7 @@ export function canActivateAbility(
   }
   if(minionSource?.diveState&&(minionSource.cardId!==LEVIATHAN_ID||minionSource.diveState.dueAfter!==undefined||minionSource.leviathanDiveUsed))return {valid:false,reason:'ครีเชอร์อยู่ใต้น้ำ',requiresTarget:false};
   const cardDef = findCardDef(source.cardId);
+  if(cardDef?.tofuCampaignRow&&!tofuAbilityAvailable(state,playerId,cardDef.tofuCampaignRow))return {valid:false,reason:"วัตถุดิบหรือทรัพยากรไม่เพียงพอ หรือกำลัง Cook",requiresTarget:false};
   const ability = [cardDef?.activatedAbility,cardDef?.secondaryActivatedAbility].find(a=>a?.id===abilityId);
   if (!cardDef || !ability || ability.id !== abilityId) {
     return { valid: false, reason: 'Activated ability not found on card', requiresTarget: false };

@@ -1,3 +1,4 @@
+import {noteTofuExile} from './tofuCampaign';
 import {recordManorBloodLoss} from './manorBloodContract';
 import { findCardDef } from './cardRegistry';
 import { allocEventId, drawCards } from './effects';
@@ -9,6 +10,7 @@ import { STARTING_HERO_HP, type CardInstance, type GameState, type PlayerId } fr
  * cards exiled, but generated/noncollectible and grave-only tokens cannot go
  * into a deck. No transient hand deadlines are allowed to follow a restored card. */
 export function recordPermanentExile(draft:GameState,zoneOwner:PlayerId,card:CardInstance,recoverable = true):void {
+  noteTofuExile(draft,zoneOwner,card);
   const def=findCardDef(card.cardId);
   if (!def) return;
   draft.permanentExileCount=(draft.permanentExileCount??0)+1;

@@ -295,6 +295,8 @@ function buildRichAuditState(card: CardDefinition): GameState {
   return s;
 }
 
+const cookOnly=(c:CardDefinition)=>[35,36,37,38,64,65,66,67,68].includes(c.tofuCampaignRow??0);
+
 describe('Full 1,115-Card Runtime & Structural Audit', () => {
   const allCards = getAllCards().filter(c => !c.retired);
 
@@ -317,6 +319,8 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
       } else if (c.type === 'SORCERY' || c.type === 'INSTANT') {
         if (['midas-campaign-aux-70','midas-campaign-aux-72'].includes(c.id)) {
           expect(c.collectible).toBe(false);expect(c.effects).toEqual([]); // Hand-only gold holding/combo payoffs.
+        } else if(cookOnly(c)){
+          expect(c.food).toBe(true);expect(c.effects).toEqual([]); // Ingredients resolve only through Cook.
         } else if (c.id === 'gray-v2-thanks') {
           expect(c.collectible).toBe(false); expect(c.cost).toBe(40); expect(c.effects).toEqual([]);
         } else if (!c.graveyardOnly && !c.startOfGameContract && c.effects.length === 0 && !c.multiCreatureTargets && !c.boardSlotPair && !c.cleanseModes && !c.w7CastModes?.some(m=>m.effects.length>0)) {
@@ -346,6 +350,7 @@ describe('Full 1,115-Card Runtime & Structural Audit', () => {
 
     for (const card of allCards) {
       if (card.graveyardOnly || card.startOfGameContract || TRANSFORM_ONLY_CARDS.has(card.id)) continue;
+      if(cookOnly(card)){const state=createCardPractice(card.id,2026)!;const ingredient=state.players.player.hand.find(c=>c.cardId===card.id)!;expect(canPlayCard(state,'player',ingredient.instanceId).valid).toBe(false);continue;}
       if(card.id==='million-year-token-amber-prison'){
         const state=buildRichAuditState(card),display=state.players.player.hand.find(c=>c.cardId===card.id);
         // This definition is a status display, not a spell; actual prison application

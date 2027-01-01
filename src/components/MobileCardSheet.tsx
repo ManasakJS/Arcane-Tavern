@@ -1,3 +1,4 @@
+import {tofuCreatureBonus} from '@/engine/tofuCampaignRules';
 import {TimeDragonWakeReadout,TimeTravelerReadout,TimeFlowerResult,TimeTaxReadout} from './TimeWaveReadouts';
 import {TIME_BANK,TIME_DRAGON} from './grayTimeIds';
 import {EdenStatsLock} from './EdenStatsLock';
@@ -99,6 +100,7 @@ export const MobileCardSheet: React.FC = () => {
     ? state?.players[inspectedCard.ownerId].hand.find(c=>c.instanceId===inspectedCard.instanceId)
     : undefined;
   const queenBonus = state && handInstance && inspectedCard ? queenCreatureBonus(state.players[inspectedCard.ownerId],printed) : 0;
+  const tofuBonus=state&&inspectedCard?tofuCreatureBonus(state.players[inspectedCard.ownerId],printed):{attack:0,health:0};
   const zoneInstance=inspectedCard&&state?(inspectedCard.source==='BOARD'
     ?state.players[inspectedCard.ownerId].board.find(m=>m?.instanceId===inspectedCard.instanceId)
     :inspectedCard.source==='GRAVEYARD'?state.players[inspectedCard.ownerId].graveyard.find(c=>c.instanceId===inspectedCard.instanceId):undefined):undefined;
@@ -334,8 +336,8 @@ export const MobileCardSheet: React.FC = () => {
                 infectionProgress={handInstance?handInstance.infection??0:undefined}
                 paintedFrame
                 size={isCompactLandscape ? 'md' : 'lg'}
-                attackOverride={effective?.attack ?? (queenBonus || handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + (handInstance?.handAttackBonus ?? 0) + queenBonus : undefined)}
-                healthOverride={effective?.health ?? (queenBonus || handInstance?.handHealthBonus !== undefined || handInstance?.handHealthPenalty !== undefined ? Math.max(0,(cardDef.health ?? 0) + (handInstance?.handHealthBonus ?? 0) + queenBonus - (handInstance?.handHealthPenalty ?? 0)) : undefined)}
+                attackOverride={effective?.attack ?? (queenBonus || tofuBonus.attack || handInstance?.handAttackBonus !== undefined ? (cardDef.attack ?? 0) + (handInstance?.handAttackBonus ?? 0) + queenBonus+tofuBonus.attack : undefined)}
+                healthOverride={effective?.health ?? (queenBonus || tofuBonus.health || handInstance?.handHealthBonus !== undefined || handInstance?.handHealthPenalty !== undefined ? Math.max(0,(cardDef.health ?? 0) + (handInstance?.handHealthBonus ?? 0) + queenBonus+tofuBonus.health - (handInstance?.handHealthPenalty ?? 0)) : undefined)}
                 maxHealthOverride={effective?.maxHealth}
                 armorOverride={effective?.armor ?? boardMinion?.armor}
                 effectiveKeywordsOverride={effective?.keywords}

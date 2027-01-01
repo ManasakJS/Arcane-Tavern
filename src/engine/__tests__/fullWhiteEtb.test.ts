@@ -4,7 +4,7 @@ import {buildCardScenario} from '../cardPractice';
 import {applyDamage,placeMinionInSlot,resolveEffects,resolveDeaths} from '../effects';
 const mono=(c:ReturnType<typeof getCardDef>)=>c.colors.length===1&&c.colors[0]==='WHITE';
 const core=getAllCards().filter(c=>!c.retired&&c.collectible&&c.colors.includes('WHITE')&&
-  (c.type==='CREATURE'||c.type==='FIELD') && (c.keywords.includes('ETB')||/ETB|เข้าสนาม|เมื่อลงสนาม/i.test(c.description)||c.effects.length>0));
+  (c.type==='CREATURE'||c.type==='FIELD') && (c.keywords.includes('ETB')||(!c.tofuCampaignRow&&(/ETB|เข้าสนาม|เมื่อลงสนาม/i.test(c.description)||c.effects.length>0))));
 const wanted=true;
 const missing=['013','019','035','046','048','050','053','056','059','061'].map(n=>'dec11-white-'+n);
 const refs=(s:GameState)=>({p:s.players.player,q:s.players.ai,
@@ -17,7 +17,7 @@ const testCard=(id:string,night=true)=>{
  for(const m of [a,b]){m.health=4;m.maxHealth=10;m.attack=7;m.armor=0;}
  Object.assign(a.statuses,{burn:2,poison:2,sleep:1,freeze:1,wet:1,bleeding:1,vulnerable:id.endsWith('035')?1:0,weakened:1,laceration:0});
  p.deck=[{cardId:'aegis_archmage',instanceId:'wrong'},{cardId:'dec11-white-002',instanceId:'white'},...p.deck];
- if(id==='dec13-eden-003')p.deck=[{cardId:'dec13-eden-002',instanceId:'exact-chef'}];
+ if(id==='dec13-eden-003'||id==='tofu-campaign-048')p.tofuRestPoints=10;
  const action: Extract<GameAction,{type:'PLAY_CARD'}>={type:'PLAY_CARD',playerId:'player',instanceId:p.hand[0]!.instanceId,
   ...(c.type==='CREATURE'?{slotIndex:2}:{}),...(c.w7OathCast?{castMode:'w7-oath'}:{}),target:getValidTargetsForCard(s,'player',p.hand[0]!.instanceId)[0]};
  return {s,action,result:dispatchAction(s,action)};
@@ -46,8 +46,9 @@ describe('White entry effects through the normal play action',()=>{
       expect(p.board[2]?.w7Oath?.reward).toBe(Number(c.id.slice(-3)));break;
     case 'w7-white-021':case 'w7-white-023':case 'w7-white-025':case 'w7-white-030':expect(b.w7Sin).toBe(1);break;
     case 'w7-white-031':case 'w7-white-035':case 'w7-white-040':expect(p.w7?.ring).toBe(1);break;
-    case 'dec13-eden-003':expect(p.hand.some(c=>c.cardId==='dec13-eden-002')).toBe(true);break;
-    case 'dec13-eden-016':expect(p.board[2]?.cardId==='dec13-eden-016'||p.hand.some(c=>c.cardId==='dec13-eden-016')).toBe(true);break;
+    case 'dec13-eden-003':case 'tofu-campaign-048':expect(p.tofuRestPoints).toBe(20);break;
+    case 'tofu-campaign-022':expect(p.field?.cardId).toBe('tofu-campaign-009');break;
+    case 'tofu-campaign-023':expect(p.hand.some(c=>c.cardId==='tofu-campaign-009')).toBe(true);break;
     case 'dec13-eden-031':expect([p.hero.hp,q.hero.hp,getEffectiveCreatureStats(o,a).maxHealth,getEffectiveCreatureStats(o,b).maxHealth]).toEqual([20,20,4,4]);break;
     case 'dec13-eden-035':expect([...p.hand,...p.deck].filter(c=>c.cardId==='dec13-eden-033')).toHaveLength([...base.p.hand,...base.p.deck].filter(c=>c.cardId==='dec13-eden-033').length+2);expect(p.hand).toHaveLength(1);break;
     case 'dawn_chorister':expect(p.hero.hp).toBe(21);break;

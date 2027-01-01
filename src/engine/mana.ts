@@ -1,3 +1,4 @@
+import {tofuPoints} from './tofuCampaignRules';
 import {queenBands} from './midasQueenCost';
 import { MIDAS_KING_ID, MIDAS_QUEEN_ID, MIDAS_MINE_ID, midasRebelEffects, isMidasWorker } from './midasCampaignRules';
 import { cloneManaPool, createEmptyManaPool, MANA_COLOR_ORDER } from './manaBasics';
@@ -69,6 +70,7 @@ export function instanceManaCost(
   };
   if (!instance) return def;
   const fieldOwner=state&&ownerId?state.players[ownerId]:undefined;
+  if(fieldOwner&&def.tofuCampaignRow===25&&tofuPoints(fieldOwner)<=10)instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,WHITE:(instance.coloredManaDiscount?.WHITE??0)+4}};
   const discount=state?.activePlayer===ownerId&&fieldOwner?.field?.cardId==='million-year-003'&&fieldOwner.myrDiscount;
   if(discount&&def.colors.length===2&&def.colors.includes('GREEN')&&def.colors.includes('GRAY'))
     instance={...instance,coloredManaDiscount:{...instance.coloredManaDiscount,GREEN:(instance.coloredManaDiscount?.GREEN??0)+1,GRAY:(instance.coloredManaDiscount?.GRAY??0)+1}};

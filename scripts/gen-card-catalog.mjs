@@ -121,6 +121,7 @@ const overrideCardFiles = [
   'gbr-v2-red-cards.json',
   'gray-v2-cards.json',
   'midas-campaign-cards.json',
+  'tofu-campaign-cards.json',
 ];
 
 const rawCardsList = baseCardFiles.flatMap((file) => readJson(file));

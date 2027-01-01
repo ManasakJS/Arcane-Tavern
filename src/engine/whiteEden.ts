@@ -1,3 +1,4 @@
+import {noteTofuDiscard} from './tofuCampaign';
 import {manaCapFor} from './mana';
 import {findCardDef} from './cardRegistry';
 import {addCardToGraveyard, allocEventId, allocInstanceId, applyDamage, bounceCreature, buffCreature,
@@ -17,7 +18,7 @@ export type EdenHandChoice='EDEN_POT'|'EDEN_DOUBLE'|'EDEN_DISCARD';
 export const edenId=(row:number)=>'dec13-eden-'+String(row-4).padStart(3,'0');
 export const EDEN_LETTER=edenId(37), EDEN_GARDEN=edenId(43), EDEN_BURNT=edenId(34);
 const TOFU_MENU=Array.from({length:7},(_,i)=>edenId(22+i));
-const LEGENDARY_MENU=Array.from({length:4},(_,i)=>edenId(29+i));
+const LEGENDARY_MENU=['tofu-campaign-012','tofu-campaign-013','tofu-campaign-014','tofu-campaign-015'];
 const MANA_COLORS:ManaColor[]=['WHITE','BLUE','RED','GREEN','YELLOW','BLACK','GRAY'];
 export const isTofu=(id:string)=>findCardDef(id)?.name.includes('เต้าหู้')===true;
 const isTofuCreature=(id:string)=>findCardDef(id)?.type==='CREATURE'&&isTofu(id);
@@ -85,7 +86,7 @@ export function settleEdenHandChoice(s:GameState,owner:PlayerId,mode:EdenHandCho
       for(const c of cards)recordPermanentExile(s,owner,c);
       if(cards.length===4)cook(s,owner,'pot');
     }else{
-      for(const c of cards)addCardToGraveyard(s,owner,c,events,findCardDef(c.cardId)?.collectible===true);
+      for(const c of cards){addCardToGraveyard(s,owner,c,events,findCardDef(c.cardId)?.collectible===true);noteTofuDiscard(s,owner,c,events);}
     }
   }
   events.push({id:allocEventId(s),type:'DRAW_HAND_CHOICE_RESOLVED',playerId:owner,destination:mode,...(mode==='EDEN_DISCARD'&&{discardedCount:cards.length})});

@@ -4,6 +4,13 @@
 
 ---
 
+## Web candidate (2027-01-01): Heavenly Kitchen / Tofu Campaign (not deployed)
+
+- Based on live 0.10005 (`4e444d1`). 80 definitions: 48 collectible (4 Legendary, 12 Epic, 17 Rare, 15 Common) and 32 generated. 12 existing IDs reused, 15 removed from active authored data. Rebuilt the White Tofu 40-card preset; catalog 1,802 total / 934 collectible, 76 presets.
+- New `tofuCampaignRules.ts`, `tofuCookingRules.ts`, `tofuCampaign.ts`: deterministic Cook scoring, job completion and ingredient privacy, resting tofu altar and thresholds, special ingredient handling, mandatory choices, food/altar hooks. PvP projection removes unrevealed recipes and private identifiers; UI shows point and Cook trackers, and guide entries.
+- Art: all 80 present in WebP; 68 new ID assets (63 generated, 5 reuse), 12 active IDs keep art. Two new transparent full-body Legendary sprites and four reused token sprites verified, use 4s native summon choreography; generated Legendary tokens retain the no-cinematic policy. Dedicated Grok clips are not included.
+- QA completed so far: 28/28 campaign rules/integration/UI, 32/32 targeted spell rendering, 27/27 summon/cutscene tests, 3/3 final payment and structural checks, 8/8 catalog integrity, 151/151 historical White source checks, 3/3 expansion catalog checks and 8/8 completed paired Hard bot matches. Web/server TypeScript and first production build passed; final asset build in progress. Full regression suite still running, baseline reproduction showed 45 historical failures across 20 sampled suites. Real Chromium smoke unavailable (binary missing). Do not publish until final verification and release approval.
+
 ## Web update (2026-12-30): #9b Core Match Reducer & Effects Split Out of Lobby `App.js` (`PERFORMANCE.md` Round 10)
 
 - **Zero-Dep Lobby Leaf Extractions ([comboRecipeData.ts](./src/engine/comboRecipeData.ts), [manaBasics.ts](./src/engine/manaBasics.ts), [seatPriority.ts](./src/engine/seatPriority.ts), [frostWave.ts](./src/engine/frostWave.ts), [glojoConfirmed.ts](./src/engine/glojoConfirmed.ts), [comboRecipes.ts](./src/engine/comboRecipes.ts), [mana.ts](./src/engine/mana.ts), [grayV2Timeline.ts](./src/engine/grayV2Timeline.ts), [pveActionHelpers.ts](./src/engine/pveActionHelpers.ts), [CardView.tsx](./src/components/CardView.tsx), [LobbyScreen.tsx](./src/components/LobbyScreen.tsx), [vfxBus.ts](./src/vfx/vfxBus.ts)):**

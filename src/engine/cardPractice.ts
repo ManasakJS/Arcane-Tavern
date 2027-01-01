@@ -1,3 +1,4 @@
+import {tofuCardId,TOFU_POT_ID,TOFU_KITCHEN_ID} from './tofuCampaignRules';
 import { MIDAS_MINE_ID,MIDAS_CASTLE_ID,MIDAS_KING_ID,MIDAS_QUEEN_ID,MIDAS_SMALL_GOLD_ID,MIDAS_LARGE_GOLD_ID } from './midasCampaignRules';
 import {initAmber,announceAmberStart,eggId} from './millionYearCampaign';
 import {createDinosaurEgg} from './millionYearEggRules';
@@ -108,7 +109,19 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   if(cardId==='dec13-eden-005')for(let i=0;i<4;i++)player.hand.push(practiceCard('dec13-eden-001'));
   if(cardId==='dec13-eden-013')player.hand.push(practiceCard('dec13-eden-018'));
   if(cardId==='dec13-eden-014')player.hand.push(practiceCard('dec13-eden-030'),practiceCard('dec13-eden-001'));
-  if(cardId==='dec13-eden-003')player.deck.unshift(practiceCard('dec13-eden-002'));
+  if(card.tofuCampaignRow){
+    const row=card.tofuCampaignRow;
+    player.altars=[practiceCard(TOFU_POT_ID),null,null];player.tofuRestPoints=row===11?120:row===10?0:row===25?10:100;
+    if(row===10)player.hand=player.hand.filter(c=>c.cardId!==TOFU_POT_ID);
+    if(row===7||row===9||row===35||row===36||row===37||row===38||(row>=64&&row<=68)){
+      player.hand.push(...[35,36,37,38,39,40,71,72].map(r=>practiceCard(tofuCardId(r))));
+      if(row!==9)player.field={cardId:TOFU_KITCHEN_ID,instanceId:practiceCard(TOFU_KITCHEN_ID).instanceId,ownerId:'player',biome:'SANCTUARY',tapped:false,activatedUsedThisTurn:false};
+    }
+    if(row===56)player.hand.push(...[86,87,88,89,90,91,92,61,62,63,32,33,34,16].map(r=>practiceCard(tofuCardId(r))));
+    if(row===58)player.graveyard.push(...[86,87,88,89,90,91,92,61].map(r=>practiceCard(tofuCardId(r))));
+    if(row>=39&&row<=41){const color=row===39?'BLUE':row===40?'YELLOW':'RED';player.maxManaPool[color]=2;player.manaPool[color]=2;}
+    player.hero.hp=Math.min(player.hero.hp,player.hero.maxHp-12);
+  }
   if(cardId==='dec13-eden-011')for(let i=0;i<8;i++)player.deck.unshift(practiceCard('dec11-white-057'));
   if(cardId==='dec13-eden-012') {
     player.graveyard.push(practiceCard('dec11-white-057'),practiceCard('dec11-white-057'));
@@ -157,6 +170,8 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   }
   if(cardId==='dec13-midas-027')player.resources.YELLOW=12;
   player.graveyard.push(...player.deck.splice(0, 3));
+  if(card.tofuCampaignRow===22||card.tofuCampaignRow===23)player.deck.unshift(practiceCard(TOFU_KITCHEN_ID));
+  if(card.tofuCampaignRow===48||card.tofuCampaignRow===49)player.deck.unshift(practiceCard(tofuCardId(card.tofuCampaignRow===48?71:81)));
   if (card.soulHarvestThreshold) {
     player.graveyard.push({...practiceCard(cardId),soulHarvestSouls:card.soulHarvestThreshold,
       ...(cardId==='ccr-black-088' && {potBuriedWithoutCast:true})});
@@ -221,6 +236,10 @@ export function buildCardScenario(card: CardDefinition, seed?: number): GameStat
   // Show the effect with real eligible targets; a practice match must not make
   // a working card look inert simply because its printed prerequisite is absent.
   const enemy=state.players.ai;
+  if(card.tofuCampaignRow&&[24,50,53,55,63,78,79,81].includes(card.tofuCampaignRow)){
+    player.board[0]=null;const named=[24,53,81].includes(card.tofuCampaignRow)?48:71;
+    const m=placeMinionInSlot(state,'player',getCardDef(tofuCardId(named)),practiceCard(tofuCardId(named)).instanceId,0);m.summoningSickness=false;m.tapped=false;
+  }
   if(cardId==='glo-grn-026'){
     for(const m of player.board)if(m){m.summoningSickness=false;m.tapped=false;m.health=m.maxHealth=4;}
   }

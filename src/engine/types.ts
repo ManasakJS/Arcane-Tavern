@@ -277,6 +277,7 @@ export type CardEffect =
   | { type: 'PURPLE_SIDE'; action: 'FIRE_SKELETONS' | 'DARKNESS' | 'PAIN_SPELL' | 'RISK_HEALING' | 'BLOODY_GRIN' }
   | {type:'MIDAS'; action:import('./midas').MidasEffect}
   | {type:'MIDAS_CAMPAIGN';card:number;stage:'CAST'|'START'|'ACTIVATE'|'FINAL'}
+  | {type:'TOFU_CAMPAIGN';row:number;stage:'CAST'|'ACTIVATE'|'START'}
   | { type: 'QUEEN_YELLOW_BLESSING' }
   | { type: 'EXCALIBUR_CHOICE' }
   | { type: 'MIDAS_REDEPLOY' | 'MIDAS_REACH_VOLLEY' | 'MIDAS_SKY_SHOTS' | 'MIDAS_VILLAGE_EXILE' | 'MIDAS_CIVILIANS' }
@@ -741,12 +742,15 @@ export interface CardDefinition {
   predator?: {limit:number;mode:'DINOSAUR'|'BEAR'|'WOLF'|'WASP'|'CROCODILE'|'TIGER'|'CAVE_BEAR'|'VULTURE'|'SPIDER'|'STEGOSAURUS'|'CARNOTAURUS'};
   /** Food is a subtype, not a spell timing/type. */
   food?: true;
+  foodRandomExcluded?:true;
   tribe?: 'ANIMAL' | 'DINOSAUR';
   infectionEffects?: CardEffect[];
   emberOverheat?:number;
   emberMoltenArmor?:number;
   emberDesperation?:number;
   edenTofuScaling?: number;
+  tofuCampaignRow?:number;
+  tofuScaling?:{interval:number;multiplier:number};
   edenNightSleep?: true;
   onlyPlayableAt?: TimeOfDay;
   graveyardOnly?: true;
@@ -954,6 +958,7 @@ export interface PendingBoardKeepChoice {
   graveCost?: number;
   corpsecraftAbilityId?: string;
   privateCards?: CardInstance[];
+  tofuPick?:import('./tofuCampaign').TofuPick;
   midasPick?:import('./midasCampaign').MidasPick;
   midasPaidCost?:number;
   midasStep?:number;
@@ -988,6 +993,7 @@ export interface ScheduledDraw {
 }
 
 export interface MinionInstance {
+  tofuThresholdAwarded?:true;
   /** Permanent instance-only Yellow cost increase from gold coating. */
   midasCoatingCost?:number;
   myrRevivalHp?:true;
@@ -1196,6 +1202,7 @@ export interface FieldInstance {
 }
 
 export interface PhasedOutMinion {
+  tofuReturnTurn?:number;
   grayV2Outside?:true;
   grayV2OutsideSource?:string;
   grayDragonReturnTurn?:number;
@@ -1284,6 +1291,13 @@ export interface PlayerState {
   doomActivations?: number;
   midasCrownGrants?: readonly MidasCrownGrant[];
   /** Campaign counters are authoritative, publicly observable game state. */
+  tofuRestPoints?:number;
+  tofuCookJob?:import('./tofuCampaign').TofuCookJob;
+  tofuCookDueTurn?:number;
+  tofuCookReport?:import('./tofuCampaign').TofuCookReport;
+  tofuRestedIds?:readonly string[];
+  tofuAwardedIds?:readonly string[];
+  tofuPendingPan?:number;
   midasCampaignDeck?:true;
   midasYellowManaPaid?:number;
   midasQueenCostBands?:Record<string,import('./midasQueenCost').QueenCostBands>;

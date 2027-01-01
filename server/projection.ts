@@ -217,6 +217,10 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
 
   // Unrevealed rolls are not visible to either PvP client until they fire.
   for (const player of Object.values(projected.players)) {
+    delete player.tofuCookJob;
+    delete player.tofuRestedIds;
+    delete player.tofuAwardedIds;
+    delete player.tofuPendingPan;
     delete player.timeJobs;
     delete player.scheduledGrayManaTurns;
     delete player.scheduledGrayDragonClaws;
@@ -238,6 +242,7 @@ export function projectStateForSeat(state: GameState, seat: PlayerId): GameState
     }
   }
   const hiddenOpponent = projected.players.ai;
+  delete hiddenOpponent.tofuCookReport;
   delete hiddenOpponent.grayV2Timeline;
   delete hiddenOpponent.grayV2Boxes;delete hiddenOpponent.grayV2OrderGroups;
   if(hiddenOpponent.grayV2Deliveries)hiddenOpponent.grayV2Deliveries=hiddenOpponent.grayV2Deliveries.map((j,i)=>({...j,card:{cardId:HIDDEN_CARD_ID,instanceId:"hidden-delivery-"+i}}));

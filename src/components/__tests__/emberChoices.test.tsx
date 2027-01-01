@@ -54,11 +54,11 @@ it('does not offer to spend the last HP on Overheat',()=>{
 it('requires enough explicit Spirit fuel to cover Red mana',()=>{
  const {state,instanceId,store}=setup('dec13-ember-011');const p=state.players.player;
  p.manaPool.RED=10;
- p.graveyard=[{instanceId:'knight',cardId:'dec13-ember-001'},{instanceId:'titan',cardId:'dec13-ember-008'},{instanceId:'other',cardId:'dec13-eden-006'}];
+ p.graveyard=[{instanceId:'knight',cardId:'dec13-ember-001'},{instanceId:'titan',cardId:'dec13-ember-008'},{instanceId:'other',cardId:'dec11-white-060'}];
  act(()=>store.playCardToBoard(instanceId,3));renderState(state);
  const confirm=screen.getByRole('button',{name:'ยืนยันและร่าย'}) as HTMLButtonElement;
  expect(confirm.disabled).toBe(true);
- expect(screen.queryByRole('button',{name:getCardDef('dec13-eden-006').name})).toBeNull();
+ expect(screen.queryByRole('button',{name:getCardDef('dec11-white-060').name})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:getCardDef('dec13-ember-001').name}));expect(confirm.disabled).toBe(true);
  fireEvent.click(screen.getByRole('button',{name:getCardDef('dec13-ember-008').name}));expect(confirm.disabled).toBe(false);
  fireEvent.click(confirm);expect(useGameStore.getState().gameState?.players.player.manaPool.RED).toBe(0);

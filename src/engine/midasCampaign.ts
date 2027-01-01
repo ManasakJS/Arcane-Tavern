@@ -121,7 +121,7 @@ export function midasCampaignSpellCast(s:GameState,o:PlayerId,def:CardDefinition
    if(board.length){a.midasUses=(a.midasUses??0)+1;const amount=Math.floor(def.cost/2);buffCreature(s,board[rand(s,board.length)]!,amount,amount,false,undefined,e);}
   }
   if(a?.cardId===id(16)&&def.cost>=10){
-   const foods=getAllCards().filter(c=>c.food&&!c.retired);
+   const foods=getAllCards().filter(c=>c.food&&!c.retired&&!c.foodRandomExcluded);
    if(foods.length)for(let i=0;i<(instanceManaCost(getCardDef(a.cardId),a,s,o).cost>=16?2:1);i++)add(s,o,foods[rand(s,foods.length)]!.id);
   }
  }

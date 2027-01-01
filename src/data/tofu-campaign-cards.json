@@ -1,0 +1,3042 @@
+[
+  {
+    "id": "tofu-campaign-007",
+    "name": "ยอดเชฟกุ๊กแดนสวรรค์เต้าหู้",
+    "nameEn": "Grand Chef of the Celestial Tofu Kitchen",
+    "cost": 12,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อครัวของเหล่าเทพบนสวรรค์ปรุงเสร็จ รับเต้าหู้ Legendary ตามวัตถุดิบแน่นอน หากไม่ตรงสูตร สุ่มจาก 4 แบบ • Cook เทิร์นละครั้ง ใช้เครื่องปรุงครัวสวรรค์ 4 ใบ อาหาร Sorcery 2 ใบ และครีเชอร์เต้าหู้ 2 ใบ รับโต๊ะอาหารฟูลคอร์ส 1 ใบ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 7,
+    "attack": 12,
+    "health": 12,
+    "activatedAbility": {
+      "id": "tofu-campaign-007-action",
+      "name": "Cook: ฟูลคอร์ส",
+      "nameEn": "Grand Chef of the Celestial Tofu Kitchen",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "TOFU_CAMPAIGN",
+          "row": 7,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "Cook: ฟูลคอร์ส"
+    },
+    "descriptionEn": "After the Heavenly Kitchen finishes a non-bizarre dish, receive one guaranteed Legendary tofu matching the ingredients, or a random one of four if none match. Cook once per turn: exile 4 seasonings, 2 Food Sorceries and 2 tofu creatures to receive a Full-Course Table."
+  },
+  {
+    "id": "tofu-campaign-008",
+    "name": "เต้าหู้สวนสวรรค์ในตำนาน",
+    "nameEn": "Legendary Tofu of the Heavenly Garden",
+    "cost": 20,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 20
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ร่ายโดยจ่ายเพิ่ม 60 แต้ม • ทุก 10 แต้มที่มี ได้ +2/+2 • ต้นเทิร์นเรา ใช้ 20 แต้ม เรียกเต้าหู้บินได้แห่งสวนสวรรค์ 7 ตัว แล้วทำ 1 ดาเมจ 13 ครั้ง แต่ละครั้งสุ่มครีเชอร์หรือฮีโร่ศัตรูใหม่",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 8,
+    "attack": 1,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 10,
+      "multiplier": 2
+    },
+    "descriptionEn": "Additional cast cost: 60 resting tofu points. Gain +2/+2 per 10 points. At your turn start, pay 20 points to summon seven Flying Tofu, then deal 1 damage thirteen times to independently random opposing creatures or hero."
+  },
+  {
+    "id": "tofu-campaign-009",
+    "name": "ครัวของเหล่าเทพบนสวรรค์",
+    "nameEn": "Kitchen of the Gods in Heaven",
+    "cost": 12,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 12
+      },
+      "generic": 0
+    },
+    "type": "FIELD",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Cook เทิร์นละครั้ง • ใช้การ์ดบนมืออย่างน้อย 2 ใบเพื่อปรุงเมนูสวรรค์และลุ้นรับครีเชอร์ ใส่ของผิดสูตรอาจได้เมนูพิสดาร",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 9,
+    "activatedAbility": {
+      "id": "tofu-campaign-009-action",
+      "name": "Cook: ปรุงอาหาร",
+      "nameEn": "Kitchen of the Gods in Heaven",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "TOFU_CAMPAIGN",
+          "row": 9,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "Cook: ปรุงอาหาร"
+    },
+    "fieldBiome": "SANCTUARY",
+    "descriptionEn": "Cook once per turn: select at least two valid ingredients from hand. Extra junk raises the chance of a bizarre dish. Rarity determines meal count and cooking duration; ingredient scores determine each dish and bonus."
+  },
+  {
+    "id": "tofu-campaign-010",
+    "name": "หม้อยักษ์เต้าหู้พักผ่อน",
+    "nameEn": "Giant Resting Tofu Pot",
+    "cost": 41,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 41
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เริ่มเกม วางบนแท่นบูชาฟรี • เก็บแต้มเต้าหู้พักผ่อนได้สูงสุด 120 เมื่อเต้าหู้ลงไม่ได้ ถูกส่งลงสุสาน หรือออกจากเกม ให้สะสมแต้ม เต้าหู้ที่ถูกส่งลงสุสานให้นำออกจากเกม • 20 แต้ม เต้าหู้เราทุกโซน +1/+1 เมื่อถึง 40 เปลี่ยนเป็น +1/+2 • 60/80 เพิ่มโอกาสได้เต้าหู้ Legendary จากครัว • 100 ต้นเทิร์นทั้งสองฝ่าย สุ่มใช้ 1–20 แต้ม เรียกเต้าหู้ตามจำนวนที่ใช้ ทุกตัวที่ลงไม่ได้ให้สุ่มมอบ +1/+0 หรือ +0/+1 • 120 ร่ายหม้อยักษ์เต้าหู้ล้นทะลักทันที",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 10,
+    "descriptionEn": "Start of game: place in Altar for free. Gain one resting point per allied tofu that cannot be summoned, is exiled or sent to graveyard (exile instead). Cap 120. At 20/40, allied tofu gain +1/+1 or +1/+2 in all zones, not both. 60/80 increase Legendary cooking chance. At 100, each turn start spend 1–20 points to summon that many random tofu; each failed summon gives a random allied tofu +1/+0 or +0/+1. At 120, automatically trigger Overflowing Pot."
+  },
+  {
+    "id": "tofu-campaign-011",
+    "name": "หม้อยักษ์เต้าหู้ล้นทะลัก",
+    "nameEn": "Overflowing Giant Tofu Pot",
+    "cost": 20,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 20
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 11,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ใช้เมื่อครบ 120 แต้ม จ่าย 60 แต้ม สุ่มผล 60 ครั้งกับทั้งสองฝ่าย แต่ละครั้งให้ครีเชอร์ +1/+0 หรือ +0/+1 เพิ่ม Max HP ฮีโร่ 1 ฟื้นฮีโร่ 1 หรือทำ 1 ดาเมจแก่ฮีโร่หรือครีเชอร์",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 11,
+    "descriptionEn": "Requires 120 resting points; spend 60 and roll sixty independent outcomes across both sides: creature +1/+0 or +0/+1, hero +1 max HP, heal hero 1, deal 1 damage to hero or creature."
+  },
+  {
+    "id": "tofu-campaign-012",
+    "name": "เต้าหู้ตุ๋นโลหิตมังกร",
+    "nameEn": "Dragonblood Stewed Tofu",
+    "cost": 5,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "FLYING"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Flying • ทุก 10 แต้มที่มี ได้ +1/+1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 12,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 10,
+      "multiplier": 1
+    },
+    "descriptionEn": "Flying. Gain +1/+1 per 10 resting tofu points."
+  },
+  {
+    "id": "tofu-campaign-013",
+    "name": "เต้าหู้ทองคำทรงเครื่อง",
+    "nameEn": "Golden Tofu with Toppings",
+    "cost": 5,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "WALL"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Wall • ทุก 10 แต้มที่มี ได้ +1/+1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 13,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 10,
+      "multiplier": 1
+    },
+    "descriptionEn": "Wall. Gain +1/+1 per 10 resting tofu points."
+  },
+  {
+    "id": "tofu-campaign-014",
+    "name": "เต้าหู้เห็ดทรัฟเฟิล",
+    "nameEn": "Truffle Tofu",
+    "cost": 5,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "HASTE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Haste • ทุก 10 แต้มที่มี ได้ +1/+1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 14,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 10,
+      "multiplier": 1
+    },
+    "descriptionEn": "Haste. Gain +1/+1 per 10 resting tofu points."
+  },
+  {
+    "id": "tofu-campaign-015",
+    "name": "เต้าหู้ตุ๋นจักรพรรดิ",
+    "nameEn": "Emperor's Stewed Tofu",
+    "cost": 5,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [
+      "FLYING",
+      "TRAMPLE",
+      "HASTE"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "Flying / Trample / Haste • ทุก 10 แต้มที่มี ได้ +1/+1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 15,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 10,
+      "multiplier": 1
+    },
+    "descriptionEn": "Flying / Trample / Haste. Gain +1/+1 per 10 resting tofu points."
+  },
+  {
+    "id": "tofu-campaign-016",
+    "name": "เมนูพิสดารจากครัวสวรรค์",
+    "nameEn": "Bizarre Heavenly Kitchen Dish",
+    "cost": 0,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 16,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เลือกเป้าหมายฝ่ายใดก็ได้ สุ่มเพิ่มหรือลด ATK/HP ของครีเชอร์ 0–15 หรือสุ่มฟื้น HP หรือทำดาเมจแก่ฮีโร่ 0–15 • ทิ้งด้วยเอฟเฟกต์ได้เท่านั้นเมื่อมือเต็ม • ไม่ได้รับจากแหล่งอื่นนอกจาก Cook",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 16,
+    "food": true,
+    "descriptionEn": "Choose either hero or creature. Randomly increase or decrease creature ATK/HP by 0–15 or heal/damage hero by 0–15. Cannot discard voluntarily at hand limit; only obtained by cooking.",
+    "foodRandomExcluded": true
+  },
+  {
+    "id": "tofu-campaign-017",
+    "name": "โต๊ะอาหารฟูลคอร์สของยอดเชฟกุ๊กแดนสวรรค์เต้าหู้",
+    "nameEn": "Grand Chef's Full-Course Table",
+    "cost": 8,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "LEGENDARY",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 17,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มรับ Food Sorcery ที่มีคำว่า “เมนู” ขึ้นมือ 10 ใบ • Legendary Token",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 17,
+    "descriptionEn": "Receive ten random Food Sorceries with Menu in their name."
+  },
+  {
+    "id": "tofu-campaign-020",
+    "name": "เต้าหู้ผัดซอสกุ้งล็อบสเตอร์",
+    "nameEn": "Lobster Sauce Tofu",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 15 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 40 แต้ม รับเครื่องปรุงครัวสวรรค์ระดับ Epic 1 ใบเพียงครั้งเดียว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 20,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 15,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 15 points. At 40 or more, receive one Epic Heavenly Seasoning once per instance."
+  },
+  {
+    "id": "tofu-campaign-021",
+    "name": "เต้าหู้ผัดก้ามซอสไข่ปู",
+    "nameEn": "Crab Roe Claw Tofu",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 15 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 40 แต้ม รับ Food ระดับ Epic 1 ใบเพียงครั้งเดียว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 21,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 15,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 15 points. At 40 or more, receive one Epic Food once per instance."
+  },
+  {
+    "id": "tofu-campaign-022",
+    "name": "พนักงานต้อนรับครัวสวรรค์",
+    "nameEn": "Heavenly Kitchen Receptionist",
+    "cost": 8,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 22,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อลงสนาม ร่ายครัวของเหล่าเทพบนสวรรค์จากมือหรือเด็คทันที หากมีในสนามแล้ว สุ่มเรียกครีเชอร์ครัวสวรรค์ระดับ Epic หรือต่ำกว่า 2 ตัว ทุกชนิดมีโอกาสเท่ากัน",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 22,
+    "attack": 5,
+    "health": 6,
+    "descriptionEn": "ETB: cast the Heavenly Kitchen from hand or deck. If present, summon two random Epic-or-lower Heavenly Kitchen creatures instead."
+  },
+  {
+    "id": "tofu-campaign-023",
+    "name": "เชฟกะทะเหล็กครัวสวรรค์",
+    "nameEn": "Iron Pan Chef of Heaven",
+    "cost": 6,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 23,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อลงสนาม นำครัวของเหล่าเทพบนสวรรค์จากเด็คขึ้นมือ หากมีในสนามแล้ว รับเครื่องปรุงครัวสวรรค์ระดับ Epic 3 ใบแทน",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 23,
+    "attack": 4,
+    "health": 5,
+    "descriptionEn": "ETB: search your deck for Heavenly Kitchen. If present, receive three Epic Heavenly Seasonings instead."
+  },
+  {
+    "id": "tofu-campaign-024",
+    "name": "ครัวสวรรค์หัวร้อนไฟลุก",
+    "nameEn": "Heavenly Kitchen Flames",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 24,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ครีเชอร์ครัวสวรรค์ฝ่ายเราทุกตัวได้ +3/+3 จนจบเทิร์น",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 24,
+    "descriptionEn": "Give all allied Heavenly Kitchen creatures +3/+3 until end of turn."
+  },
+  {
+    "id": "tofu-campaign-025",
+    "name": "เต้าหู้ไล่พวกนักวิจารณ์อาหารออกไป",
+    "nameEn": "Tofu Drives Away the Food Critics",
+    "cost": 7,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 7
+      },
+      "generic": 0
+    },
+    "type": "INSTANT",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 25,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ทำลายครีเชอร์ระดับ Epic หรือต่ำกว่า 1 ตัว หากมีไม่เกิน 10 แต้ม ค่าร่ายลดลง 4",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 25,
+    "creatureTargetFilter": {
+      "notLegendary": true
+    },
+    "descriptionEn": "Destroy one Epic-or-lower creature. At 10 or fewer resting tofu points, costs 4 less."
+  },
+  {
+    "id": "tofu-campaign-026",
+    "name": "ขยายพื้นที่สต๊อกวัตถุดิบเพิ่ม",
+    "nameEn": "Expanded Ingredient Stockroom",
+    "cost": 8,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้นเทิร์นเรา รับ Food 2 ใบขึ้นมือ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 26,
+    "descriptionEn": "At your turn start receive two Food cards."
+  },
+  {
+    "id": "tofu-campaign-027",
+    "name": "ขยายพื้นที่โต๊ะอาหารเพิ่ม",
+    "nameEn": "Expanded Dining Tables",
+    "cost": 8,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "การ์ดที่มีคำว่า “เมนู” 10 ใบแรกบนมือเราไม่นับรวมในขีดจำกัดมือ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 27,
+    "descriptionEn": "Up to ten Menu cards do not count toward your end-turn hand limit."
+  },
+  {
+    "id": "tofu-campaign-028",
+    "name": "เต้าหู้ระบำเปลวทองคำ",
+    "nameEn": "Golden Flame Tofu Dance",
+    "cost": 6,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 28,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 20 แต้ม ฟื้นฮีโร่เรา 8 HP ส่วนที่เกินเปลี่ยนเป็นเกราะ | Cook • เมื่อปรุงเสร็จ ฮีโร่เราได้เกราะ 2 ต่อการ์ดที่ได้รับ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 28,
+    "descriptionEn": "Cast: pay 20 points, heal your hero 8; overflow becomes Armor. Cook: gain 2 Armor per card received when cooking completes."
+  },
+  {
+    "id": "tofu-campaign-029",
+    "name": "เต้าหู้ระบำบะหมี่มังกรพ่นไฟ",
+    "nameEn": "Firebreathing Dragon Noodle Tofu Dance",
+    "cost": 6,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 29,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 20 แต้ม เพิ่ม Max HP ฮีโร่เรา 8 โดยไม่ฟื้น HP | Cook • เมื่อปรุงเสร็จ เพิ่ม Max HP และฟื้น HP ฮีโร่เราอย่างละ 2 ต่อการ์ดที่ได้รับ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 29,
+    "descriptionEn": "Cast: pay 20 points, gain 8 hero max HP without healing. Cook: gain 2 max HP and heal 2 per card received."
+  },
+  {
+    "id": "tofu-campaign-030",
+    "name": "เต้าหู้ถือป้ายเห็ดทรัฟเฟิล",
+    "nameEn": "Tofu with Truffle Sign",
+    "cost": 6,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 30,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 10 แต้ม ฟื้นฮีโร่เรา 3 HP | Cook • ฟื้นฮีโร่เรา 6 HP",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 30,
+    "descriptionEn": "Cast: pay 10 points, heal your hero 3. Cook: heal 6."
+  },
+  {
+    "id": "tofu-campaign-031",
+    "name": "ขยายพื้นที่ครัวสวรรค์เพิ่ม",
+    "nameEn": "Expanded Heavenly Kitchen",
+    "cost": 8,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้นเทิร์นเรา รับเครื่องปรุงครัวสวรรค์ 2 ใบจากทุกระดับความหายาก",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 31,
+    "descriptionEn": "At your turn start receive two Heavenly Seasonings of any rarity."
+  },
+  {
+    "id": "tofu-campaign-032",
+    "name": "เมนูผัดกะเพราเต้าหู้",
+    "nameEn": "Tofu Basil Stir-Fry",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 3
+      }
+    ],
+    "description": "ทำ 3 ดาเมจแก่ครีเชอร์ 1 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 32,
+    "food": true,
+    "descriptionEn": "Deal 3 damage to one creature."
+  },
+  {
+    "id": "tofu-campaign-033",
+    "name": "เมนูซุปกิมจิเต้าหู้อ่อน",
+    "nameEn": "Soft Tofu Kimchi Soup",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "ANY",
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "amount": 3
+      }
+    ],
+    "description": "ทำ 3 ดาเมจแก่ฮีโร่ 1 คน",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 33,
+    "food": true,
+    "descriptionEn": "Deal 3 damage to one hero."
+  },
+  {
+    "id": "tofu-campaign-034",
+    "name": "เมนูสลัดเต้าหู้อโวคาโด",
+    "nameEn": "Tofu Avocado Salad",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 34,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ฟื้น HP ให้ครีเชอร์ 1 ตัว 2 หน่วย และฮีโร่ 3 หน่วย",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 34,
+    "food": true,
+    "descriptionEn": "Heal one creature 2 and your hero 3."
+  },
+  {
+    "id": "tofu-campaign-035",
+    "name": "เครื่องปรุงครัวสวรรค์ \"เห็ดทองคำสวรรค์\"",
+    "nameEn": "Heavenly Seasoning: Golden Mushroom",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ เพิ่มโอกาสได้เต้าหู้ Legendary ปานกลาง",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 35,
+    "food": true,
+    "descriptionEn": "Ingredient: moderately increases the chance of Legendary tofu from Heavenly Kitchen."
+  },
+  {
+    "id": "tofu-campaign-036",
+    "name": "เครื่องปรุงครัวสวรรค์ \"เหล้าโลหิตมังกร\"",
+    "nameEn": "Heavenly Seasoning: Dragonblood Wine",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ เพิ่มโอกาสได้เต้าหู้ Legendary ปานกลาง",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 36,
+    "food": true,
+    "descriptionEn": "Ingredient: moderately increases the chance of Legendary tofu from Heavenly Kitchen."
+  },
+  {
+    "id": "tofu-campaign-037",
+    "name": "เครื่องปรุงครัวสวรรค์ \"เห็ดทรัฟเฟิล\"",
+    "nameEn": "Heavenly Seasoning: Truffle",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ เพิ่มโอกาสได้เต้าหู้ Legendary ปานกลาง",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 37,
+    "food": true,
+    "descriptionEn": "Ingredient: moderately increases the chance of Legendary tofu from Heavenly Kitchen."
+  },
+  {
+    "id": "tofu-campaign-038",
+    "name": "เครื่องปรุงครัวสวรรค์ \"ระดับจักรพรรดิ\"",
+    "nameEn": "Heavenly Seasoning: Imperial",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ เพิ่มโอกาสได้เต้าหู้ Legendary ปานกลาง",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 38,
+    "food": true,
+    "descriptionEn": "Ingredient: moderately increases the chance of Legendary tofu from Heavenly Kitchen."
+  },
+  {
+    "id": "tofu-campaign-039",
+    "name": "ไข่คาเวียร์",
+    "nameEn": "Caviar",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 39,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มฟื้นฮีโร่เรา 3–4 HP • หรือเลือกจ่ายมานาฟ้า 2 เพิ่ม Max Mana สีที่มีมากที่สุด 1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 39,
+    "food": true,
+    "descriptionEn": "Heal your hero 3–4 HP; alternatively pay 2 Blue mana to increase the highest Max Mana color by 1."
+  },
+  {
+    "id": "tofu-campaign-040",
+    "name": "ปูอลาสก้า",
+    "nameEn": "Alaskan Crab",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 40,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มฟื้นฮีโร่เรา 3–4 HP • หรือเลือกจ่ายมานาเหลือง 2 ฮีโร่เราได้เกราะ 5",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 40,
+    "food": true,
+    "descriptionEn": "Heal your hero 3–4 HP; alternatively pay 2 Yellow mana to gain 5 hero Armor."
+  },
+  {
+    "id": "tofu-campaign-041",
+    "name": "กุ้งล็อบสเตอร์",
+    "nameEn": "Lobster",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "EPIC",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 41,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มฟื้นฮีโร่เรา 3–4 HP • หรือเลือกจ่ายมานาแดง 2 ฟื้นฮีโร่เรา 5 HP",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 41,
+    "food": true,
+    "descriptionEn": "Heal your hero 3–4 HP; alternatively pay 2 Red mana to heal 5 HP."
+  },
+  {
+    "id": "dec13-eden-001",
+    "name": "เต้าหู้หมาโผบินได้",
+    "nameEn": "Winged Tofu Hound",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 20 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 80 แต้ม ได้ +0/+2 และ Bleeding",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 44,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 20,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 20 resting points. At 80 or more gain +0/+2 and Bleeding."
+  },
+  {
+    "id": "tofu-campaign-045",
+    "name": "เต้าหู้ผัดเสฉวน",
+    "nameEn": "Sichuan Tofu",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 20 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 80 แต้ม ได้รับ Molten Armor 1 ครั้งแรก",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 45,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 20,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 20 resting points. First time at 80 or more, gain Molten Armor 1."
+  },
+  {
+    "id": "tofu-campaign-046",
+    "name": "เต้าหู้ทอดซอสมะขามแช่แข็ง",
+    "nameEn": "Frozen Tamarind-Fried Tofu",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 20 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 80 แต้ม ได้รับ Frost Resistance 1 ครั้งแรก",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 46,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 20,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 20 resting points. First time at 80 or more, gain Frost Resistance 1."
+  },
+  {
+    "id": "tofu-campaign-047",
+    "name": "เต้าหู้ผลไม้รวม",
+    "nameEn": "Fruit Medley Tofu",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 20 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 80 แต้ม ได้ Reach",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 47,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 20,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 20 resting points. At 80 or more gain Reach."
+  },
+  {
+    "id": "tofu-campaign-048",
+    "name": "กุ๊กประจำครัวสวรรค์",
+    "nameEn": "Heavenly Kitchen Cook",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 48,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อลงสนาม รับ 10 แต้ม • Tap นำครีเชอร์ระดับ Common 1 ใบจากเด็คขึ้นมือ แล้วสับเด็ค",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 48,
+    "attack": 1,
+    "health": 2,
+    "activatedAbility": {
+      "id": "tofu-campaign-048-action",
+      "name": "ค้นครีเชอร์ Common",
+      "nameEn": "Heavenly Kitchen Cook",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "TOFU_CAMPAIGN",
+          "row": 48,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ค้นครีเชอร์ Common"
+    },
+    "descriptionEn": "ETB: gain 10 resting points. Tap: bring one random Common creature from your deck to hand, then shuffle."
+  },
+  {
+    "id": "dec13-eden-003",
+    "name": "นางฟ้าสวรรค์ผู้ช่วยเชฟ",
+    "nameEn": "Heavenly Sous-Chef Fairy",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [
+      "ETB"
+    ],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 49,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อลงสนาม รับ 10 แต้ม • Tap นำ Instant หรือ Sorcery ระดับ Common 1 ใบจากเด็คขึ้นมือ แล้วสับเด็ค",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 49,
+    "attack": 1,
+    "health": 2,
+    "activatedAbility": {
+      "id": "dec13-eden-003-action",
+      "name": "ค้นเวท Common",
+      "nameEn": "Heavenly Sous-Chef Fairy",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": true,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "TOFU_CAMPAIGN",
+          "row": 49,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "ค้นเวท Common"
+    },
+    "descriptionEn": "ETB: gain 10 resting points. Tap: bring a random Common Instant or Sorcery from deck to hand, then shuffle."
+  },
+  {
+    "id": "tofu-campaign-050",
+    "name": "เกราะน้ำตาลร้อน",
+    "nameEn": "Hot Sugar Armor",
+    "cost": 5,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 5
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 50,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มเต้าหู้ฝ่ายเรา 1 ตัวให้ +0/+5 หากใช้ปรุง ให้ร่ายผลนี้และมอบ Molten Armor 5 แก่ตัวเดียวกันด้วย",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 50,
+    "descriptionEn": "Random allied tofu gains +0/+5. When used to cook, also grant it Molten Armor 5."
+  },
+  {
+    "id": "tofu-campaign-051",
+    "name": "พ่อครัวเร่งไฟแรง",
+    "nameEn": "Chef Turns Up the Heat",
+    "cost": 4,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 51,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ใช้ 10 แต้ม ทำ 5 ดาเมจแก่ครีเชอร์ 1 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 51,
+    "descriptionEn": "Spend 10 resting points; deal 5 damage to one creature."
+  },
+  {
+    "id": "tofu-campaign-052",
+    "name": "เต้าหู้นั่งบนแป้งทอดกรอบ",
+    "nameEn": "Tofu on Crispy Batter",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 52,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 30 แต้ม จั่ว 3 ใบ | Cook • เมื่อปรุงเสร็จ มีโอกาส 50% รับเมนูเต้าหู้ทอด 1 ใบ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 52,
+    "descriptionEn": "Cast: spend 30 points and draw three. Cook: 50% chance to receive Fried Tofu."
+  },
+  {
+    "id": "tofu-campaign-053",
+    "name": "พ่อครัวรับออเดอร์",
+    "nameEn": "Chef Takes an Order",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 53,
+        "stage": "CAST"
+      }
+    ],
+    "description": "Tap ครีเชอร์ครัวสวรรค์ฝ่ายเรา 1 ตัวโดยไม่ใช้สกิลของมัน แล้วนำครีเชอร์ครัวสวรรค์ 2 ใบจากเด็คขึ้นมือ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 53,
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "ครัวสวรรค์"
+    },
+    "descriptionEn": "Tap one allied Heavenly Kitchen creature without using its ability, then search your deck for two Heavenly Kitchen creatures."
+  },
+  {
+    "id": "dec13-eden-013",
+    "name": "เต้าหู้บอกอร่อย",
+    "nameEn": "Tofu Says Delicious",
+    "cost": 4,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 54,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ฟื้น HP ฮีโร่เราตามแต้มที่มี • 0–40 ฟื้น 8 • 41–99 ฟื้น 12 • 100 ขึ้นไปฟื้น 18",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 54,
+    "descriptionEn": "Heal hero 8 at 0–40 points, 12 at 41–99, or 18 at 100+."
+  },
+  {
+    "id": "tofu-campaign-055",
+    "name": "กะทะเหล็กของสวรรค์",
+    "nameEn": "Heavenly Iron Pan",
+    "cost": 6,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 55,
+        "stage": "CAST"
+      }
+    ],
+    "description": "นำเต้าหู้ฝ่ายเรา 1–4 ตัวออกจากสนามไปนอกเกม ฟื้นฮีโร่เรา 3 HP ต่อตัว | Cook • ร่ายผลนี้ฟรี และเพิ่มคะแนนวัตถุดิบ “ทอด” เป็นสองเท่า",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 55,
+    "descriptionEn": "Exile one to four allied tofu and heal hero 3 per creature. Cook: resolve this effect free and double frying ingredient score."
+  },
+  {
+    "id": "tofu-campaign-056",
+    "name": "โรงอาหารเต้าหู้",
+    "nameEn": "Tofu Cafeteria",
+    "cost": 8,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 8
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 56,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่ายเมนูทั้งหมดบนมือเรา ข้ามผลที่ทำดาเมจและไม่สุ่มได้ 0 เพิ่ม Max HP ฮีโร่เรา 2 ต่อใบที่ร่ายสำเร็จ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 56,
+    "descriptionEn": "Cast Menu cards in hand for free, suppress damage and zero rolls, then gain 2 hero max HP per successful cast."
+  },
+  {
+    "id": "tofu-campaign-057",
+    "name": "กองกำลังเต้าหู้จากหม้อยักษ์",
+    "nameEn": "Giant Pot Tofu Brigade",
+    "cost": 7,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 7
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อมีครบ 20 แต้ม วางใบนี้บนแท่นบูชาฟรีทันที • ต้นเทิร์นเรา รับครีเชอร์เต้าหู้ระดับ Common 2 ใบขึ้นมือ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 57,
+    "descriptionEn": "When resting points reach 20, place this card in an available Altar slot from hand/deck free. At your turn start receive two Common tofu creatures."
+  },
+  {
+    "id": "tofu-campaign-058",
+    "name": "Zero-Waste!!!",
+    "nameEn": "Zero-Waste!!!",
+    "cost": 4,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 58,
+        "stage": "CAST"
+      }
+    ],
+    "description": "นำ Food จากสุสานเราออกจากเกมสูงสุด 8 ใบ ทุก 2 ใบที่นำออก รับสำเนาจากการ์ดเหล่านั้น 1 ใบ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 58,
+    "descriptionEn": "Exile 2–8 Food cards from your graveyard in even count. Receive one random copy per two exiled."
+  },
+  {
+    "id": "tofu-campaign-059",
+    "name": "ลากเข้าร้านอาหาร",
+    "nameEn": "Dragged into the Restaurant",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 59,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ให้ครีเชอร์ศัตรูช่องริมซ้ายและขวาเฟซออก 3 เทิร์นของเรา กลับมาด้วย HP เต็ม หากไม่มีช่องให้กลับ ให้เฟซออกถาวร",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 59,
+    "descriptionEn": "Phase out creatures on both opposing outer slots for three of your turns. They return fully healed, or are exiled if no space."
+  },
+  {
+    "id": "tofu-campaign-060",
+    "name": "สต๊อกหลังครัวสวรรค์",
+    "nameEn": "Heavenly Kitchen Backstock",
+    "cost": 6,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 6
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "นาน 3 เทิร์น สุ่มรับ Food 2 ใบ แต่ละใบมีโอกาส 60% ได้เครื่องปรุงครัวสวรรค์ระดับ Rare",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 60,
+    "descriptionEn": "For three of your turn starts, receive two Food cards; each has a 60% chance of being a Rare Heavenly Seasoning."
+  },
+  {
+    "id": "tofu-campaign-061",
+    "name": "เมนูเต้าหู้นมสดฟรุตสลัด",
+    "nameEn": "Fresh Milk Tofu Fruit Salad",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 61,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ฟื้น HP ให้ฮีโร่หรือครีเชอร์ 1 เป้าหมาย 2 หน่วย แล้วรีเฟรชมานาสีที่มีมากที่สุด 1 หน่วย",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 61,
+    "food": true,
+    "descriptionEn": "Heal one allied hero or creature 2 and refresh one mana of your strongest color."
+  },
+  {
+    "id": "tofu-campaign-062",
+    "name": "เมนูเต้าหู้ทอด",
+    "nameEn": "Fried Tofu",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "DRAW_CARDS",
+        "count": 1
+      }
+    ],
+    "description": "จั่ว 1 ใบ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 62,
+    "food": true,
+    "descriptionEn": "Draw one card."
+  },
+  {
+    "id": "tofu-campaign-063",
+    "name": "เมนูเต้าหู้ผัดราดข้าว",
+    "nameEn": "Tofu Stir-Fry over Rice",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 63,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เลือกครีเชอร์ฝ่ายเรา 1–3 ตัว ให้แต่ละตัว +1/+1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 63,
+    "food": true,
+    "descriptionEn": "Choose one to three allied creatures; give each +1/+1."
+  },
+  {
+    "id": "tofu-campaign-064",
+    "name": "เครื่องปรุงครัวสวรรค์ \"ซอสพริกไทยสวรรค์\"",
+    "nameEn": "Heavenly Seasoning: Pepper Sauce",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ มีโอกาส 35% ได้รับเต้าหู้นอนเล่นในซอสพริกเพิ่ม 2 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 64,
+    "food": true,
+    "descriptionEn": "Cook ingredient: 35% chance to obtain two extra Chili Sauce Tofu."
+  },
+  {
+    "id": "tofu-campaign-065",
+    "name": "เครื่องปรุงครัวสวรรค์ \"ซุปก้อนสวรรค์\"",
+    "nameEn": "Heavenly Seasoning: Soup Cube",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ มีโอกาส 35% ได้รับเต้าหู้วิ่งเล่นในสวนสวรรค์เพิ่ม 2 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 65,
+    "food": true,
+    "descriptionEn": "Cook ingredient: 35% chance to obtain two extra Garden Running Tofu."
+  },
+  {
+    "id": "tofu-campaign-066",
+    "name": "เครื่องปรุงครัวสวรรค์ \"น้ำมันทอดแห่งสวรรค์\"",
+    "nameEn": "Heavenly Seasoning: Frying Oil",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ มีโอกาส 35% ได้รับเต้าหู้ทอดในกระทะสวนสวรรค์เพิ่ม 2 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 66,
+    "food": true,
+    "descriptionEn": "Cook ingredient: 35% chance to obtain two extra Heavenly Pan Tofu."
+  },
+  {
+    "id": "tofu-campaign-067",
+    "name": "เครื่องปรุงครัวสวรรค์ \"เนื้อกุ้งล็อบสเตอร์\"",
+    "nameEn": "Heavenly Seasoning: Lobster Meat",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ มีโอกาส 20% ได้รับเต้าหู้ผัดซอสกุ้งล็อบสเตอร์เพิ่ม 1 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 67,
+    "food": true,
+    "descriptionEn": "Cook ingredient: 20% chance to obtain one extra Lobster Sauce Tofu."
+  },
+  {
+    "id": "tofu-campaign-068",
+    "name": "เครื่องปรุงครัวสวรรค์ \"ซอสไข่ปู\"",
+    "nameEn": "Heavenly Seasoning: Crab Roe Sauce",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "RARE",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เมื่อใช้ปรุงที่ครัวของเหล่าเทพบนสวรรค์ มีโอกาส 20% ได้รับเต้าหู้ผัดก้ามซอสไข่ปูเพิ่ม 1 ตัว",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 68,
+    "food": true,
+    "descriptionEn": "Cook ingredient: 20% chance to obtain one extra Crab Roe Tofu."
+  },
+  {
+    "id": "dec11-white-057",
+    "name": "เต้าหู้บินได้แห่งสวนสวรรค์",
+    "nameEn": "Flying Tofu of the Heavenly Garden",
+    "cost": 1,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 25 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 100 แต้ม ได้ +0/+1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 71,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 25,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 25 points and +0/+1 at 100+."
+  },
+  {
+    "id": "tofu-campaign-072",
+    "name": "เต้าหู้นอนเล่นในซอสพริก",
+    "nameEn": "Tofu Lounging in Chili Sauce",
+    "cost": 1,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 25 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 100 แต้ม ได้ Haste",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 72,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 25,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 25 points and Haste at 100+."
+  },
+  {
+    "id": "tofu-campaign-073",
+    "name": "เต้าหู้ทอดในกระทะสวนสวรรค์",
+    "nameEn": "Fried Tofu in the Heavenly Garden Pan",
+    "cost": 1,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 25 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 100 แต้ม ได้ First Strike",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 73,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 25,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 25 points and First Strike at 100+."
+  },
+  {
+    "id": "tofu-campaign-074",
+    "name": "เต้าหู้นั่งงอนในน้ำตาลเชื่อม",
+    "nameEn": "Sulking Tofu in Syrup",
+    "cost": 1,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 25 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 100 แต้ม ได้ Flying",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 74,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 25,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 25 points and Flying at 100+."
+  },
+  {
+    "id": "tofu-campaign-075",
+    "name": "เต้าหู้วิ่งเล่นในสวนสวรรค์",
+    "nameEn": "Tofu Running in the Heavenly Garden",
+    "cost": 1,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 1
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ทุก 25 แต้มที่มี ได้ +1/+1 เมื่อมีอย่างน้อย 100 แต้ม ได้ Armor Pierce",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 75,
+    "attack": 0,
+    "health": 1,
+    "tofuScaling": {
+      "interval": 25,
+      "multiplier": 1
+    },
+    "descriptionEn": "Gain +1/+1 per 25 points and Armor Pierce at 100+."
+  },
+  {
+    "id": "tofu-campaign-076",
+    "name": "แม่ครัวสวรรค์",
+    "nameEn": "Heavenly Kitchen Cookess",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เทิร์นละครั้ง จ่ายทรัพยากรขาว 3 เพื่อจั่ว 1 ใบ หากมีครัวของเหล่าเทพบนสวรรค์ในสนาม จ่ายเพียง 2",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 76,
+    "attack": 2,
+    "health": 3,
+    "activatedAbility": {
+      "id": "tofu-campaign-076-action",
+      "name": "จ่ายทรัพยากรแล้วจั่ว",
+      "nameEn": "Heavenly Kitchen Cookess",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "TOFU_CAMPAIGN",
+          "row": 76,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "จ่ายทรัพยากรแล้วจั่ว"
+    },
+    "descriptionEn": "Once per turn, pay 3 White resources to draw one, or only 2 if Heavenly Kitchen is present."
+  },
+  {
+    "id": "dec11-white-060",
+    "name": "พ่อครัวสวรรค์",
+    "nameEn": "Heavenly Cook",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "CREATURE",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "เทิร์นละครั้ง เรียกเต้าหู้บินได้แห่งสวนสวรรค์ 2 ตัว หากมีครัวของเหล่าเทพบนสวรรค์ในสนาม เรียก 3 ตัวแทน",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 77,
+    "attack": 2,
+    "health": 3,
+    "activatedAbility": {
+      "id": "dec11-white-060-action",
+      "name": "เรียกเต้าหู้",
+      "nameEn": "Heavenly Cook",
+      "cost": {
+        "colored": {},
+        "generic": 0
+      },
+      "tapSelf": false,
+      "oncePerTurn": true,
+      "targetRequirement": "NONE",
+      "effects": [
+        {
+          "type": "TOFU_CAMPAIGN",
+          "row": 77,
+          "stage": "ACTIVATE"
+        }
+      ],
+      "description": "เรียกเต้าหู้"
+    },
+    "descriptionEn": "Once per turn, summon two Flying Tofu, or three with Heavenly Kitchen."
+  },
+  {
+    "id": "tofu-campaign-078",
+    "name": "จับเครื่องครัวทำอาวุธ",
+    "nameEn": "Kitchenware into Weapons",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 78,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อร่าย ทิ้ง หรือใช้ปรุง สุ่มเต้าหู้ฝ่ายเรา 1 ตัวให้ +3/+0 ถาวร และให้ทรัพยากรเหลือง 1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 78,
+    "descriptionEn": "When cast, discarded or cooked: give a random allied tofu +3/+0 permanently and gain 1 Yellow resource."
+  },
+  {
+    "id": "tofu-campaign-079",
+    "name": "จับเครื่องครัวทำชุดเกราะ",
+    "nameEn": "Kitchenware into Armor",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 79,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เมื่อร่าย ทิ้ง หรือใช้ปรุง สุ่มเต้าหู้ฝ่ายเรา 1 ตัวให้ +0/+3 ถาวร และให้ทรัพยากรเหลือง 1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 79,
+    "descriptionEn": "When cast, discarded or cooked: give a random allied tofu +0/+3 permanently and gain 1 Yellow resource."
+  },
+  {
+    "id": "tofu-campaign-080",
+    "name": "เต้าหู้ขึ้นจากหม้อยักษ์พักผ่อน",
+    "nameEn": "Tofu Emerges from the Resting Pot",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 80,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ใช้ 10 แต้ม เพิ่ม Max Mana ขาว 1",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 80,
+    "descriptionEn": "Spend 10 points to gain 1 White Max Mana."
+  },
+  {
+    "id": "tofu-campaign-081",
+    "name": "ออร์เดอร์จากลูกค้า",
+    "nameEn": "Customer Order",
+    "cost": 3,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 3
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "FRIENDLY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 81,
+        "stage": "CAST"
+      }
+    ],
+    "description": "Tap ครีเชอร์ครัวสวรรค์ฝ่ายเรา 1 ตัวโดยไม่ใช้สกิลของมัน แล้วจั่ว 2 ใบ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 81,
+    "creatureTargetFilter": {
+      "requiredNameIncludes": "ครัวสวรรค์"
+    },
+    "descriptionEn": "Tap an allied Heavenly Kitchen creature without activating its ability, then draw two."
+  },
+  {
+    "id": "tofu-campaign-082",
+    "name": "นวดเต้าหู้ด้วยน้ำตาลเชื่อม",
+    "nameEn": "Syrup Tofu Massage",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 82,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 10 แต้ม เพิ่ม Max HP ฮีโร่เรา 2 | Cook • เพิ่ม 3",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 82,
+    "descriptionEn": "Cast: spend 10 points to gain 2 hero max HP. Cook: gain 3 max HP."
+  },
+  {
+    "id": "tofu-campaign-083",
+    "name": "ทำสปาเต้าหู้ด้วยสมุนไพร",
+    "nameEn": "Herbal Tofu Spa",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 83,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 10 แต้ม ฟื้นฮีโร่เรา 3 HP | Cook • ฟื้น 6 HP",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 83,
+    "descriptionEn": "Cast: spend 10 points to heal hero 3. Cook: heal 6."
+  },
+  {
+    "id": "tofu-campaign-084",
+    "name": "บำรุงผิวเต้าหู้ด้วยน้ำตาล",
+    "nameEn": "Sugar Tofu Skincare",
+    "cost": 2,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 2
+      },
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 84,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ร่าย • ใช้ 10 แต้ม ให้เกราะฮีโร่เรา 2 | Cook • ให้เกราะ 4",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 84,
+    "descriptionEn": "Cast: spend 10 points to gain 2 hero Armor. Cook: gain 4."
+  },
+  {
+    "id": "tofu-campaign-085",
+    "name": "เต้าหู้ในตู้เย็น",
+    "nameEn": "Tofu in the Refrigerator",
+    "cost": 4,
+    "color": "WHITE",
+    "colors": [
+      "WHITE"
+    ],
+    "manaCost": {
+      "colored": {
+        "WHITE": 4
+      },
+      "generic": 0
+    },
+    "type": "ALTAR",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": true,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [],
+    "description": "ต้นเทิร์นเรา สุ่มเรียกครีเชอร์เต้าหู้ระดับ Common 2 ตัว ทำซ้ำรวม 3 เทิร์น",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 85,
+    "descriptionEn": "At each of your next three turn starts, summon two random Common tofu creatures."
+  },
+  {
+    "id": "dec13-eden-022",
+    "name": "เมนูซุปเต้าหู้เห็ดหอม",
+    "nameEn": "Shiitake Tofu Soup",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 86,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มจั่ว 0–1 ใบ",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 86,
+    "food": true,
+    "descriptionEn": "Draw zero or one card at random."
+  },
+  {
+    "id": "dec13-eden-019",
+    "name": "เมนูเต้าหู้ไข่น้ำแดง",
+    "nameEn": "Red Gravy Egg Tofu",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 87,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ครีเชอร์ 1 ตัวได้ ATK เพิ่มแบบสุ่ม 0–2",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 87,
+    "food": true,
+    "descriptionEn": "Give one creature a random 0–2 ATK."
+  },
+  {
+    "id": "dec13-eden-018",
+    "name": "เมนูเต้าหู้ทรงเครื่อง",
+    "nameEn": "Loaded Tofu",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "ANY_MINION",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 88,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ครีเชอร์ 1 ตัวได้ HP เพิ่มแบบสุ่ม 0–2",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 88,
+    "food": true,
+    "descriptionEn": "Give one creature a random 0–2 HP."
+  },
+  {
+    "id": "dec13-eden-023",
+    "name": "เมนูเต้าหู้นมสด",
+    "nameEn": "Fresh Milk Tofu",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 89,
+        "stage": "CAST"
+      }
+    ],
+    "description": "เลือกมานา 1 สี สุ่มรีเฟรช 0–2 หน่วย",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 89,
+    "food": true,
+    "descriptionEn": "Choose a mana color; refresh a random 0–2 mana."
+  },
+  {
+    "id": "dec13-eden-020",
+    "name": "เมนูเต้าหู้ผัดซอสเห็ดหอม",
+    "nameEn": "Shiitake Sauce Tofu",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 90,
+        "stage": "CAST"
+      }
+    ],
+    "description": "ฮีโร่เราได้รับเกราะแบบสุ่ม 0–2",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 90,
+    "food": true,
+    "descriptionEn": "Gain a random 0–2 hero Armor."
+  },
+  {
+    "id": "dec13-eden-021",
+    "name": "เมนูเต้าหู้ยำสมุนไพร",
+    "nameEn": "Herbal Tofu Salad",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 91,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มฟื้นฮีโร่เรา 0–2 HP",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 91,
+    "food": true,
+    "descriptionEn": "Heal your hero a random 0–2 HP."
+  },
+  {
+    "id": "dec13-eden-024",
+    "name": "เมนูพุดดิ้งเต้าหู้",
+    "nameEn": "Tofu Pudding",
+    "cost": 0,
+    "color": "COLORLESS",
+    "colors": [],
+    "manaCost": {
+      "colored": {},
+      "generic": 0
+    },
+    "type": "SORCERY",
+    "rarity": "COMMON",
+    "cardSet": "CAMPAIGN",
+    "collectible": false,
+    "keywords": [],
+    "targetRequirement": "NONE",
+    "effects": [
+      {
+        "type": "TOFU_CAMPAIGN",
+        "row": 92,
+        "stage": "CAST"
+      }
+    ],
+    "description": "สุ่มเพิ่ม Max Mana 0–1 ให้สีที่เรามีมากที่สุด 1 สี",
+    "art": {
+      "theme": "holy",
+      "emblem": "radiance",
+      "accentColor": "#e8d8ac",
+      "bgGradient": "linear-gradient(135deg,#211c32,#715d67 50%,#e5cb89)"
+    },
+    "tofuCampaignRow": 92,
+    "food": true,
+    "descriptionEn": "Increase the highest Max Mana color by a random 0–1."
+  }
+]
